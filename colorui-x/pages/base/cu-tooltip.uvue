@@ -1,0 +1,278 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" scroll-y="true">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">文字提示</text>
+				<text class="demo__sub">长按冒出的气泡提示</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-tooltip</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__box">
+						<cu-tooltip text="长按我：默认 direction=top + showCopy"></cu-tooltip>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">长按下面这行文字，气泡出现在文字上方，面板含复制项。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">方向</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__box">
+						<cu-tooltip text="direction=bottom" direction="bottom"></cu-tooltip>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">top 气泡在上，bottom 气泡在下，后者根节点走列向反序。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">按钮组</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__box">
+						<cu-tooltip text="长按：buttons=两项" :buttons="twoButtons" @click="onBtn"></cu-tooltip>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__box">
+						<cu-tooltip text="长按：buttons=三项" :buttons="threeButtons" @click="onBtn"></cu-tooltip>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__box">
+						<cu-tooltip text="长按：showCopy=false" :showCopy="false" :buttons="twoButtons" @click="onBtn"></cu-tooltip>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">无、单项、三项三档；同时验证复制项存在时序号加一的载荷口径。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">文本 / 复制文本</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__box">
+						<cu-tooltip text="显示的是这段" copyText="复制走的是另一段"></cu-tooltip>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">屏幕显示一段、复制到剪贴板是另一段；复制文本为空时回落显示文本。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">尺寸</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__box">
+						<cu-tooltip text="size=20" :size="20"></cu-tooltip>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__box">
+						<cu-tooltip text="size=10" :size="10"></cu-tooltip>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">三档 14（默认落 28rpx）、20（落 40rpx）、10（落 20rpx）。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">颜色</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__box">
+						<cu-tooltip text="红字 + 展开时浅黄底" color="#e54d42" bgColor="#fef2ce"></cu-tooltip>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">color 与 bgColor 走内联下发，不进组件样式表；底色只在气泡展开时生效。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">无遮罩</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__box">
+						<cu-tooltip text="长按：overlay=false" :overlay="false"></cu-tooltip>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">overlay 为假时没有透明遮罩，点空白处不会收起，需点面板项。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">提示 / 层级</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__box">
+						<cu-tooltip text="长按：showToast=false" :showToast="false" :zIndex="9999"></cu-tooltip>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">showToast 为假时复制后不弹提示；附自定义层级。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">边界</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__box">
+						<cu-tooltip text="" bgColor="#f1f1f1"></cu-tooltip>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__box">
+						<cu-tooltip text="超长文案：一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十"></cu-tooltip>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__box">
+						<cu-tooltip text="长按：面板应为空（showCopy=false 且 buttons=[]）" :showCopy="false"></cu-tooltip>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">空文本、超长文本、按钮数组为空且不显示复制项（面板为空）三种。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+					<text class="demo__section__title cux-sec__t">事件</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<text class="demo__p">click 次数：{{ clickCount }}　最近载荷：{{ lastClick }}</text>
+					<view class="cux-sec__gap"></view>
+					<text class="demo__p">剪贴板自检：长按任一「复制」项后，回到系统输入框粘贴即可验证 uni.setClipboardData 是否生效（本仓零实测）。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">复制与按钮点击各计一次。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">11</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">合法取值：text/copyText(String 空串)、size(Number 14，本仓按 ×2 落 rpx)、color('#606266')/bgColor('transparent') 契约字面量、direction('top'|'bottom')、zIndex(Number 10071)、showCopy(true)、buttons(Array string[] 空数组)、overlay(true)、showToast(true)、customStyle/customClass 可叠加、url/linkType 声明未消费；事件 click(载荷=按钮序号，复制按钮恒 0)；无 slot；触发 = 长按文字（@longpress 已真机实测生效：裸 text 节点上带/不带 .stop 两种写法都派发，取证 波次2-集成记录 §8.3）；组件靠 easycom 解析，不写 import</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-tooltip demo（波次 2 批次 B2a，T2-B8）
+	// 根 scroll-view 必须给 flex:1（波次 1 真机结论）；easycom 直写标签不 import。
+	// ⚠ 待核实：Array prop 传 string[] 字面量、:showCopy="false" 布尔绑定、@longpress 事件名、uni.setClipboardData/uni.showToast 的入参类型。
+
+	const twoButtons = ref<string[]>(['转发', '收藏'])
+	const threeButtons = ref<string[]>(['剪切', '拷贝', '删除'])
+	const clickCount = ref(0)
+	const lastClick = ref('无')
+
+	function onBtn(index: number) {
+		clickCount.value = clickCount.value + 1
+		lastClick.value = '' + index
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.demo__p {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	/* 每个变体一行，给 tooltip 的随流气泡留出上下展开空间（气泡随流 ⇒ 展开时页面内容会被推走，属本仓降级形态的既有代价） */
+	.demo__box {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-shrink: 0;
+		margin-bottom: $cu-space-xs;
+		padding: $cu-space-base;
+		background-color: $cu-bg-skeleton;
+	}
+</style>

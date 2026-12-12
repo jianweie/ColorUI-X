@@ -1,0 +1,341 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">步骤条</text>
+				<text class="demo__sub">横向流程节点条</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-steps</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-steps :current="0">
+						<cu-steps-item :current="0" :index="0" :total="3" title="已出库" desc="10:35"></cu-steps-item>
+						<cu-steps-item :current="0" :index="1" :total="3" title="运输中" desc="12:00"></cu-steps-item>
+						<cu-steps-item :current="0" :index="2" :total="3" title="已签收" desc="18:20"></cu-steps-item>
+					</cu-steps>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">横向、当前项为 0、非圆点：首项蓝底序号 1，其余灰边序号。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">当前项</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-steps v-for="(c, ci) in currents" :key="ci" :current="c">
+						<cu-steps-item v-for="(t, ti) in fourTitles" :key="ti" :current="c" :index="ti" :total="4" :title="t"></cu-steps-item>
+					</cu-steps>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">取 0 到 3，观察进行、完成、等待三态与连接线的分段上色。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">圆点</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-steps :current="1" :dot="true">
+						<cu-steps-item :current="1" :index="0" :total="4" :dot="true" title="下单"></cu-steps-item>
+						<cu-steps-item :current="1" :index="1" :total="4" :dot="true" title="付款"></cu-steps-item>
+						<cu-steps-item :current="1" :index="2" :total="4" :dot="true" title="发货"></cu-steps-item>
+						<cu-steps-item :current="1" :index="3" :total="4" :dot="true" title="签收"></cu-steps-item>
+					</cu-steps>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">dot 为真时序号消失，改成小圆点档。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">颜色</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-steps :current="2" activeColor="#39b54a" inactiveColor="#e7ebed">
+						<cu-steps-item :current="2" :index="0" :total="3" activeColor="#39b54a" inactiveColor="#e7ebed" title="绿档 1"></cu-steps-item>
+						<cu-steps-item :current="2" :index="1" :total="3" activeColor="#39b54a" inactiveColor="#e7ebed" title="绿档 2"></cu-steps-item>
+						<cu-steps-item :current="2" :index="2" :total="3" activeColor="#39b54a" inactiveColor="#e7ebed" title="绿档 3"></cu-steps-item>
+					</cu-steps>
+					<view class="cux-sec__gap"></view>
+					<cu-steps :current="1" activeColor="" inactiveColor="">
+						<cu-steps-item :current="1" :index="0" :total="3" activeColor="" inactiveColor="" title="两色都传空串 1"></cu-steps-item>
+						<cu-steps-item :current="1" :index="1" :total="3" activeColor="" inactiveColor="" title="两色都传空串 2"></cu-steps-item>
+						<cu-steps-item :current="1" :index="2" :total="3" activeColor="" inactiveColor="" title="两色都传空串 3"></cu-steps-item>
+					</cu-steps>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">activeColor 与 inactiveColor 内联覆盖，token 档被页面色顶掉。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">图标</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-steps :current="1" activeIcon="cuIcon-check" inactiveIcon="cuIcon-close">
+						<cu-steps-item :current="1" :index="0" :total="3" activeIcon="cuIcon-check" inactiveIcon="cuIcon-close" title="图标档 1"></cu-steps-item>
+						<cu-steps-item :current="1" :index="1" :total="3" activeIcon="cuIcon-check" inactiveIcon="cuIcon-close" title="图标档 2"></cu-steps-item>
+						<cu-steps-item :current="1" :index="2" :total="3" activeIcon="cuIcon-check" inactiveIcon="cuIcon-close" title="图标档 3"></cu-steps-item>
+					</cu-steps>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">图标取代圆圈；图标字体为空占位，看不见字形属预期。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">失败态</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-steps :current="2">
+						<cu-steps-item :current="2" :index="0" :total="4" title="完成" :error="false"></cu-steps-item>
+						<cu-steps-item :current="2" :index="1" :total="4" title="失败" :error="true"></cu-steps-item>
+						<cu-steps-item :current="2" :index="2" :total="4" title="当前" :error="false"></cu-steps-item>
+						<cu-steps-item :current="2" :index="3" :total="4" title="未到" :error="false"></cu-steps-item>
+					</cu-steps>
+					<view class="cux-sec__gap"></view>
+					<cu-steps :current="2" :dot="true">
+						<cu-steps-item :current="2" :index="0" :total="3" :dot="true" title="点态完成"></cu-steps-item>
+						<cu-steps-item :current="2" :index="1" :total="3" :dot="true" :error="true" title="点态失败"></cu-steps-item>
+						<cu-steps-item :current="2" :index="2" :total="3" :dot="true" title="点态当前"></cu-steps-item>
+					</cu-steps>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">左段线与圆圈边变红，图标换成关闭；红色只能走 token，没有 hex 可写。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">竖向</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-steps direction="column" :current="1">
+						<cu-steps-item direction="column" :current="1" :index="0" :total="4" title="提交申请" desc="已通过"></cu-steps-item>
+						<cu-steps-item direction="column" :current="1" :index="1" :total="4" title="资质审核" desc="审核中，这一项的说明文字故意写得很长，用来看竖向档文案区是否吃掉右侧剩余宽度并把后段连接线拉满"></cu-steps-item>
+						<cu-steps-item direction="column" :current="1" :index="2" :total="4" title="开户"></cu-steps-item>
+						<cu-steps-item direction="column" :current="1" :index="3" :total="4" title="寄卡" desc=""></cu-steps-item>
+					</cu-steps>
+					<view class="cux-sec__gap"></view>
+					<cu-steps direction="column" :current="1" :dot="true">
+						<cu-steps-item direction="column" :current="1" :index="0" :total="3" :dot="true" title="竖向点态 1"></cu-steps-item>
+						<cu-steps-item direction="column" :current="1" :index="1" :total="3" :dot="true" title="竖向点态 2"></cu-steps-item>
+						<cu-steps-item direction="column" :current="1" :index="2" :total="3" :dot="true" title="竖向点态 3"></cu-steps-item>
+					</cu-steps>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">direction 为列时，连接线改为前段 12rpx、后段吃满项高。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">文案 / 图标尺寸</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-steps :current="0" activeIcon="cuIcon-appreciate">
+						<cu-steps-item :current="0" :index="0" :total="3" activeIcon="cuIcon-appreciate" :iconSize="12" title="iconSize=12 → 24rpx" desc="小号"></cu-steps-item>
+					</cu-steps>
+					<view class="cux-sec__gap"></view>
+					<cu-steps :current="1">
+						<cu-steps-item :current="1" :index="0" :total="3" title="只有标题"></cu-steps-item>
+						<cu-steps-item :current="1" :index="1" :total="3" title="标题+描述" desc="10:35"></cu-steps-item>
+						<cu-steps-item :current="1" :index="2" :total="3" title="描述给空串（应只剩标题）" desc=""></cu-steps-item>
+					</cu-steps>
+					<view class="cux-sec__gap"></view>
+					<cu-steps :current="1">
+						<cu-steps-item :current="1" :index="0" :total="2" title="标题超长对照文案用来观察 row 档文案是否溢出到相邻格" desc="描述也很长长长长长长长长长长"></cu-steps-item>
+						<cu-steps-item :current="1" :index="1" :total="2" title="第二项"></cu-steps-item>
+					</cu-steps>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">标题与描述两行文案；图标尺寸按 px 语义内部乘 2。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">插槽</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-steps :current="1">
+						<cu-steps-item :current="1" :index="0" :total="3" title="icon 槽自绘">
+							<template v-slot:icon>
+								<view class="demo__slot-box"><text class="demo__slot-text">A</text></view>
+							</template>
+							<template v-slot:desc>
+								<text class="demo__slot-desc">槽里的描述文案</text>
+							</template>
+						</cu-steps-item>
+						<cu-steps-item :current="1" :index="1" :total="3" title="默认兜底" desc="走 props 档"></cu-steps-item>
+						<cu-steps-item :current="1" :index="2" :total="3" title="只覆盖 desc 槽">
+							<template v-slot:desc>
+								<text class="demo__slot-desc">只有描述是槽</text>
+							</template>
+						</cu-steps-item>
+					</cu-steps>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">icon 与 desc 两个位都有兜底，塞自绘节点即覆盖。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+					<text class="demo__section__title cux-sec__t">总步数缺省</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-steps :current="1">
+						<cu-steps-item :current="1" :index="0" title="无 total 1"></cu-steps-item>
+						<cu-steps-item :current="1" :index="1" title="无 total 2"></cu-steps-item>
+					</cu-steps>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">不传即 0，不裁首尾，每格左右都画线，用来确认裁剪逻辑。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">11</text></view>
+					<text class="demo__section__title cux-sec__t">自定义样式</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-steps :current="0" :customStyle="stepsStyle" customClass="demo__custom-steps">
+						<cu-steps-item :current="0" :index="0" :total="2" customClass="demo__custom-item" title="子件带页侧类"></cu-steps-item>
+						<cu-steps-item :current="0" :index="1" :total="2" title="对照"></cu-steps-item>
+					</cu-steps>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customStyle 与 customClass，容器与子件各一档。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">12</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">容器 11 条：direction / current / activeColor / inactiveColor / activeIcon / inactiveIcon / dot + customStyle / customClass / url / linkType。除 direction 外容器都不消费 ⇒ 每个 cu-steps-item 必须把同名 7 条连同 index / total 再传一遍（父子契约）。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-steps demo：父子契约的「同值重复下发」全套形态；本批 3 个件（steps / steps-item）都无事件，故无回显格
+	const currents: number[] = [0, 1, 2, 3]
+	const fourTitles: string[] = ['出库', '运输', '派送', '签收']
+	// customStyle 传对象写法先例同 pages/base/cu-back-top.uvue:84
+	const stepsStyle: UTSJSONObject = { 'padding': '20rpx' }
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+
+	.demo__slot-box {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 40rpx;
+		height: 40rpx;
+		border-radius: $cu-radius-circle;
+		background-color: $cu-color-purple;
+	}
+
+	.demo__slot-text {
+		font-size: $cu-font-size-xs;
+		color: $cu-color-white;
+		text-align: center;
+	}
+
+	.demo__slot-desc {
+		font-size: $cu-font-size-sm;
+		color: $cu-color-green;
+	}
+
+	.demo__custom-steps {
+		background-color: $cu-bg-skeleton;
+	}
+
+	.demo__custom-item {
+		padding: $cu-space-xs;
+	}
+</style>

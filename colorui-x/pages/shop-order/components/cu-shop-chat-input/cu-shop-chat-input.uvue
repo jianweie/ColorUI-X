@@ -1,0 +1,297 @@
+<template>
+	<view :class="rootClass" :style="[props.customStyle]">
+		<view class="cu-shop-chat-input__prefix">
+			<slot name="prefix"></slot>
+		</view>
+		<view class="cu-shop-chat-input__bar">
+			<view v-if="props.showImage" class="cu-shop-chat-input__icon"
+				hover-class="cu-shop-chat-input__icon--hover" @tap="onImageTap">
+				<text class="cu-shop-chat-input__icon-t">＋</text>
+			</view>
+			<view class="cu-shop-chat-input__field">
+				<input class="cu-shop-chat-input__input" v-model="innerValue" :placeholder="placeholderText"
+					:disabled="props.disabled" :maxlength="props.maxLength" @focus="onFocus" @blur="onBlur" />
+				<text v-if="countText != ''" class="cu-shop-chat-input__count">{{ countText }}</text>
+			</view>
+			<view v-if="props.showEmoji" class="cu-shop-chat-input__icon"
+				hover-class="cu-shop-chat-input__icon--hover" @tap="onEmojiToggle">
+				<text class="cu-shop-chat-input__icon-t">☺</text>
+			</view>
+			<view class="cu-shop-chat-input__send" :class="sendClass" hover-class="cu-shop-chat-input__send--hover"
+				@tap="onSend">
+				<text class="cu-shop-chat-input__send-t" :class="sendTextClass">{{ sendText }}</text>
+			</view>
+		</view>
+		<view v-if="emojiOpen" class="cu-shop-chat-input__emoji">
+			<view v-for="(code, index) in EMOJIS" :key="index" class="cu-shop-chat-input__emoji-item"
+				hover-class="cu-shop-chat-input__emoji-item--hover" @tap="onEmojiTap(code)">
+				<text class="cu-shop-chat-input__emoji-t">{{ code }}</text>
+			</view>
+		</view>
+		<text v-if="limitReached" class="cu-shop-chat-input__hint">{{ limitHintText }}</text>
+		<text v-if="props.disabled" class="cu-shop-chat-input__hint">{{ disabledText }}</text>
+		<view class="cu-shop-chat-input__extra">
+			<slot name="extra"></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-chat-input —— 输入条（R9-1，自研，方案 §6.6）。
+	// 契约：7 条数据 props + 4 条 mixin；事件 update:value / send / select-image / emoji / focus / blur；插槽 prefix、extra。
+	// 受控写法照 cu-shop-search-history 先例（内态 + watch 回写），输入事件只走 v-model，不碰 UniInputEvent。
+	// 到 maxLength 由 input 自身截断，组件只补提示；键盘避让不做手势拦截，安全区用 env()。
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		value: { type: String, default: '' },
+		placeholder: { type: String, default: '' },
+		maxLength: { type: Number, default: 500 },
+		disabled: { type: Boolean, default: false },
+		sending: { type: Boolean, default: false },
+		showImage: { type: Boolean, default: true },
+		showEmoji: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['update:value', 'send', 'select-image', 'emoji', 'focus', 'blur'])
+
+	const EMOJIS: Array<string> = ['😀', '😄', '😉', '😍', '👍', '🙏', '🎉', '❤️']
+
+	const innerValue = ref<string>(props.value)
+	const emojiOpen = ref<boolean>(false)
+
+	watch((): string => props.value, (val: string) => {
+		if (val != innerValue.value) {
+			innerValue.value = val
+		}
+	})
+
+	watch((): string => innerValue.value, (val: string) => {
+		if (val != props.value) {
+			emit('update:value', val)
+		}
+	})
+
+	const placeholderText = computed((): string => {
+		if (props.placeholder != '') {
+			return props.placeholder
+		}
+		return cuShopT('shop.chatInput.placeholder')
+	})
+
+	const sendText = computed((): string => cuShopT('shop.chatInput.send'))
+	const disabledText = computed((): string => cuShopT('shop.chatInput.disabled'))
+	const limitHintText = computed((): string => cuShopTf('shop.chatInput.limitHint', 'n', props.maxLength.toString()))
+
+	const trimmedText = computed((): string => innerValue.value.trim())
+
+	const canSend = computed((): boolean => {
+		return !props.disabled && !props.sending && trimmedText.value != ''
+	})
+
+	const countText = computed((): string => {
+		if (props.maxLength <= 0) {
+			return ''
+		}
+		return innerValue.value.length.toString() + '/' + props.maxLength.toString()
+	})
+
+	const limitReached = computed((): boolean => {
+		return props.maxLength > 0 && innerValue.value.length >= props.maxLength
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-chat-input'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	const sendClass = computed((): string => canSend.value ? '' : 'cu-shop-chat-input__send--disabled')
+	const sendTextClass = computed((): string => canSend.value ? '' : 'cu-shop-chat-input__send-t--disabled')
+
+	function onSend(): void {
+		if (!canSend.value) {
+			return
+		}
+		const payload: UTSJSONObject = { text: trimmedText.value }
+		emit('send', payload)
+	}
+
+	function onImageTap(): void {
+		if (props.disabled) {
+			return
+		}
+		emit('select-image')
+	}
+
+	function onEmojiToggle(): void {
+		if (props.disabled) {
+			return
+		}
+		emojiOpen.value = !emojiOpen.value
+	}
+
+	function onEmojiTap(code: string): void {
+		if (props.disabled) {
+			return
+		}
+		let next = innerValue.value + code
+		if (props.maxLength > 0 && next.length > props.maxLength) {
+			next = next.substring(0, props.maxLength)
+		}
+		innerValue.value = next
+		const payload: UTSJSONObject = { code: code }
+		emit('emoji', payload)
+	}
+
+	function onFocus(): void {
+		emit('focus')
+	}
+
+	function onBlur(): void {
+		emit('blur')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-chat-input {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-sm $shop-space-base;
+		padding-bottom: env(safe-area-inset-bottom);
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-chat-input__prefix {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-chat-input__bar {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-chat-input__icon {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 64rpx;
+		height: 64rpx;
+		margin-right: $shop-space-sm;
+		border-radius: $shop-radius-circle;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-chat-input__icon--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-chat-input__icon-t {
+		font-size: $shop-font-md;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-chat-input__field {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		padding: 10rpx 20rpx;
+		border-radius: $shop-radius-md;
+		background-color: $shop-bg-page;
+	}
+
+	.cu-shop-chat-input__input {
+		width: 100%;
+		height: 56rpx;
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-chat-input__count {
+		margin-top: 4rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+		text-align: right;
+	}
+
+	.cu-shop-chat-input__send {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-left: $shop-space-sm;
+		padding: 14rpx 28rpx;
+		border-radius: $shop-radius-round;
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-chat-input__send--disabled {
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-chat-input__send--hover {
+		opacity: 0.85;
+	}
+
+	.cu-shop-chat-input__send-t {
+		font-size: $shop-font-sm;
+		font-weight: $shop-font-weight-bold;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-chat-input__send-t--disabled {
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-chat-input__emoji {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $shop-space-sm;
+		padding: $shop-space-sm;
+		border-radius: $shop-radius-md;
+		background-color: $shop-bg-page;
+	}
+
+	.cu-shop-chat-input__emoji-item {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 72rpx;
+		height: 72rpx;
+		margin-right: $shop-space-xs;
+		margin-bottom: $shop-space-xs;
+		border-radius: $shop-radius-base;
+	}
+
+	.cu-shop-chat-input__emoji-item--hover {
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-chat-input__emoji-t {
+		font-size: $shop-font-lg;
+	}
+
+	.cu-shop-chat-input__hint {
+		margin-top: 8rpx;
+		font-size: $shop-font-xs;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-chat-input__extra {
+		display: flex;
+		flex-direction: column;
+	}
+</style>

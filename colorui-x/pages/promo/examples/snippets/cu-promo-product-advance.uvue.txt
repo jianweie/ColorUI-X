@@ -1,0 +1,1 @@
+<cu-promo-product-advance status="presale" :deposit="50" :start-time="1735689600000" :items="items" />

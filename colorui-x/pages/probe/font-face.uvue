@@ -1,0 +1,181 @@
+<template>
+	<view :class="'p-root ' + themeClass">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 45 · @font-face 三小项</text>
+				<cu-tag text="待补结论" type="warning" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：外链 / 未声明族 / 默认字体三对照 + 模块内与工程根两条本地 src + base64 内联 + .uts 取码点两写法</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：出字形即判该 src 通路可用；空白或与默认字体同形即判未加载（App 端 PUA 未加载不画豆腐块）</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/T0-1.md · _logs/icon-h5/readout.json · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<text class="p-title">@font-face 通路（U3，已判读）</text>
+		<text class="p-note">判据：每档显示同一组 cuIcon 私有区码点（U+E645 对勾 / U+E600 首页 / U+E60E 相机）。显示图标字形 = 该 src 通路加载成功；空白或与末档「默认字体」同形 = 未加载。真实设备判定结果：外链 TTF 与本地 TTF 出字形，base64 woff 与本地 woff 空白；本地两档与两个 woff 档的探针资产已按 B5 删除，结果存档在 docs/04-测试与验收/实测记录/T0-1.md §6.1 第 12 项与 _shots/round3/probe-font-face.png。</text>
+
+		<view class="p-case">
+			<text class="p-case__name">(a) 外链 TTF：https://at.alicdn.com/t/font_533566_yfq2d9wdij.ttf（参考实现 icon.css 同 URL，需设备联网）</text>
+			<text class="p-glyph p-ext">{{ glyphs }}</text>
+		</view>
+
+		<view class="p-case">
+			<text class="p-case__name">(d) 阴性对照：font-family 指向未声明的族（应与 (a) 的字形不同）</text>
+			<text class="p-glyph p-missing">{{ glyphs }}</text>
+		</view>
+
+		<view class="p-case">
+			<text class="p-case__name">(e) 未加载参照：不写 font-family 的默认字体（判「方框」长什么样）</text>
+			<text class="p-glyph p-plain">{{ glyphs }}</text>
+		</view>
+
+		<text class="p-note">以下 (g)～(l) 为图标字体方案 Wave 0 探针（P-2 / P-3），字形来自本仓自绘 3 枚试验图标的 TTF（E000 上三角 / E001 对勾 / E002 缺口方块），与上方 (a)(d)(e) 三档的第三方字体无关，勿混读。</text>
+
+		<view class="p-case">
+			<text class="p-case__name">(g) 本地 TTF · 工程根 src: url('/static/fonts/cu-probe.ttf')</text>
+			<text class="p-glyph p-self-root">{{ selfGlyphs }}</text>
+		</view>
+
+		<view class="p-case">
+			<text class="p-case__name">(h) 交付形态复测 · 模块内 src: url('/uni_modules/colorui-x/static/fonts/cu-icon.ttf')（产品字体本体，非探针字体）</text>
+			<text class="p-case__name">该档 E000/E001/E002 在产品字体里是 拇指 / 对勾 / 叉，与 (g)(i)(j)(k) 的自绘三形不同形属预期；出三形即证模块内路径在 App 端可加载</text>
+			<text class="p-glyph p-self-mod">{{ selfGlyphs }}</text>
+		</view>
+
+		<view class="p-case">
+			<text class="p-case__name">(i) base64 TTF · src: url('data:font/ttf;base64,…')（小程序 wxss 只能用这条，另测 App 端）</text>
+			<text class="p-glyph p-self-b64">{{ selfGlyphs }}</text>
+		</view>
+
+		<view class="p-case">
+			<text class="p-case__name">(j) 字形来自 .uts 生成物（UTSJSONObject 存码点数值 + getNumber + String.fromCharCode），字体走 (g) 的根 static 通路</text>
+			<text class="p-glyph p-self-root">{{ packGlyphs }}</text>
+		</view>
+
+		<view class="p-case">
+			<text class="p-case__name">(k) 字形来自 .uts 里的字面 \uE000 转义常量，字体同样走 (g)</text>
+			<text class="p-glyph p-self-root">{{ literalGlyphs }}</text>
+		</view>
+
+		<view class="p-case">
+			<text class="p-case__name">(l) 阴性对照：(g)～(k) 同款字形但不写 font-family（判「未加载」时长什么样）</text>
+			<text class="p-glyph p-plain">{{ selfGlyphs }}</text>
+		</view>
+
+		<text class="p-note">判读补充：(a) 有字形而 (d)(e) 空白 ⇒ 外链 @font-face 在 App-Android 可用；PUA 码点在字体未加载时不画豆腐块、直接空白，故「空白」即可判未加载。存档三档的原读数：外链 TTF 出字形 / base64 woff 空白 / 本地 woff 空白 / 本地 TTF 出字形。</text>
+	</view>
+</template>
+
+<!-- U3 探针：@font-face 通路（原四档，现留外链档 + 两组对照可复跑）。
+	取证对象：docs/04-测试与验收/实测记录/T0-1.md 第 12 项、推进表 §1 U3。
+	2026-10-27 真机结论：(a) 外链 TTF 出字形；(f) 本地 /static/*.ttf 出字形（两档同形）；
+	(b) base64 woff 与 (c) 本地 /static/*.woff 空白（与 (d)(e) 对照同形）⇒ 限制在 woff 格式，不在 @font-face 或本地通道。
+	⚠ (b)(c)(f) 三档分别是参考实现 icon 字体的 base64 / 二进制副本，B5 未解前不得入库/入包，取证后已从本页移除并删除 static 下两个字体文件；
+	  原读数与截图存档：docs/04-测试与验收/实测记录/T0-1.md §6.1 第 12 项、_shots/round3/probe-font-face.png。
+	本页保留的第三方外链（B5 已点名风险）仅取证用途。 -->
+<style>
+	@font-face {
+		font-family: 'cuProbeExt';
+		src: url('https://at.alicdn.com/t/font_533566_yfq2d9wdij.ttf?t=1545239985831');
+	}
+
+	/* Wave 0 探针 P-3 的两条本地 src 通路：(g) 走工程根 static 的自绘探针字体；
+	   (h) 改指产品字体本体（模块内 static），即 theme/icon.css 的交付形态，探针字体不再往模块里塞第二份二进制。 */
+	@font-face {
+		font-family: 'cuProbeSelfRoot';
+		src: url('/static/fonts/cu-probe.ttf');
+	}
+
+	@font-face {
+		font-family: 'cuProbeSelfMod';
+		src: url('/uni_modules/colorui-x/static/fonts/cu-icon.ttf');
+	}
+
+	/* Wave 0 探针 P-4 前置：base64 内联（本仓自绘 TTF，非第三方字体，无授权问题） */
+	@font-face {
+		font-family: 'cuProbeSelfB64';
+		src: url('data:font/ttf;base64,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');
+	}
+
+	.p-root {
+		display: flex;
+		flex-direction: column;
+		padding: 10rpx;
+	}
+
+	.p-title {
+		font-size: 30rpx;
+		color: black;
+	}
+
+	.p-note {
+		margin-top: 8rpx;
+		font-size: 22rpx;
+		color: #666666;
+	}
+
+	.p-case {
+		display: flex;
+		flex-direction: column;
+		margin-top: 14rpx;
+		padding: 10rpx;
+		border-bottom-width: 1px;
+		border-bottom-style: solid;
+		border-bottom-color: #dddddd;
+	}
+
+	.p-case__name {
+		font-size: 22rpx;
+		color: black;
+	}
+
+	.p-glyph {
+		margin-top: 6rpx;
+		font-size: 40px;
+		color: #e54d42;
+	}
+
+	.p-ext {
+		font-family: cuProbeExt;
+	}
+
+	.p-missing {
+		font-family: cuProbeNoSuchFamily;
+	}
+
+	.p-self-root {
+		font-family: cuProbeSelfRoot;
+	}
+
+	.p-self-mod {
+		font-family: cuProbeSelfMod;
+	}
+
+	.p-self-b64 {
+		font-family: cuProbeSelfB64;
+	}
+
+	.p-plain {
+		color: #666666;
+	}
+</style>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+	import { cuProbeGlyph, cuProbeLiteral } from './icon-codepoints.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// 私有区码点用 String.fromCharCode 拼，避免把 PUA 字符直接写进源码
+	const glyphs = String.fromCharCode(0xe645) + ' ' + String.fromCharCode(0xe600) + ' ' + String.fromCharCode(0xe60e)
+
+	// Wave 0 探针（P-2 / P-3）：本仓自绘 3 枚试验图标的码点，三种取字形写法并列
+	const selfGlyphs = String.fromCharCode(0xe000) + ' ' + String.fromCharCode(0xe001) + ' ' + String.fromCharCode(0xe002)
+	const packGlyphs = cuProbeGlyph('cuIcon-probe-triup') + ' ' + cuProbeGlyph('cuIcon-probe-check') + ' ' + cuProbeGlyph('cuIcon-probe-notch')
+	const literalGlyphs = cuProbeLiteral
+</script>

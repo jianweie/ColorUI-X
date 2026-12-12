@@ -1,0 +1,14 @@
+<!-- cu-shop-quick-reply · 无业务数据，状态由宿主传入（groups 无 mock 取数函数，见台账 245）；复制到宿主页面即可 -->
+<script setup lang="uts">
+const expandedId = ref('')
+
+function onSelect() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-quick-reply :expanded-id="expandedId" @select="onSelect" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

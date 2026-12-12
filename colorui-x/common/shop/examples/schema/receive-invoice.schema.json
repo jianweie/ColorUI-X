@@ -1,0 +1,33 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/receive-invoice.schema.json",
+	"title": "ShopReceiveInvoice",
+	"type": "object",
+	"required": [
+		"id",
+		"name",
+		"phone",
+		"province",
+		"city",
+		"district",
+		"detail",
+		"regionIds",
+		"isDefault",
+		"ext",
+		"email"
+	],
+	"additionalProperties": false,
+	"properties": {
+		"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+		"name": { "type": "string", "maxLength": 60 },
+		"phone": { "type": "string", "maxLength": 30 },
+		"province": { "type": "string", "maxLength": 60 },
+		"city": { "type": "string", "maxLength": 60 },
+		"district": { "type": "string", "maxLength": 60 },
+		"detail": { "type": "string", "maxLength": 300 },
+		"regionIds": { "type": "array", "items": { "type": "string" } },
+		"isDefault": { "type": "boolean" },
+		"ext": { "$ref": "common.schema.json#/$defs/ShopReceiveInvoiceExt" },
+		"email": { "type": "string", "maxLength": 120 }
+	}
+}

@@ -1,0 +1,653 @@
+<template>
+	<!-- #ifdef APP-ANDROID -->
+	<!-- App 页面根不能是裸 view：页面不自带滚动，只有根 scroll-view 能滚（R0-5 真机实测） -->
+	<scroll-view class="cu-promo-probe-scroll" direction="vertical" @scroll="onRootScroll">
+	<!-- #endif -->
+	<view class="cu-promo-probe-page">
+		<view class="cu-promo-probe__section">
+			<text class="cu-promo-probe__title">Promo 探针（12 节同页）</text>
+			<text class="cu-promo-probe__read">窗口宽高 = {{ winWidth }} × {{ winHeight }} px</text>
+			<text class="cu-promo-probe__read">首屏耗时 firstScreenMs = {{ firstScreenMs }} ms（setup 起算，onReady 止）</text>
+			<text class="cu-promo-probe__note">本页第 1、2、12 节引用 R0-4 fixture 读数；第 8、9、10 节由 R0-6 补；第 3～7、11 节由 R0-5 现场取证。</text>
+		</view>
+
+		<view class="cu-promo-probe__section">
+			<text class="cu-promo-probe__title">P0-1 单件包净室安装</text>
+			<text class="cu-promo-probe__read">结论：通过（R0-4 fixture A）</text>
+			<text class="cu-promo-probe__note">H5 / App-Android / 微信三端 0 ERROR；easycom autoscan 解析 &lt;cu-promo-probe&gt;；../../types.uts、../../utils/field.uts、../../../colorui-x/components/... 三类相对路径全部编译。证据：docs/04-测试与验收/实测记录/Promo-2026-10-30/_logs/R0-4-fixture-a-*.log</text>
+		</view>
+
+		<view class="cu-promo-probe__section">
+			<text class="cu-promo-probe__title">P0-2 UTSJSONObject 点路径映射</text>
+			<text class="cu-promo-probe__read">结论：通过（R0-4 fixture A，H5 运行态）</text>
+			<text class="cu-promo-probe__read">a.b = 嵌套值 · list[0] = 列表首项 · price = 19.9 · fieldMapping 覆盖 goodsName→覆盖名 · click 次数 = 1</text>
+			<text class="cu-promo-probe__note">证据：_shots/probe/fixture-a-h5.png；21 条单测在 tests/promo-field.test.mjs。</text>
+		</view>
+
+		<view class="cu-promo-probe__section">
+			<text class="cu-promo-probe__title">P0-3 滚动测量与 JS 吸顶</text>
+			<text class="cu-promo-probe__read">onPageScroll: scrollTop = {{ pageScrollTop }} · 事件数 = {{ pageScrollEvents }} · event 有值 = {{ pageScrollHasValue }}</text>
+			<text class="cu-promo-probe__read">scroll-view @scroll: scrollTop = {{ svScrollTop }} · 事件数 = {{ svScrollEvents }} · event 有值 = {{ svScrollHasValue }}</text>
+			<text class="cu-promo-probe__read">吸顶切换次数 = {{ stickyToggles }} · 当前吸顶 = {{ stickyText }}</text>
+			<text class="cu-promo-probe__note">判据：两个来源都有连续 scrollTop；吸顶块 fixed 切换时占位块保持高度、不抖；页面滑 30 次、内层 scroll-view 滑 10 次后切换次数应 ≤ 2。</text>
+			<view class="cu-promo-probe__row">
+				<view class="cu-promo-probe__btn" hover-class="cu-promo-probe__btn--hover" @tap="resetP3">
+					<text class="cu-promo-probe__btn-t">重置 P0-3 计数</text>
+				</view>
+			</view>
+			<view class="cu-promo-probe__slot">
+				<view v-if="stickyFixed" class="cu-promo-probe__holder">
+					<text class="cu-promo-probe__holder-t">吸顶占位块（保持 80rpx 高度）</text>
+				</view>
+				<view class="cu-promo-probe__sticky" :class="stickyClass">
+					<text class="cu-promo-probe__sticky-t">吸顶块{{ stickyFixed ? '（fixed）' : '（流内）' }} · scrollTop = {{ pageScrollTop }}</text>
+				</view>
+			</view>
+			<view class="cu-promo-probe__sv">
+				<scroll-view class="cu-promo-probe__sv-body" direction="vertical" @scroll="onSvScroll">
+					<view v-for="i in svRows" :key="'sv-' + i" class="cu-promo-probe__sv-row">
+						<text class="cu-promo-probe__sv-t">scroll-view 行 {{ i }}</text>
+					</view>
+				</scroll-view>
+			</view>
+		</view>
+
+		<view class="cu-promo-probe__section">
+			<text class="cu-promo-probe__title">P0-4 margin 模拟栅格</text>
+			<text class="cu-promo-probe__read">测试宽度 = {{ gridWidth }} px（按钮切换 320 / 375 / 430）</text>
+			<text class="cu-promo-probe__read">窗口宽 = {{ winWidth }} px（H5 的页面 scrollWidth 由 Chrome 外部脚本量取）</text>
+			<view class="cu-promo-probe__row">
+				<view class="cu-promo-probe__btn" hover-class="cu-promo-probe__btn--hover" @tap="setGridWidth(320)">
+					<text class="cu-promo-probe__btn-t">320</text>
+				</view>
+				<view class="cu-promo-probe__btn" hover-class="cu-promo-probe__btn--hover" @tap="setGridWidth(375)">
+					<text class="cu-promo-probe__btn-t">375</text>
+				</view>
+				<view class="cu-promo-probe__btn" hover-class="cu-promo-probe__btn--hover" @tap="setGridWidth(430)">
+					<text class="cu-promo-probe__btn-t">430</text>
+				</view>
+			</view>
+			<view class="cu-promo-probe__center">
+				<view class="cu-promo-probe__grid-wrap" :style="gridWrapStyle">
+					<view class="cu-promo-probe__grid">
+						<view v-for="i in 5" :key="'g2-' + i" class="cu-promo-probe__cell2">
+							<view class="cu-promo-probe__card">
+								<text class="cu-promo-probe__card-t">2 列 #{{ i }}</text>
+							</view>
+						</view>
+					</view>
+					<view class="cu-promo-probe__grid">
+						<view v-for="i in 6" :key="'g3-' + i" class="cu-promo-probe__cell3">
+							<view class="cu-promo-probe__card">
+								<text class="cu-promo-probe__card-t">3 列 #{{ i }}</text>
+							</view>
+						</view>
+					</view>
+				</view>
+			</view>
+			<text class="cu-promo-probe__note">判据：两档末行对齐、无横向滚动、无重叠、行间不出现 1px 缝；负边距只落在 section 的 24rpx 内边距里，不撑破页面。</text>
+		</view>
+
+		<view class="cu-promo-probe__section">
+			<text class="cu-promo-probe__title">P0-5 图片形态</text>
+			<text class="cu-promo-probe__read">1:1 aspectFill（200×200）与 3:4 aspectFill（150×200）；坏图 @error 触发次数 = {{ imgErrorCount }}</text>
+			<view class="cu-promo-probe__img-row">
+				<image class="cu-promo-probe__img-1x1" :src="imgGood" mode="aspectFill" @error="onImgError"></image>
+				<image class="cu-promo-probe__img-3x4" :src="imgGood" mode="aspectFill" @error="onImgError"></image>
+				<image class="cu-promo-probe__img-1x1" :src="imgBad" mode="aspectFill" @error="onImgError"></image>
+			</view>
+			<text class="cu-promo-probe__read">坏图占位文案 = {{ imgErrorText }}</text>
+			<text class="cu-promo-probe__note">判据：圆角裁切正常、不变形、坏图触发 @error 并显示占位。</text>
+		</view>
+
+		<view class="cu-promo-probe__section">
+			<text class="cu-promo-probe__title">P0-6 video 能力</text>
+			<text class="cu-promo-probe__read">封面配置（controls=true + poster）截图看本节上半块</text>
+			<video class="cu-promo-probe__video" id="promoVideoPoster" :src="videoSrc" :poster="videoPoster" :controls="true" :autoplay="false"></video>
+			<text class="cu-promo-probe__read">无控制条档（controls=false + 中间播放键）</text>
+			<video class="cu-promo-probe__video" id="promoVideoBare" :src="videoSrc" :controls="false" :autoplay="false" :show-center-play-btn="true" :show-play-btn="false" :show-fullscreen-btn="false" :show-progress="false" :loop="false" @play="onVideoPlay" @pause="onVideoPause" @ended="onVideoEnded" @error="onVideoError"></video>
+			<view class="cu-promo-probe__row">
+				<view class="cu-promo-probe__btn" hover-class="cu-promo-probe__btn--hover" @tap="playBare">
+					<text class="cu-promo-probe__btn-t">播放</text>
+				</view>
+				<view class="cu-promo-probe__btn" hover-class="cu-promo-probe__btn--hover" @tap="pauseBare">
+					<text class="cu-promo-probe__btn-t">暂停</text>
+				</view>
+				<view class="cu-promo-probe__btn" hover-class="cu-promo-probe__btn--hover" @tap="gotoPlaceholder">
+					<text class="cu-promo-probe__btn-t">切路由</text>
+				</view>
+			</view>
+			<text class="cu-promo-probe__read">事件：play = {{ videoPlayCount }} · pause = {{ videoPauseCount }} · ended = {{ videoEndedCount }} · error = {{ videoErrorCount }} · 当前播放 = {{ videoPlayingText }}</text>
+			<text class="cu-promo-probe__read">切路由回来后的 play/pause 计数 = {{ videoPlayCount }} / {{ videoPauseCount }}</text>
+			<text class="cu-promo-probe__note">判据：封面可设；能播放；controls=false 时不显示原生控制条；切路由后停止（pause 计数增加或返回后不再播放）。</text>
+		</view>
+
+		<view class="cu-promo-probe__section">
+			<text class="cu-promo-probe__title">P0-7 定时器生命周期</text>
+			<text class="cu-promo-probe__read">页面定时器 tick = {{ pageTick }} · 每秒 tick 速率 = {{ ticksPerSec }}</text>
+			<text class="cu-promo-probe__read">页面定时器 启动 / 清理 次数 = {{ timerStartCount }} / {{ timerClearCount }} · 当前活动 = {{ activePageTimers }}</text>
+			<text class="cu-promo-probe__read">子组件 tick = {{ childTick }} · 当前活动 = {{ childActive }} · 挂载 / 卸载 = {{ childMountCount }} / {{ childUnmountCount }}</text>
+			<view class="cu-promo-probe__row">
+				<view class="cu-promo-probe__btn" hover-class="cu-promo-probe__btn--hover" @tap="gotoPlaceholder">
+					<text class="cu-promo-probe__btn-t">进出页面一次</text>
+				</view>
+				<view class="cu-promo-probe__btn" hover-class="cu-promo-probe__btn--hover" @tap="toggleChild">
+					<text class="cu-promo-probe__btn-t">挂/卸子组件一次</text>
+				</view>
+			</view>
+			<TimerProbe v-if="showChild" @change="onChildChange"></TimerProbe>
+			<text class="cu-promo-probe__note">判据：连续进出页面 10 次、子组件挂卸 10 次后，活动页面定时器 = 1、活动子定时器 = 0、每秒 tick 速率 ≈ 1（无叠加），控制台 0 错。</text>
+		</view>
+
+		<view class="cu-promo-probe__section">
+			<text class="cu-promo-probe__title">P0-8 H5 参数路由</text>
+			<text class="cu-promo-probe__read">待 R0-6 取证</text>
+			<text class="cu-promo-probe__note">判据与降级见推进表 R0-6。</text>
+		</view>
+
+		<view class="cu-promo-probe__section">
+			<text class="cu-promo-probe__title">P0-9 微信分包与 pages.json 平台差异</text>
+			<text class="cu-promo-probe__read">待 R0-6 取证</text>
+			<text class="cu-promo-probe__note">判据与降级见推进表 R0-6。</text>
+		</view>
+
+		<view class="cu-promo-probe__section">
+			<text class="cu-promo-probe__title">P0-10 微信官方包体读数</text>
+			<text class="cu-promo-probe__read">待 R0-6 交用户 GUI 读数；agent 不代替读取</text>
+			<text class="cu-promo-probe__note">台账 80 禁令：不用 publish / preview 取证。</text>
+		</view>
+
+		<view class="cu-promo-probe__section">
+			<text class="cu-promo-probe__title">P0-11 长列表</text>
+			<text class="cu-promo-probe__read">200 条商品行 + 7 楼层 · 首屏 firstScreenMs = {{ firstScreenMs }} ms</text>
+			<text class="cu-promo-probe__read">页面滚动事件数 = {{ pageScrollEvents }}（滚动 10 秒的外部读数见 _logs）</text>
+			<text class="cu-promo-probe__note">判据：无白屏、无 ANR；首屏 ≤ 1.5 s 为暂定，实测后校准；H5 无 &gt;100ms 长任务。</text>
+			<view v-for="f in floorRows" :key="'floor-' + f" class="cu-promo-probe__floor">
+				<text class="cu-promo-probe__floor-t">楼层 {{ f }}</text>
+				<view class="cu-promo-probe__floor-row">
+					<view v-for="j in 4" :key="'floor-' + f + '-' + j" class="cu-promo-probe__floor-card">
+						<text class="cu-promo-probe__floor-card-t">F{{ f }}-{{ j }}</text>
+					</view>
+				</view>
+			</view>
+			<view v-for="i in listRows" :key="'row-' + i" class="cu-promo-probe__rowitem">
+				<text class="cu-promo-probe__rowitem-t">商品行 {{ i }} / {{ listRows.length }} · ColorUI Promo 长列表探针</text>
+			</view>
+		</view>
+
+		<view class="cu-promo-probe__section">
+			<text class="cu-promo-probe__title">P0-12 跨包同名类型</text>
+			<text class="cu-promo-probe__read">结论：通过（R0-4 fixture B）</text>
+			<text class="cu-promo-probe__note">同页装 cu-promo-probe 与 cu-promo-probe-b，各带一份 types.uts，App-Android 与微信均编译成功；无需薄 core。证据：_logs/R0-4-fixture-b-*.log</text>
+		</view>
+	</view>
+	<!-- #ifdef APP-ANDROID -->
+	</scroll-view>
+	<!-- #endif -->
+</template>
+
+<script setup lang="uts">
+	import TimerProbe from './timer-probe.uvue'
+
+	const winWidth = ref(0)
+	const winHeight = ref(0)
+
+	const setupStart = Date.now()
+	const firstScreenMs = ref(-1)
+
+	const pageScrollTop = ref(0)
+	const pageScrollEvents = ref(0)
+	const pageScrollHasValue = ref('否')
+	const svScrollTop = ref(0)
+	const svScrollEvents = ref(0)
+	const svScrollHasValue = ref('否')
+	const stickyFixed = ref(false)
+	const stickyToggles = ref(0)
+	const stickyText = computed((): string => stickyFixed.value ? '是（fixed）' : '否（流内）')
+	const stickyClass = computed((): string => stickyFixed.value ? 'cu-promo-probe__sticky--fixed' : '')
+
+	const svRows = ref<number[]>([])
+	const floorRows = ref<number[]>([])
+	const listRows = ref<number[]>([])
+	for (let i = 1; i <= 60; i++) { svRows.value.push(i) }
+	for (let i = 1; i <= 7; i++) { floorRows.value.push(i) }
+	for (let i = 1; i <= 200; i++) { listRows.value.push(i) }
+
+	const gridWidth = ref(375)
+	const gridWrapStyle = computed((): string => 'width:' + gridWidth.value.toString() + 'px;')
+
+	const imgGood = 'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo'
+	const imgBad = 'https://dummyimage.invalid/promo-broken.png'
+	const imgErrorCount = ref(0)
+	const imgErrorText = ref('未触发')
+
+	const videoSrc = 'https://qiniu-web-assets.dcloud.net.cn/unidoc/zh/2minute-demo.mp4'
+	const videoPoster = 'https://dummyimage.com/600x600/0081ff/ffffff.png?text=Poster'
+	const videoPlayCount = ref(0)
+	const videoPauseCount = ref(0)
+	const videoEndedCount = ref(0)
+	const videoErrorCount = ref(0)
+	const videoPlaying = ref(false)
+	const videoPlayingText = computed((): string => videoPlaying.value ? '是' : '否')
+
+	const pageTick = ref(0)
+	const ticksPerSec = ref(0)
+	const timerStartCount = ref(0)
+	const timerClearCount = ref(0)
+	const activePageTimers = ref(0)
+	const showChild = ref(false)
+	const childTick = ref(0)
+	const childActive = ref('否')
+	const childMountCount = ref(0)
+	const childUnmountCount = ref(0)
+
+	let pageTimerId: number = 0
+	let rateWindowAt: number = 0
+	let rateWindowCount: number = 0
+
+	function applyPageScroll(top: number): void {
+		pageScrollEvents.value = pageScrollEvents.value + 1
+		pageScrollTop.value = Math.round(top)
+		pageScrollHasValue.value = '是'
+		const nextFixed = stickyFixed.value ? (top > 240) : (top > 300)
+		if (nextFixed != stickyFixed.value) {
+			stickyFixed.value = nextFixed
+			stickyToggles.value = stickyToggles.value + 1
+		}
+	}
+
+	onPageScroll((e: OnPageScrollOptions): void => {
+		applyPageScroll(e.scrollTop)
+	})
+
+	// App 端页面不自带滚动（onPageScroll 不触发），改由条件根 scroll-view 供读数
+	function onRootScroll(e: UniScrollEvent): void {
+		applyPageScroll(e.detail.scrollTop)
+	}
+
+	function onSvScroll(e: UniScrollEvent): void {
+		svScrollEvents.value = svScrollEvents.value + 1
+		svScrollTop.value = Math.round(e.detail.scrollTop)
+		svScrollHasValue.value = '是'
+	}
+
+	function resetP3(): void {
+		pageScrollEvents.value = 0
+		svScrollEvents.value = 0
+		stickyToggles.value = 0
+	}
+
+	function setGridWidth(w: number): void {
+		gridWidth.value = w
+	}
+
+	function onImgError(): void {
+		imgErrorCount.value = imgErrorCount.value + 1
+		imgErrorText.value = '已显示占位（第 ' + imgErrorCount.value.toString() + ' 次 @error）'
+	}
+
+	function playBare(): void {
+		const ctx = uni.createVideoContext('promoVideoBare')
+		if (ctx != null) { ctx.play() }
+	}
+
+	function pauseBare(): void {
+		const ctx = uni.createVideoContext('promoVideoBare')
+		if (ctx != null) { ctx.pause() }
+	}
+
+	function onVideoPlay(): void {
+		videoPlayCount.value = videoPlayCount.value + 1
+		videoPlaying.value = true
+	}
+
+	function onVideoPause(): void {
+		videoPauseCount.value = videoPauseCount.value + 1
+		videoPlaying.value = false
+	}
+
+	function onVideoEnded(): void {
+		videoEndedCount.value = videoEndedCount.value + 1
+		videoPlaying.value = false
+	}
+
+	function onVideoError(): void {
+		videoErrorCount.value = videoErrorCount.value + 1
+	}
+
+	function gotoPlaceholder(): void {
+		uni.navigateTo({ url: '/pages/promo/index' })
+	}
+
+	function toggleChild(): void {
+		showChild.value = !showChild.value
+	}
+
+	function onChildChange(delta: number, tick: number): void {
+		childTick.value = tick
+		if (delta > 0) {
+			childMountCount.value = childMountCount.value + 1
+			childActive.value = '是'
+		} else {
+			childUnmountCount.value = childUnmountCount.value + 1
+			childActive.value = '否'
+		}
+	}
+
+	function startPageTimer(): void {
+		if (pageTimerId != 0) { return }
+		pageTimerId = setInterval((): void => {
+			pageTick.value = pageTick.value + 1
+			rateWindowCount = rateWindowCount + 1
+			const now = Date.now()
+			if (rateWindowAt == 0) {
+				rateWindowAt = now
+				rateWindowCount = 0
+			} else if (now - rateWindowAt >= 1000) {
+				ticksPerSec.value = Math.round(rateWindowCount * 1000 / (now - rateWindowAt))
+				rateWindowAt = now
+				rateWindowCount = 0
+			}
+		}, 1000)
+		timerStartCount.value = timerStartCount.value + 1
+		activePageTimers.value = 1
+	}
+
+	function stopPageTimer(): void {
+		if (pageTimerId != 0) {
+			clearInterval(pageTimerId)
+			pageTimerId = 0
+			timerClearCount.value = timerClearCount.value + 1
+		}
+		activePageTimers.value = 0
+		rateWindowAt = 0
+		rateWindowCount = 0
+	}
+
+	onLoad((_options: OnLoadOptions): void => {
+		startPageTimer()
+	})
+
+	onShow((): void => {
+		startPageTimer()
+	})
+
+	onHide((): void => {
+		stopPageTimer()
+	})
+
+	onUnload((): void => {
+		stopPageTimer()
+	})
+
+	onUnmounted((): void => {
+		stopPageTimer()
+	})
+
+	onReady((): void => {
+		firstScreenMs.value = Date.now() - setupStart
+		const info = uni.getWindowInfo()
+		winWidth.value = info.windowWidth
+		winHeight.value = info.windowHeight
+	})
+</script>
+
+<style lang="scss" scoped>
+	.cu-promo-probe-scroll {
+		flex: 1;
+	}
+
+	.cu-promo-probe-page {
+		background-color: #f5f6f8;
+		padding-bottom: 80rpx;
+	}
+
+	.cu-promo-probe__section {
+		margin: 20rpx 24rpx 0 24rpx;
+		padding: 20rpx;
+		background-color: #ffffff;
+		border-radius: 16rpx;
+	}
+
+	.cu-promo-probe__title {
+		font-size: 30rpx;
+		color: #303133;
+	}
+
+	.cu-promo-probe__read {
+		margin-top: 8rpx;
+		font-size: 26rpx;
+		color: #303133;
+	}
+
+	.cu-promo-probe__note {
+		margin-top: 8rpx;
+		font-size: 22rpx;
+		color: #909399;
+	}
+
+	.cu-promo-probe__row {
+		margin-top: 12rpx;
+		display: flex;
+		flex-direction: row;
+	}
+
+	.cu-promo-probe__btn {
+		flex: 1;
+		height: 72rpx;
+		margin-right: 12rpx;
+		border-radius: 10rpx;
+		background-color: #0081ff;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.cu-promo-probe__btn--hover {
+		background-color: #0069d9;
+	}
+
+	.cu-promo-probe__btn-t {
+		font-size: 26rpx;
+		color: #ffffff;
+	}
+
+	.cu-promo-probe__slot {
+		margin-top: 12rpx;
+	}
+
+	.cu-promo-probe__sticky {
+		height: 80rpx;
+		border-radius: 8rpx;
+		background-color: #e54d42;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.cu-promo-probe__sticky-t {
+		font-size: 26rpx;
+		color: #ffffff;
+	}
+
+	.cu-promo-probe__sticky--fixed {
+		position: fixed;
+		top: 44px;
+		left: 0;
+		right: 0;
+		z-index: 99;
+	}
+
+	.cu-promo-probe__holder {
+		height: 80rpx;
+		border-radius: 8rpx;
+		background-color: #f2f3f5;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.cu-promo-probe__holder-t {
+		font-size: 24rpx;
+		color: #909399;
+	}
+
+	.cu-promo-probe__sv {
+		margin-top: 12rpx;
+		height: 300px;
+		border-radius: 8rpx;
+		background-color: #fafafa;
+	}
+
+	.cu-promo-probe__sv-body {
+		height: 300px;
+	}
+
+	.cu-promo-probe__sv-row {
+		height: 56rpx;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-left: 16rpx;
+		border-bottom-width: 1px;
+		border-bottom-style: solid;
+		border-bottom-color: #ebeef5;
+	}
+
+	.cu-promo-probe__sv-t {
+		font-size: 24rpx;
+		color: #606266;
+	}
+
+	.cu-promo-probe__center {
+		margin-top: 12rpx;
+		display: flex;
+		flex-direction: row;
+		justify-content: center;
+	}
+
+	.cu-promo-probe__grid-wrap {
+		overflow: hidden;
+	}
+
+	.cu-promo-probe__grid {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-left: -10rpx;
+		margin-right: -10rpx;
+		margin-top: 8rpx;
+	}
+
+	.cu-promo-probe__cell2 {
+		width: 50%;
+		padding-left: 10rpx;
+		padding-right: 10rpx;
+		box-sizing: border-box;
+	}
+
+	.cu-promo-probe__cell3 {
+		width: 33.3333%;
+		padding-left: 10rpx;
+		padding-right: 10rpx;
+		box-sizing: border-box;
+	}
+
+	.cu-promo-probe__card {
+		height: 120rpx;
+		margin-top: 8rpx;
+		border-radius: 8rpx;
+		background-color: #409eff;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.cu-promo-probe__card-t {
+		font-size: 24rpx;
+		color: #ffffff;
+	}
+
+	.cu-promo-probe__img-row {
+		margin-top: 12rpx;
+		display: flex;
+		flex-direction: row;
+	}
+
+	.cu-promo-probe__img-1x1 {
+		width: 200px;
+		height: 200px;
+		margin-right: 12rpx;
+		border-radius: 16rpx;
+	}
+
+	.cu-promo-probe__img-3x4 {
+		width: 150px;
+		height: 200px;
+		border-radius: 16rpx;
+	}
+
+	.cu-promo-probe__video {
+		width: 100%;
+		height: 200px;
+		margin-top: 12rpx;
+	}
+
+	.cu-promo-probe__floor {
+		margin-top: 16rpx;
+		padding: 12rpx;
+		border-radius: 8rpx;
+		background-color: #fdf6ec;
+	}
+
+	.cu-promo-probe__floor-t {
+		font-size: 26rpx;
+		color: #303133;
+	}
+
+	.cu-promo-probe__floor-row {
+		margin-top: 8rpx;
+		display: flex;
+		flex-direction: row;
+	}
+
+	.cu-promo-probe__floor-card {
+		flex: 1;
+		height: 100rpx;
+		margin-right: 8rpx;
+		border-radius: 8rpx;
+		background-color: #faecd8;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.cu-promo-probe__floor-card-t {
+		font-size: 22rpx;
+		color: #a5673f;
+	}
+
+	.cu-promo-probe__rowitem {
+		height: 72rpx;
+		margin-top: 6rpx;
+		padding-left: 16rpx;
+		border-radius: 8rpx;
+		background-color: #ffffff;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #ebeef5;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-promo-probe__rowitem-t {
+		font-size: 24rpx;
+		color: #606266;
+	}
+</style>

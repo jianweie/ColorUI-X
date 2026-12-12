@@ -1,0 +1,248 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyPendingReceipt"><text class="shop-demo__btn-t">待收货（仅退款可用）</text></view>
+					<view class="shop-demo__btn" @tap="applyCompleted"><text class="shop-demo__btn-t">已完成（三项可用）</text></view>
+					<view class="shop-demo__btn" @tap="applyPreset"><text class="shop-demo__btn-t">mockAfterSale 预选</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyHostTypes"><text class="shop-demo__btn-t">types 覆盖（含禁用原因）</text></view>
+					<view class="shop-demo__btn" @tap="applyEmptyOrder"><text class="shop-demo__btn-t">空订单（全部禁用）</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">订单取 mockOrder()（pending-receipt），已完成档位克隆后改 status；预选档位取 mockAfterSale().type（return-refund）。types 覆盖档位用宿主数组演示禁用原因。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">点可用行发 select { type }；未选或选中行不可用时「下一步」禁用；确认发 confirm { type } 后紧跟 update:show(false)；× / 遮罩发 cancel。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<text class="shop-demo__note">{{ stateNote }}</text>
+				<view :class="themeClass">
+					<cu-shop-after-sale-type-picker :show="show" :order="order" :types="types" :value="value"
+						@update:show="onUpdateShow" @select="onSelect" @confirm="onConfirm" @cancel="onCancel">
+					</cu-shop-after-sale-type-picker>
+					<view class="shop-demo__card">
+						<text class="shop-demo__p">{{ stateNote }}</text>
+					</view>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R8-1 演示页：after-sale-type-picker（待收货 / 已完成 / 预选 / types 覆盖 / 空订单 / 暗黑 / 品牌色）。
+	import CuShopAfterSaleTypePicker from '@/pages/shop-order/components/cu-shop-after-sale-type-picker/cu-shop-after-sale-type-picker.uvue'
+	import { mockOrder, mockAfterSale } from '@/common/shop/examples/mock/index.uts'
+
+	const FAR_FUTURE = '2099-12-31T23:59:59+08:00'
+	const baseOrder = mockOrder()
+	const baseAfterSale = mockAfterSale()
+
+	function orderWith(status: string): UTSJSONObject {
+		const copy = JSON.parseObject(JSON.stringify(baseOrder))!
+		copy.set('status', status)
+		copy.set('afterSaleDeadline', FAR_FUTURE)
+		return copy
+	}
+
+	const pendingReceiptOrder = orderWith('pending-receipt')
+	const completedOrder = orderWith('completed')
+	const emptyOrder: UTSJSONObject = {}
+	const emptyTypes: Array<any> = []
+	const emptyValue = ''
+	const presetValue = baseAfterSale.getString('type', '')
+	const hostTypes: Array<any> = [
+		{ type: 'refund-only', title: '仅退款（宿主）', description: '宿主自定义说明：未发货时可用', isEnabled: false, disabledReason: '订单已发货，不可仅退款' },
+		{ type: 'return-refund', title: '退货退款（宿主）', description: '宿主自定义说明：需寄回商品', isEnabled: true, disabledReason: '' },
+		{ type: 'exchange', title: '换货（宿主）', description: '宿主自定义说明：换同款新货', isEnabled: false, disabledReason: '食品类商品不支持换货' },
+		{ type: 'reship', title: '补发（宿主）', description: '宿主自定义说明：少件或破损补寄', isEnabled: true, disabledReason: '' }
+	]
+
+	const echoText = ref<string>('—')
+	const stateNote = ref<string>('当前档位：待收货（仅退款可用）')
+	const themeClass = ref<string>('')
+	const show = ref<boolean>(false)
+	const order = ref<UTSJSONObject>(pendingReceiptOrder)
+	const types = ref<Array<any>>(emptyTypes)
+	const value = ref<string>(emptyValue)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		types.value = emptyTypes
+		value.value = emptyValue
+	}
+
+	function applyPendingReceipt(): void {
+		resetAll()
+		order.value = pendingReceiptOrder
+		show.value = true
+		stateNote.value = '当前档位：待收货（仅退款可用，其余置灰）'
+	}
+
+	function applyCompleted(): void {
+		resetAll()
+		order.value = completedOrder
+		show.value = true
+		stateNote.value = '当前档位：已完成（退货退款 / 换货 / 补发可用）'
+	}
+
+	function applyPreset(): void {
+		resetAll()
+		order.value = completedOrder
+		value.value = presetValue
+		show.value = true
+		stateNote.value = '当前档位：预选 ' + presetValue + '（来自 mockAfterSale）'
+	}
+
+	function applyHostTypes(): void {
+		resetAll()
+		order.value = completedOrder
+		types.value = hostTypes
+		show.value = true
+		stateNote.value = '当前档位：types 覆盖（仅退款与换货禁用并显示宿主原因）'
+	}
+
+	function applyEmptyOrder(): void {
+		resetAll()
+		order.value = emptyOrder
+		show.value = true
+		stateNote.value = '当前档位：空订单（四类全部禁用，「下一步」禁用）'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		order.value = completedOrder
+		themeClass.value = 'cu-theme-dark'
+		show.value = true
+		stateNote.value = '当前档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		order.value = completedOrder
+		themeClass.value = 'cu-brand-pink'
+		show.value = true
+		stateNote.value = '当前档位：品牌色'
+	}
+
+	function onUpdateShow(val: boolean): void {
+		show.value = val
+		echoText.value = 'update:show（' + (val ? 'true' : 'false') + '）'
+	}
+
+	function onSelect(payload: UTSJSONObject): void {
+		echoText.value = 'select（type=' + payload.getString('type', '') + '）'
+	}
+
+	function onConfirm(payload: UTSJSONObject): void {
+		echoText.value = 'confirm（type=' + payload.getString('type', '') + '）'
+	}
+
+	function onCancel(): void {
+		echoText.value = 'cancel'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__note {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__card {
+		margin-top: $cu-space-xs;
+		padding: $cu-space-sm;
+		border-width: 1rpx;
+		border-style: solid;
+		border-color: $cu-border-light;
+		border-radius: $cu-radius-base;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

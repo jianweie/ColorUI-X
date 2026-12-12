@@ -1,0 +1,56 @@
+<template>
+	<scroll-view :class="'demo ' + themeClass" direction="vertical" style="flex: 1">
+		<view class="demo__head">
+			<text class="demo__title">ColorUI-X 兼容索引</text>
+			<text class="demo__sub">17 类族清单已被 91 件组件目录取代；本路径保留给历史取证记录引用，日常入口请用组件目录。</text>
+		</view>
+
+		<cu-cell-group title="入口">
+			<cu-cell title="组件目录（91 件）" label="分类 + 搜索，逐件进变体矩阵页" :isLink="true" url="/pages/base/index"></cu-cell>
+			<cu-cell title="真机探针目录（55 件）" label="按类别查看判据、状态与取证文档" :isLink="true" url="/pages/probe/index"></cu-cell>
+			<cu-cell title="调试台自检" label="事件回传、disabled、跳转分支与探针直达" :isLink="true" url="/pages/debug/console"></cu-cell>
+		</cu-cell-group>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// 兼容索引：2026-10-19 启动页改为 pages/base/index 后，本页 17 类族清单一度保留「待建」占位，
+	// 与真实 91 件目录冲突。2026-10-27 改为纯跳转页，路径继续有效（历史取证记录按此路径引用）。
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.demo {
+		display: flex;
+		flex-direction: column;
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+	.demo__head {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-base;
+	}
+
+	.demo__title {
+		font-size: $cu-font-size-lg;
+		color: $cu-text-main;
+	}
+
+	.demo__sub {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+</style>

@@ -1,0 +1,19 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/quick-enter.schema.json",
+	"title": "ShopQuickEnterItem[]",
+	"type": "array",
+	"items": {
+		"type": "object",
+		"required": ["id", "title", "iconUrl", "url", "badge", "groupIndex"],
+		"additionalProperties": false,
+		"properties": {
+			"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+			"title": { "type": "string", "maxLength": 120 },
+			"iconUrl": { "type": "string" },
+			"url": { "type": "string" },
+			"badge": { "type": "string", "maxLength": 20 },
+			"groupIndex": { "type": "number", "minimum": 0, "multipleOf": 1 }
+		}
+	}
+}

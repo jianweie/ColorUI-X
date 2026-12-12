@@ -1,0 +1,33 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/address.schema.json",
+	"title": "ShopAddress",
+	"type": "object",
+	"required": [
+		"id",
+		"name",
+		"phone",
+		"province",
+		"city",
+		"district",
+		"street",
+		"detail",
+		"regionIds",
+		"isDefault",
+		"tag"
+	],
+	"additionalProperties": false,
+	"properties": {
+		"id": { "type": "string", "maxLength": 64 },
+		"name": { "type": "string", "maxLength": 60 },
+		"phone": { "type": "string", "maxLength": 30 },
+		"province": { "type": "string", "maxLength": 60 },
+		"city": { "type": "string", "maxLength": 60 },
+		"district": { "type": "string", "maxLength": 60 },
+		"street": { "type": "string", "maxLength": 60 },
+		"detail": { "type": "string", "maxLength": 200 },
+		"regionIds": { "type": "array", "items": { "type": "string" } },
+		"isDefault": { "type": "boolean" },
+		"tag": { "type": "string", "enum": ["home", "company", "school", "other"] }
+	}
+}

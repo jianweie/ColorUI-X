@@ -1,0 +1,243 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" direction="vertical" style="flex: 1">
+		<view class="probe-head">
+			<text class="probe-head__title">真机探针目录</text>
+			<view class="cux-pill"><text class="cux-pill__t">探针</text></view>
+			<text class="probe-head__sub">55 个取证页按类别列出判据、状态与取证文档。状态由 docs/04-测试与验收/实测记录/_probe_registry.tsv 生成，勿手改目录数据；返回用系统返回键。</text>
+		</view>
+
+		<view class="probe-stat">
+			<view class="probe-stat__row">
+				<view class="probe-stat__cell">
+					<text class="probe-stat__num">18</text>
+					<text class="probe-stat__label">已取证</text>
+				</view>
+				<view class="probe-stat__cell">
+					<text class="probe-stat__num">17</text>
+					<text class="probe-stat__label">触发态</text>
+				</view>
+				<view class="probe-stat__cell">
+					<text class="probe-stat__num">8</text>
+					<text class="probe-stat__label">待补结论</text>
+				</view>
+				<view class="probe-stat__cell">
+					<text class="probe-stat__num">4</text>
+					<text class="probe-stat__label">新增</text>
+				</view>
+			</view>
+			<cu-progress :percentage="PASS_PCT"></cu-progress>
+			<text class="probe-stat__hint">已取证 18 / 47，进度条按已取证占比</text>
+		</view>
+
+		<view class="probe-filter">
+			<view v-for="(s, si) in FILTERS" :key="si" :class="st == s ? 'probe-filter__chip probe-filter__chip--on' : 'probe-filter__chip'" @click="pickStatus(s)">
+				<text :class="st == s ? 'probe-filter__t probe-filter__t--on' : 'probe-filter__t'">{{ s }}</text>
+			</view>
+		</view>
+
+		<cu-cell-group v-for="(g, gi) in groups" :key="gi" :title="g.cat + '（' + g.rows.length + ' 页）'">
+			<cu-cell v-for="(r, ri) in g.rows" :key="ri" :title="r.no + ' · ' + r.title" :label="r.purpose" :isLink="true" :url="'/pages/probe/' + r.file">
+				<template #value>
+					<cu-tag :text="r.status" :type="statusType(r.status)" size="mini"></cu-tag>
+				</template>
+			</cu-cell>
+		</cu-cell-group>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+
+	// 探针目录页：数据块由 docs/04-测试与验收/实测记录/_probe_meta.mjs --catalog 生成，唯一人工来源是 _probe_registry.tsv；
+	// 新增 / 删除探针时先改注册表，再跑 --catalog 与 --check。哨兵之外的手写区由本页维护。
+	// probe-catalog:start
+	// ==== 探针目录数据（生成块，勿手改）====
+	type ProbeRow = { no: string; cat: string; title: string; purpose: string; status: string; file: string }
+	const PROBES: ProbeRow[] = [
+		{ no: '01', cat: '语言 / 样式 / 编译', title: 'CSS 支持矩阵', purpose: '13 项 CSS 能力逐项对照', status: '已取证', file: 'css-probe' },
+		{ no: '02', cat: '语言 / 样式 / 编译', title: '1px 边框与 currentColor', purpose: '1px 四边与 currentColor 取值对照', status: '已取证', file: 'px-color' },
+		{ no: '03', cat: '语言 / 样式 / 编译', title: '点击态 hover-class', purpose: '按住变黄、松开复原', status: '已取证', file: 'hover-class' },
+		{ no: '04', cat: '语言 / 样式 / 编译', title: 'flex-shrink 初值', purpose: '三条 400rpx 子项同排对照', status: '已取证', file: 'flex-shrink' },
+		{ no: '05', cat: '语言 / 样式 / 编译', title: '事件冒泡与 .stop', purpose: '四格内层有无修饰符对照', status: '已取证', file: 'stop-modifier' },
+		{ no: '06', cat: '语言 / 样式 / 编译', title: '布尔 prop 两种传法', purpose: '裸值与冒号绑定对照', status: '已取证', file: 'bool-prop' },
+		{ no: '07', cat: '语言 / 样式 / 编译', title: 'component :is 动态组件', purpose: '8 组动态构造对照', status: '已取证', file: 'dyn-component' },
+		{ no: '08', cat: '语言 / 样式 / 编译', title: 'customClass 样式穿透', purpose: '宿主包一层与类下发的 G0 对照', status: '已取证', file: 'class-fallthrough' },
+		{ no: '09', cat: '语言 / 样式 / 编译', title: '@update: 事件语法', purpose: '验证 @update:show 与 @update:modelValue 是否派发', status: '新增', file: 'update-syntax' },
+		{ no: '45', cat: '语言 / 样式 / 编译', title: '@font-face 三小项', purpose: '外链 / 未声明族 / 默认字体三对照 + 模块内与工程根两条本地 src + base64 内联 + .uts 取码点两写法', status: '待补结论', file: 'font-face' },
+		{ no: '47', cat: '语言 / 样式 / 编译', title: '对外工具库 G1–G8', purpose: '工具库 v0.3 八项语言/API 能力一次取证', status: '新增', file: 'utils' },
+		{ no: '49', cat: '语言 / 样式 / 编译', title: '16ms ticker + transform 连续性', purpose: 'setInterval(16) 驱动 transform 的帧率、停止行为与重进叠加', status: '已取证', file: 'bingo-ticker' },
+		{ no: '10', cat: '组件缺陷隔离', title: 'cu-link 折行裁切隔离', purpose: 'L1 至 L8 八档复刻与组件对照', status: '已取证', file: 'link-lineclip' },
+		{ no: '11', cat: '组件缺陷隔离', title: 'cu-read-more 裁切隔离', purpose: '定高盒五档与十行内容对照', status: '已取证', file: 'overflow-clip' },
+		{ no: '12', cat: '组件缺陷隔离', title: 'cu-textarea 高度复现', purpose: 'T1 复现组件写法与 T2 对照', status: '已取证', file: 'textarea-height' },
+		{ no: '13', cat: '组件缺陷隔离', title: '状态字形选型', purpose: '三角与圆点两组候选字形', status: '已取证', file: 'state-glyph' },
+		{ no: '14', cat: '组件缺陷隔离', title: '主题 color 继承', purpose: 'view.bg-* 与裸 text 对照', status: '已取证', file: 'bg-inherit' },
+		{ no: '15', cat: '原生能力', title: 'canvas 上下文', purpose: 'canvas 取上下文并绘制', status: '已取证', file: 'canvas' },
+		{ no: '16', cat: '原生能力', title: 'uni.chooseImage 选图', purpose: '调起系统选图并回执', status: '已取证', file: 'choose-image' },
+		{ no: '17', cat: '原生能力', title: '原生 picker-view 滚轮', purpose: '滚轮 change 回传下标与次数', status: '已取证', file: 'picker-view' },
+		{ no: '18', cat: '原生能力', title: '触摸事件链路', purpose: 'touchstart/move/end 计数与坐标', status: '已取证', file: 'touch' },
+		{ no: '19', cat: '原生能力', title: '长列表与 scrolltolower', purpose: '1000 行滚动与触底计数', status: '已取证', file: 'long-list' },
+		{ no: '46', cat: '原生能力', title: 'rich-text 内嵌 img', purpose: '静态 / 网络 / base64 / file:// 四档 src', status: '新增', file: 'richtext-img' },
+		{ no: '50', cat: '原生能力', title: '触摸点 → canvas 局部坐标', purpose: 'touchstart / move / end 触点换算到 canvas 局部坐标', status: '已取证', file: 'bingo-touch' },
+		{ no: '52', cat: '原生能力', title: 'canvas dpr 与 ctx.scale', purpose: '高 dpr 下 canvas 缓冲区尺寸与 ctx.scale 后的绘制精度', status: '已取证', file: 'bingo-canvas-dpr' },
+		{ no: '53', cat: '原生能力', title: 'canvas destination-out / drawImage', purpose: '刮擦卡所需的合成模式与贴图通路', status: '已取证', file: 'bingo-canvas-erase' },
+		{ no: '54', cat: '原生能力', title: 'GiftRain 20 节点性能', purpose: '20 个绝对定位节点 + 16ms interval 的帧率与稳定性', status: '已取证', file: 'bingo-rain' },
+		{ no: '20', cat: '弹层触发态', title: '底部弹层触发态', purpose: 'cu-popup mode=bottom 常驻', status: '触发态', file: 'layer-popup-bottom' },
+		{ no: '21', cat: '弹层触发态', title: '居中弹层触发态', purpose: 'cu-popup mode=center 常驻', status: '触发态', file: 'layer-popup-center' },
+		{ no: '22', cat: '弹层触发态', title: '右侧弹层触发态', purpose: 'cu-popup mode=right 常驻', status: '触发态', file: 'layer-popup-right' },
+		{ no: '23', cat: '弹层触发态', title: '右侧弹层背景色变体', purpose: 'right 档加 bgColor 便于量面板边界', status: '触发态', file: 'layer-popup-right-bg' },
+		{ no: '24', cat: '弹层触发态', title: '右侧弹层定宽变体', purpose: 'right 档再给内容盒 480rpx 宽', status: '触发态', file: 'layer-popup-right-w' },
+		{ no: '25', cat: '弹层触发态', title: '默认 modal 触发态', purpose: 'cu-modal 默认形态常驻', status: '触发态', file: 'layer-modal-default' },
+		{ no: '26', cat: '弹层触发态', title: 'negativeTop 修复复验', purpose: 'modal 落点修复后的复验页', status: '触发态', file: 'layer-modal-reverse' },
+		{ no: '27', cat: '弹层触发态', title: '遮罩压暗对照', purpose: '遮罩之下的对照文字', status: '触发态', file: 'layer-overlay' },
+		{ no: '28', cat: '弹层触发态', title: '动作面板触发态', purpose: 'cu-action-sheet 常驻', status: '触发态', file: 'layer-action-sheet' },
+		{ no: '29', cat: '弹层触发态', title: 'loading 三态', purpose: 'cu-loading 三种形态同屏', status: '触发态', file: 'layer-loading' },
+		{ no: '30', cat: '弹层触发态', title: 'toast 三档位置', purpose: 'top/center/bottom 同屏', status: '触发态', file: 'layer-toast' },
+		{ no: '31', cat: '弹层触发态', title: 'back-top 触发态', purpose: 'scrollTop 越过阈值常驻', status: '触发态', file: 'layer-back-top' },
+		{ no: '32', cat: '弹层触发态', title: 'collapse 展开态', purpose: 'expanded=true 常驻', status: '触发态', file: 'layer-collapse-open' },
+		{ no: '33', cat: '弹层触发态', title: '过渡结束态', purpose: '九档 mode 同屏、show 写死 true', status: '触发态', file: 'layer-transition' },
+		{ no: '34', cat: '弹层触发态', title: 'notify 长文案折行', purpose: '长文案折行复验', status: '触发态', file: 'layer-notify' },
+		{ no: '35', cat: '弹层触发态', title: 'notify 折行改前复现', purpose: '改前写法加长文案复刻', status: '触发态', file: 'layer-notify-nowrap' },
+		{ no: '36', cat: '弹层触发态', title: 'tooltip 长按与事件名对照', purpose: '长按气泡与 tap/longpress 双事件名', status: '触发态', file: 'layer-tooltip-longpress' },
+		{ no: '37', cat: 'swiper 分页取证', title: 'V1 裸 swiper 对照', purpose: '裸 swiper 三张 slide', status: '待补结论', file: 'swiper-paging' },
+		{ no: '38', cat: 'swiper 分页取证', title: 'V6 页面级复刻', purpose: '复刻 cu-swiper 的 DOM 与样式', status: '待补结论', file: 'swiper-paging2' },
+		{ no: '39', cat: 'swiper 分页取证', title: 'view 与 image slide 对照', purpose: 'view 色块与 image 两种 slide', status: '待补结论', file: 'swiper-paging3' },
+		{ no: '40', cat: 'swiper 分页取证', title: 'C0 对照与 n+1 读数', purpose: '色块 slide 加页内读数', status: '待补结论', file: 'swiper-paging4' },
+		{ no: '41', cat: 'swiper 分页取证', title: 'X4 致因 aspectFill', purpose: '改 image mode 定位致因', status: '待补结论', file: 'swiper-paging5' },
+		{ no: '42', cat: 'swiper 分页取证', title: 'Y1 绝对定位修复', purpose: '图片绝对定位铺满 item', status: '待补结论', file: 'swiper-paging6' },
+		{ no: '43', cat: 'swiper 分页取证', title: 'P1 宽度复验', purpose: '补 width:100% 后复验', status: '待补结论', file: 'swiper-paging7' },
+		{ no: '44', cat: 'swiper 分页取证', title: 'Q1 与 W1 主选', purpose: '内层绝对定位盒与 flex 两种主选', status: '待补结论', file: 'swiper-paging8' }
+	]
+	const PASS_PCT: number = 46
+	// ==== 探针目录数据结束 ====
+	// probe-catalog:end
+
+	const CATEGORIES: string[] = ['语言 / 样式 / 编译', '组件缺陷隔离', '原生能力', '弹层触发态', 'swiper 分页取证']
+	const FILTERS: string[] = ['全部', '已取证', '触发态', '待补结论', '新增']
+
+	type ProbeGroup = { cat: string; num: number; rows: ProbeRow[] }
+
+	const st = ref('全部')
+
+	// 状态 → cu-tag type：与生成器 STATUS_TYPE 同一张表（已取证 success / 新增 primary / 触发态 info / 待补结论 warning）
+	function statusType(s: string): string {
+		if (s == '已取证') { return 'success' }
+		if (s == '新增') { return 'primary' }
+		if (s == '触发态') { return 'info' }
+		return 'warning'
+	}
+
+	function pickStatus(s: string) {
+		st.value = s
+	}
+
+	// 先按 CATEGORIES 顺序分组，再按 st 过滤，空组不产出；UTS 无前向引用，本段必须排在 PROBES 之后
+	const groups = computed((): ProbeGroup[] => {
+		const out: ProbeGroup[] = []
+		for (let i = 0; i < CATEGORIES.length; i++) {
+			const cat = CATEGORIES[i]
+			const rows = PROBES.filter((r: ProbeRow): boolean => r.cat == cat && (st.value == '全部' || r.status == st.value))
+			if (rows.length > 0) { out.push({ cat: cat, num: rows.length, rows: rows }) }
+		}
+		return out
+	})
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.probe-head {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-base;
+		background-color: $cu-bg-surface;
+	}
+
+	.probe-head__title {
+		font-size: $cu-font-size-xl;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.probe-head__sub {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.probe-stat {
+		display: flex;
+		flex-direction: column;
+		margin: 0 $cu-space-base $cu-space-sm $cu-space-base;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+		border-radius: $cu-radius-lg;
+	}
+
+	.probe-stat__row {
+		display: flex;
+		flex-direction: row;
+		padding-bottom: $cu-space-sm;
+	}
+
+	.probe-stat__cell {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		width: 25%;
+	}
+
+	.probe-stat__num {
+		font-size: $cu-font-size-xl;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.probe-stat__label {
+		margin-top: 4rpx;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.probe-stat__hint {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.probe-filter {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		padding: 0 $cu-space-base $cu-space-sm;
+	}
+
+	.probe-filter__chip {
+		padding: 8rpx $cu-space-sm;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.probe-filter__chip--on {
+		background-color: $cu-color-blue;
+	}
+
+	.probe-filter__t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.probe-filter__t--on {
+		color: $cu-color-white;
+	}
+</style>

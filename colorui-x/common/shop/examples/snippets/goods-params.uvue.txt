@@ -1,0 +1,68 @@
+<!-- cu-shop-goods-params · 样例数据已内联为片段内字面量，不依赖全量库示例数据；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref<Array<any>>(JSON.parseArray(`
+[
+	{
+		"title": "规格参数",
+		"items": [
+			{
+				"label": "净含量",
+				"value": "500ml",
+				"isCopyable": false
+			},
+			{
+				"label": "包装",
+				"value": "单瓶装",
+				"isCopyable": false
+			},
+			{
+				"label": "产地",
+				"value": "湖南怀化",
+				"isCopyable": false
+			}
+		]
+	},
+	{
+		"title": "保质期与储存",
+		"items": [
+			{
+				"label": "保质期",
+				"value": "18 个月",
+				"isCopyable": false
+			},
+			{
+				"label": "储存条件",
+				"value": "阴凉避光，开封后 6 个月内用完",
+				"isCopyable": false
+			}
+		]
+	},
+	{
+		"title": "服务",
+		"items": [
+			{
+				"label": "发票",
+				"value": "支持电子普通发票",
+				"isCopyable": false
+			},
+			{
+				"label": "发货",
+				"value": "48 小时内发出",
+				"isCopyable": false
+			}
+		]
+	}
+]
+`)!)
+
+function onExpand() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-goods-params :groups="data" @expand="onExpand" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

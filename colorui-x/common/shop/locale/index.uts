@@ -1,0 +1,37 @@
+// Shop 文案运行时（R0-2，方案 §2.5）：把两包词条注册进 colorui-x 的 locale store，再转调 cuT / cuTf。
+// 幂等：多次调用只注册一次；注册走 registerLocale 的自定义包通道，只覆盖 shop.* key，不吞基础组件词条。
+// 2026-11-01 拆包（台账 261）：815 条拆成每包 200 条共 5 包，逐包 append 注册。
+// 原因见 zh-Hans.uts 文件头 —— 单字面量过大时 UTS 编译器会把键编成 Kotlin 属性名，点号非法。
+
+import { registerLocale, cuT, cuTf } from '@/uni_modules/colorui-x/store/locale.uts'
+import { shopZhHansPack1, shopZhHansPack2, shopZhHansPack3, shopZhHansPack4, shopZhHansPack5 } from './zh-Hans.uts'
+import { shopEnPack1, shopEnPack2, shopEnPack3, shopEnPack4, shopEnPack5 } from './en.uts'
+
+let shopLocaleInited = false
+
+export function ensureShopLocale(): void {
+	if (shopLocaleInited) {
+		return
+	}
+	registerLocale('zh-Hans', shopZhHansPack1, true)
+	registerLocale('zh-Hans', shopZhHansPack2, true)
+	registerLocale('zh-Hans', shopZhHansPack3, true)
+	registerLocale('zh-Hans', shopZhHansPack4, true)
+	registerLocale('zh-Hans', shopZhHansPack5, true)
+	registerLocale('en', shopEnPack1, true)
+	registerLocale('en', shopEnPack2, true)
+	registerLocale('en', shopEnPack3, true)
+	registerLocale('en', shopEnPack4, true)
+	registerLocale('en', shopEnPack5, true)
+	shopLocaleInited = true
+}
+
+export function cuShopT(key: string): string {
+	ensureShopLocale()
+	return cuT(key)
+}
+
+export function cuShopTf(key: string, name: string, value: string): string {
+	ensureShopLocale()
+	return cuTf(key, name, value)
+}

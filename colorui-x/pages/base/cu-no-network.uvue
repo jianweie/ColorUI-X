@@ -1,0 +1,280 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" scroll-y="true">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">无网络提示</text>
+				<text class="demo__sub">断网时的占位提示</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-no-network</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">触发</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<text class="demo__p">① 模拟器：下拉状态栏关 WiFi/移动数据，或宿主系统开飞行模式 ⇒ 组件应整屏盖住本页并显示提示与「重试」按钮。</text>
+					<view class="cux-sec__gap"></view>
+					<text class="demo__p">② 恢复网络 ⇒ 覆盖层应自动消失，并触发一次 connected 事件（计数器 +1）。</text>
+					<view class="cux-sec__gap"></view>
+					<text class="demo__p">③ 断网态下点「重试」⇒ 重查一次网络并发 retry；仍在断网则 toast「无网络连接」且覆盖层不关。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">本件没有 show prop，只能靠真实网络状态触发。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">网络自检</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="查询当前网络类型" type="primary" size="small" @click="probeNetwork"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<text class="demo__p">查询结果：{{ probeResult }}</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">页面侧直接调网络类型接口，与组件内部同源。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">提示文案</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-button text="默认 tips" size="mini" @click="useDefaultTips"></cu-button>
+						<cu-button text="自定义" size="mini" type="info" @click="useCustomTips"></cu-button>
+						<cu-button text="空串" size="mini" type="warning" @click="useEmptyTips"></cu-button>
+						<cu-button text="超长" size="mini" type="error" @click="useLongTips"></cu-button>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<text class="demo__p">当前生效 tips：{{ tips }}</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">契约默认、自定义、空串（只剩图与重试）、超长四档。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">图片</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-button text="无图" size="mini" @click="useNoImage"></cu-button>
+						<cu-button text="远程图" size="mini" type="primary" @click="useRemoteImage"></cu-button>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<text class="demo__p">⚠ 参考实现 image 走 u-icon 的图片模式（imgMode=widthFit）；本件改用真实 &lt;image&gt; 节点 + mode=widthFix，全仓零先例 ⇒ 真机验证项。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">空（默认不渲染）、网络图地址、本地静态路径三种。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">层级</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-button text="zIndex 空" size="mini" @click="useZIndexEmpty"></cu-button>
+						<cu-button text="zIndex=99999" size="mini" type="primary" @click="useZIndexHigh"></cu-button>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<text class="demo__p">本页下方有一个 z-index: 9998 的对照层；断网后若覆盖层盖不住它，即说明内联 z-index 在 App 端未生效。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">zIndex 空串不下发；传大值可压过页面内定位层。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">自定义样式</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-button text="恢复白底" size="mini" @click="usePlainStyle"></cu-button>
+						<cu-button text="自定义底" size="mini" type="info" @click="useCustomBg"></cu-button>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customClass 与 customStyle 叠加，把整屏层背景改成浅灰。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">事件</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<text class="demo__p">connected：{{ connectedCount }}　disconnected：{{ disconnectedCount }}　retry：{{ retryCount }}</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">连接、断开、重试三类各计一次。</text>
+			</view>
+		</view>
+
+		<view class="demo__zlayer">
+			<view class="cux-card">
+			<view class="cux-sec">
+				<view class="cux-sec__bar cux-sec__bar--orange"></view>
+				<text class="demo__zlayer__text cux-sec__t">对照层 z-index: 9998</text>
+			</view>
+			<view class="cux-sec__stage">
+			</view>
+			</view>
+		</view>
+
+		<cu-no-network
+			:tips="tips"
+			:image="image"
+			:zIndex="zIndex"
+			:customStyle="customStyle"
+			@connected="onConnected"
+			@disconnected="onDisconnected"
+			@retry="onRetry"
+		></cu-no-network>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">合法取值：tips(String，契约默认「哎呀，网络信号丢失」)、zIndex(String 空串 = 不下发；本仓由 [String,Number] 默认 '' 收成)、image(String，参考实现 6 KB base64 默认值已收成 ''；空则不渲染图)、customStyle(Object)/customClass(String) 可叠加、url/linkType 声明未消费；事件 connected / disconnected（按网络类型二选一）、retry（点重试）；无 slot；显隐由组件内部监听网络自管，无 show prop；组件靠 easycom 解析，不写 import；⚠ 全屏遮罩的 @touchmove.stop.prevent 同样拦不住页面滚动（限制 34）；弹层显示时请在页面侧关根滚动（page-meta 或根 scroll-view scroll-y=false）</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-no-network demo（波次 2 批次 B2a，T2-B12）
+	// 根 scroll-view 必须给 flex:1（波次 1 真机结论）；easycom 直写标签不 import。
+	// ⚠ 待核实：uni.getNetworkType 在本仓页面侧的回调对象类型、:customStyle 传 UTSJSONObject 字面量、@connected/@disconnected 事件名绑定、<image> 节点渲染。
+
+	const tips = ref('哎呀，网络信号丢失')
+	const image = ref('')
+	const zIndex = ref('')
+	const customStyle = ref<UTSJSONObject>({})
+	const probeResult = ref('未查询')
+	const connectedCount = ref(0)
+	const disconnectedCount = ref(0)
+	const retryCount = ref(0)
+
+	function useDefaultTips() { tips.value = '哎呀，网络信号丢失' }
+	function useCustomTips() { tips.value = '当前无网络连接，请检查设置' }
+	function useEmptyTips() { tips.value = '' }
+	function useLongTips() { tips.value = '超长提示文案：哎呀哎呀哎呀哎呀哎呀哎呀哎呀哎呀哎呀哎呀哎呀哎呀哎呀哎呀哎呀哎呀哎呀哎呀哎呀哎呀' }
+
+	function useNoImage() { image.value = '' }
+	function useRemoteImage() { image.value = 'https://img.dcloud.net.cn/logo.png' }
+
+	function useZIndexEmpty() { zIndex.value = '' }
+	function useZIndexHigh() { zIndex.value = '99999' }
+
+	function usePlainStyle() { customStyle.value = {} }
+	function useCustomBg() { customStyle.value = { backgroundColor: '#f1f1f1' } }
+
+	// 页面侧独立查询一次，用来交叉验证组件内部监听是否真的挂上了
+	function probeNetwork() {
+		uni.getNetworkType({
+			success: (res) => {
+				probeResult.value = res.networkType
+			},
+			fail: () => {
+				probeResult.value = '查询失败'
+			}
+		})
+	}
+
+	function onConnected() { connectedCount.value = connectedCount.value + 1 }
+	function onDisconnected() { disconnectedCount.value = disconnectedCount.value + 1 }
+	function onRetry() { retryCount.value = retryCount.value + 1 }
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.demo__p {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+	}
+
+	/* 对照层：用来验内联 z-index 与 fixed 覆盖关系（position: fixed 本仓未实测 ⇒ 真机验证项） */
+	.demo__zlayer {
+		position: fixed;
+		left: $cu-space-base;
+		bottom: $cu-space-base;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: $cu-space-xs $cu-space-sm;
+		background-color: $cu-bg-control;
+		z-index: 9998;
+	}
+
+	.demo__zlayer__text {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+</style>

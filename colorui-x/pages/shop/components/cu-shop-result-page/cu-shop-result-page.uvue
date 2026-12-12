@@ -1,0 +1,341 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<view class="cu-shop-result-page__head">
+			<slot name="icon">
+				<view :class="markClass">
+					<text class="cu-shop-result-page__mark-t">{{ statusMark }}</text>
+				</view>
+			</slot>
+			<text class="cu-shop-result-page__title">{{ resolvedTitle }}</text>
+			<text v-if="description != ''" class="cu-shop-result-page__desc">{{ description }}</text>
+		</view>
+
+		<view v-if="showDetails" class="cu-shop-result-page__details">
+			<view v-for="(item, index) in visibleDetails" :key="index" class="cu-shop-result-page__row" @tap="onDetail(item, index)">
+				<text class="cu-shop-result-page__row-label">{{ labelOf(item) }}</text>
+				<text class="cu-shop-result-page__row-value">{{ valueOf(item) }}</text>
+				<view class="cu-shop-result-page__copy" @tap.stop="onCopy(item)">
+					<text class="cu-shop-result-page__copy-t">{{ copyText }}</text>
+				</view>
+			</view>
+			<view v-if="detailsCount > 6" class="cu-shop-result-page__toggle" @tap="toggleExpand">
+				<text class="cu-shop-result-page__toggle-t">{{ expanded ? collapseText : moreText }}</text>
+			</view>
+		</view>
+
+		<slot name="extra"></slot>
+
+		<view v-if="primaryText != '' || secondaryText != ''" class="cu-shop-result-page__actions">
+			<view v-if="secondaryText != ''" class="cu-shop-result-page__btn cu-shop-result-page__btn--secondary" @tap="onSecondary">
+				<text class="cu-shop-result-page__btn-t cu-shop-result-page__btn-t--secondary">{{ secondaryText }}</text>
+			</view>
+			<view v-if="primaryText != ''" :class="primaryBtnClass" @tap="onPrimary">
+				<text class="cu-shop-result-page__btn-t cu-shop-result-page__btn-t--primary">{{ primaryText }}</text>
+			</view>
+		</view>
+
+		<slot name="footer"></slot>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-result-page —— 结果页（R1-1，方案 §6.1 自研件）。
+	// 状态图形用几何块 + 符号（禁图标字体、禁 background-image）；明细超过 6 行折叠；copy 只 emit，不碰剪贴板。
+	// 明细字段以 docs/01-交付与接入/电商数据字典.md 的 ShopResultDetail 为准（label / value），方案 §6.1 的 copyable 字段字典未收，不实现。
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		status: { type: String, default: 'success' },
+		title: { type: String, default: '' },
+		description: { type: String, default: '' },
+		details: { type: Array, default: (): Array<any> => [] },
+		primaryText: { type: String, default: '' },
+		secondaryText: { type: String, default: '' },
+		theme: { type: String, default: '' },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['primary', 'secondary', 'clickDetail', 'copy'])
+
+	const expanded = ref(false)
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function labelOf(value: any | null): string {
+		return toObj(value).getString('label', '')
+	}
+
+	function valueOf(value: any | null): string {
+		return toObj(value).getString('value', '')
+	}
+
+	const detailsCount = computed((): number => {
+		return props.details.length
+	})
+
+	const showDetails = computed((): boolean => {
+		return props.details.length > 0
+	})
+
+	const visibleDetails = computed((): Array<any> => {
+		if (expanded.value || props.details.length <= 6) {
+			// type: Array 的 prop 是 UTSArray<Any?>，computed 声明为 Array<any> 需显式断言
+			return props.details as Array<any>
+		}
+		const out: Array<any> = []
+		for (let i = 0; i < 6; i++) {
+			const row = props.details[i]
+			// props.details 是 type: Array ⇒ 元素为 Any?；push 形参要非空，先收窄
+			if (row != null) {
+				out.push(row)
+			}
+		}
+		return out
+	})
+
+	const resolvedTitle = computed((): string => {
+		if (props.title != '') {
+			return props.title
+		}
+		return cuShopT('shop.resultPage.' + props.status + 'Title')
+	})
+
+	const statusMark = computed((): string => {
+		if (props.status == 'success') { return '✓' }
+		if (props.status == 'fail') { return '×' }
+		if (props.status == 'processing') { return '…' }
+		return 'i'
+	})
+
+	const resolvedTheme = computed((): string => {
+		if (props.theme != '') {
+			return props.theme
+		}
+		if (props.status == 'success') { return 'success' }
+		if (props.status == 'fail') { return 'danger' }
+		return 'primary'
+	})
+
+	const markClass = computed((): string => {
+		return 'cu-shop-result-page__mark cu-shop-result-page__mark--' + resolvedTheme.value
+	})
+
+	const primaryBtnClass = computed((): string => {
+		return 'cu-shop-result-page__btn cu-shop-result-page__btn--' + resolvedTheme.value
+	})
+
+	const copyText = computed((): string => cuShopT('shop.resultPage.copy'))
+	const moreText = computed((): string => cuShopT('shop.common.more'))
+	const collapseText = computed((): string => cuShopT('shop.resultPage.collapse'))
+
+	const rootClass = computed((): string => {
+		return 'cu-shop-result-page' + (props.customClass == '' ? '' : ' ' + props.customClass)
+	})
+
+	function toggleExpand(): void {
+		expanded.value = !expanded.value
+	}
+
+	function onDetail(item: any | null, index: number): void {
+		const payload: UTSJSONObject = { detail: toObj(item), index: index }
+		emit('clickDetail', payload)
+	}
+
+	function onCopy(item: any | null): void {
+		const payload: UTSJSONObject = { text: valueOf(item) }
+		emit('copy', payload)
+	}
+
+	function onPrimary(): void {
+		emit('primary')
+	}
+
+	function onSecondary(): void {
+		emit('secondary')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-result-page {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-result-page__head {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding-top: $shop-space-lg;
+		padding-bottom: $shop-space-base;
+	}
+
+	.cu-shop-result-page__mark {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 120rpx;
+		height: 120rpx;
+		border-radius: $shop-radius-circle;
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-result-page__mark--success {
+		background-color: $shop-color-success;
+	}
+
+	.cu-shop-result-page__mark--danger {
+		background-color: $shop-color-danger;
+	}
+
+	.cu-shop-result-page__mark--warning {
+		background-color: $shop-color-warning;
+	}
+
+	.cu-shop-result-page__mark--primary {
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-result-page__mark-t {
+		font-size: $shop-font-xl;
+		font-weight: $shop-font-weight-bold;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-result-page__title {
+		margin-top: $shop-space-base;
+		font-size: $shop-font-xl;
+		font-weight: $shop-font-weight-bold;
+		line-height: $shop-line-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-result-page__desc {
+		margin-top: $shop-space-sm;
+		font-size: $shop-font-base;
+		line-height: $shop-line-base;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-result-page__details {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-sm;
+		background-color: $shop-bg-page;
+		border-radius: $shop-radius-md;
+	}
+
+	.cu-shop-result-page__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-result-page__row-label {
+		width: 200rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-result-page__row-value {
+		flex: 1;
+		font-size: $shop-font-sm;
+		line-height: $shop-line-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-result-page__copy {
+		margin-left: $shop-space-sm;
+		padding-left: $shop-space-sm;
+		padding-right: $shop-space-sm;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+		border-radius: $shop-radius-round;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $shop-border-base;
+	}
+
+	.cu-shop-result-page__copy-t {
+		font-size: $shop-font-xs;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-result-page__toggle {
+		display: flex;
+		flex-direction: row;
+		justify-content: center;
+		padding-top: $shop-space-sm;
+	}
+
+	.cu-shop-result-page__toggle-t {
+		font-size: $shop-font-sm;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-result-page__actions {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-lg;
+	}
+
+	.cu-shop-result-page__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		height: 88rpx;
+		border-radius: $shop-radius-round;
+	}
+
+	.cu-shop-result-page__btn--primary {
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-result-page__btn--success {
+		background-color: $shop-color-success;
+	}
+
+	.cu-shop-result-page__btn--warning {
+		background-color: $shop-color-warning;
+	}
+
+	.cu-shop-result-page__btn--danger {
+		background-color: $shop-color-danger;
+	}
+
+	.cu-shop-result-page__btn--secondary {
+		margin-bottom: $shop-space-sm;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $shop-border-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-result-page__btn-t {
+		font-size: $shop-font-md;
+	}
+
+	.cu-shop-result-page__btn-t--primary {
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-result-page__btn-t--secondary {
+		color: $shop-text-main;
+	}
+</style>

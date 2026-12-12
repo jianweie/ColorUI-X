@@ -1,0 +1,50 @@
+<!-- cu-shop-quick-enter · 样例数据已内联为片段内字面量，不依赖全量库示例数据，图片已本地化（片段不联网）；复制片段前请把本包 examples/assets/images/ 整个目录拷到宿主项目 static/cu-shop-images/ 下，片段内图片引用形如 /static/cu-shop-images/xxx.jpg；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref<Array<any>>(JSON.parseArray(`
+[
+	{
+		"id": "quick-1",
+		"title": "领券中心",
+		"iconUrl": "/static/cu-shop-images/quick-1_80x80.jpg",
+		"url": "/pages/shop/coupon",
+		"badge": "HOT",
+		"groupIndex": 1
+	},
+	{
+		"id": "quick-2",
+		"title": "每日上新",
+		"iconUrl": "/static/cu-shop-images/quick-2_80x80.jpg",
+		"url": "/pages/shop/goods-card",
+		"badge": "",
+		"groupIndex": 1
+	},
+	{
+		"id": "quick-3",
+		"title": "会员专区",
+		"iconUrl": "/static/cu-shop-images/quick-3_80x80.jpg",
+		"url": "/pages/shop/ecard",
+		"badge": "会员",
+		"groupIndex": 2
+	},
+	{
+		"id": "quick-4",
+		"title": "售后助手",
+		"iconUrl": "/static/cu-shop-images/quick-4_80x80.jpg",
+		"url": "/pages/shop/result-page",
+		"badge": "",
+		"groupIndex": 2
+	}
+]
+`)!)
+
+function onClick() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-quick-enter :data="data" @click="onClick" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

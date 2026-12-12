@@ -1,0 +1,215 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">徽标</text>
+				<text class="demo__sub">数字与小红点角标</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-badge</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="bd-demo__row">
+						<cu-badge value="5"></cu-badge>
+						<cu-badge value="0"></cu-badge>
+						<cu-badge value="0" :showZero="true"></cu-badge>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">type 默认 error；value 空串且 showZero=false 时整件不渲染，本行显式给了值。第二个 value=0 且 showZero=false，整件不应出现。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">类型</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="bd-demo__row">
+						<cu-badge type="error" value="1"></cu-badge>
+						<cu-badge type="warning" value="2"></cu-badge>
+						<cu-badge type="success" value="3"></cu-badge>
+						<cu-badge type="primary" value="4"></cu-badge>
+						<cu-badge type="info" value="6"></cu-badge>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">五档底色：error / warning / success / primary / info。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">反色</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="bd-demo__row">
+						<cu-badge :inverted="true" type="error" value="1"></cu-badge>
+						<cu-badge :inverted="true" type="warning" value="2"></cu-badge>
+						<cu-badge :inverted="true" type="success" value="3"></cu-badge>
+						<cu-badge :inverted="true" type="primary" value="4"></cu-badge>
+						<cu-badge :inverted="true" type="info" value="6"></cu-badge>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">inverted 五档：根节点不挂 type 底色类，文字色取主题色。inverted 档字号 26rpx 无同值档，进档取 28rpx，比上一组略大。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">圆点 / 尖角</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="bd-demo__row">
+						<cu-badge :isDot="true"></cu-badge>
+						<cu-badge :isDot="true" type="info"></cu-badge>
+						<cu-badge shape="horn" value="NEW"></cu-badge>
+						<cu-badge :isDot="true" bgColor="#39b54a"></cu-badge>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">isDot 时不渲染文字节点；shape=horn 时左下角变直角。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">数字格式</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="bd-demo__row">
+						<cu-badge :max="99" value="100"></cu-badge>
+						<cu-badge numberType="ellipsis" :max="99" value="100"></cu-badge>
+						<cu-badge numberType="limit" value="1500"></cu-badge>
+						<cu-badge numberType="limit" value="25000"></cu-badge>
+						<cu-badge numberType="limit" value="999"></cu-badge>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">numberType 三档加 max：第一档应显示 99+，第二档显示三个点，limit 档显示 1.5k / 2.5w / 999。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">自定义色</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="bd-demo__row">
+						<cu-badge value="新"></cu-badge>
+						<cu-badge value=""></cu-badge>
+						<cu-badge :show="false" value="8"></cu-badge>
+						<cu-badge bgColor="#303133" color="#fbbd08" value="7"></cu-badge>
+						<cu-badge customClass="bd-demo__custom" value="9"></cu-badge>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">非数值、空串、show=false、bgColor 与 color 内联、customClass 五种情况；value 解析不出数字时原样显示，空串那一件不应出现。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">定位偏移</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="bd-demo__row">
+						<cu-badge :offset="[10, 10]" :absolute="true" value="A"></cu-badge>
+						<cu-badge :customStyle="blockStyle" value="B"></cu-badge>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">offset 与 absolute 声明未消费，本仓无绝对定位先例，两个徽标都贴在行内、无位移，这是预期结果而不是漏检；附 customStyle。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的徽标，零事件、零插槽；本仓不实现绝对定位挂角，徽标随流显示。合法取值：type = error / warning / success / primary / info，numberType = overflow / ellipsis / limit。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-badge demo：13 条自声明 props + mixin 4 条全档覆盖；零事件零 slot（参考实现全文无 $emit / 无 @tap / 无 <slot>）
+	const blockStyle: UTSJSONObject = { 'margin-left': '20rpx' }
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.bd-demo__note {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.bd-demo__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+	}
+
+	.bd-demo__custom {
+		margin-left: $cu-space-xs;
+	}
+</style>

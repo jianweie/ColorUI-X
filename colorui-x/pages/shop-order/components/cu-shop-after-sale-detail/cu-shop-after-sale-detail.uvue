@@ -1,0 +1,1008 @@
+<template>
+	<view :class="rootClass" :style="[props.customStyle]">
+		<view v-if="props.loading" class="cu-shop-after-sale-detail__skeleton">
+			<view class="cu-shop-after-sale-detail__sk-line cu-shop-after-sale-detail__sk-line--lg"></view>
+			<view class="cu-shop-after-sale-detail__sk-block"></view>
+			<view class="cu-shop-after-sale-detail__sk-line"></view>
+			<view class="cu-shop-after-sale-detail__sk-line cu-shop-after-sale-detail__sk-line--short"></view>
+		</view>
+		<view v-else class="cu-shop-after-sale-detail__body">
+			<slot name="header">
+				<view class="cu-shop-after-sale-detail__header">
+					<view class="cu-shop-after-sale-detail__status-wrap">
+						<text :class="statusTextClass">{{ statusTitle }}</text>
+						<text class="cu-shop-after-sale-detail__status-desc">{{ statusDesc }}</text>
+					</view>
+					<cu-tag :type="statusTagType" size="medium" :text="typeText"></cu-tag>
+				</view>
+			</slot>
+
+			<view class="cu-shop-after-sale-detail__card">
+				<view class="cu-shop-after-sale-detail__row">
+					<text class="cu-shop-after-sale-detail__label">{{ noLabel }}</text>
+					<view class="cu-shop-after-sale-detail__row-value">
+						<text class="cu-shop-after-sale-detail__value">{{ noText }}</text>
+						<text class="cu-shop-after-sale-detail__link" @tap.stop="onCopyNo">{{ copyText }}</text>
+					</view>
+				</view>
+				<view class="cu-shop-after-sale-detail__row">
+					<text class="cu-shop-after-sale-detail__label">{{ typeLabel }}</text>
+					<text class="cu-shop-after-sale-detail__value">{{ typeText }}</text>
+				</view>
+				<view class="cu-shop-after-sale-detail__row">
+					<text class="cu-shop-after-sale-detail__label">{{ timeLabel }}</text>
+					<text class="cu-shop-after-sale-detail__value">{{ createdDate }}</text>
+				</view>
+				<view class="cu-shop-after-sale-detail__row">
+					<text class="cu-shop-after-sale-detail__label">{{ amountLabel }}</text>
+					<text class="cu-shop-after-sale-detail__amount">{{ refundText }}</text>
+				</view>
+				<view v-if="contactPhone != ''" class="cu-shop-after-sale-detail__row">
+					<text class="cu-shop-after-sale-detail__label">{{ contactLabel }}</text>
+					<view class="cu-shop-after-sale-detail__row-value">
+						<text class="cu-shop-after-sale-detail__value">{{ contactPhone }}</text>
+						<text class="cu-shop-after-sale-detail__link" @tap.stop="onCopyPhone">{{ copyText }}</text>
+					</view>
+				</view>
+				<view v-if="trackingNo != ''" class="cu-shop-after-sale-detail__row">
+					<text class="cu-shop-after-sale-detail__label">{{ logisticsLabel }}</text>
+					<view class="cu-shop-after-sale-detail__row-value">
+						<text class="cu-shop-after-sale-detail__value">{{ logisticsText }}</text>
+						<text class="cu-shop-after-sale-detail__link" @tap.stop="onCopyTracking">{{ copyText }}</text>
+					</view>
+				</view>
+			</view>
+
+			<view v-if="items.length > 0" class="cu-shop-after-sale-detail__card">
+				<text class="cu-shop-after-sale-detail__title">{{ goodsTitle }}</text>
+				<view v-for="(item, index) in items" :key="index" class="cu-shop-after-sale-detail__goods">
+					<image v-if="itemImage(index) != ''" class="cu-shop-after-sale-detail__goods-img"
+						:src="itemImage(index)" mode="aspectFill"></image>
+					<view v-else class="cu-shop-after-sale-detail__goods-img-empty">
+						<text class="cu-shop-after-sale-detail__goods-img-empty-t">·</text>
+					</view>
+					<view class="cu-shop-after-sale-detail__goods-info">
+						<text class="cu-shop-after-sale-detail__goods-title">{{ itemTitle(index) }}</text>
+						<text v-if="itemSku(index) != ''" class="cu-shop-after-sale-detail__goods-sku">{{ itemSku(index) }}</text>
+					</view>
+					<view class="cu-shop-after-sale-detail__goods-right">
+						<text class="cu-shop-after-sale-detail__goods-qty">{{ itemQty(index) }}</text>
+						<text v-if="itemRefundFen(index) > 0" class="cu-shop-after-sale-detail__goods-refund">{{ itemRefundText(index) }}</text>
+					</view>
+				</view>
+			</view>
+
+			<view class="cu-shop-after-sale-detail__slot"><slot name="before-steps"></slot></view>
+
+			<view class="cu-shop-after-sale-detail__card">
+				<text class="cu-shop-after-sale-detail__title">{{ stepsTitle }}</text>
+				<view v-for="(node, index) in stepRows" :key="index" class="cu-shop-after-sale-detail__step">
+					<view class="cu-shop-after-sale-detail__step-rail">
+						<view :class="stepDotClass(index)"></view>
+						<view v-if="index < stepRows.length - 1" class="cu-shop-after-sale-detail__step-line"></view>
+					</view>
+					<view class="cu-shop-after-sale-detail__step-body">
+						<view class="cu-shop-after-sale-detail__step-head">
+							<text :class="stepTitleClass(index)">{{ rowTitle(node) }}</text>
+							<text v-if="rowTime(node) != ''" class="cu-shop-after-sale-detail__step-time">{{ rowTime(node) }}</text>
+						</view>
+						<text v-if="rowText(node) != ''" class="cu-shop-after-sale-detail__step-text">{{ rowText(node) }}</text>
+					</view>
+				</view>
+			</view>
+
+			<view class="cu-shop-after-sale-detail__slot"><slot name="after-steps"></slot></view>
+
+			<view v-if="allRecords.length > 0" class="cu-shop-after-sale-detail__card">
+				<view class="cu-shop-after-sale-detail__card-head">
+					<text class="cu-shop-after-sale-detail__title">{{ recordsTitle }}</text>
+					<text v-if="allRecords.length > 3" class="cu-shop-after-sale-detail__link" @tap.stop="onToggleRecords">{{ recordsToggleText }}</text>
+				</view>
+				<view v-for="(record, index) in visibleRecords" :key="index" class="cu-shop-after-sale-detail__record">
+					<view class="cu-shop-after-sale-detail__record-head">
+						<text class="cu-shop-after-sale-detail__record-title">{{ rowTitle(record) }}</text>
+						<text class="cu-shop-after-sale-detail__record-time">{{ rowTime(record) }}</text>
+					</view>
+					<text class="cu-shop-after-sale-detail__record-text">{{ rowText(record) }}</text>
+				</view>
+			</view>
+
+			<view v-if="evidenceUrls.length > 0" class="cu-shop-after-sale-detail__card">
+				<text class="cu-shop-after-sale-detail__title">{{ evidenceTitle }}</text>
+				<view class="cu-shop-after-sale-detail__evidence">
+					<view v-for="(url, index) in evidenceUrls" :key="index" class="cu-shop-after-sale-detail__evidence-cell"
+						hover-class="cu-shop-after-sale-detail__evidence-cell--hover" @tap="onEvidenceTap(index)">
+						<image class="cu-shop-after-sale-detail__evidence-img" :src="url" mode="aspectFill"></image>
+					</view>
+				</view>
+			</view>
+
+			<view class="cu-shop-after-sale-detail__actions">
+				<view v-if="canCancel" class="cu-shop-after-sale-detail__action">
+					<cu-button type="error" plain size="small" :text="cancelText" @click="onCancelTap"></cu-button>
+				</view>
+				<view v-if="canModify" class="cu-shop-after-sale-detail__action">
+					<cu-button type="primary" plain size="small" :text="modifyText" @click="onModifyTap"></cu-button>
+				</view>
+				<view class="cu-shop-after-sale-detail__action">
+					<cu-button type="primary" size="small" :text="contactText" @click="onContactTap"></cu-button>
+				</view>
+			</view>
+
+			<view class="cu-shop-after-sale-detail__extra"><slot name="extra"></slot></view>
+			<view class="cu-shop-after-sale-detail__footer"><slot name="footer"></slot></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-after-sale-detail —— 售后详情（R8-2，自研，方案 §6.5）。
+	// 契约：3 条数据 props（detail / steps / loading）+ 4 条 mixin；事件 click-action{action,detail} / cancel / modify /
+	//       contact / copy{text,field} / preview{images,index}；插槽 header / before-steps / after-steps / extra / footer。
+	// steps 元素类型取 B11 字典的 ShopAfterSaleNode（方案 §6.5 写的 ShopAfterSaleStep 不在 §8.2，已登记台账）；
+	// steps 为空时按 status 推导进度节点。凭证只 emit preview，不调大图预览；单号与电话只 emit copy，不写剪贴板。
+	// 不同步状态、不请求接口、不持久化、不弹轻提示。
+	import CuTag from '@/uni_modules/colorui-x/components/cu-tag/cu-tag.uvue'
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+
+	const props = defineProps({
+		detail: { type: Object, required: true },
+		steps: { type: Array, default: (): Array<any> => [] },
+		loading: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['click-action', 'cancel', 'modify', 'contact', 'copy', 'preview'])
+
+	const showAllRecords = ref<boolean>(false)
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function moneyOf(fen: number): string {
+		return formatFen(fen, true, shopCurrencySymbol.value)
+	}
+
+	function statusLabelOf(status: string): string {
+		if (status == 'pending') {
+			return cuShopT('shop.afterSaleDetail.statusPending')
+		}
+		if (status == 'approved') {
+			return cuShopT('shop.afterSaleDetail.statusApproved')
+		}
+		if (status == 'returning') {
+			return cuShopT('shop.afterSaleDetail.statusReturning')
+		}
+		if (status == 'refunding') {
+			return cuShopT('shop.afterSaleDetail.statusRefunding')
+		}
+		if (status == 'completed') {
+			return cuShopT('shop.afterSaleDetail.statusCompleted')
+		}
+		if (status == 'rejected') {
+			return cuShopT('shop.afterSaleDetail.statusRejected')
+		}
+		if (status == 'closed') {
+			return cuShopT('shop.afterSaleDetail.statusClosed')
+		}
+		return cuShopT('shop.afterSaleDetail.statusUnknown')
+	}
+
+	function statusDescOf(status: string): string {
+		if (status == 'pending') {
+			return cuShopT('shop.afterSaleDetail.descPending')
+		}
+		if (status == 'approved') {
+			return cuShopT('shop.afterSaleDetail.descApproved')
+		}
+		if (status == 'returning') {
+			return cuShopT('shop.afterSaleDetail.descReturning')
+		}
+		if (status == 'refunding') {
+			return cuShopT('shop.afterSaleDetail.descRefunding')
+		}
+		if (status == 'completed') {
+			return cuShopT('shop.afterSaleDetail.descCompleted')
+		}
+		if (status == 'rejected') {
+			return cuShopT('shop.afterSaleDetail.descRejected')
+		}
+		if (status == 'closed') {
+			return cuShopT('shop.afterSaleDetail.descClosed')
+		}
+		return cuShopT('shop.afterSaleDetail.descUnknown')
+	}
+
+	function statusTagTypeOf(status: string): string {
+		if (status == 'pending' || status == 'refunding') {
+			return 'warning'
+		}
+		if (status == 'approved' || status == 'returning') {
+			return 'primary'
+		}
+		if (status == 'completed') {
+			return 'success'
+		}
+		if (status == 'rejected') {
+			return 'error'
+		}
+		return 'info'
+	}
+
+	function statusToneOf(status: string): string {
+		if (status == 'completed') {
+			return 'success'
+		}
+		if (status == 'rejected') {
+			return 'danger'
+		}
+		if (status == 'closed') {
+			return 'muted'
+		}
+		return 'primary'
+	}
+
+	function typeLabelOf(type: string): string {
+		if (type == 'refund-only') {
+			return cuShopT('shop.afterSaleDetail.typeRefundOnly')
+		}
+		if (type == 'return-refund') {
+			return cuShopT('shop.afterSaleDetail.typeReturnRefund')
+		}
+		if (type == 'exchange') {
+			return cuShopT('shop.afterSaleDetail.typeExchange')
+		}
+		if (type == 'reship') {
+			return cuShopT('shop.afterSaleDetail.typeReship')
+		}
+		return cuShopT('shop.afterSaleDetail.typeOther')
+	}
+
+	function isoTimeOf(iso: string): string {
+		if (iso.length >= 16) {
+			return iso.substring(0, 10) + ' ' + iso.substring(11, 16)
+		}
+		return iso
+	}
+
+	function makeNode(title: string, text: string, time: string): UTSJSONObject {
+		const node: UTSJSONObject = { title: title, text: text, time: time }
+		return node
+	}
+
+	function derivedNodes(status: string): Array<any> {
+		const out: Array<any> = []
+		out.push(makeNode(cuShopT('shop.afterSaleDetail.statusPending'), cuShopT('shop.afterSaleDetail.descPending'), ''))
+		if (status == 'approved' || status == 'returning' || status == 'refunding' || status == 'completed') {
+			out.push(makeNode(cuShopT('shop.afterSaleDetail.statusApproved'), cuShopT('shop.afterSaleDetail.descApproved'), ''))
+		}
+		if (status == 'returning' || status == 'refunding' || status == 'completed') {
+			out.push(makeNode(cuShopT('shop.afterSaleDetail.statusReturning'), cuShopT('shop.afterSaleDetail.descReturning'), ''))
+		}
+		if (status == 'refunding' || status == 'completed') {
+			out.push(makeNode(cuShopT('shop.afterSaleDetail.statusRefunding'), cuShopT('shop.afterSaleDetail.descRefunding'), ''))
+		}
+		if (status == 'completed') {
+			out.push(makeNode(cuShopT('shop.afterSaleDetail.statusCompleted'), cuShopT('shop.afterSaleDetail.descCompleted'), ''))
+		}
+		if (status == 'rejected' || status == 'closed') {
+			out.push(makeNode(statusLabelOf(status), statusDescOf(status), ''))
+		}
+		return out
+	}
+
+	const detailObj = computed((): UTSJSONObject => toObj(props.detail))
+
+	const status = computed((): string => detailObj.value.getString('status', ''))
+
+	const statusTitle = computed((): string => statusLabelOf(status.value))
+
+	const statusDesc = computed((): string => statusDescOf(status.value))
+
+	const statusTagType = computed((): string => statusTagTypeOf(status.value))
+
+	const statusTextClass = computed((): string => {
+		return 'cu-shop-after-sale-detail__status cu-shop-after-sale-detail__status--' + statusToneOf(status.value)
+	})
+
+	const typeText = computed((): string => typeLabelOf(detailObj.value.getString('type', '')))
+
+	const noText = computed((): string => {
+		const no = detailObj.value.getString('afterSaleNo', '')
+		if (no != '') {
+			return no
+		}
+		return detailObj.value.getString('id', '')
+	})
+
+	const createdDate = computed((): string => {
+		const created = detailObj.value.getString('createdAt', '')
+		if (created.length >= 10) {
+			return created.substring(0, 10)
+		}
+		return created
+	})
+
+	const refundFen = computed((): number => {
+		const direct = detailObj.value.getNumber('refundFen', 0)
+		if (direct > 0) {
+			return direct
+		}
+		const amounts = detailObj.value.getJSON('amounts')
+		if (amounts == null) {
+			return 0
+		}
+		return amounts.getNumber('refundFen', 0)
+	})
+
+	const refundText = computed((): string => moneyOf(refundFen.value))
+
+	const contactPhone = computed((): string => detailObj.value.getString('contactPhone', ''))
+
+	const items = computed((): Array<any> => {
+		const arr = detailObj.value.getArray('items')
+		if (arr == null) {
+			const empty: Array<any> = []
+			return empty
+		}
+		return arr as Array<any>
+	})
+
+	const returnLogistics = computed((): UTSJSONObject => {
+		const obj = detailObj.value.getJSON('returnLogistics')
+		return toObj(obj)
+	})
+
+	const carrierName = computed((): string => {
+		const carrier = returnLogistics.value.getJSON('carrier')
+		if (carrier == null) {
+			return ''
+		}
+		return carrier.getString('name', '')
+	})
+
+	const trackingNo = computed((): string => returnLogistics.value.getString('trackingNo', ''))
+
+	const logisticsText = computed((): string => {
+		if (carrierName.value == '') {
+			return trackingNo.value
+		}
+		if (trackingNo.value == '') {
+			return carrierName.value
+		}
+		return carrierName.value + ' ' + trackingNo.value
+	})
+
+	const stepRows = computed((): Array<any> => {
+		const out: Array<any> = []
+		if (props.steps.length == 0) {
+			return derivedNodes(status.value)
+		}
+		for (let i = 0; i < props.steps.length; i++) {
+			const node = toObj(props.steps[i])
+			out.push(makeNode(node.getString('title', ''), node.getString('text', ''), isoTimeOf(node.getString('createdAt', ''))))
+		}
+		return out
+	})
+
+	const allRecords = computed((): Array<any> => {
+		const out: Array<any> = []
+		const source = detailObj.value.getArray('steps')
+		if (source == null) {
+			return out
+		}
+		for (let i = source.length - 1; i >= 0; i--) {
+			const node = toObj(source[i])
+			out.push(makeNode(node.getString('title', ''), node.getString('text', ''), isoTimeOf(node.getString('createdAt', ''))))
+		}
+		return out
+	})
+
+	const visibleRecords = computed((): Array<any> => {
+		if (showAllRecords.value || allRecords.value.length <= 3) {
+			return allRecords.value
+		}
+		const out: Array<any> = []
+		for (let i = 0; i < 3; i++) {
+			out.push(allRecords.value[i])
+		}
+		return out
+	})
+
+	const evidenceUrls = computed((): Array<string> => {
+		const out: Array<string> = []
+		const arr = detailObj.value.getArray('evidenceUrls')
+		if (arr == null) {
+			return out
+		}
+		for (let i = 0; i < arr.length; i++) {
+			const raw = arr[i]
+			if (typeof raw == 'string') {
+				out.push(raw as string)
+			}
+		}
+		return out
+	})
+
+	const canCancel = computed((): boolean => status.value == 'pending')
+
+	const canModify = computed((): boolean => status.value == 'pending' || status.value == 'approved')
+
+	const noLabel = computed((): string => cuShopT('shop.afterSaleDetail.noLabel'))
+
+	const typeLabel = computed((): string => cuShopT('shop.afterSaleDetail.typeLabel'))
+
+	const timeLabel = computed((): string => cuShopT('shop.afterSaleDetail.timeLabel'))
+
+	const amountLabel = computed((): string => cuShopT('shop.afterSaleDetail.amountLabel'))
+
+	const contactLabel = computed((): string => cuShopT('shop.afterSaleDetail.contactLabel'))
+
+	const logisticsLabel = computed((): string => cuShopT('shop.afterSaleDetail.logisticsLabel'))
+
+	const copyText = computed((): string => cuShopT('shop.afterSaleDetail.copy'))
+
+	const stepsTitle = computed((): string => cuShopT('shop.afterSaleDetail.stepsTitle'))
+
+	const recordsTitle = computed((): string => cuShopT('shop.afterSaleDetail.recordsTitle'))
+
+	const viewAllText = computed((): string => cuShopT('shop.afterSaleDetail.viewAll'))
+
+	const collapseText = computed((): string => cuShopT('shop.afterSaleDetail.collapse'))
+
+	const evidenceTitle = computed((): string => cuShopT('shop.afterSaleDetail.evidenceTitle'))
+
+	const goodsTitle = computed((): string => cuShopT('shop.afterSaleDetail.goodsTitle'))
+
+	const cancelText = computed((): string => cuShopT('shop.afterSaleDetail.actionCancel'))
+
+	const modifyText = computed((): string => cuShopT('shop.afterSaleDetail.actionModify'))
+
+	const contactText = computed((): string => cuShopT('shop.afterSaleDetail.actionContact'))
+
+	const recordsToggleText = computed((): string => showAllRecords.value ? collapseText.value : viewAllText.value)
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-after-sale-detail'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function itemAt(index: number): UTSJSONObject {
+		if (index < 0 || index >= items.value.length) {
+			return {} as UTSJSONObject
+		}
+		return toObj(items.value[index])
+	}
+
+	function itemImage(index: number): string {
+		return itemAt(index).getString('imageUrl', '')
+	}
+
+	function itemTitle(index: number): string {
+		return itemAt(index).getString('title', '')
+	}
+
+	function itemSku(index: number): string {
+		return itemAt(index).getString('skuText', '')
+	}
+
+	function itemQty(index: number): string {
+		return '×' + itemAt(index).getNumber('quantity', 1).toString()
+	}
+
+	function itemRefundFen(index: number): number {
+		return itemAt(index).getNumber('refundFen', 0)
+	}
+
+	function itemRefundText(index: number): string {
+		return moneyOf(itemRefundFen(index))
+	}
+
+	function rowTitle(row: any | null): string {
+		if (row == null) {
+			return ''
+		}
+		return (row as UTSJSONObject).getString('title', '')
+	}
+
+	function rowText(row: any | null): string {
+		if (row == null) {
+			return ''
+		}
+		return (row as UTSJSONObject).getString('text', '')
+	}
+
+	function rowTime(row: any | null): string {
+		if (row == null) {
+			return ''
+		}
+		return (row as UTSJSONObject).getString('time', '')
+	}
+
+	function isLastStep(index: number): boolean {
+		return index == stepRows.value.length - 1
+	}
+
+	function stepDotClass(index: number): string {
+		if (isLastStep(index)) {
+			return 'cu-shop-after-sale-detail__step-dot cu-shop-after-sale-detail__step-dot--' + statusToneOf(status.value)
+		}
+		return 'cu-shop-after-sale-detail__step-dot cu-shop-after-sale-detail__step-dot--done'
+	}
+
+	function stepTitleClass(index: number): string {
+		if (isLastStep(index)) {
+			return 'cu-shop-after-sale-detail__step-title cu-shop-after-sale-detail__step-title--on'
+		}
+		return 'cu-shop-after-sale-detail__step-title'
+	}
+
+	function emitAction(action: string): void {
+		const payload: UTSJSONObject = { action: action, detail: detailObj.value }
+		emit('click-action', payload)
+	}
+
+	function onCopyText(text: string, field: string): void {
+		const payload: UTSJSONObject = { text: text, field: field }
+		emit('copy', payload)
+	}
+
+	function onCopyNo(): void {
+		onCopyText(noText.value, 'afterSaleNo')
+	}
+
+	function onCopyPhone(): void {
+		onCopyText(contactPhone.value, 'contactPhone')
+	}
+
+	function onCopyTracking(): void {
+		onCopyText(trackingNo.value, 'trackingNo')
+	}
+
+	function onCancelTap(): void {
+		emitAction('cancel')
+		emit('cancel')
+	}
+
+	function onModifyTap(): void {
+		emitAction('modify')
+		emit('modify')
+	}
+
+	function onContactTap(): void {
+		emitAction('contact')
+		emit('contact')
+	}
+
+	function onToggleRecords(): void {
+		showAllRecords.value = !showAllRecords.value
+	}
+
+	function onEvidenceTap(index: number): void {
+		const payload: UTSJSONObject = { images: evidenceUrls.value, index: index }
+		emit('preview', payload)
+	}
+
+	watch((): string => JSON.stringify(props.detail), (): void => {
+		showAllRecords.value = false
+	})
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-after-sale-detail {
+		display: flex;
+		flex-direction: column;
+		background-color: $shop-bg-page;
+	}
+
+	.cu-shop-after-sale-detail__body {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-after-sale-detail__header {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		justify-content: space-between;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-after-sale-detail__status-wrap {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-right: $shop-space-sm;
+	}
+
+	.cu-shop-after-sale-detail__status {
+		font-size: $shop-font-xl;
+		font-weight: $shop-font-weight-bold;
+		line-height: $shop-line-tight;
+	}
+
+	.cu-shop-after-sale-detail__status--primary {
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-after-sale-detail__status--success {
+		color: $shop-color-success;
+	}
+
+	.cu-shop-after-sale-detail__status--danger {
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-after-sale-detail__status--muted {
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-after-sale-detail__status-desc {
+		margin-top: $shop-space-xs;
+		font-size: $shop-font-sm;
+		line-height: $shop-line-base;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-after-sale-detail__card {
+		display: flex;
+		flex-direction: column;
+		margin: $shop-space-sm;
+		padding: $shop-space-base;
+		border-radius: $shop-radius-md;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-after-sale-detail__title {
+		font-size: $shop-font-md;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-after-sale-detail__card-head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.cu-shop-after-sale-detail__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-after-sale-detail__label {
+		width: 140rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-after-sale-detail__row-value {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex: 1;
+		justify-content: flex-end;
+	}
+
+	.cu-shop-after-sale-detail__value {
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-after-sale-detail__amount {
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-after-sale-detail__link {
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-sm;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-after-sale-detail__goods {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-top: $shop-space-sm;
+	}
+
+	.cu-shop-after-sale-detail__goods-img {
+		width: 120rpx;
+		height: 120rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-after-sale-detail__goods-img-empty {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 120rpx;
+		height: 120rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-after-sale-detail__goods-img-empty-t {
+		font-size: $shop-font-lg;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-after-sale-detail__goods-info {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $shop-space-sm;
+	}
+
+	.cu-shop-after-sale-detail__goods-title {
+		font-size: $shop-font-base;
+		line-height: $shop-line-base;
+		color: $shop-text-main;
+		max-height: 80rpx;
+		overflow: hidden;
+	}
+
+	.cu-shop-after-sale-detail__goods-sku {
+		margin-top: 8rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-after-sale-detail__goods-right {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		margin-left: $shop-space-sm;
+	}
+
+	.cu-shop-after-sale-detail__goods-qty {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-after-sale-detail__goods-refund {
+		margin-top: 8rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-after-sale-detail__slot {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-after-sale-detail__step {
+		display: flex;
+		flex-direction: row;
+		padding-top: $shop-space-sm;
+	}
+
+	.cu-shop-after-sale-detail__step-rail {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		width: 40rpx;
+	}
+
+	.cu-shop-after-sale-detail__step-dot {
+		width: 16rpx;
+		height: 16rpx;
+		border-radius: $shop-radius-circle;
+		background-color: $shop-border-base;
+	}
+
+	.cu-shop-after-sale-detail__step-dot--done {
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-after-sale-detail__step-dot--primary {
+		width: 22rpx;
+		height: 22rpx;
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-after-sale-detail__step-dot--success {
+		width: 22rpx;
+		height: 22rpx;
+		background-color: $shop-color-success;
+	}
+
+	.cu-shop-after-sale-detail__step-dot--danger {
+		width: 22rpx;
+		height: 22rpx;
+		background-color: $shop-color-danger;
+	}
+
+	.cu-shop-after-sale-detail__step-dot--muted {
+		width: 22rpx;
+		height: 22rpx;
+		background-color: $shop-color-info;
+	}
+
+	.cu-shop-after-sale-detail__step-line {
+		flex: 1;
+		width: 2rpx;
+		margin-top: 6rpx;
+		background-color: $shop-border-light;
+	}
+
+	.cu-shop-after-sale-detail__step-body {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $shop-space-xs;
+		padding-bottom: $shop-space-sm;
+	}
+
+	.cu-shop-after-sale-detail__step-head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.cu-shop-after-sale-detail__step-title {
+		font-size: $shop-font-base;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-after-sale-detail__step-title--on {
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-after-sale-detail__step-time {
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-after-sale-detail__step-text {
+		margin-top: 6rpx;
+		font-size: $shop-font-sm;
+		line-height: $shop-line-base;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-after-sale-detail__record {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+		padding-top: $shop-space-sm;
+		border-top-width: 1rpx;
+		border-top-style: solid;
+		border-top-color: $shop-border-light;
+	}
+
+	.cu-shop-after-sale-detail__record-head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.cu-shop-after-sale-detail__record-title {
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-after-sale-detail__record-time {
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-after-sale-detail__record-text {
+		margin-top: 6rpx;
+		font-size: $shop-font-sm;
+		line-height: $shop-line-base;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-after-sale-detail__evidence {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		padding-top: $shop-space-xs;
+	}
+
+	.cu-shop-after-sale-detail__evidence-cell {
+		width: 150rpx;
+		height: 150rpx;
+		margin-right: $shop-space-xs;
+		margin-bottom: $shop-space-xs;
+		border-radius: $shop-radius-base;
+		overflow: hidden;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-after-sale-detail__evidence-cell--hover {
+		background-color: $shop-bg-page;
+	}
+
+	.cu-shop-after-sale-detail__evidence-img {
+		width: 150rpx;
+		height: 150rpx;
+	}
+
+	.cu-shop-after-sale-detail__actions {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		padding: $shop-space-sm $shop-space-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-after-sale-detail__action {
+		margin-left: $shop-space-sm;
+		margin-top: $shop-space-xs;
+		margin-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-after-sale-detail__extra {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-after-sale-detail__footer {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-after-sale-detail__skeleton {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-after-sale-detail__sk-line {
+		height: 28rpx;
+		margin-bottom: 14rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-after-sale-detail__sk-line--lg {
+		width: 60%;
+		height: 44rpx;
+	}
+
+	.cu-shop-after-sale-detail__sk-line--short {
+		width: 40%;
+	}
+
+	.cu-shop-after-sale-detail__sk-block {
+		height: 160rpx;
+		margin-top: $shop-space-sm;
+		margin-bottom: $shop-space-sm;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+</style>

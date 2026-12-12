@@ -1,0 +1,76 @@
+<!-- cu-shop-history · 样例数据已内联为片段内字面量，不依赖全量库示例数据，图片已本地化（片段不联网）；复制片段前请把本包 examples/assets/images/ 整个目录拷到宿主项目 static/cu-shop-images/ 下，片段内图片引用形如 /static/cu-shop-images/xxx.jpg；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref<Array<any>>(JSON.parseArray(`
+[
+	{
+		"date": "2026-10-31",
+		"label": "今天",
+		"items": [
+			{
+				"id": "history-item-1",
+				"goodsId": "goods-88001",
+				"title": "有机山茶油 500ml",
+				"imageUrl": "/static/cu-shop-images/goods-88001_200x200.jpg",
+				"priceFen": 12800,
+				"visitedAt": "2026-10-31T09:12:00+08:00"
+			},
+			{
+				"id": "history-item-2",
+				"goodsId": "goods-88002",
+				"title": "高山云雾绿茶 250g",
+				"imageUrl": "/static/cu-shop-images/goods-88002_200x200.jpg",
+				"priceFen": 9900,
+				"visitedAt": "2026-10-31T08:40:00+08:00"
+			}
+		]
+	},
+	{
+		"date": "2026-10-30",
+		"label": "昨天",
+		"items": [
+			{
+				"id": "history-item-3",
+				"goodsId": "goods-88003",
+				"title": "湘西腊肉 500g",
+				"imageUrl": "/static/cu-shop-images/goods-88003_200x200.jpg",
+				"priceFen": 6800,
+				"visitedAt": "2026-10-30T21:05:00+08:00"
+			}
+		]
+	},
+	{
+		"date": "2026-10-24",
+		"label": "更早",
+		"items": [
+			{
+				"id": "history-item-4",
+				"goodsId": "goods-88004",
+				"title": "野生葛根粉 300g",
+				"imageUrl": "/static/cu-shop-images/goods-88004_200x200.jpg",
+				"priceFen": 4500,
+				"visitedAt": "2026-10-24T15:30:00+08:00"
+			},
+			{
+				"id": "history-item-5",
+				"goodsId": "goods-88005",
+				"title": "黑米糍粑 1kg",
+				"imageUrl": "/static/cu-shop-images/goods-88005_200x200.jpg",
+				"priceFen": 3200,
+				"visitedAt": "2026-10-24T14:02:00+08:00"
+			}
+		]
+	}
+]
+`)!)
+
+function onClear() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-history :groups="data" @clear="onClear" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

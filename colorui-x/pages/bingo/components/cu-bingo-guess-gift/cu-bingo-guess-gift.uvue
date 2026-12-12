@@ -1,0 +1,548 @@
+<template>
+	<view class="cu-bingo-guess-gift" :class="rootClass">
+		<view class="cu-bingo-guess-gift__stage" :style="stageStyle">
+			<view
+				v-for="(b, bi) in bowlIds"
+				:key="bi"
+				class="cu-bingo-guess-gift__cell"
+				:hover-class="cellHoverClass(bi)"
+				:style="cellStyle(bi)"
+				@tap="onBowlTap(bi)"
+			>
+				<view v-if="bi == prizeBowl" class="cu-bingo-guess-gift__prize" :style="prizeStyle">
+					<image v-if="prizeImage != ''" class="cu-bingo-guess-gift__prize-img" :src="prizeImage" mode="aspectFit"></image>
+					<view v-else class="cu-bingo-guess-gift__prize-dot" :style="prizeDotStyle"></view>
+				</view>
+				<view class="cu-bingo-guess-gift__bowl" :style="bowlStyle(bi)">
+					<image v-if="bowlImage != ''" class="cu-bingo-guess-gift__bowl-img" :src="bowlImage" mode="aspectFit"></image>
+					<view v-else class="cu-bingo-guess-gift__bowl-fill">
+						<view class="cu-bingo-guess-gift__bowl-rim"></view>
+					</view>
+				</view>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-bingo-guess-gift —— 你藏我猜（R3-5，方案 §7.12）。
+	// 契约例外：本件只有一个隐藏奖品，props 用 prize 单对象；prize-index 是奖品所在碗位，不是奖品下标。
+	// 每个碗维护「逻辑槽位 slots[bowlId]」与动画量分离：换位逐帧只改可视位置，一次换位结束才交换槽位，无累积漂移。
+	import { strOf } from '../../types.uts'
+	import { randomInt } from '../../utils/random.uts'
+	import { easeInOutCubic, easeOutCubic } from '../../utils/ease.uts'
+	import type { BingoTicker } from '../../utils/ticker.uts'
+	import { startTicker } from '../../utils/ticker.uts'
+
+	const props = defineProps({
+		prize: { type: Object, default: (): UTSJSONObject => ({}) },
+		prizeIndex: { type: Number, default: -1 },
+		bowlCount: { type: Number, default: 3 },
+		bowlImage: { type: String, default: '' },
+		bowlWidth: { type: String, default: '80px' },
+		bowlGap: { type: String, default: '20px' },
+		raiseHeight: { type: String, default: '50px' },
+		shuffleCount: { type: Number, default: 20 },
+		shuffleInterval: { type: Number, default: 500 },
+		raiseDuration: { type: Number, default: 300 },
+		disabled: { type: Boolean, default: false }
+	})
+
+	const emit = defineEmits(['start', 'select', 'end'])
+
+	const ARC_UP = 8
+	const ARC_DOWN = 6
+
+	// 动画只写原始值 ref：App（VDOM）端内部数组 ref 的多轮更新不足以驱动模板重绘（同 lotto-roll 口径）。
+	const phase = ref<string>('idle')
+	const slots = ref<number[]>([])
+	const prizeBowl = ref(-1)
+	const moveA = ref(-1)
+	const moveB = ref(-1)
+	const animP = ref(0)
+	const raiseBowl = ref(-1)
+	const raiseP = ref(0)
+	const prizeOpacity = ref(0)
+	const hitFlag = ref(false)
+	const selectedSlot = ref(-1)
+
+	let remainingSwaps = 0
+	let swapAt = 0
+	let raiseAt = 0
+	let prevPair = -1
+
+	const bowlCountValue = computed((): number => {
+		const n = Math.floor(props.bowlCount)
+		if (n < 2) { return 2 }
+		if (n > 5) { return 5 }
+		return n
+	})
+	const bowlIds = computed((): number[] => {
+		const out: number[] = []
+		for (let i = 0; i < bowlCountValue.value; i++) { out.push(i) }
+		return out
+	})
+
+	function pxOf(value: string, fallback: number): number {
+		const n = parseFloat(value)
+		if (isNaN(n) || n <= 0) { return fallback }
+		return n
+	}
+
+	function pxAllowZero(value: string, fallback: number): number {
+		const n = parseFloat(value)
+		if (isNaN(n)) { return fallback }
+		if (n < 0) { return 0 }
+		return n
+	}
+
+	const bowlW = computed((): number => pxOf(props.bowlWidth, 80))
+	const gapW = computed((): number => pxAllowZero(props.bowlGap, 20))
+	const bowlH = computed((): number => Math.round(bowlW.value * 0.62))
+	const prizePx = computed((): number => Math.round(bowlW.value * 0.46))
+	const cellW = computed((): number => bowlW.value + gapW.value)
+	const raisePx = computed((): number => pxOf(props.raiseHeight, 50))
+	const baseTop = computed((): number => raisePx.value)
+	const stageW = computed((): number => bowlCountValue.value * cellW.value - gapW.value)
+	const stageH = computed((): number => raisePx.value + bowlH.value + 10)
+	const swapCountValue = computed((): number => {
+		const n = Math.floor(props.shuffleCount)
+		if (n < 0) { return 0 }
+		return n
+	})
+	const swapDur = computed((): number => {
+		const n = Math.floor(props.shuffleInterval)
+		if (n < 0) { return 0 }
+		return n
+	})
+	const raiseDur = computed((): number => {
+		const n = Math.floor(props.raiseDuration)
+		if (n < 0) { return 0 }
+		return n
+	})
+
+	const prizeImage = computed((): string => {
+		const v: any | null = props.prize
+		if (v == null) { return '' }
+		return strOf(v as UTSJSONObject, 'image')
+	})
+	const prizeName = computed((): string => {
+		const v: any | null = props.prize
+		if (v == null) { return '' }
+		return strOf(v as UTSJSONObject, 'name')
+	})
+	const prizeColor = computed((): string => {
+		const v: any | null = props.prize
+		if (v == null) { return '' }
+		return strOf(v as UTSJSONObject, 'color')
+	})
+	const prizePayload = computed((): UTSJSONObject => {
+		const v: any | null = props.prize
+		if (v == null) {
+			return { id: '', name: '', image: '', color: '' }
+		}
+		const o = v as UTSJSONObject
+		return {
+			id: strOf(o, 'id'),
+			name: strOf(o, 'name'),
+			image: strOf(o, 'image'),
+			color: strOf(o, 'color')
+		}
+	})
+
+	const rootClass = computed((): string => {
+		if (props.disabled) { return 'cu-bingo-guess-gift cu-bingo-guess-gift--disabled' }
+		return 'cu-bingo-guess-gift'
+	})
+	const stageStyle = computed((): string => {
+		return 'width:' + stageW.value + 'px;height:' + stageH.value + 'px;'
+	})
+	const prizeStyle = computed((): string => {
+		const left = Math.round((bowlW.value - prizePx.value) / 2)
+		const top = Math.round(bowlH.value - prizePx.value - 4)
+		return 'left:' + left + 'px;top:' + top + 'px;width:' + prizePx.value + 'px;height:' + prizePx.value + 'px;opacity:' + prizeOpacity.value + ';'
+	})
+	const prizeDotStyle = computed((): string => {
+		let color = prizeColor.value
+		if (color == '') { color = '#fbbd08' }
+		const r = Math.round(prizePx.value / 2)
+		return 'width:' + prizePx.value + 'px;height:' + prizePx.value + 'px;border-radius:' + r + 'px;background-color:' + color + ';'
+	})
+
+	function slotOf(bowlId: number): number {
+		const arr = slots.value
+		if (bowlId < 0 || bowlId >= arr.length) { return -1 }
+		return arr[bowlId]
+	}
+
+	function bowlAtSlot(slot: number): number {
+		const arr = slots.value
+		for (let i = 0; i < arr.length; i++) {
+			if (arr[i] == slot) { return i }
+		}
+		return -1
+	}
+
+	function cellStyle(bowlId: number): string {
+		let slot = slotOf(bowlId)
+		if (slot < 0) { slot = bowlId }
+		let x = slot * cellW.value
+		let y = 0
+		let z = 1
+		if (bowlId == moveA.value && bowlId != moveB.value) {
+			const e = easeInOutCubic(animP.value)
+			x = x + cellW.value * e
+			y = -ARC_UP * Math.sin(animP.value * Math.PI)
+			z = 3
+		} else if (bowlId == moveB.value && bowlId != moveA.value) {
+			const e = easeInOutCubic(animP.value)
+			x = x - cellW.value * e
+			y = ARC_DOWN * Math.sin(animP.value * Math.PI)
+			z = 2
+		}
+		if (bowlId == raiseBowl.value) {
+			z = 5
+		}
+		return 'left:' + Math.round(x) + 'px;top:' + Math.round(baseTop.value + y) + 'px;width:' + bowlW.value + 'px;height:' + bowlH.value + 'px;z-index:' + z + ';'
+	}
+
+	// 抬起只作用于碗体，奖品留在格内，碗升起后才露出来
+	function bowlStyle(bowlId: number): string {
+		if (bowlId != raiseBowl.value) { return '' }
+		const y = -raisePx.value * easeOutCubic(raiseP.value)
+		return 'top:' + Math.round(y) + 'px;'
+	}
+
+	function cellHoverClass(bowlId: number): string {
+		if (props.disabled) { return '' }
+		if (phase.value != 'waiting') { return '' }
+		if (bowlId == raiseBowl.value) { return '' }
+		return 'cu-bingo-guess-gift__cell--press'
+	}
+
+	let ticker: BingoTicker | null = null
+
+	function stopTick(): void {
+		const t = ticker
+		if (t == null) { return }
+		t.cancel()
+	}
+
+	function runTick(): void {
+		const t = ticker
+		if (t == null) { return }
+		t.run()
+	}
+
+	function identitySlots(): number[] {
+		const out: number[] = []
+		for (let i = 0; i < bowlCountValue.value; i++) { out.push(i) }
+		return out
+	}
+
+	function clearField(): void {
+		stopTick()
+		slots.value = identitySlots()
+		moveA.value = -1
+		moveB.value = -1
+		animP.value = 0
+		raiseBowl.value = -1
+		raiseP.value = 0
+		prizeOpacity.value = 0
+		hitFlag.value = false
+		selectedSlot.value = -1
+		remainingSwaps = 0
+		swapAt = 0
+		raiseAt = 0
+		prevPair = -1
+	}
+
+	function resolveIdlePrize(): number {
+		const n = bowlCountValue.value
+		const p = Math.floor(props.prizeIndex)
+		if (p >= 0 && p < n) { return p }
+		return randomInt(0, n - 1)
+	}
+
+	function finishShuffle(): void {
+		stopTick()
+		moveA.value = -1
+		moveB.value = -1
+		animP.value = 0
+		swapAt = 0
+		phase.value = 'waiting'
+	}
+
+	function finishReveal(): void {
+		stopTick()
+		raiseP.value = 1
+		if (hitFlag.value) {
+			prizeOpacity.value = 1
+		} else {
+			prizeOpacity.value = 0
+		}
+		raiseAt = 0
+		phase.value = 'done'
+		let idx = slotOf(prizeBowl.value)
+		if (idx < 0) { idx = prizeBowl.value }
+		const payload: UTSJSONObject = { index: idx, prize: prizePayload.value }
+		emit('end', payload)
+	}
+
+	function quickCommit(aId: number, bId: number): void {
+		const arr = slots.value
+		const next: number[] = []
+		for (let i = 0; i < arr.length; i++) { next.push(arr[i]) }
+		const t = next[aId]
+		next[aId] = next[bId]
+		next[bId] = t
+		slots.value = next
+	}
+
+	function pickPairStart(): number {
+		const n = bowlCountValue.value
+		let s = randomInt(0, n - 2)
+		if (n > 2 && s == prevPair) {
+			s = (s + 1) % (n - 1)
+		}
+		prevPair = s
+		return s
+	}
+
+	function beginNextSwap(): void {
+		if (remainingSwaps <= 0) {
+			finishShuffle()
+			return
+		}
+		if (swapDur.value <= 0) {
+			let guard = 0
+			while (remainingSwaps > 0 && guard < 1000) {
+				const s = pickPairStart()
+				const aId = bowlAtSlot(s)
+				const bId = bowlAtSlot(s + 1)
+				if (aId < 0 || bId < 0) { break }
+				quickCommit(aId, bId)
+				remainingSwaps = remainingSwaps - 1
+				guard = guard + 1
+			}
+			remainingSwaps = 0
+			finishShuffle()
+			return
+		}
+		remainingSwaps = remainingSwaps - 1
+		const s = pickPairStart()
+		moveA.value = bowlAtSlot(s)
+		moveB.value = bowlAtSlot(s + 1)
+		animP.value = 0
+		if (moveA.value < 0 || moveB.value < 0) {
+			finishShuffle()
+			return
+		}
+		swapAt = Date.now()
+		runTick()
+	}
+
+	function commitSwap(): void {
+		const aId = moveA.value
+		const bId = moveB.value
+		if (aId >= 0 && bId >= 0) {
+			quickCommit(aId, bId)
+		}
+		moveA.value = -1
+		moveB.value = -1
+		animP.value = 0
+	}
+
+	function tick(): void {
+		const now = Date.now()
+		if (phase.value == 'shuffling') {
+			if (swapAt <= 0) { return }
+			let p = 1
+			const dur = swapDur.value
+			if (dur > 0) {
+				p = (now - swapAt) / dur
+				if (p > 1) { p = 1 }
+			}
+			animP.value = p
+			if (p >= 1) {
+				commitSwap()
+				beginNextSwap()
+			}
+			return
+		}
+		if (phase.value == 'revealing') {
+			if (raiseAt <= 0) { return }
+			let p = 1
+			const dur = raiseDur.value
+			if (dur > 0) {
+				p = (now - raiseAt) / dur
+				if (p > 1) { p = 1 }
+			}
+			raiseP.value = p
+			if (hitFlag.value) {
+				let f = (p - 0.35) / 0.65
+				if (f < 0) { f = 0 }
+				if (f > 1) { f = 1 }
+				prizeOpacity.value = f
+			}
+			if (p >= 1) { finishReveal() }
+			return
+		}
+	}
+
+	ticker = startTicker(tick, 16)
+
+	function start(prizeIndex: number = -1): boolean {
+		if (props.disabled) { return false }
+		if (phase.value != 'idle' && phase.value != 'done') { return false }
+		clearField()
+		const n = bowlCountValue.value
+		let target = -1
+		if (prizeIndex >= 0 && prizeIndex < n) {
+			target = Math.floor(prizeIndex)
+		} else if (props.prizeIndex >= 0 && props.prizeIndex < n) {
+			target = Math.floor(props.prizeIndex)
+		} else {
+			target = randomInt(0, n - 1)
+		}
+		prizeBowl.value = target
+		phase.value = 'shuffling'
+		remainingSwaps = swapCountValue.value
+		const startPayload: UTSJSONObject = { index: target }
+		emit('start', startPayload)
+		beginNextSwap()
+		return true
+	}
+
+	function stop(): void {
+		if (phase.value != 'shuffling') { return }
+		finishShuffle()
+	}
+
+	function onBowlTap(bowlId: number): void {
+		if (props.disabled) { return }
+		if (phase.value != 'waiting') { return }
+		if (prizeBowl.value < 0) { return }
+		const slot = slotOf(bowlId)
+		if (slot < 0) { return }
+		selectedSlot.value = slot
+		hitFlag.value = bowlId == prizeBowl.value
+		raiseBowl.value = bowlId
+		raiseP.value = 0
+		prizeOpacity.value = 0
+		phase.value = 'revealing'
+		const selectPayload: UTSJSONObject = { index: slot, hit: hitFlag.value }
+		emit('select', selectPayload)
+		if (raiseDur.value <= 0) {
+			finishReveal()
+			return
+		}
+		raiseAt = Date.now()
+		runTick()
+	}
+
+	function reset(): void {
+		clearField()
+		phase.value = 'idle'
+		prizeBowl.value = resolveIdlePrize()
+	}
+
+	watch((): number => props.bowlCount, (): void => {
+		reset()
+	})
+	watch((): number => props.prizeIndex, (): void => {
+		if (phase.value == 'idle' || phase.value == 'done') {
+			reset()
+		}
+	})
+
+	reset()
+
+	onUnmounted(() => {
+		stopTick()
+	})
+
+	defineExpose({ start, stop, reset })
+</script>
+
+<style lang="scss" scoped>
+	@import '../../theme/bingo-token.scss';
+
+	.cu-bingo-guess-gift {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.cu-bingo-guess-gift--disabled {
+		opacity: 0.6;
+	}
+
+	.cu-bingo-guess-gift__stage {
+		position: relative;
+	}
+
+	.cu-bingo-guess-gift__cell {
+		position: absolute;
+		/* H5 基础样式 uni-view{overflow:hidden} 会把抬出格外的碗裁掉（同 hiteggs / promo-cart 取证） */
+		overflow: visible;
+	}
+
+	.cu-bingo-guess-gift__cell--press {
+		opacity: 0.85;
+	}
+
+	.cu-bingo-guess-gift__bowl {
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+	}
+
+	.cu-bingo-guess-gift__bowl-img {
+		width: 100%;
+		height: 100%;
+	}
+
+	.cu-bingo-guess-gift__bowl-fill {
+		width: 100%;
+		height: 100%;
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		justify-content: center;
+		box-sizing: border-box;
+		background-color: var(--cu-bingo-gold, #fbbd08);
+		border-width: 1px;
+		border-style: solid;
+		border-color: var(--cu-bingo-gold-2, #f37b1d);
+		border-radius: 12px 12px 40px 40px;
+	}
+
+	.cu-bingo-guess-gift__bowl-rim {
+		margin-top: 6px;
+		width: 72%;
+		height: 6px;
+		border-radius: 3px;
+		background-color: var(--cu-bingo-gold-2, #f37b1d);
+	}
+
+	.cu-bingo-guess-gift__prize {
+		position: absolute;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.cu-bingo-guess-gift__prize-img {
+		width: 100%;
+		height: 100%;
+	}
+
+	.cu-bingo-guess-gift__prize-dot {
+		background-color: var(--cu-bingo-gold, #fbbd08);
+	}
+</style>

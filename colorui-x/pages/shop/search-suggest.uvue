@@ -1,0 +1,129 @@
+<template>
+	<scroll-view class="shop-demo" direction="vertical">
+		<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">默认（空关键字：历史 + 热门两组）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-search-suggest :keyword="dKeyword" :suggests="dSuggests" @update:keyword="onKeyword"
+					@select="onSelect" @clearHistory="onClearHistory" @cancel="onCancel" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">空态</text>
+			<view class="shop-demo__stage">
+				<cu-shop-search-suggest :keyword="eKeyword" :suggests="eSuggests" @update:keyword="onKeyword"
+					@select="onSelect" @clearHistory="onClearHistory" @cancel="onCancel" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">长文本（有输入只显示联想；12 条混合类型）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-search-suggest :keyword="bKeyword" :suggests="bSuggests" :maxHistory="20"
+					@update:keyword="onKeyword" @select="onSelect" @clearHistory="onClearHistory" @cancel="onCancel" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">错误（type 全空 ⇒ 无联想、无分组，落空态）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-search-suggest :keyword="rKeyword" :suggests="rSuggests" @update:keyword="onKeyword"
+					@select="onSelect" @clearHistory="onClearHistory" @cancel="onCancel" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">加载</text>
+			<view class="shop-demo__stage">
+				<cu-shop-search-suggest :keyword="dKeyword" :suggests="dSuggests" :loading="true" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">暗黑</text>
+			<view class="cu-theme-dark shop-demo__stage">
+				<cu-shop-search-suggest :keyword="dKeyword" :suggests="dSuggests" @update:keyword="onKeyword"
+					@select="onSelect" @clearHistory="onClearHistory" @cancel="onCancel" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">品牌色</text>
+			<view class="cu-brand-pink shop-demo__stage">
+				<cu-shop-search-suggest :keyword="dKeyword" :suggests="dSuggests" @update:keyword="onKeyword"
+					@select="onSelect" @clearHistory="onClearHistory" @cancel="onCancel" />
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// R2-2 演示页：search-suggest（主数据 mockSearchSuggest()；有输入档由 keyword prop 驱动；loading 档直给 true）。
+	import CuShopSearchSuggest from '@/pages/shop/components/cu-shop-search-suggest/cu-shop-search-suggest.uvue'
+	import { mockSearchSuggest, mockSearchSuggestEmpty, mockSearchSuggestBoundary, mockSearchSuggestError } from '@/common/shop/examples/mock/index.uts'
+
+	const dSuggests = ref(mockSearchSuggest())
+	const eSuggests = ref(mockSearchSuggestEmpty())
+	const bSuggests = ref(mockSearchSuggestBoundary())
+	const rSuggests = ref(mockSearchSuggestError())
+	const dKeyword = ref<string>('')
+	const eKeyword = ref<string>('')
+	const bKeyword = ref<string>('山茶油')
+	const rKeyword = ref<string>('')
+	const echoText = ref<string>('—')
+
+	function onKeyword(v: string): void {
+		dKeyword.value = v
+		bKeyword.value = v
+		echoText.value = 'update:keyword ' + v
+	}
+
+	function onSelect(p: UTSJSONObject): void {
+		echoText.value = 'select ' + JSON.stringify(p)
+	}
+
+	function onClearHistory(): void {
+		echoText.value = 'clearHistory'
+	}
+
+	function onCancel(): void {
+		echoText.value = 'cancel'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-demo {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__stage {
+		display: flex;
+		flex-direction: column;
+		height: 460px;
+	}
+</style>

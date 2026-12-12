@@ -1,0 +1,13 @@
+{
+	"id": "addr-2001",
+	"name": "刘**",
+	"phone": "138****6688",
+	"province": "湖南省",
+	"city": "怀化市",
+	"district": "鹤城区",
+	"street": "迎丰街道",
+	"detail": "迎丰中路 88 号 3 栋 2 单元 601",
+	"regionIds": ["430000", "431200", "431202", "431202001"],
+	"isDefault": true,
+	"tag": "home"
+}

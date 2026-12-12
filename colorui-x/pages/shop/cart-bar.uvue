@@ -1,0 +1,238 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位（底栏固定贴底，单实例切换；等高占位由宿主负责）</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空栏</text></view>
+					<view class="shop-demo__btn" @tap="applyTop"><text class="shop-demo__btn-t">顶部插槽</text></view>
+					<view class="shop-demo__btn" @tap="applyLong"><text class="shop-demo__btn-t">长文本</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyNoSafeArea"><text class="shop-demo__btn-t">无安全区</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">空态</text>
+				<text class="shop-demo__p">cart.empty 的购物车为空；本件无空态 / 错误 / 加载 prop，分别以「空栏」档、默认档与档位说明代替。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">错误 / 加载</text>
+				<text class="shop-demo__skip">本件无 error / loading prop，跳过错误档与加载档</text>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+
+		<view :class="themeClass">
+			<cu-shop-cart-bar :safeAreaInsetBottom="safeArea" :placeholder="false">
+				<template #top>
+					<view v-if="topText != ''" class="shop-demo__top">
+						<text class="shop-demo__top-t">{{ topText }}</text>
+					</view>
+				</template>
+				<cu-shop-cart-bar-icon v-if="showIcon" :text="iconText" :icon="iconGlyph" :badge="badge"
+					:badgeMax="99" @click="onIcon" />
+				<cu-shop-cart-bar-button :text="btn1Text" :type="btn1Type" :size="btn1Size"
+					@click="onBtn1" />
+				<view class="shop-demo__bar-gap"></view>
+				<cu-shop-cart-bar-button :text="btn2Text" :type="btn2Type" :size="btn2Size"
+					@click="onBtn2" />
+			</cu-shop-cart-bar>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R4-1 演示页：cart-bar（子件经默认插槽组合；固定底栏按 detail-action-bar 先例用单实例 + 档位切换）。
+	import CuShopCartBar from '@/pages/shop/components/cu-shop-cart-bar/cu-shop-cart-bar.uvue'
+	import CuShopCartBarButton from '@/pages/shop/components/cu-shop-cart-bar-button/cu-shop-cart-bar-button.uvue'
+	import CuShopCartBarIcon from '@/pages/shop/components/cu-shop-cart-bar-icon/cu-shop-cart-bar-icon.uvue'
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const safeArea = ref<boolean>(true)
+	const showIcon = ref<boolean>(true)
+	const topText = ref<string>('')
+	const iconText = ref<string>('购物车')
+	const iconGlyph = ref<string>('车')
+	const badge = ref<number>(3)
+	const btn1Text = ref<string>('加入购物车')
+	const btn1Type = ref<string>('primary')
+	const btn1Size = ref<string>('normal')
+	const btn2Text = ref<string>('立即购买')
+	const btn2Type = ref<string>('warning')
+	const btn2Size = ref<string>('normal')
+
+	function resetAll(): void {
+		themeClass.value = ''
+		safeArea.value = true
+		showIcon.value = true
+		topText.value = ''
+		iconText.value = '购物车'
+		iconGlyph.value = '车'
+		badge.value = 3
+		btn1Text.value = '加入购物车'
+		btn1Type.value = 'primary'
+		btn1Size.value = 'normal'
+		btn2Text.value = '立即购买'
+		btn2Type.value = 'warning'
+		btn2Size.value = 'normal'
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		showIcon.value = false
+		btn1Text.value = ''
+		btn2Text.value = ''
+		echoText.value = '档位：空栏（默认插槽无子件）'
+	}
+
+	function applyTop(): void {
+		resetAll()
+		topText.value = '满 199 元减 30 元，已选 2 件'
+		echoText.value = '档位：顶部插槽'
+	}
+
+	function applyLong(): void {
+		resetAll()
+		btn1Text.value = '加入购物车并领取优惠券'
+		btn2Text.value = '立即购买并前往结算'
+		echoText.value = '档位：长文本'
+	}
+
+	function applyNoSafeArea(): void {
+		resetAll()
+		safeArea.value = false
+		echoText.value = '档位：无安全区'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function onIcon(): void {
+		echoText.value = 'click（图标）'
+	}
+
+	function onBtn1(): void {
+		echoText.value = 'click（按钮 1：' + btn1Text.value + '）'
+	}
+
+	function onBtn2(): void {
+		echoText.value = 'click（按钮 2：' + btn2Text.value + '）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__skip {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__top {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-xs $cu-space-sm;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__top-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__bar-gap {
+		width: 16rpx;
+	}
+
+	.shop-demo__pad {
+		height: 220rpx;
+	}
+</style>

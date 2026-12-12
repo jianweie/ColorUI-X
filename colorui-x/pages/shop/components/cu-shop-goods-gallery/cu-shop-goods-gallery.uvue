@@ -1,0 +1,275 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<swiper class="cu-shop-goods-gallery__swiper" :style="[swiperStyle]" :current="current"
+			:autoplay="autoplay && !isSingle" :interval="interval" :circular="true" :indicator-dots="false"
+			@change="onSwiperChange">
+			<swiper-item v-for="(item, index) in media" :key="index" class="cu-shop-goods-gallery__item">
+				<view class="cu-shop-goods-gallery__media" @tap="onItemTap(item, index)">
+					<image v-if="coverOf(item) != ''" class="cu-shop-goods-gallery__img" :src="coverOf(item)"
+						mode="aspectFill" :lazy-load="true"></image>
+					<view v-else class="cu-shop-goods-gallery__img-empty">
+						<text class="cu-shop-goods-gallery__img-empty-t">·</text>
+					</view>
+					<view v-if="isVideo(item)" class="cu-shop-goods-gallery__play" @tap.stop="onPlayTap(index)">
+						<text class="cu-shop-goods-gallery__play-glyph">▶</text>
+					</view>
+					<view v-if="isVideo(item)" class="cu-shop-goods-gallery__video-tag">
+						<text class="cu-shop-goods-gallery__video-tag-t">{{ videoText }}</text>
+					</view>
+				</view>
+			</swiper-item>
+		</swiper>
+		<view class="cu-shop-goods-gallery__overlay">
+			<slot name="overlay"></slot>
+		</view>
+		<view v-if="showIndex && !isSingle" class="cu-shop-goods-gallery__index">
+			<text class="cu-shop-goods-gallery__index-t">{{ indexText }}</text>
+		</view>
+		<view v-if="showIndicator && !isSingle" class="cu-shop-goods-gallery__dots">
+			<view v-for="(item, index) in media" :key="index" :class="dotClass(index)"></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-goods-gallery —— 商品主图（R2-2，自研，方案 §6.2）。
+	// 契约：7 props + 4 条 mixin；事件 update:current / click { index } / preview { index } / play { index }；插槽 overlay。
+	// 分支决定：方案允许基础件 cu-swiper，但 cu-swiper 只渲染 list 图片 + 标题、唯一具名插槽是 indicator，
+	// 装不下本件的 overlay 插槽与视频「封面 + 播放按钮」，故改用 cu-swiper 内部同款平台原语 <swiper>/<swiper-item>（同 cu-shop-quick-enter 先例）。
+	// 规则：视频只显示封面 + 播放按钮，不内嵌播放器；单图不显示指示器与序号；height=0 时按 1:1（750rpx = 屏宽）；
+	// 预览由宿主调 uni.previewImage，本件只发 preview；不请求、不持久化、不弹 toast。
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		media: { type: Array, default: (): Array<any> => [] },
+		current: { type: Number, default: 0 },
+		autoplay: { type: Boolean, default: true },
+		interval: { type: Number, default: 3000 },
+		showIndex: { type: Boolean, default: true },
+		showIndicator: { type: Boolean, default: true },
+		height: { type: Number, default: 0 },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['update:current', 'click', 'preview', 'play'])
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function mediaType(value: any | null): string {
+		return toObj(value).getString('type', '')
+	}
+
+	function isVideo(value: any | null): boolean {
+		return mediaType(value) == 'video'
+	}
+
+	function coverOf(value: any | null): string {
+		const obj = toObj(value)
+		if (isVideo(value)) {
+			return obj.getString('coverUrl', '')
+		}
+		return obj.getString('url', '')
+	}
+
+	const isSingle = computed((): boolean => props.media.length <= 1)
+	const videoText = computed((): string => cuShopT('shop.goodsGallery.video'))
+	const indexText = computed((): string => (props.current + 1).toString() + '/' + props.media.length.toString())
+
+	const swiperStyle = computed((): UTSJSONObject => {
+		if (props.height > 0) {
+			return { height: (props.height * 2).toString() + 'rpx' } as UTSJSONObject
+		}
+		return { height: '750rpx' } as UTSJSONObject
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-goods-gallery'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function dotClass(index: number): string {
+		let cls = 'cu-shop-goods-gallery__dot'
+		if (index == props.current) {
+			cls += ' cu-shop-goods-gallery__dot--active'
+		}
+		return cls
+	}
+
+	function onSwiperChange(e: UniSwiperChangeEvent): void {
+		const next = e.detail.current
+		if (next != props.current) {
+			emit('update:current', next)
+		}
+	}
+
+	function onItemTap(item: any | null, index: number): void {
+		const payload: UTSJSONObject = { index: index }
+		emit('click', payload)
+		if (isVideo(item)) {
+			emit('play', payload)
+		} else {
+			emit('preview', payload)
+		}
+	}
+
+	function onPlayTap(index: number): void {
+		const payload: UTSJSONObject = { index: index }
+		emit('play', payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-goods-gallery {
+		display: flex;
+		flex-direction: column;
+		position: relative;
+		width: 100%;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-goods-gallery__swiper {
+		width: 100%;
+	}
+
+	.cu-shop-goods-gallery__item {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
+
+	.cu-shop-goods-gallery__media {
+		display: flex;
+		flex-direction: column;
+		position: relative;
+		width: 100%;
+		height: 100%;
+	}
+
+	.cu-shop-goods-gallery__img {
+		width: 100%;
+		height: 100%;
+	}
+
+	.cu-shop-goods-gallery__img-empty {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		height: 100%;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-goods-gallery__img-empty-t {
+		font-size: $shop-font-xl;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-goods-gallery__play {
+		display: flex;
+		flex-direction: row;
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		align-items: center;
+		justify-content: center;
+		width: 96rpx;
+		height: 96rpx;
+		margin-left: -48rpx;
+		margin-top: -48rpx;
+		border-radius: $shop-radius-circle;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-goods-gallery__play-glyph {
+		margin-left: 6rpx;
+		font-size: $shop-font-lg;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-goods-gallery__video-tag {
+		display: flex;
+		flex-direction: row;
+		position: absolute;
+		left: $shop-space-sm;
+		bottom: $shop-space-sm;
+		padding-left: $shop-space-xs;
+		padding-right: $shop-space-xs;
+		padding-top: 4rpx;
+		padding-bottom: 4rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-text-main;
+	}
+
+	.cu-shop-goods-gallery__video-tag-t {
+		font-size: $shop-font-xs;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-goods-gallery__overlay {
+		display: flex;
+		flex-direction: column;
+		position: absolute;
+		top: $shop-space-sm;
+		left: $shop-space-sm;
+	}
+
+	.cu-shop-goods-gallery__index {
+		display: flex;
+		flex-direction: row;
+		position: absolute;
+		right: $shop-space-sm;
+		bottom: $shop-space-sm;
+		padding-left: $shop-space-xs;
+		padding-right: $shop-space-xs;
+		padding-top: 4rpx;
+		padding-bottom: 4rpx;
+		border-radius: $shop-radius-round;
+		background-color: $shop-text-main;
+	}
+
+	.cu-shop-goods-gallery__index-t {
+		font-size: $shop-font-xs;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-goods-gallery__dots {
+		display: flex;
+		flex-direction: row;
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: $shop-space-sm;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.cu-shop-goods-gallery__dot {
+		width: 12rpx;
+		height: 12rpx;
+		margin-left: 4rpx;
+		margin-right: 4rpx;
+		border-radius: $shop-radius-circle;
+		background-color: $shop-border-base;
+	}
+
+	.cu-shop-goods-gallery__dot--active {
+		width: 24rpx;
+		border-radius: $shop-radius-round;
+		background-color: $shop-bg-surface;
+	}
+</style>

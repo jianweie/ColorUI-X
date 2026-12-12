@@ -1,0 +1,222 @@
+<template>
+	<view :class="rootClass" :style="[props.customStyle]">
+		<view v-if="props.data.length == 0" class="cu-shop-delivery-date__empty">
+			<text class="cu-shop-delivery-date__empty-t">{{ emptyText }}</text>
+		</view>
+		<scroll-view v-else class="cu-shop-delivery-date__rail" scroll-x="true" :show-scrollbar="false">
+			<view class="cu-shop-delivery-date__track">
+				<view v-for="(item, index) in props.data" :key="index" :class="cellClass(item)"
+					hover-class="cu-shop-delivery-date__cell--hover" @tap="onItemTap(item)">
+					<text :class="labelClass(item)">{{ labelOf(item) }}</text>
+					<text :class="weekClass(item)">{{ weekOf(item) }}</text>
+					<text :class="dateClass(item)">{{ shortDateOf(item) }}</text>
+				</view>
+			</view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-delivery-date —— 配送日期单选（R6-2，参考 DeliveryDate，`_ref_api.md#cu-shop-delivery-date`）。
+	// 契约：2 条数据 props（data / activeKey）+ 4 条 mixin；事件 select { DateType 对象 }；无插槽。
+	// activeKey 默认由参考的 9999 改为空串：本仓日期键是 ISO 日期字符串。不可选日期只置灰、不发事件。
+	// 不请求接口、不持久化、不弹 toast。
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		data: { type: Array, default: (): Array<any> => [] },
+		activeKey: { type: String, default: '' },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['select'])
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function dateOf(item: any | null): string {
+		return toObj(item).getString('date', '')
+	}
+
+	function labelOf(item: any | null): string {
+		return toObj(item).getString('label', '')
+	}
+
+	function weekOf(item: any | null): string {
+		return toObj(item).getString('week', '')
+	}
+
+	function disabledOf(item: any | null): boolean {
+		return toObj(item).getBoolean('isDisabled', false)
+	}
+
+	function shortDateOf(item: any | null): string {
+		const text = dateOf(item)
+		if (text.length >= 10) {
+			return text.substring(5)
+		}
+		return text
+	}
+
+	function isActive(item: any | null): boolean {
+		return dateOf(item) == props.activeKey
+	}
+
+	const emptyText = computed((): string => cuShopT('shop.deliveryDate.empty'))
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-delivery-date'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function cellClass(item: any | null): string {
+		let cls = 'cu-shop-delivery-date__cell'
+		if (isActive(item)) {
+			cls += ' cu-shop-delivery-date__cell--active'
+		}
+		if (disabledOf(item)) {
+			cls += ' cu-shop-delivery-date__cell--disabled'
+		}
+		return cls
+	}
+
+	function labelClass(item: any | null): string {
+		let cls = 'cu-shop-delivery-date__label'
+		if (isActive(item)) {
+			cls += ' cu-shop-delivery-date__label--active'
+		}
+		if (disabledOf(item)) {
+			cls += ' cu-shop-delivery-date__label--disabled'
+		}
+		return cls
+	}
+
+	function weekClass(item: any | null): string {
+		let cls = 'cu-shop-delivery-date__week'
+		if (isActive(item)) {
+			cls += ' cu-shop-delivery-date__week--active'
+		}
+		return cls
+	}
+
+	function dateClass(item: any | null): string {
+		let cls = 'cu-shop-delivery-date__date'
+		if (isActive(item)) {
+			cls += ' cu-shop-delivery-date__date--active'
+		}
+		return cls
+	}
+
+	function onItemTap(item: any | null): void {
+		if (disabledOf(item)) {
+			return
+		}
+		emit('select', toObj(item))
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-delivery-date {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-delivery-date__empty {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding-top: $shop-space-lg;
+		padding-bottom: $shop-space-lg;
+	}
+
+	.cu-shop-delivery-date__empty-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-delivery-date__rail {
+		display: flex;
+		flex-direction: row;
+		width: 100%;
+	}
+
+	.cu-shop-delivery-date__track {
+		display: flex;
+		flex-direction: row;
+	}
+
+	.cu-shop-delivery-date__cell {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		flex-shrink: 0;
+		min-width: 120rpx;
+		margin-right: $shop-space-xs;
+		padding: $shop-space-sm $shop-space-xs;
+		border-radius: $shop-radius-md;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $shop-border-light;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-delivery-date__cell--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-delivery-date__cell--active {
+		border-color: $shop-color-primary;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-delivery-date__cell--disabled {
+		opacity: 0.45;
+	}
+
+	.cu-shop-delivery-date__label {
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-delivery-date__label--active {
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-delivery-date__label--disabled {
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-delivery-date__week {
+		margin-top: 4rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-delivery-date__week--active {
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-delivery-date__date {
+		margin-top: 4rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-delivery-date__date--active {
+		color: $shop-color-primary;
+	}
+</style>

@@ -1,0 +1,95 @@
+{
+	"id": "colorui-bingo-x",
+	"name": "colorui-bingo-x",
+	"displayName": "ColorUI-Bingo-X",
+	"version": "0.1.0",
+	"description": "Bingo 营销组件库：12 件抽奖 / 营销组件，基于 ColorUI-X（uni-app x）",
+	"keywords": [
+		"ColorUI",
+		"Bingo",
+		"营销组件",
+		"uni-app-x",
+		"uvue"
+	],
+	"repository": "https://gitee.com/jianweie/ColorUI-X",
+	"license": "MIT",
+	"files": [
+		"components/",
+		"theme/",
+		"utils/",
+		"store/",
+		"static/",
+		"types.uts",
+		"README.md",
+		"PROPS.md",
+		"changelog.md",
+		"LICENSE",
+		"package.json"
+	],
+	"engines": {
+		"HBuilderX": ">=5.26",
+		"uni-app": "^3.1.0",
+		"uni-app-x": "^3.1.0"
+	},
+	"uni_modules": {
+		"dependencies": [
+			"colorui-x"
+		],
+		"encrypt": [],
+		"platforms": {
+			"cloud": {
+				"tcb": "-",
+				"aliyun": "-",
+				"alipay": "-"
+			},
+			"client": {
+				"uni-app": {
+					"vue": {
+						"vue2": "-",
+						"vue3": "-"
+					},
+					"web": {
+						"safari": "-",
+						"chrome": "-"
+					},
+					"app": {
+						"vue": "-",
+						"nvue": "-",
+						"android": "-",
+						"ios": "-",
+						"harmony": "-"
+					},
+					"mp": {
+						"weixin": "-",
+						"alipay": "-",
+						"toutiao": "-",
+						"baidu": "-",
+						"kuaishou": "-",
+						"jd": "-",
+						"harmony": "-",
+						"qq": "-",
+						"lark": "-"
+					},
+					"quickapp": {
+						"huawei": "-",
+						"union": "-"
+					}
+				},
+				"uni-app-x": {
+					"web": {
+						"safari": "-",
+						"chrome": "-"
+					},
+					"app": {
+						"android": "y",
+						"ios": "-",
+						"harmony": "-"
+					},
+					"mp": {
+						"weixin": "-"
+					}
+				}
+			}
+		}
+	}
+}

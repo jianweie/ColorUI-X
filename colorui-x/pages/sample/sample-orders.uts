@@ -1,0 +1,98 @@
+// T3-4 示例工程 · 工单数据（267 三段流转）
+// 只在本次应用运行会话内保存新增工单：页面卸载、浏览器刷新或应用重启即清零，不写 storage、不接后端、无网络依赖。
+// 种子三单取自 pages/sample/order-list.uvue 的三张卡片（客户 / 描述 / 状态 / 急单标记），首单设备与电话取自 pages/sample/order-detail.uvue 的原详情。
+
+export type SampleOrder = {
+	no: string
+	customer: string
+	device: string
+	phone: string
+	description: string
+	urgent: boolean
+	status: string
+}
+
+const SEED_ORDERS: SampleOrder[] = [
+	{
+		no: 'GD-2026-1019-027',
+		customer: '南山田舍科技（怀化）',
+		device: 'PDS-G-0311',
+		phone: '138****0000',
+		description: '柜内 B 相母排连接处温升 38K，超允许值；已要求停电挂牌。',
+		urgent: true,
+		status: '处理中'
+	},
+	{
+		no: 'GD-2026-1019-026',
+		customer: '南山田舍科技（怀化）',
+		device: '',
+		phone: '',
+		description: '2 层空调机组滤网压差偏高，按季度计划更换滤网 4 片。',
+		urgent: false,
+		status: '待派单'
+	},
+	{
+		no: 'GD-2026-1019-021',
+		customer: '南山田舍科技（怀化）',
+		device: '',
+		phone: '',
+		description: '大厅照明回路频闪，已更换驱动电源 1 只，等待客户验收签字。',
+		urgent: false,
+		status: '已完工'
+	}
+]
+
+// 新增记录：最新的一单始终排第 0 位，与列表渲染顺序一致
+let createdOrders: SampleOrder[] = []
+let nextSeq: number = 1
+
+function formatSeq(n: number): string {
+	let s = n.toString()
+	while (s.length < 4) {
+		s = '0' + s
+	}
+	return s
+}
+
+export function createSampleOrder(customer: string, device: string, phone: string, description: string, urgent: boolean): SampleOrder {
+	const order: SampleOrder = {
+		no: 'DEMO-' + formatSeq(nextSeq),
+		customer: customer,
+		device: device,
+		phone: phone,
+		description: description,
+		urgent: urgent,
+		status: '待派单'
+	}
+	nextSeq = nextSeq + 1
+	// 置顶：先拼好新数组再整体替换 —— 不用 unshift，本仓无该 API 的编译实测
+	const next: SampleOrder[] = [order]
+	for (let i = 0; i < createdOrders.length; i++) {
+		next.push(createdOrders[i])
+	}
+	createdOrders = next
+	return order
+}
+
+// 返回数组副本：调用方（页面）改这个数组不会影响模块内存
+export function listCreatedSampleOrders(): SampleOrder[] {
+	const out: SampleOrder[] = []
+	for (let i = 0; i < createdOrders.length; i++) {
+		out.push(createdOrders[i])
+	}
+	return out
+}
+
+export function findSampleOrder(no: string): SampleOrder | null {
+	for (let i = 0; i < createdOrders.length; i++) {
+		if (createdOrders[i].no == no) {
+			return createdOrders[i]
+		}
+	}
+	for (let i = 0; i < SEED_ORDERS.length; i++) {
+		if (SEED_ORDERS[i].no == no) {
+			return SEED_ORDERS[i]
+		}
+	}
+	return null
+}

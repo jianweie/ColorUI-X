@@ -1,0 +1,313 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">宫格</text>
+				<text class="demo__sub">多列图标入口网格</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-grid</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-grid>
+						<cu-grid-item name="d1"><text class="demo__cell-text">默认 1</text></cu-grid-item>
+						<cu-grid-item name="d2"><text class="demo__cell-text">默认 2</text></cu-grid-item>
+						<cu-grid-item name="d3"><text class="demo__cell-text">默认 3</text></cu-grid-item>
+					</cu-grid>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">col=3、border 假、align=left、square 假。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">列数</text>
+					<text class="cux-sec__n">5 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-grid :col="1">
+						<cu-grid-item :col="1"><text class="demo__cell-text">col=1 通栏</text></cu-grid-item>
+					</cu-grid>
+					<view class="cux-sec__gap"></view>
+					<cu-grid :col="2">
+						<cu-grid-item :col="2"><text class="demo__cell-text">col=2 A</text></cu-grid-item>
+						<cu-grid-item :col="2"><text class="demo__cell-text">col=2 B</text></cu-grid-item>
+					</cu-grid>
+					<view class="cux-sec__gap"></view>
+					<cu-grid :col="3">
+						<cu-grid-item :col="3"><text class="demo__cell-text">col=3 A</text></cu-grid-item>
+						<cu-grid-item :col="3"><text class="demo__cell-text">col=3 B</text></cu-grid-item>
+						<cu-grid-item :col="3"><text class="demo__cell-text">col=3 C</text></cu-grid-item>
+						<cu-grid-item :col="3"><text class="demo__cell-text">col=3 D</text></cu-grid-item>
+					</cu-grid>
+					<view class="cux-sec__gap"></view>
+					<cu-grid :col="4">
+						<cu-grid-item :col="4"><text class="demo__cell-text">4A</text></cu-grid-item>
+						<cu-grid-item :col="4"><text class="demo__cell-text">4B</text></cu-grid-item>
+						<cu-grid-item :col="4"><text class="demo__cell-text">4C</text></cu-grid-item>
+						<cu-grid-item :col="4"><text class="demo__cell-text">4D</text></cu-grid-item>
+					</cu-grid>
+					<view class="cux-sec__gap"></view>
+					<cu-grid :col="5">
+						<cu-grid-item :col="5"><text class="demo__cell-text">5A</text></cu-grid-item>
+						<cu-grid-item :col="5"><text class="demo__cell-text">5B</text></cu-grid-item>
+						<cu-grid-item :col="5"><text class="demo__cell-text">5C</text></cu-grid-item>
+						<cu-grid-item :col="5"><text class="demo__cell-text">5D</text></cu-grid-item>
+						<cu-grid-item :col="5"><text class="demo__cell-text">5E</text></cu-grid-item>
+					</cu-grid>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">每格宽度 100% / 50% / 33.33% / 25% / 20%，父件与子件同值。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">描边</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-grid :col="4" :border="true">
+						<cu-grid-item :col="4" :border="true"><text class="demo__cell-text">边 1</text></cu-grid-item>
+						<cu-grid-item :col="4" :border="true"><text class="demo__cell-text">边 2</text></cu-grid-item>
+						<cu-grid-item :col="4" :border="true"><text class="demo__cell-text">边 3</text></cu-grid-item>
+						<cu-grid-item :col="4" :border="true"><text class="demo__cell-text">边 4</text></cu-grid-item>
+						<cu-grid-item :col="4" :border="true"><text class="demo__cell-text">边 5</text></cu-grid-item>
+					</cu-grid>
+					<view class="cux-sec__gap"></view>
+					<cu-grid :col="3" :border="false">
+						<cu-grid-item :col="3" :border="false"><text class="demo__cell-text">无边 1</text></cu-grid-item>
+						<cu-grid-item :col="3" :border="false"><text class="demo__cell-text">无边 2</text></cu-grid-item>
+						<cu-grid-item :col="3" :border="false"><text class="demo__cell-text">无边 3</text></cu-grid-item>
+					</cu-grid>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">border 为真时右与下各 1px；末列末排不裁边是本批登记项。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">对齐</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-grid :col="3" align="left">
+						<cu-grid-item :col="3"><text class="demo__cell-text">左 1</text></cu-grid-item>
+						<cu-grid-item :col="3"><text class="demo__cell-text">左 2</text></cu-grid-item>
+					</cu-grid>
+					<view class="cux-sec__gap"></view>
+					<cu-grid :col="3" align="center">
+						<cu-grid-item :col="3"><text class="demo__cell-text">中 1</text></cu-grid-item>
+						<cu-grid-item :col="3"><text class="demo__cell-text">中 2</text></cu-grid-item>
+					</cu-grid>
+					<view class="cux-sec__gap"></view>
+					<cu-grid :col="3" align="right">
+						<cu-grid-item :col="3"><text class="demo__cell-text">右 1</text></cu-grid-item>
+						<cu-grid-item :col="3"><text class="demo__cell-text">右 2</text></cu-grid-item>
+					</cu-grid>
+					<view class="cux-sec__gap"></view>
+					<cu-grid :col="3" align="middle">
+						<cu-grid-item :col="3"><text class="demo__cell-text">非法档</text></cu-grid-item>
+						<cu-grid-item :col="3"><text class="demo__cell-text">应与左一致</text></cu-grid-item>
+					</cu-grid>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">align 三档加非法值，非 center 与 right 的取值一律回退左对齐。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">正方形</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-grid :col="2" :square="true">
+						<cu-grid-item :col="2" :square="true"><text class="demo__cell-text">方 2A（应 516×516）</text></cu-grid-item>
+						<cu-grid-item :col="2" :square="true"><text class="demo__cell-text">方 2B</text></cu-grid-item>
+					</cu-grid>
+					<view class="cux-sec__gap"></view>
+					<cu-grid :col="4" :square="true">
+						<cu-grid-item :col="4" :square="true"><text class="demo__cell-text">4A（应 258×258）</text></cu-grid-item>
+						<cu-grid-item :col="4" :square="true"><text class="demo__cell-text">4B</text></cu-grid-item>
+						<cu-grid-item :col="4" :square="true"><text class="demo__cell-text">4C</text></cu-grid-item>
+						<cu-grid-item :col="4" :square="true"><text class="demo__cell-text">4D</text></cu-grid-item>
+					</cu-grid>
+					<view class="cux-sec__gap"></view>
+					<cu-grid :col="5" :square="true">
+						<cu-grid-item :col="5" :square="true"><text class="demo__cell-text">5A（应 206×206）</text></cu-grid-item>
+						<cu-grid-item :col="5" :square="true"><text class="demo__cell-text">5B</text></cu-grid-item>
+						<cu-grid-item :col="5" :square="true"><text class="demo__cell-text">5C</text></cu-grid-item>
+						<cu-grid-item :col="5" :square="true"><text class="demo__cell-text">5D</text></cu-grid-item>
+						<cu-grid-item :col="5" :square="true"><text class="demo__cell-text">5E</text></cu-grid-item>
+					</cu-grid>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">square 为真时 padding-bottom 与列宽同值，基数是整条网格宽，不是单格宽。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">图文</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-grid :col="4">
+						<cu-grid-item :col="4" name="scan"><view class="demo__cell-box"><cu-icon name="cuIcon-scan" size="48rpx"></cu-icon><text class="demo__cell-text">扫码</text></view></cu-grid-item>
+						<cu-grid-item :col="4" name="search"><view class="demo__cell-box"><cu-icon name="cuIcon-search" size="48rpx"></cu-icon><text class="demo__cell-text">搜索</text></view></cu-grid-item>
+						<cu-grid-item :col="4" name="setting"><view class="demo__cell-box"><cu-icon name="cuIcon-settings" size="48rpx"></cu-icon><text class="demo__cell-text">设置</text></view></cu-grid-item>
+						<cu-grid-item :col="4" name="empty-icon"><view class="demo__cell-box"><cu-icon name="" size="48rpx"></cu-icon><text class="demo__cell-text">空图标</text></view></cu-grid-item>
+					</cu-grid>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">图标加文案；图标现为空占位，看不见字形属预期，不造字符。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">底色 / 自定义</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-grid :col="3" customClass="demo__custom-root">
+						<cu-grid-item :col="3" bgColor="#e7ebed"><text class="demo__cell-text">浅灰底</text></cu-grid-item>
+						<cu-grid-item :col="3" bgColor="#fef2ce"><text class="demo__cell-text">浅黄底</text></cu-grid-item>
+						<cu-grid-item :col="3" bgColor="transparent"><text class="demo__cell-text">透明白（默认档）</text></cu-grid-item>
+						<cu-grid-item :col="3"><text class="demo__cell-text">这一段超长文案用来观察 col=3 的窄格内文字是否溢出格子边界并把整行挤高</text></cu-grid-item>
+						<cu-grid-item :col="3" :customStyle="cellStyle"><text class="demo__cell-text">customStyle 加内距</text></cu-grid-item>
+					</cu-grid>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">子件内联底色、超长文案折行，附 customStyle 与 customClass。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">事件</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-grid :col="3" @click="onGridClick">
+						<cu-grid-item :col="3" name="item-a" @click="onItemClick"><text class="demo__cell-text">点我（子件）</text></cu-grid-item>
+						<cu-grid-item :col="3" name="item-b" @click="onItemClick"><text class="demo__cell-text">点我（子件）</text></cu-grid-item>
+						<cu-grid-item :col="3" name=""><text class="demo__cell-text">空 name</text></cu-grid-item>
+					</cu-grid>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">容器 click 载荷恒为空串且只在格间空白处触发；子件 click 回传 name，父件那份被阻止冒泡挡掉。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的宫格：col 为数字、border 与 square 为布尔、align 三档、bgColor 为色值；click 在子件上回传 name。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-grid demo：容器 8 条 props 全档 + 父子契约同值下发 + 两条 click 通道
+	const echo = ref('@click 未触发')
+	// customStyle 传对象：写法先例同 pages/base/cu-back-top.uvue:84（页侧不落 hex，只用尺寸档）
+	const cellStyle: UTSJSONObject = { 'padding': '20rpx' }
+
+	function onGridClick() {
+		echo.value = '收到容器 @click（载荷空串）'
+	}
+
+	function onItemClick(name: string) {
+		echo.value = '收到子件 @click，name=' + name
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+
+	.demo__cell-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+		text-align: center;
+	}
+
+	.demo__cell-box {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.demo__echo {
+		margin-top: $cu-space-xs;
+		padding: $cu-space-xs;
+		background-color: $cu-bg-page;
+		border-radius: $cu-radius-base;
+	}
+
+	.demo__echo-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.demo__custom-root {
+		background-color: $cu-bg-skeleton;
+	}
+</style>

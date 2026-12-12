@@ -1,0 +1,126 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass" direction="vertical" style="flex: 1">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 09 · @update: 事件语法</text>
+				<cu-tag text="新增" type="primary" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：验证 @update:show 与 @update:modelValue 是否派发</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：两条回显各自变化；都不变即语法不支持</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/探针与demo补齐-验收-2026-10-27.md · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<view class="us__head">
+			<text class="us__title">@update: 语法前置探针</text>
+			<text class="us__sub">判据：点按钮开面板，再点遮罩或确认。@update:show 应把 showRead 改成 update:show=false；@update:modelValue 应在选中后把 modelRead 改成所选数组长度。两条都不触发即判语法不支持；编译失败则本页与路由一并回退。</text>
+		</view>
+		<view class="us__btn" @tap="open"><text class="us__btn__text">打开 cascader 面板</text></view>
+		<text class="us__echo">showRead = {{ showRead }}</text>
+		<text class="us__echo">modelRead = {{ modelRead }}</text>
+		<cu-cascader :show="s" :data="tree" :autoClose="true" @update:show="onUpdateShow" @update:modelValue="onUpdateModel" @confirm="onConfirm" @cancel="onCancel"></cu-cascader>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// B2 探针：验证 App-Android VDOM 是否支持 @update:xxx 事件绑定。
+	// 该语法在本仓零实测（cu-cascader demo 第 11 节因此不绑），本页通过则给 cascader demo 补演示，失败则回退。
+	function leaf(v: string, l: string): UTSJSONObject {
+		return { value: v, label: l } as UTSJSONObject
+	}
+
+	function node(v: string, l: string, kids: Array<any>): UTSJSONObject {
+		return { value: v, label: l, children: kids } as UTSJSONObject
+	}
+
+	const hzKids: Array<any> = []
+	hzKids.push(leaf('xh', '西湖区'))
+	hzKids.push(leaf('yh', '余杭区'))
+	const zjKids: Array<any> = []
+	zjKids.push(node('hz', '杭州', hzKids))
+	const tree: Array<any> = []
+	tree.push(node('zj', '浙江', zjKids))
+
+	const s = ref(false)
+	const showRead = ref('未触发')
+	const modelRead = ref('未触发')
+
+	function open() {
+		s.value = true
+	}
+
+	function onUpdateShow(v: boolean) {
+		s.value = v
+		showRead.value = 'update:show=' + (v ? 'true' : 'false')
+	}
+
+	function onUpdateModel(v: Array<any>) {
+		modelRead.value = 'update:modelValue len=' + v.length.toString()
+	}
+
+	function onConfirm() {
+		s.value = false
+	}
+
+	function onCancel() {
+		s.value = false
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.us__head {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-xs;
+	}
+
+	.us__title {
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.us__sub {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.us__btn {
+		display: flex;
+		flex-direction: row;
+		align-self: flex-start;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-blue;
+	}
+
+	.us__btn__text {
+		font-size: $cu-font-size-sm;
+		color: $cu-color-white;
+	}
+
+	.us__echo {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+</style>

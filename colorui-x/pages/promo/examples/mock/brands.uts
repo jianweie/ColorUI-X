@@ -1,0 +1,21 @@
+// 与 examples/data/brands.json 逐条一致；仅演示与单测使用。
+export const brandsDemo: UTSJSONObject[] = [
+	{
+		id: 'b-001',
+		logo: 'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+		name: '南田优选',
+		subtitle: '官方旗舰品牌'
+	},
+	{
+		id: 'b-002',
+		logo: 'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+		name: '轻户外',
+		subtitle: '城市轻户外装备'
+	},
+	{
+		id: 'b-003',
+		logo: 'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+		name: '日用研究所',
+		subtitle: '把日常用品做扎实'
+	}
+]

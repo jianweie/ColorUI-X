@@ -1,0 +1,18 @@
+{
+	"id": "range-9001",
+	"address": {
+		"name": "刘**",
+		"phone": "138****6688",
+		"province": "湖南省",
+		"city": "怀化市",
+		"district": "鹤城区",
+		"street": "迎丰街道",
+		"detail": "迎丰中路 88 号 3 栋 2 单元 601",
+		"isSuccess": true
+	},
+	"status": "available",
+	"feeFen": 800,
+	"estimatedAt": "2026-11-01T18:00:00+08:00",
+	"tip": "",
+	"queriedAt": "2026-10-31T10:00:00+08:00"
+}

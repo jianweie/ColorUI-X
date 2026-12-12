@@ -1,0 +1,232 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（零值态）</text></view>
+					<view class="shop-demo__btn" @tap="applySuccess"><text class="shop-demo__btn-t">识别成功</text></view>
+					<view class="shop-demo__btn" @tap="applyLoading"><text class="shop-demo__btn-t">识别中</text></view>
+					<view class="shop-demo__btn" @tap="applyFail"><text class="shop-demo__btn-t">识别失败</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applySlot"><text class="shop-demo__btn-t">footer 插槽</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">成功态 parsed 取 mockAddressRecognized() 八字段；默认与失败态用零值对象（失败态 isSuccess=false）；text 为演示字面量。解析在宿主侧完成，组件只发 parse 请求。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">输入发 update:text；点识别发 parse { text }，演示页模拟宿主解析结果回填 parsed；预览逐项可改；确认发 update:show=false 与 confirm（八字段 address），取消发 update:show=false 与 cancel；粘贴文本上限 500 字。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-address-recognize :show="show" :text="text" :parsed="parsed" :loading="loading"
+						@update:show="onShowChange" @update:text="onTextChange" @parse="onParse" @confirm="onConfirm" @cancel="onCancel">
+						<template #footer>
+							<view class="shop-demo__extra">
+								<text class="shop-demo__extra-t">footer 插槽：可替换底部按钮区</text>
+							</view>
+						</template>
+					</cu-shop-address-recognize>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R6-1 演示页：address-recognize（零值态 / 成功 / 识别中 / 失败 / footer 插槽 / 暗黑 / 品牌色）。
+	// parsed 取 mockAddressRecognized()；解析动作由演示页模拟宿主回填，组件不内置解析库。
+	import CuShopAddressRecognize from '@/pages/shop/components/cu-shop-address-recognize/cu-shop-address-recognize.uvue'
+	import { mockAddressRecognized } from '@/common/shop/examples/mock/nested.uts'
+
+	const sampleText = '刘** 138****6688 湖南省怀化市鹤城区迎丰街道 迎丰中路 88 号 3 栋 2 单元 601'
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const show = ref<boolean>(false)
+	const text = ref<string>('')
+	const parsed = ref<UTSJSONObject>({})
+	const loading = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		text.value = ''
+		parsed.value = {}
+		loading.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		show.value = true
+		echoText.value = '档位：默认（parsed 零值态）'
+	}
+
+	function applySuccess(): void {
+		resetAll()
+		text.value = sampleText
+		parsed.value = mockAddressRecognized()
+		show.value = true
+		echoText.value = '档位：识别成功（mockAddressRecognized）'
+	}
+
+	function applyLoading(): void {
+		resetAll()
+		text.value = sampleText
+		loading.value = true
+		show.value = true
+		echoText.value = '档位：识别中（loading=true）'
+	}
+
+	function applyFail(): void {
+		resetAll()
+		text.value = '随手写的一句话，没有姓名电话和地址'
+		const fail: UTSJSONObject = { name: '', phone: '', province: '', city: '', district: '', street: '', detail: '', isSuccess: false }
+		parsed.value = fail
+		show.value = true
+		echoText.value = '档位：识别失败（isSuccess=false）'
+	}
+
+	function applySlot(): void {
+		resetAll()
+		text.value = sampleText
+		parsed.value = mockAddressRecognized()
+		show.value = true
+		echoText.value = '档位：footer 插槽'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		show.value = true
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		show.value = true
+		echoText.value = '档位：品牌色'
+	}
+
+	function onShowChange(value: boolean): void {
+		show.value = value
+		echoText.value = 'update:show（' + (value ? 'true' : 'false') + '）'
+	}
+
+	function onTextChange(value: string): void {
+		text.value = value
+		echoText.value = 'update:text（' + value + '）'
+	}
+
+	function onParse(payload: UTSJSONObject): void {
+		loading.value = false
+		parsed.value = mockAddressRecognized()
+		echoText.value = 'parse（' + payload.getString('text', '') + '）→ 宿主回填 parsed'
+	}
+
+	function onConfirm(address: UTSJSONObject): void {
+		echoText.value = 'confirm（name=' + address.getString('name', '') + '，phone=' + address.getString('phone', '') + '，detail=' + address.getString('detail', '') + '）'
+	}
+
+	function onCancel(): void {
+		echoText.value = 'cancel'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

@@ -1,0 +1,75 @@
+// 值来源：colorui-x/theme/token.scss 同档值；颜色只走 `var(--cu-*, 兜底)`；本文件不得新增色值。
+
+/* ==================
+        颜色（13）
+ ==================== */
+
+$shop-color-primary: var(--cu-color-blue, #0081ff); // 同 $cu-color-blue
+$shop-color-danger: var(--cu-color-red, #e54d42); // 同 $cu-color-red
+$shop-color-warning: var(--cu-color-orange, #f37b1d); // 同 $cu-color-orange
+$shop-color-success: var(--cu-color-green, #39b54a); // 同 $cu-color-green
+$shop-color-info: var(--cu-color-grey, #8799a3); // 同 $cu-color-grey
+$shop-text-main: var(--cu-text-main, #333333); // 同 $cu-text-main
+$shop-text-secondary: var(--cu-text-on-light, #666666); // 同 $cu-text-on-light
+$shop-text-placeholder: var(--cu-text-placeholder, #888888); // 同 $cu-text-placeholder
+$shop-bg-page: var(--cu-bg-page, #f1f1f1); // 同 $cu-bg-page
+$shop-bg-surface: var(--cu-bg-surface, #ffffff); // 同 $cu-bg-surface
+$shop-bg-muted: var(--cu-bg-control, #f0f0f0); // 同 $cu-bg-control
+$shop-border-light: var(--cu-border-light, #eeeeee); // 同 $cu-border-light
+$shop-border-base: var(--cu-border-base, #dddddd); // 同 $cu-border-base
+
+/* ==================
+        字号（6）
+ ==================== */
+
+$shop-font-xs: 20rpx; // 同 $cu-font-size-xs
+$shop-font-sm: 24rpx; // 同 $cu-font-size-sm
+$shop-font-base: 28rpx; // 同 $cu-font-size-base
+$shop-font-md: 30rpx; // 同 $cu-font-size-md
+$shop-font-lg: 32rpx; // 同 $cu-font-size-lg
+$shop-font-xl: 36rpx; // 同 $cu-font-size-xl
+
+/* ==================
+        间距（6）
+ ==================== */
+
+$shop-space-0: 0; // 同 $cu-space-0
+$shop-space-xs: 10rpx; // 同 $cu-space-xs
+$shop-space-sm: 20rpx; // 同 $cu-space-sm
+$shop-space-base: 30rpx; // 同 $cu-space-base
+$shop-space-lg: 40rpx; // 同 $cu-space-lg
+$shop-space-xl: 50rpx; // 同 $cu-space-xl
+
+/* ==================
+        圆角（6）
+ ==================== */
+
+$shop-radius-none: 0; // 同 $cu-radius-none
+$shop-radius-base: 6rpx; // 同 $cu-radius-base
+$shop-radius-md: 10rpx; // 同 $cu-radius-md
+$shop-radius-lg: 20rpx; // 同 $cu-radius-lg
+$shop-radius-circle: 50%; // 同 $cu-radius-circle
+$shop-radius-round: 5000rpx; // 同 $cu-radius-round
+
+/* ==================
+        行高（3）
+ ==================== */
+
+$shop-line-tight: 1.2; // Shop 自用，无 $cu-* 同档
+$shop-line-base: 1.4; // Shop 自用，无 $cu-* 同档
+$shop-line-loose: 1.6; // Shop 自用，无 $cu-* 同档
+
+/* ==================
+        字重（2）
+ ==================== */
+
+$shop-font-weight-normal: 400; // Shop 自用，无 $cu-* 同档
+$shop-font-weight-bold: 700; // Shop 自用，无 $cu-* 同档
+
+/* ==================
+        层级（3）
+ ==================== */
+
+$shop-z-bar: 900; // Shop 自用，压页面内容、低于遮罩
+$shop-z-mask: 901; // Shop 自用，遮罩
+$shop-z-raised: 902; // Shop 自用，遮罩之上的浮层

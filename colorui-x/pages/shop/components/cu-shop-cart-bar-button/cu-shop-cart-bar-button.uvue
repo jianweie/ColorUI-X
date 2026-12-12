@@ -1,0 +1,121 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]" hover-class="cu-shop-cart-bar-button--hover"
+		@tap="onTap">
+		<text :class="textClass">{{ props.text }}</text>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-cart-bar-button —— 购物车底栏按钮（R4-1，参考 CartBarButton，`_ref_api.md#cu-shop-cart-bar-button`）。
+	// 契约：保留 text + 4 条 mixin；参考实现 buttonProps 映射为 type / size / disabled 三个扁平 prop（text 沿用本件原有 prop）；
+	//       onClick 改 @click 事件；无插槽。胶囊形状照读数硬编码为圆角。
+	// 不请求接口、不持久化、不弹 toast；disabled 时点击不发事件。
+	const props = defineProps({
+		text: { type: String, default: '' },
+		type: { type: String, default: 'default' },
+		size: { type: String, default: 'normal' },
+		disabled: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['click'])
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-cart-bar-button'
+		cls += ' cu-shop-cart-bar-button--' + props.type
+		cls += ' cu-shop-cart-bar-button--' + props.size
+		if (props.disabled) {
+			cls += ' cu-shop-cart-bar-button--disabled'
+		}
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	const textClass = computed((): string => {
+		let cls = 'cu-shop-cart-bar-button__text'
+		if (props.disabled) {
+			cls += ' cu-shop-cart-bar-button__text--disabled'
+		} else if (props.type != 'default') {
+			cls += ' cu-shop-cart-bar-button__text--inverse'
+		}
+		return cls
+	})
+
+	function onTap(): void {
+		if (props.disabled) {
+			return
+		}
+		emit('click')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-cart-bar-button {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		flex: 1;
+		height: 80rpx;
+		padding-left: $shop-space-sm;
+		padding-right: $shop-space-sm;
+		border-radius: $shop-radius-round;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-cart-bar-button--hover {
+		opacity: 0.85;
+	}
+
+	.cu-shop-cart-bar-button--small {
+		height: 64rpx;
+	}
+
+	.cu-shop-cart-bar-button--large {
+		height: 96rpx;
+	}
+
+	.cu-shop-cart-bar-button--primary {
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-cart-bar-button--info {
+		background-color: $shop-color-info;
+	}
+
+	.cu-shop-cart-bar-button--success {
+		background-color: $shop-color-success;
+	}
+
+	.cu-shop-cart-bar-button--warning {
+		background-color: $shop-color-warning;
+	}
+
+	.cu-shop-cart-bar-button--error {
+		background-color: $shop-color-danger;
+	}
+
+	.cu-shop-cart-bar-button--disabled {
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-cart-bar-button__text {
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-cart-bar-button__text--inverse {
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-cart-bar-button__text--disabled {
+		color: $shop-text-placeholder;
+	}
+</style>

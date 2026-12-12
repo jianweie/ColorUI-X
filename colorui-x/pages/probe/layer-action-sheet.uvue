@@ -1,0 +1,44 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass" direction="vertical" style="flex: 1">
+		<text class="probe__t">台账 6 补证页：本仓已核实 App-Android 的 uiautomator 不暴露页面文本（集成记录 §5-m），demo 页的「点按钮开层」在真机自动化里做不到 ⇒ 本页把触发条件写死为已触发态，让弹层本体出现在初始截图里。判读三问：①本体是否出现且几何正确；②遮罩是否把页面内容压暗；③面板内文案是否被裁。</text>
+		<cu-action-sheet :show="true" title="cu-action-sheet 全档" description="标题 + 描述 + 六档选项 + 取消按钮，round=20" :actions="items" cancelText="取消" round="20"></cu-action-sheet>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+		// 台账 6 探针页：动作面板本体（六档选项一次挂全，含 subname / 自定义色 / 自定义字号 / disabled / loading）
+	const items: UTSJSONObject[] = [
+		{ name: '普通项' },
+		{ name: '带副标题项', subname: '副标题说明文字' },
+		{ name: '自定义颜色项', color: '#e54d42' },
+		{ name: '自定义字号项', fontSize: '24rpx' },
+		{ name: '禁用项', disabled: true },
+		{ name: '加载中项', loading: true }
+	]
+
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.probe__t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+</style>

@@ -1,0 +1,263 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（mockAddress 回填）</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空表单</text></view>
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（长地址）</text></view>
+					<view class="shop-demo__btn" @tap="applySlot"><text class="shop-demo__btn-t">bottom 插槽 + 自定义按钮</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">addressInfo 取 mockAddress() / mockAddressBoundary() / {}（空表单）；地区树为演示页字面量（宿主传入的 regionData，四级含街道）；dataMap 为空，字段按默认 key 读。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">姓名 / 电话 / 详址输入发 change { value, tag }；地区选择用 cu-cascader，确认发 changeAddress { regionIds, regionText }、取消发 closeAddress；默认开关发 switch { state, data }；保存先做四项必填校验（姓名、11 位手机号、地区、详址），通过后发 save（name / tel / region / regionIds / address / isDefault）。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-address-edit :addressInfo="addressInfo" :dataMap="dataMap" :showSave="showSave"
+						:showDefault="showDefault" :buttonProps="buttonProps" :addressTitle="addressTitle" :regionData="regionData"
+						@change="onChange" @changeAddress="onChangeAddress" @closeAddress="onCloseAddress" @save="onSave"
+						@switch="onSwitch">
+						<template #bottom>
+							<view class="shop-demo__extra">
+								<text class="shop-demo__extra-t">bottom 插槽：可放「使用微信地址」等自定义输入</text>
+							</view>
+						</template>
+					</cu-shop-address-edit>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R6-1 演示页：address-edit（默认回填 / 空表单 / 长地址边界 / bottom 插槽 / 暗黑 / 品牌色）。
+	// addressInfo 取 mockAddress*()，地区树为宿主传入的演示字面量（D4：组件不内置省市区数据）。
+	import CuShopAddressEdit from '@/pages/shop/components/cu-shop-address-edit/cu-shop-address-edit.uvue'
+	import { mockAddress, mockAddressBoundary } from '@/common/shop/examples/mock/index.uts'
+
+	const regionTree: Array<any> = [
+		{
+			id: '430000', name: '湖南省', level: 1, parentId: '', hasChildren: true,
+			children: [
+				{
+					id: '431200', name: '怀化市', level: 2, parentId: '430000', hasChildren: true,
+					children: [
+						{
+							id: '431202', name: '鹤城区', level: 3, parentId: '431200', hasChildren: true,
+							children: [
+								{ id: '431202001', name: '迎丰街道', level: 4, parentId: '431202', hasChildren: false, children: [] as Array<any> }
+							]
+						},
+						{ id: '431221', name: '中方县', level: 3, parentId: '431200', hasChildren: false, children: [] as Array<any> }
+					]
+				},
+				{
+					id: '430100', name: '长沙市', level: 2, parentId: '430000', hasChildren: true,
+					children: [
+						{ id: '430102', name: '芙蓉区', level: 3, parentId: '430100', hasChildren: false, children: [] as Array<any> },
+						{ id: '430104', name: '岳麓区', level: 3, parentId: '430100', hasChildren: false, children: [] as Array<any> }
+					]
+				}
+			]
+		},
+		{
+			id: '440000', name: '广东省', level: 1, parentId: '', hasChildren: true,
+			children: [
+				{
+					id: '440100', name: '广州市', level: 2, parentId: '440000', hasChildren: true,
+					children: [
+						{ id: '440103', name: '荔湾区', level: 3, parentId: '440100', hasChildren: false, children: [] as Array<any> },
+						{ id: '440106', name: '天河区', level: 3, parentId: '440100', hasChildren: false, children: [] as Array<any> }
+					]
+				}
+			]
+		}
+	]
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const addressInfo = ref<UTSJSONObject>(mockAddress())
+	const dataMap = ref<UTSJSONObject>({})
+	const showSave = ref<boolean>(true)
+	const showDefault = ref<boolean>(true)
+	const buttonProps = ref<UTSJSONObject>({})
+	const addressTitle = ref<string>('')
+	const regionData = ref<Array<any>>(regionTree)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		addressInfo.value = mockAddress()
+		dataMap.value = {}
+		showSave.value = true
+		showDefault.value = true
+		buttonProps.value = {}
+		addressTitle.value = ''
+		regionData.value = regionTree
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认（mockAddress 回填）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		addressInfo.value = {}
+		echoText.value = '档位：空表单'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		addressInfo.value = mockAddressBoundary()
+		echoText.value = '档位：边界（长地址）'
+	}
+
+	function applySlot(): void {
+		resetAll()
+		const props: UTSJSONObject = { text: '保存并设为默认', type: 'primary' }
+		buttonProps.value = props
+		addressTitle.value = '收货地区'
+		echoText.value = '档位：bottom 插槽 + 自定义按钮文案'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function onChange(payload: UTSJSONObject): void {
+		echoText.value = 'change（tag=' + payload.getString('tag', '') + '，value=' + payload.getString('value', '') + '）'
+	}
+
+	function onChangeAddress(payload: UTSJSONObject): void {
+		const ids = payload.getArray('regionIds')
+		const count = ids == null ? 0 : ids.length
+		echoText.value = 'changeAddress（regionText=' + payload.getString('regionText', '') + '，regionIds=' + count.toString() + ' 段）'
+	}
+
+	function onCloseAddress(): void {
+		echoText.value = 'closeAddress'
+	}
+
+	function onSave(payload: UTSJSONObject): void {
+		const ids = payload.getArray('regionIds')
+		const count = ids == null ? 0 : ids.length
+		echoText.value = 'save（name=' + payload.getString('name', '') + '，tel=' + payload.getString('tel', '') + '，region=' + payload.getString('region', '') + '，regionIds=' + count.toString() + ' 段，address=' + payload.getString('address', '') + '）'
+	}
+
+	function onSwitch(payload: UTSJSONObject): void {
+		const data = payload.getJSON('data')
+		const name = data == null ? '' : data.getString('name', '')
+		echoText.value = 'switch（state=' + (payload.getBoolean('state', false) ? 'true' : 'false') + '，name=' + name + '）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

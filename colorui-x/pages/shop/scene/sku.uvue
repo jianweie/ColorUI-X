@@ -1,0 +1,307 @@
+<template>
+	<scroll-view :class="'shop-scene ' + themeClass" scroll-y direction="vertical">
+		<view class="shop-scene__head">
+			<text class="shop-scene__title">规格选择</text>
+			<text class="shop-scene__sub">图集 → 规格面板 → 底部操作条：从看图到选定规格再进结算的三件动线。</text>
+			<view class="shop-scene__switch">
+				<text class="shop-scene__switch-k">切换数据</text>
+				<view v-for="(t, ti) in modeLabels" :key="ti" :class="modeClass(ti)" @tap="pickMode(ti)">
+					<text :class="modeTextClass(ti)">{{ t }}</text>
+				</view>
+			</view>
+			<view class="shop-scene__switch">
+				<text class="shop-scene__switch-k">外观</text>
+				<view v-for="(t, ti) in themeLabels" :key="ti" :class="themeBtnClass(ti)" @tap="pickTheme(ti)">
+					<text :class="themeTextClass(ti)">{{ t }}</text>
+				</view>
+			</view>
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">商品图集</text>
+			<!-- 异常档无 mockGoodsMediaError()：回落 Empty() -->
+			<cu-shop-goods-gallery :media="mediaList" @click="onGalleryClick" @preview="onGalleryPreview" @play="onGalleryPlay" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">规格面板</text>
+			<text class="shop-scene__note">弹层件默认不展开，点按钮开合；下方操作条的「加入购物车 / 立即购买」也会拉起它。</text>
+			<view class="shop-scene__btn" @tap="showSku = !showSku">
+				<text class="shop-scene__btn-t">{{ showSku ? '收起规格面板' : '展开规格面板' }}</text>
+			</view>
+			<!-- btnOptions 不传：组件用内置按钮组（见台账 230） -->
+			<cu-shop-sku :visible="showSku" :goods="goodsData" :sku="skuData" @selectSku="onSkuSelect" @add="onSkuAdd" @reduce="onSkuReduce" @changeStepper="onSkuStepper" @overLimit="onSkuOverLimit" @clickBtnOperate="onSkuBtn" @clickCloseIcon="onSkuCloseIcon" @clickOverlay="onSkuOverlay" @close="onSkuClose" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">底部操作条</text>
+			<!-- mockGoodsActions() 无 Empty/Error 档位：切换数据对本件无变化 -->
+			<cu-shop-detail-action-bar :cartCount="actionCartCount" :favorited="actionFavorited" :showService="actionShowService" :disabled="actionDisabled" @clickService="onActionService" @clickShop="onActionShop" @clickFavorite="onActionFavorite" @clickCart="onActionCart" @clickPrimary="onActionPrimary" @clickSecondary="onActionSecondary" />
+		</view>
+
+		<view class="shop-scene__echo">
+			<text class="shop-scene__echo-t">{{ echoText }}</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import CuShopGoodsGallery from '@/pages/shop/components/cu-shop-goods-gallery/cu-shop-goods-gallery.uvue'
+	import CuShopSku from '@/pages/shop/components/cu-shop-sku/cu-shop-sku.uvue'
+	import CuShopDetailActionBar from '@/pages/shop/components/cu-shop-detail-action-bar/cu-shop-detail-action-bar.uvue'
+	// R12-1 场景页：规格选择三件组合（goods-gallery / sku / detail-action-bar）。
+	// 组件标签走 easycom，不 import 兄弟组件；数据只取 examples/mock 的现成函数，页内不构造业务数据。
+	import { mockGoods, mockGoodsEmpty, mockGoodsError, mockSku, mockSkuEmpty, mockSkuError } from '@/common/shop/examples/mock/index.uts'
+	import { mockGoodsMedia, mockGoodsMediaEmpty, mockGoodsActions } from '@/common/shop/examples/mock/nested.uts'
+
+	import { cuThemeRootClass, cuThemeMode, setThemeMode, applyThemeNavigationBar } from '../../../uni_modules/colorui-x/store/theme.uts'
+
+	// 三档外观的顺序是契约（与 store/theme.uts 的 cuThemeModeList 一致）
+	const themeLabels: string[] = ['浅色', '深色', '跟随系统']
+	const themeKeys: string[] = ['light', 'dark', 'auto']
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	const modeLabels: string[] = ['正常', '空', '异常']
+	const mode = ref<number>(0)
+	const showSku = ref<boolean>(false)
+	const echoText = ref<string>('—')
+
+	const goodsData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockGoodsEmpty() }
+		if (mode.value == 2) { return mockGoodsError() }
+		return mockGoods()
+	})
+
+	const mediaList = computed((): Array<any> => {
+		// 异常档无 mockGoodsMediaError()：回落 Empty()
+		if (mode.value == 1 || mode.value == 2) { return mockGoodsMediaEmpty() }
+		return mockGoodsMedia()
+	})
+
+	const skuData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockSkuEmpty() }
+		if (mode.value == 2) { return mockSkuError() }
+		return mockSku()
+	})
+
+	const actionData = computed((): UTSJSONObject => mockGoodsActions())
+	const actionCartCount = computed((): number => actionData.value.getNumber('cartCount', 0))
+	const actionFavorited = computed((): boolean => actionData.value.getBoolean('isFavorited', false))
+	const actionShowService = computed((): boolean => actionData.value.getBoolean('isServiceEnabled', true))
+	const actionDisabled = computed((): boolean => !actionData.value.getBoolean('isBuyEnabled', true))
+
+	function pickMode(i: number) {
+		mode.value = i
+		echoText.value = '数据档位 = ' + modeLabels[i]
+	}
+
+	function modeClass(i: number): string {
+		return mode.value == i ? 'shop-scene__btn shop-scene__btn--on' : 'shop-scene__btn'
+	}
+
+	function modeTextClass(i: number): string {
+		return mode.value == i ? 'shop-scene__btn-t shop-scene__btn-t--on' : 'shop-scene__btn-t'
+	}
+	function themeIndex(): number {
+		const k = cuThemeMode.value
+		for (let i = 0; i < themeKeys.length; i++) {
+			if (themeKeys[i] == k) { return i }
+		}
+		return 2
+	}
+
+	function pickTheme(i: number) {
+		setThemeMode(themeKeys[i])
+		applyThemeNavigationBar()
+		echoText.value = '外观 = ' + themeLabels[i]
+	}
+
+	function themeBtnClass(i: number): string {
+		return themeIndex() == i ? 'shop-scene__btn shop-scene__btn--on' : 'shop-scene__btn'
+	}
+
+	function themeTextClass(i: number): string {
+		return themeIndex() == i ? 'shop-scene__btn-t shop-scene__btn-t--on' : 'shop-scene__btn-t'
+	}
+
+
+	function onGalleryClick(payload: UTSJSONObject) {
+		echoText.value = 'goods-gallery.click ' + JSON.stringify(payload)
+	}
+
+	function onGalleryPreview(payload: UTSJSONObject) {
+		echoText.value = 'goods-gallery.preview ' + JSON.stringify(payload)
+	}
+
+	function onGalleryPlay(payload: UTSJSONObject) {
+		echoText.value = 'goods-gallery.play ' + JSON.stringify(payload)
+	}
+
+	function onSkuSelect(payload: UTSJSONObject) {
+		echoText.value = 'sku.selectSku ' + JSON.stringify(payload)
+	}
+
+	function onSkuAdd(quantity: number) {
+		echoText.value = 'sku.add ' + quantity.toString()
+	}
+
+	function onSkuReduce(quantity: number) {
+		echoText.value = 'sku.reduce ' + quantity.toString()
+	}
+
+	function onSkuStepper(quantity: number) {
+		echoText.value = 'sku.changeStepper ' + quantity.toString()
+	}
+
+	function onSkuOverLimit(direction: string) {
+		echoText.value = 'sku.overLimit ' + direction
+	}
+
+	function onSkuBtn(payload: UTSJSONObject) {
+		showSku.value = false
+		echoText.value = 'sku.clickBtnOperate ' + JSON.stringify(payload)
+	}
+
+	function onSkuCloseIcon() {
+		showSku.value = false
+		echoText.value = 'sku.clickCloseIcon'
+	}
+
+	function onSkuOverlay() {
+		showSku.value = false
+		echoText.value = 'sku.clickOverlay'
+	}
+
+	function onSkuClose() {
+		showSku.value = false
+		echoText.value = 'sku.close'
+	}
+
+	function onActionService() {
+		echoText.value = 'detail-action-bar.clickService'
+	}
+
+	function onActionShop() {
+		echoText.value = 'detail-action-bar.clickShop'
+	}
+
+	function onActionFavorite() {
+		echoText.value = 'detail-action-bar.clickFavorite'
+	}
+
+	function onActionCart() {
+		showSku.value = true
+		echoText.value = 'detail-action-bar.clickCart → 拉起规格面板'
+	}
+
+	function onActionPrimary() {
+		showSku.value = true
+		echoText.value = 'detail-action-bar.clickPrimary → 拉起规格面板'
+	}
+
+	function onActionSecondary() {
+		showSku.value = true
+		echoText.value = 'detail-action-bar.clickSecondary → 拉起规格面板'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-scene {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-scene__head {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-base;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-scene__title {
+		font-size: $cu-font-size-xl;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__sub {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-scene__switch {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+		margin-top: $cu-space-sm;
+	}
+
+	.shop-scene__switch-k {
+		margin-right: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: $cu-space-xs $cu-space-sm;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-scene__btn--on {
+		background-color: $cu-color-blue;
+	}
+
+	.shop-scene__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__btn-t--on {
+		color: $cu-color-white;
+	}
+
+	.shop-scene__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-scene__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__note {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-scene__echo {
+		display: flex;
+		flex-direction: row;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-skeleton;
+	}
+
+	.shop-scene__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+</style>

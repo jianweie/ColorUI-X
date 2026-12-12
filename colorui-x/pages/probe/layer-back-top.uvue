@@ -1,0 +1,56 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass" direction="vertical" style="flex: 1">
+		<text class="probe__t">台账 6 补证页：本仓已核实 App-Android 的 uiautomator 不暴露页面文本（集成记录 §5-m），demo 页的「点按钮开层」在真机自动化里做不到 ⇒ 本页把触发条件写死为已触发态，让弹层本体出现在初始截图里。判读三问：①本体是否出现且几何正确；②遮罩是否把页面内容压暗；③面板内文案是否被裁。</text>
+		<text class="lp__body">cu-back-top 的显隐由 scrollTop 与 top 阈值算出（无 show prop）⇒ 传 scrollTop=500 越过缺省阈值 400 即为已触发态。本件根节点写死 position:fixed，本页同时核「fixed 在 App-Android 是否落位」。</text>
+		<cu-back-top :scrollTop="500" :top="400" :bottom="100" :right="20" text="顶部"></cu-back-top>
+		<cu-back-top :scrollTop="500" :top="400" mode="square" :bottom="100" :right="80" text="方"></cu-back-top>
+		<cu-back-top :scrollTop="500" :top="400" mode="circle" :bottom="100" :right="140" text="圆"></cu-back-top>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+		// 台账 6 探针页：layer-back-top —— 组件本体在初始态即挂载（触发 prop 写死生效值）
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.probe__t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.lp__panel {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-sm;
+	}
+
+	.lp__title {
+		font-size: $cu-font-size-lg;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.lp__body {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+</style>

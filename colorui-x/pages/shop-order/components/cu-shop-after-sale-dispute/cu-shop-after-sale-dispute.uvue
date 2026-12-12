@@ -1,0 +1,748 @@
+<template>
+	<view :class="rootClass" :style="[props.customStyle]">
+		<slot name="header">
+			<view class="cu-shop-after-sale-dispute__header">
+				<view class="cu-shop-after-sale-dispute__title-wrap">
+					<text class="cu-shop-after-sale-dispute__title">{{ titleText }}</text>
+					<text v-if="noText != ''" class="cu-shop-after-sale-dispute__no">{{ noLabel }} {{ noText }}</text>
+				</view>
+				<text :class="statusClass">{{ statusText }}</text>
+			</view>
+		</slot>
+
+		<view v-if="props.loading" class="cu-shop-after-sale-dispute__skeleton">
+			<view class="cu-shop-after-sale-dispute__sk-line cu-shop-after-sale-dispute__sk-line--lg"></view>
+			<view class="cu-shop-after-sale-dispute__sk-bubble cu-shop-after-sale-dispute__sk-bubble--left"></view>
+			<view class="cu-shop-after-sale-dispute__sk-bubble cu-shop-after-sale-dispute__sk-bubble--right"></view>
+			<view class="cu-shop-after-sale-dispute__sk-bubble cu-shop-after-sale-dispute__sk-bubble--left"></view>
+		</view>
+
+		<view v-else class="cu-shop-after-sale-dispute__body">
+			<view class="cu-shop-after-sale-dispute__list">
+				<view v-if="rows.length == 0" class="cu-shop-after-sale-dispute__empty">
+					<text class="cu-shop-after-sale-dispute__empty-t">{{ emptyText }}</text>
+				</view>
+				<view v-for="(row, index) in rows" :key="index">
+					<view v-if="rowKindOf(row) == 'date'" class="cu-shop-after-sale-dispute__date">
+						<text class="cu-shop-after-sale-dispute__date-t">{{ rowTextOf(row) }}</text>
+					</view>
+					<view v-else :class="rowClassOf(row)">
+						<text class="cu-shop-after-sale-dispute__role">{{ rowRoleTextOf(row) }}</text>
+						<view :class="bubbleClassOf(row)">
+							<text v-if="rowTextOf(row) != ''" :class="bubbleTextClassOf(row)">{{ rowTextOf(row) }}</text>
+							<view v-if="evidenceOfRow(row).length > 0" class="cu-shop-after-sale-dispute__evidence">
+								<image v-for="(url, i) in evidenceOfRow(row)" :key="i"
+									class="cu-shop-after-sale-dispute__evidence-img" :src="url"
+									mode="aspectFill"></image>
+							</view>
+						</view>
+					</view>
+				</view>
+			</view>
+
+			<view v-if="!closed" class="cu-shop-after-sale-dispute__actions">
+				<view v-if="escalateVisible" class="cu-shop-after-sale-dispute__action">
+					<cu-button type="warning" plain size="small" :text="escalateText" @click="onEscalateTap"></cu-button>
+				</view>
+				<view v-if="closeVisible" class="cu-shop-after-sale-dispute__action">
+					<cu-button type="info" plain size="small" :text="closeText" @click="onCloseTap"></cu-button>
+				</view>
+			</view>
+
+			<view v-if="closed" class="cu-shop-after-sale-dispute__closed">
+				<text class="cu-shop-after-sale-dispute__closed-t">{{ closedText }}</text>
+			</view>
+			<view v-else class="cu-shop-after-sale-dispute__composer">
+				<cu-textarea :value="draftText" :placeholder="placeholderText" :height="96" :maxlength="500"
+					border="none" @input="onDraftInput"></cu-textarea>
+				<view class="cu-shop-after-sale-dispute__attach">
+					<cu-upload :fileList="draftFileList" :maxCount="9" :width="56" :height="56" accept="image"
+						:uploadText="uploadText" @afterRead="onPickImages" @delete="onDeleteDraftImage"
+						@retry="onRetryUpload"></cu-upload>
+				</view>
+				<view class="cu-shop-after-sale-dispute__send">
+					<cu-button type="primary" size="small" :text="sendText" :disabled="sendDisabled"
+						@click="onSendTap"></cu-button>
+				</view>
+			</view>
+
+			<view class="cu-shop-after-sale-dispute__footer"><slot name="footer"></slot></view>
+		</view>
+
+		<cu-modal :show="confirmKind != ''" :title="confirmTitle" :content="confirmContent"
+			:confirmText="confirmText" :cancelText="cancelText" :showCancelButton="true" :closeOnClickOverlay="false"
+			@confirm="onConfirmTap" @cancel="onConfirmCancel"></cu-modal>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-after-sale-dispute —— 售后纠纷协商（R8-2，自研，方案 §6.5）。
+	// 契约：5 条数据 props（dispute / messages / canEscalate / canClose / loading）+ 4 条 mixin；
+	//       事件 send{text,evidenceUrls} / escalate / close / upload{file} / retry；插槽 header / footer。
+	// 双方消息左右分布，平台消息居中灰底；气泡内部自绘（不 import 客服域），举证最多 9 张；
+	// 申请平台介入与关闭协商都先经 cu-modal 二次确认；关闭后输入区换成「协商已关闭」；
+	// 消息按 createdAt 升序、同日合一日期头。所有动作只 emit，不请求接口、不持久化、不预览大图、不弹轻提示。
+	// 消息凭证读 evidenceUrls（字典字段），同时兼容方案里的 images 字段名（已登记台账）。
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import CuTextarea from '@/uni_modules/colorui-x/components/cu-textarea/cu-textarea.uvue'
+	import CuUpload from '@/uni_modules/colorui-x/components/cu-upload/cu-upload.uvue'
+	import CuModal from '@/uni_modules/colorui-x/components/cu-modal/cu-modal.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		dispute: { type: Object, required: true },
+		messages: { type: Array, default: (): Array<any> => [] },
+		canEscalate: { type: Boolean, default: false },
+		canClose: { type: Boolean, default: false },
+		loading: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['send', 'escalate', 'close', 'upload', 'retry'])
+
+	const draftText = ref<string>('')
+	const draftImages = ref<Array<string>>([])
+	const confirmKind = ref<string>('')
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function statusLabelOf(status: string): string {
+		if (status == 'open') {
+			return cuShopT('shop.afterSaleDispute.statusOpen')
+		}
+		if (status == 'escalated') {
+			return cuShopT('shop.afterSaleDispute.statusEscalated')
+		}
+		if (status == 'closed') {
+			return cuShopT('shop.afterSaleDispute.statusClosed')
+		}
+		return cuShopT('shop.afterSaleDispute.statusUnknown')
+	}
+
+	function statusToneOf(status: string): string {
+		if (status == 'open') {
+			return 'warning'
+		}
+		if (status == 'escalated') {
+			return 'primary'
+		}
+		return 'neutral'
+	}
+
+	function roleLabelOf(role: string): string {
+		if (role == 'user') {
+			return cuShopT('shop.afterSaleDispute.roleUser')
+		}
+		if (role == 'service') {
+			return cuShopT('shop.afterSaleDispute.roleService')
+		}
+		if (role == 'platform') {
+			return cuShopT('shop.afterSaleDispute.rolePlatform')
+		}
+		return role
+	}
+
+	// UTS 不支持字符串的 > / < 比较（会退化为 Any 上找不到运算符），按码位自行比较。
+	function compareText(a: string, b: string): number {
+		const len = a.length < b.length ? a.length : b.length
+		for (let i = 0; i < len; i++) {
+			const ca = a.charCodeAt(i)!
+			const cb = b.charCodeAt(i)!
+			if (ca < cb) {
+				return -1
+			}
+			if (ca > cb) {
+				return 1
+			}
+		}
+		if (a.length < b.length) {
+			return -1
+		}
+		if (a.length > b.length) {
+			return 1
+		}
+		return 0
+	}
+
+	function dateOf(iso: string): string {
+		if (iso.length < 10) {
+			return iso
+		}
+		return iso.substring(0, 10)
+	}
+
+	function evidenceOfMessage(message: UTSJSONObject): Array<string> {
+		const out: Array<string> = []
+		const primary = message.getArray('evidenceUrls')
+		if (primary != null) {
+			for (let i = 0; i < primary.length; i++) {
+				const raw = primary[i]
+				if (typeof raw == 'string') {
+					out.push(raw as string)
+				}
+				if (out.length >= 9) {
+					return out
+				}
+			}
+		}
+		const legacy = message.getArray('images')
+		if (legacy != null) {
+			for (let i = 0; i < legacy.length; i++) {
+				const raw = legacy[i]
+				if (typeof raw == 'string') {
+					out.push(raw as string)
+				}
+				if (out.length >= 9) {
+					return out
+				}
+			}
+		}
+		return out
+	}
+
+	function rowKindOf(raw: any | null): string {
+		return toObj(raw).getString('kind', '')
+	}
+
+	function rowTextOf(raw: any | null): string {
+		return toObj(raw).getString('text', '')
+	}
+
+	function rowRoleTextOf(raw: any | null): string {
+		return toObj(raw).getString('roleText', '')
+	}
+
+	function rowClassOf(raw: any | null): string {
+		const role = toObj(raw).getString('role', '')
+		if (role == 'user') {
+			return 'cu-shop-after-sale-dispute__msg cu-shop-after-sale-dispute__msg--user'
+		}
+		if (role == 'platform') {
+			return 'cu-shop-after-sale-dispute__msg cu-shop-after-sale-dispute__msg--platform'
+		}
+		return 'cu-shop-after-sale-dispute__msg cu-shop-after-sale-dispute__msg--service'
+	}
+
+	function bubbleClassOf(raw: any | null): string {
+		const role = toObj(raw).getString('role', '')
+		if (role == 'user') {
+			return 'cu-shop-after-sale-dispute__bubble cu-shop-after-sale-dispute__bubble--user'
+		}
+		if (role == 'platform') {
+			return 'cu-shop-after-sale-dispute__bubble cu-shop-after-sale-dispute__bubble--platform'
+		}
+		return 'cu-shop-after-sale-dispute__bubble cu-shop-after-sale-dispute__bubble--service'
+	}
+
+	function bubbleTextClassOf(raw: any | null): string {
+		if (toObj(raw).getString('role', '') == 'user') {
+			return 'cu-shop-after-sale-dispute__bubble-text cu-shop-after-sale-dispute__bubble-text--user'
+		}
+		return 'cu-shop-after-sale-dispute__bubble-text'
+	}
+
+	function evidenceOfRow(raw: any | null): Array<string> {
+		const out: Array<string> = []
+		const arr = toObj(raw).getArray('evidence')
+		if (arr == null) {
+			return out
+		}
+		for (let i = 0; i < arr.length; i++) {
+			const raw = arr[i]
+			if (typeof raw == 'string') {
+				out.push(raw as string)
+			}
+		}
+		return out
+	}
+
+	const disputeObj = computed((): UTSJSONObject => toObj(props.dispute))
+
+	const titleText = computed((): string => cuShopT('shop.afterSaleDispute.title'))
+	const noLabel = computed((): string => cuShopT('shop.afterSaleDispute.noLabel'))
+	const emptyText = computed((): string => cuShopT('shop.afterSaleDispute.empty'))
+	const closedText = computed((): string => cuShopT('shop.afterSaleDispute.closedNotice'))
+	const placeholderText = computed((): string => cuShopT('shop.afterSaleDispute.composerPlaceholder'))
+	const sendText = computed((): string => cuShopT('shop.afterSaleDispute.send'))
+	const escalateText = computed((): string => cuShopT('shop.afterSaleDispute.escalate'))
+	const closeText = computed((): string => cuShopT('shop.afterSaleDispute.close'))
+	const uploadText = computed((): string => cuShopT('shop.afterSaleDispute.uploadText'))
+	const confirmText = computed((): string => cuShopT('shop.afterSaleDispute.confirmText'))
+	const cancelText = computed((): string => cuShopT('shop.afterSaleDispute.cancelText'))
+
+	const status = computed((): string => disputeObj.value.getString('status', ''))
+	const statusText = computed((): string => statusLabelOf(status.value))
+	const statusClass = computed((): string => 'cu-shop-after-sale-dispute__status cu-shop-after-sale-dispute__status--' + statusToneOf(status.value))
+	const noText = computed((): string => disputeObj.value.getString('afterSaleId', ''))
+
+	const closed = computed((): boolean => status.value == 'closed')
+
+	const escalateVisible = computed((): boolean => {
+		if (closed.value) {
+			return false
+		}
+		if (props.canEscalate) {
+			return true
+		}
+		return disputeObj.value.getBoolean('canEscalate', false)
+	})
+
+	const closeVisible = computed((): boolean => {
+		if (closed.value) {
+			return false
+		}
+		if (props.canClose) {
+			return true
+		}
+		return disputeObj.value.getBoolean('canClose', false)
+	})
+
+	const sortedMessages = computed((): Array<any> => {
+		const out: Array<any> = []
+		const fromProp = props.messages
+		if (fromProp.length > 0) {
+			for (let i = 0; i < fromProp.length; i++) {
+				out.push(toObj(fromProp[i]))
+			}
+		} else {
+			const fromDispute = disputeObj.value.getArray('messages')
+			if (fromDispute != null) {
+				for (let i = 0; i < fromDispute.length; i++) {
+					out.push(toObj(fromDispute[i]))
+				}
+			}
+		}
+		for (let i = 1; i < out.length; i++) {
+			const current = out[i] as UTSJSONObject
+			const currentKey = current.getString('createdAt', '')
+			let j = i - 1
+			while (j >= 0) {
+				const prev = out[j] as UTSJSONObject
+				if (compareText(prev.getString('createdAt', ''), currentKey) <= 0) {
+					break
+				}
+				out[j + 1] = prev
+				j--
+			}
+			out[j + 1] = current
+		}
+		return out
+	})
+
+	const rows = computed((): Array<any> => {
+		const out: Array<any> = []
+		let lastDate = ''
+		for (let i = 0; i < sortedMessages.value.length; i++) {
+			const message = sortedMessages.value[i] as UTSJSONObject
+			const day = dateOf(message.getString('createdAt', ''))
+			if (day != lastDate) {
+				const dateRow: UTSJSONObject = { kind: 'date', text: day }
+				out.push(dateRow)
+				lastDate = day
+			}
+			const role = message.getString('role', '')
+			const messageRow: UTSJSONObject = {
+				kind: 'msg',
+				role: role,
+				roleText: roleLabelOf(role),
+				text: message.getString('text', ''),
+				evidence: evidenceOfMessage(message)
+			}
+			out.push(messageRow)
+		}
+		return out
+	})
+
+	const draftFileList = computed((): Array<any> => {
+		const out: Array<any> = []
+		for (let i = 0; i < draftImages.value.length; i++) {
+			const item: UTSJSONObject = { url: draftImages.value[i], thumb: draftImages.value[i], status: 'success' }
+			out.push(item)
+		}
+		return out
+	})
+
+	const sendDisabled = computed((): boolean => {
+		if (closed.value) {
+			return true
+		}
+		return draftText.value.trim() == '' && draftImages.value.length == 0
+	})
+
+	const confirmTitle = computed((): string => {
+		if (confirmKind.value == 'escalate') {
+			return cuShopT('shop.afterSaleDispute.confirmEscalateTitle')
+		}
+		return cuShopT('shop.afterSaleDispute.confirmCloseTitle')
+	})
+
+	const confirmContent = computed((): string => {
+		if (confirmKind.value == 'escalate') {
+			return cuShopT('shop.afterSaleDispute.confirmEscalateContent')
+		}
+		return cuShopT('shop.afterSaleDispute.confirmCloseContent')
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-after-sale-dispute'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	watch((): string => JSON.stringify(props.dispute), (): void => {
+		draftText.value = ''
+		draftImages.value = []
+		confirmKind.value = ''
+	})
+
+	function onDraftInput(value: string): void {
+		draftText.value = value
+	}
+
+	function onPickImages(picked: UTSJSONObject): void {
+		const files = picked.getArray('file')
+		if (files == null) {
+			return
+		}
+		const payload: UTSJSONObject = { file: files }
+		emit('upload', payload)
+		for (let i = 0; i < files.length; i++) {
+			const raw = files[i]
+			if (raw == null) {
+				continue
+			}
+			const fileObj = raw as UTSJSONObject
+			let url = fileObj.getString('url', '')
+			if (url == '') {
+				url = fileObj.getString('thumb', '')
+			}
+			if (url != '' && draftImages.value.length < 9) {
+				draftImages.value.push(url)
+			}
+		}
+	}
+
+	function onDeleteDraftImage(removed: UTSJSONObject): void {
+		const index = removed.getNumber('index', 0)
+		const next: Array<string> = []
+		for (let i = 0; i < draftImages.value.length; i++) {
+			if (i != index) {
+				next.push(draftImages.value[i])
+			}
+		}
+		draftImages.value = next
+	}
+
+	function onRetryUpload(retried: UTSJSONObject): void {
+		const payload: UTSJSONObject = { file: retried.getJSON('file') }
+		emit('retry', payload)
+	}
+
+	function onSendTap(): void {
+		if (sendDisabled.value) {
+			return
+		}
+		const evidenceUrls: Array<string> = []
+		for (let i = 0; i < draftImages.value.length; i++) {
+			evidenceUrls.push(draftImages.value[i])
+		}
+		const payload: UTSJSONObject = { text: draftText.value.trim(), evidenceUrls: evidenceUrls }
+		emit('send', payload)
+		draftText.value = ''
+		draftImages.value = []
+	}
+
+	function onEscalateTap(): void {
+		confirmKind.value = 'escalate'
+	}
+
+	function onCloseTap(): void {
+		confirmKind.value = 'close'
+	}
+
+	function onConfirmTap(): void {
+		const kind = confirmKind.value
+		confirmKind.value = ''
+		if (kind == 'escalate') {
+			emit('escalate')
+			return
+		}
+		if (kind == 'close') {
+			emit('close')
+		}
+	}
+
+	function onConfirmCancel(): void {
+		confirmKind.value = ''
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-after-sale-dispute {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-after-sale-dispute__header {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding-bottom: $shop-space-sm;
+		border-bottom-width: 1rpx;
+		border-bottom-style: solid;
+		border-bottom-color: $shop-border-light;
+	}
+
+	.cu-shop-after-sale-dispute__title-wrap {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+	}
+
+	.cu-shop-after-sale-dispute__title {
+		font-size: $shop-font-md;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-after-sale-dispute__no {
+		margin-top: 6rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-after-sale-dispute__status {
+		font-size: $shop-font-sm;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-color-info;
+	}
+
+	.cu-shop-after-sale-dispute__status--warning {
+		color: $shop-color-warning;
+	}
+
+	.cu-shop-after-sale-dispute__status--primary {
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-after-sale-dispute__status--neutral {
+		color: $shop-color-info;
+	}
+
+	.cu-shop-after-sale-dispute__body {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-after-sale-dispute__list {
+		display: flex;
+		flex-direction: column;
+		padding-top: $shop-space-xs;
+	}
+
+	.cu-shop-after-sale-dispute__empty {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-lg;
+		padding-bottom: $shop-space-lg;
+	}
+
+	.cu-shop-after-sale-dispute__empty-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-after-sale-dispute__date {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-after-sale-dispute__date-t {
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-after-sale-dispute__msg {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-after-sale-dispute__msg--user {
+		align-items: flex-end;
+	}
+
+	.cu-shop-after-sale-dispute__msg--service {
+		align-items: flex-start;
+	}
+
+	.cu-shop-after-sale-dispute__msg--platform {
+		align-items: center;
+	}
+
+	.cu-shop-after-sale-dispute__role {
+		margin-bottom: 6rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-after-sale-dispute__bubble {
+		display: flex;
+		flex-direction: column;
+		max-width: 560rpx;
+		padding: 16rpx 20rpx;
+		border-radius: $shop-radius-base;
+	}
+
+	.cu-shop-after-sale-dispute__bubble--user {
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-after-sale-dispute__bubble--service {
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-after-sale-dispute__bubble--platform {
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-after-sale-dispute__bubble-text {
+		font-size: $shop-font-base;
+		line-height: $shop-line-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-after-sale-dispute__bubble-text--user {
+		color: $shop-bg-surface;
+	}
+
+	.cu-shop-after-sale-dispute__evidence {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-after-sale-dispute__evidence-img {
+		width: 140rpx;
+		height: 140rpx;
+		margin-right: 10rpx;
+		margin-bottom: 10rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-after-sale-dispute__actions {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		padding-top: $shop-space-sm;
+	}
+
+	.cu-shop-after-sale-dispute__action {
+		margin-left: $shop-space-sm;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-after-sale-dispute__closed {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-top: $shop-space-sm;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-after-sale-dispute__closed-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-after-sale-dispute__composer {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+		padding-top: $shop-space-sm;
+		border-top-width: 1rpx;
+		border-top-style: solid;
+		border-top-color: $shop-border-light;
+	}
+
+	.cu-shop-after-sale-dispute__attach {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-after-sale-dispute__send {
+		display: flex;
+		flex-direction: row;
+		justify-content: flex-end;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-after-sale-dispute__footer {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-after-sale-dispute__skeleton {
+		display: flex;
+		flex-direction: column;
+		padding-top: $shop-space-sm;
+	}
+
+	.cu-shop-after-sale-dispute__sk-line {
+		height: 28rpx;
+		margin-bottom: 14rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-after-sale-dispute__sk-line--lg {
+		width: 60%;
+	}
+
+	.cu-shop-after-sale-dispute__sk-bubble {
+		width: 55%;
+		height: 90rpx;
+		margin-bottom: 14rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-after-sale-dispute__sk-bubble--left {
+		align-self: flex-start;
+	}
+
+	.cu-shop-after-sale-dispute__sk-bubble--right {
+		align-self: flex-end;
+	}
+</style>

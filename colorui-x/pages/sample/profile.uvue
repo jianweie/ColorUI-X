@@ -1,0 +1,193 @@
+<template>
+	<scroll-view :class="'pf ' + themeClass" direction="vertical" style="flex: 1">
+		<view class="pf__head">
+			<cu-avatar :size="64" text="刘"></cu-avatar>
+			<view class="pf__head-col">
+				<text class="pf__name">刘长海</text>
+				<text class="pf__role">东侧机电班 · 巡检工程师 · 工号 A-0231</text>
+			</view>
+		</view>
+
+		<cu-card mode="article" title="本月表现">
+			<view class="pf__stats">
+				<view class="pf__stat">
+					<cu-count-to :endVal="46" :fontSize="28" :bold="true"></cu-count-to>
+					<text class="pf__stat-label">完成工单</text>
+				</view>
+				<view class="pf__stat">
+					<view class="pf__stat-row">
+						<cu-count-to :endVal="98" :fontSize="28" :bold="true"></cu-count-to>
+						<text class="pf__stat-unit">%</text>
+					</view>
+					<text class="pf__stat-label">按时率</text>
+				</view>
+				<view class="pf__stat">
+					<cu-count-to :endVal="3" :fontSize="28" :bold="true"></cu-count-to>
+					<text class="pf__stat-label">连续达标月</text>
+				</view>
+			</view>
+		</cu-card>
+
+		<cu-cell-group class="pf__white" title="我的">
+			<cu-cell title="我的工单" value="46 单" :isLink="true" :clickable="true" :border="true" @click="onCell('我的工单')"></cu-cell>
+			<cu-cell title="待验收" value="3 单" :isLink="true" :clickable="true" :border="true" @click="onCell('待验收')"></cu-cell>
+			<cu-cell title="设备档案" :isLink="true" :clickable="true" :border="true" @click="onCell('设备档案')"></cu-cell>
+			<cu-cell title="消息通知" :isLink="false" :border="false">
+				<template #value>
+					<cu-switch :value="notify" @change="onNotify"></cu-switch>
+				</template>
+			</cu-cell>
+		</cu-cell-group>
+
+		<cu-card mode="article" title="本月巡检覆盖">
+			<view class="pf__cardcol">
+				<cu-progress :percentage="76" activeColor="#39b54a"></cu-progress>
+				<text class="pf__hint">已覆盖 38 / 50 台设备，剩余 12 台计划在 10-31 前完成</text>
+			</view>
+		</cu-card>
+
+		<view class="pf__echo">
+			<text class="pf__echo-text">{{ echo }}</text>
+		</view>
+
+		<view class="pf__actions">
+			<cu-button type="error" :plain="true" text="退出登录" @click="onLogout"></cu-button>
+		</view>
+
+		<cu-gap :height="24"></cu-gap>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// T3-4 示例工程 · 我的：头像 / 计数 / 分组单元格 / 开关 / 退出，全部走已实测档位。
+	const notify = ref(true)
+	const echo = ref('尚未触发任何操作')
+
+	function onCell(name: string) {
+		echo.value = '点开：' + name
+	}
+
+	function onNotify(v: boolean) {
+		notify.value = v
+		echo.value = '消息通知已' + (v ? '开启' : '关闭')
+	}
+
+	function onLogout() {
+		echo.value = '退出登录（演示用，不跳登录页）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.pf {
+		background-color: $cu-bg-page;
+	}
+
+	.pf__head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-top: $cu-space-lg;
+		padding-bottom: $cu-space-base;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+		background-color: $cu-bg-surface;
+	}
+
+	.pf__head-col {
+		display: flex;
+		flex-direction: column;
+		flex-shrink: 1;
+		margin-left: $cu-space-sm;
+	}
+
+	.pf__name {
+		font-size: $cu-font-size-xl;
+		color: $cu-text-main;
+	}
+
+	.pf__role {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.pf__stats {
+		display: flex;
+		flex-direction: row;
+		justify-content: space-between;
+		flex: 1;
+	}
+
+	/* article 卡内容区是行向（main.css:2288-2291）→ 多子节点必须自带列向容器，否则横向溢出被裁 */
+	.pf__cardcol {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+	}
+
+	.pf__white {
+		background-color: $cu-bg-surface;
+	}
+
+	.pf__stat {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.pf__stat-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.pf__stat-unit {
+		font-size: $cu-font-size-md;
+		color: $cu-text-main;
+	}
+
+	.pf__stat-label {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.pf__hint {
+		margin-top: $cu-space-sm;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.pf__echo {
+		margin-top: $cu-space-sm;
+		margin-left: $cu-space-base;
+		margin-right: $cu-space-base;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+		background-color: $cu-bg-grey-light;
+	}
+
+	.pf__echo-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+		text-align: center;
+	}
+
+	.pf__actions {
+		margin-top: $cu-space-base;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+	}
+</style>

@@ -1,0 +1,35 @@
+{
+	"id": "sku-88001-2",
+	"goodsId": "goods-88001",
+	"priceFen": 12800,
+	"originPriceFen": 15800,
+	"stock": 12,
+	"imageUrl": "https://picsum.photos/seed/sku-88001-2/300/300",
+	"groups": [
+		{
+			"id": "group-color",
+			"name": "颜色",
+			"values": [
+				{ "id": "value-green", "text": "墨绿", "imageUrl": "https://picsum.photos/seed/value-green/120/120", "isSelected": true, "isDisabled": false },
+				{ "id": "value-cream", "text": "米白", "imageUrl": "https://picsum.photos/seed/value-cream/120/120", "isSelected": false, "isDisabled": false },
+				{ "id": "value-gray", "text": "雅灰", "imageUrl": "", "isSelected": false, "isDisabled": true }
+			]
+		},
+		{
+			"id": "group-size",
+			"name": "容量",
+			"values": [
+				{ "id": "value-500", "text": "500ml", "imageUrl": "", "isSelected": true, "isDisabled": false },
+				{ "id": "value-1000", "text": "1000ml", "imageUrl": "", "isSelected": false, "isDisabled": false }
+			]
+		}
+	],
+	"items": [
+		{ "id": "sku-88001-2", "groupId": "group-color", "valueIds": ["value-green", "value-500"], "stock": 12, "priceFen": 12800, "imageUrl": "https://picsum.photos/seed/sku-88001-2/300/300", "isDisabled": false },
+		{ "id": "sku-88001-3", "groupId": "group-color", "valueIds": ["value-green", "value-1000"], "stock": 0, "priceFen": 23800, "imageUrl": "https://picsum.photos/seed/sku-88001-3/300/300", "isDisabled": true },
+		{ "id": "sku-88001-4", "groupId": "group-color", "valueIds": ["value-cream", "value-500"], "stock": 34, "priceFen": 12800, "imageUrl": "https://picsum.photos/seed/sku-88001-4/300/300", "isDisabled": false },
+		{ "id": "sku-88001-5", "groupId": "group-color", "valueIds": ["value-cream", "value-1000"], "stock": 40, "priceFen": 23800, "imageUrl": "https://picsum.photos/seed/sku-88001-5/300/300", "isDisabled": false },
+		{ "id": "sku-88001-6", "groupId": "group-color", "valueIds": ["value-gray", "value-500"], "stock": 0, "priceFen": 12800, "imageUrl": "https://picsum.photos/seed/sku-88001-6/300/300", "isDisabled": true },
+		{ "id": "sku-88001-7", "groupId": "group-color", "valueIds": ["value-gray", "value-1000"], "stock": 0, "priceFen": 23800, "imageUrl": "https://picsum.photos/seed/sku-88001-7/300/300", "isDisabled": true }
+	]
+}

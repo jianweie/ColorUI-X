@@ -1,0 +1,115 @@
+<!-- cu-shop-after-sale-entry · 样例数据已内联为片段内字面量，不依赖全量库示例数据，图片已本地化（片段不联网）；复制片段前请把本包 examples/assets/images/ 整个目录拷到宿主项目 static/cu-shop-images/ 下，片段内图片引用形如 /static/cu-shop-images/xxx.jpg；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref(JSON.parseObject(`
+{
+	"id": "1927364500123456789",
+	"orderNo": "SO2026102800012345",
+	"status": "pending-receipt",
+	"statusText": "",
+	"shop": {
+		"id": "shop-1001",
+		"name": "南山田舍旗舰店",
+		"logoUrl": "/static/cu-shop-images/shop-1001_80x80.jpg"
+	},
+	"items": [
+		{
+			"id": "1927364500123456790",
+			"goodsId": "goods-88001",
+			"skuId": "sku-88001-2",
+			"title": "有机山茶油 500ml",
+			"imageUrl": "/static/cu-shop-images/goods-88001_200x200.jpg",
+			"skuText": "墨绿 / 500ml",
+			"priceFen": 12800,
+			"quantity": 2,
+			"refundStatus": "",
+			"isReviewed": false,
+			"afterSaleId": ""
+		},
+		{
+			"id": "1927364500123456791",
+			"goodsId": "goods-88002",
+			"skuId": "sku-88002-1",
+			"title": "手工红薯粉条 农家自晒 干货 1kg",
+			"imageUrl": "/static/cu-shop-images/goods-88002_200x200.jpg",
+			"skuText": "原味 / 1kg",
+			"priceFen": 3600,
+			"quantity": 1,
+			"refundStatus": "",
+			"isReviewed": false,
+			"afterSaleId": ""
+		}
+	],
+	"amounts": {
+		"goodsFen": 29200,
+		"freightFen": 800,
+		"discountFen": 2000,
+		"couponFen": 1000,
+		"pointsFen": 1000,
+		"taxFen": 0,
+		"payableFen": 28000,
+		"paidFen": 28000,
+		"refundedFen": 0
+	},
+	"address": {
+		"id": "addr-2001",
+		"name": "刘**",
+		"phone": "138****6688",
+		"province": "湖南省",
+		"city": "怀化市",
+		"district": "鹤城区",
+		"street": "迎丰街道",
+		"detail": "迎丰中路 88 号 3 栋 2 单元 601",
+		"regionIds": [
+			"430000",
+			"431200",
+			"431202",
+			"431202001"
+		],
+		"isDefault": false,
+		"tag": "home"
+	},
+	"payment": {
+		"method": "wechat",
+		"amountFen": 28000,
+		"paidAt": "2026-10-28T10:12:33+08:00",
+		"transactionNo": "4200002185202610281234567890"
+	},
+	"delivery": {
+		"type": "express",
+		"feeFen": 800,
+		"carrierName": "顺丰速运",
+		"trackingNo": "SF1234567890123",
+		"estimatedAt": "2026-10-31T18:00:00+08:00"
+	},
+	"invoice": {
+		"type": "normal",
+		"titleType": "company",
+		"title": "怀化南山田舍科技有限公司",
+		"taxNo": "91431200MA4L000000",
+		"status": "issued",
+		"amountFen": 28000
+	},
+	"actions": [],
+	"remark": "放门口快递柜，别打电话",
+	"afterSaleId": "",
+	"afterSaleDeadline": "2026-11-12T23:59:59+08:00",
+	"countdownMs": 0,
+	"createdAt": "2026-10-28T10:11:02+08:00",
+	"paidAt": "2026-10-28T10:12:33+08:00",
+	"shippedAt": "2026-10-29T09:30:00+08:00",
+	"finishedAt": "",
+	"closedAt": ""
+}
+`)!)
+
+function onClick() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-after-sale-entry :order="data" @click="onClick" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

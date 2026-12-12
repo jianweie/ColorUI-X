@@ -1,0 +1,22 @@
+<!-- cu-shop-search-history · 样例数据已内联为片段内字面量，不依赖全量库示例数据；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref<Array<any>>(JSON.parseArray(`
+[
+	"山茶油",
+	"野生菌",
+	"蜂蜜",
+	"当季新米"
+]
+`)!)
+
+function onClickSearchButton() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-search-history :recent-search-data="data" @click-search-button="onClickSearchButton" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

@@ -1,0 +1,340 @@
+<template>
+	<view :class="rootClass" :style="[props.customStyle]">
+		<view class="cu-shop-quick-reply__head">
+			<text class="cu-shop-quick-reply__title">{{ titleText }}</text>
+		</view>
+
+		<view v-if="groupRows.length == 0" class="cu-shop-quick-reply__empty">
+			<slot name="empty">
+				<cu-empty :text="emptyText" :marginTop="0"></cu-empty>
+			</slot>
+		</view>
+
+		<view v-else class="cu-shop-quick-reply__groups">
+			<view v-for="(row, index) in groupRows" :key="row.getString('id', '')" class="cu-shop-quick-reply__group">
+				<view class="cu-shop-quick-reply__group-head" hover-class="cu-shop-quick-reply__group-head--hover"
+					@tap="onGroupTap(row)">
+					<text class="cu-shop-quick-reply__group-title">{{ row.getString('title', '') }}</text>
+					<text class="cu-shop-quick-reply__group-count">{{ row.getString('countText', '') }}</text>
+					<text class="cu-shop-quick-reply__group-arrow">{{ row.getBoolean('expanded', false) ? '−' : '+' }}</text>
+				</view>
+				<view v-if="row.getBoolean('expanded', false)" class="cu-shop-quick-reply__body">
+					<scroll-view v-if="row.getBoolean('scrollable', false)" class="cu-shop-quick-reply__scroll"
+						direction="vertical" :show-scrollbar="false">
+						<view class="cu-shop-quick-reply__list">
+							<view v-for="(item, qi) in listOf(row)" :key="qi" class="cu-shop-quick-reply__q"
+								hover-class="cu-shop-quick-reply__q--hover" @tap="onQuestionTap(row, item)">
+								<text class="cu-shop-quick-reply__q-t">{{ item.getString('question', '') }}</text>
+								<text v-if="item.getBoolean('hasAnswer', false)" class="cu-shop-quick-reply__a">{{ item.getString('answer', '') }}</text>
+								<text v-if="item.getString('helpfulText', '') != ''" class="cu-shop-quick-reply__helpful">{{ item.getString('helpfulText', '') }}</text>
+							</view>
+						</view>
+					</scroll-view>
+					<view v-else class="cu-shop-quick-reply__list">
+						<view v-for="(item, qi) in listOf(row)" :key="qi" class="cu-shop-quick-reply__q"
+							hover-class="cu-shop-quick-reply__q--hover" @tap="onQuestionTap(row, item)">
+							<text class="cu-shop-quick-reply__q-t">{{ item.getString('question', '') }}</text>
+							<text v-if="item.getBoolean('hasAnswer', false)" class="cu-shop-quick-reply__a">{{ item.getString('answer', '') }}</text>
+							<text v-if="item.getString('helpfulText', '') != ''" class="cu-shop-quick-reply__helpful">{{ item.getString('helpfulText', '') }}</text>
+						</view>
+					</view>
+				</view>
+			</view>
+		</view>
+
+		<view class="cu-shop-quick-reply__footer">
+			<slot name="footer">
+				<view v-if="props.showTransfer" class="cu-shop-quick-reply__transfer"
+					hover-class="cu-shop-quick-reply__transfer--hover" @tap="onTransferTap">
+					<text class="cu-shop-quick-reply__transfer-t">{{ transferText }}</text>
+				</view>
+			</slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-quick-reply —— 常见问题（R9-2，自研，方案 §6.6）。
+	// 契约：3 条数据 props + 4 条 mixin；事件 select { question, group } / toggle { id } / transfer；插槽 empty、footer。
+	// groups 元素按 B11 的 ShopQuickReplyGroup 读（id / title / items: ShopQaQuestion[]），答案只用 <text> 纯文本。
+	// 手风琴一次只展开一个（受控 expandedId）；分组问题超过 8 条时分组内滚动。
+	// 不请求接口、不持久化、不弹轻提示、不 import 兄弟 cu-shop-*。
+	import CuEmpty from '@/uni_modules/colorui-x/components/cu-empty/cu-empty.uvue'
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		groups: { type: Array, default: (): Array<any> => [] },
+		expandedId: { type: String, default: '' },
+		showTransfer: { type: Boolean, default: true },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['select', 'toggle', 'transfer'])
+
+	const titleText = computed((): string => cuShopT('shop.quickReply.title'))
+	const emptyText = computed((): string => cuShopT('shop.quickReply.empty'))
+	const transferText = computed((): string => cuShopT('shop.quickReply.transfer'))
+
+	function buildQuestion(raw: UTSJSONObject): UTSJSONObject {
+		const answer = raw.getString('answer', '')
+		const helpful = raw.getNumber('helpfulCount', 0)
+		let helpfulText = ''
+		if (helpful > 0) {
+			helpfulText = cuShopTf('shop.quickReply.helpful', 'n', helpful.toString())
+		}
+		const row: UTSJSONObject = {
+			raw: raw,
+			question: raw.getString('question', ''),
+			answer: answer,
+			hasAnswer: answer != '',
+			helpfulText: helpfulText
+		}
+		return row
+	}
+
+	function buildGroups(): Array<UTSJSONObject> {
+		const out: Array<UTSJSONObject> = []
+		for (let i = 0; i < props.groups.length; i++) {
+			const value = props.groups[i]
+			if (value == null) {
+				continue
+			}
+			const group = value as UTSJSONObject
+			const id = group.getString('id', '')
+			const questions: Array<UTSJSONObject> = []
+			const itemsRaw = group.getArray('items')
+			if (itemsRaw != null) {
+				for (let j = 0; j < itemsRaw.length; j++) {
+					const itemValue = itemsRaw[j]
+					if (itemValue == null) {
+						continue
+					}
+					questions.push(buildQuestion(itemValue as UTSJSONObject))
+				}
+			}
+			let title = group.getString('title', '')
+			if (title == '') {
+				title = cuShopT('shop.quickReply.groupFallback')
+			}
+			const row: UTSJSONObject = {
+				group: group,
+				id: id,
+				title: title,
+				countText: cuShopTf('shop.quickReply.questionCount', 'n', questions.length.toString()),
+				expanded: id != '' && id == props.expandedId,
+				scrollable: questions.length > 8,
+				questions: questions
+			}
+			out.push(row)
+		}
+		return out
+	}
+
+	const groupRows = computed((): Array<UTSJSONObject> => buildGroups())
+
+	function listOf(row: UTSJSONObject): Array<UTSJSONObject> {
+		const out: Array<UTSJSONObject> = []
+		const items = row.getArray('questions')
+		if (items == null) {
+			return out
+		}
+		for (let i = 0; i < items.length; i++) {
+			const value = items[i]
+			if (value != null) {
+				out.push(value as UTSJSONObject)
+			}
+		}
+		return out
+	}
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-quick-reply'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function onGroupTap(row: UTSJSONObject): void {
+		const payload: UTSJSONObject = { id: row.getString('id', '') }
+		emit('toggle', payload)
+	}
+
+	function onQuestionTap(row: UTSJSONObject, item: UTSJSONObject): void {
+		let question: UTSJSONObject = {}
+		const rawQuestion = item.getJSON('raw')
+		if (rawQuestion != null) {
+			question = rawQuestion
+		}
+		let group: UTSJSONObject = {}
+		const rawGroup = row.getJSON('group')
+		if (rawGroup != null) {
+			group = rawGroup
+		}
+		const payload: UTSJSONObject = { question: question, group: group }
+		emit('select', payload)
+	}
+
+	function onTransferTap(): void {
+		emit('transfer')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-quick-reply {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		padding: $shop-space-sm;
+		border-radius: $shop-radius-lg;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-quick-reply__head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-quick-reply__title {
+		font-size: $shop-font-lg;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-quick-reply__empty {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+	}
+
+	.cu-shop-quick-reply__groups {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-quick-reply__group {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-xs;
+		border-width: 1rpx;
+		border-style: solid;
+		border-color: $shop-border-light;
+		border-radius: $shop-radius-md;
+		overflow: hidden;
+	}
+
+	.cu-shop-quick-reply__group-head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: $shop-space-sm;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-quick-reply__group-head--hover {
+		opacity: 0.75;
+	}
+
+	.cu-shop-quick-reply__group-title {
+		flex: 1;
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-quick-reply__group-count {
+		margin-right: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-quick-reply__group-arrow {
+		width: 32rpx;
+		text-align: center;
+		font-size: $shop-font-lg;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-quick-reply__body {
+		display: flex;
+		flex-direction: column;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-quick-reply__scroll {
+		height: 720rpx;
+	}
+
+	.cu-shop-quick-reply__list {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-quick-reply__q {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-sm;
+		border-top-width: 1rpx;
+		border-top-style: solid;
+		border-top-color: $shop-border-light;
+	}
+
+	.cu-shop-quick-reply__q--hover {
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-quick-reply__q-t {
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-quick-reply__a {
+		margin-top: 8rpx;
+		font-size: $shop-font-sm;
+		line-height: $shop-line-base;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-quick-reply__helpful {
+		margin-top: 8rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-quick-reply__footer {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-quick-reply__transfer {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		height: 76rpx;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $shop-color-primary;
+		border-radius: $shop-radius-round;
+	}
+
+	.cu-shop-quick-reply__transfer--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-quick-reply__transfer-t {
+		font-size: $shop-font-base;
+		color: $shop-color-primary;
+	}
+</style>

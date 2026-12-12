@@ -1,0 +1,300 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyNone"><text class="shop-demo__btn-t">默认不开发票</text></view>
+					<view class="shop-demo__btn" @tap="applyNormalPersonal"><text class="shop-demo__btn-t">普票个人抬头</text></view>
+					<view class="shop-demo__btn" @tap="applySpecialCompany"><text class="shop-demo__btn-t">专票企业抬头</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applySpecialMissing"><text class="shop-demo__btn-t">专票缺资料</text></view>
+					<view class="shop-demo__btn" @tap="applySpecialPersonal"><text class="shop-demo__btn-t">专票配个人抬头</text></view>
+					<view class="shop-demo__btn" @tap="applyNormalNoEmail"><text class="shop-demo__btn-t">普票缺邮箱</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyEmptyLists"><text class="shop-demo__btn-t">空列表</text></view>
+					<view class="shop-demo__btn" @tap="applyLoading"><text class="shop-demo__btn-t">加载中</text></view>
+					<view class="shop-demo__btn" @tap="applySlots"><text class="shop-demo__btn-t">header / footer 插槽</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">抬头取 mockInvoiceTitles()（企业专票 title-3001 / 个人普票 title-3002 / 企业普票 title-3003），另在页内补一条 title-9001（企业抬头，只有税号、缺银行与地址电话），用于「专票缺资料」；收票人取 mockReceiveInvoices()（默认 r1 带 buyer@example.com）；开票内容传 ['商品明细', '商品类别']，组件内部归一为 detail / category。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">切类型 / 选抬头 / 选收票人 / 选开票内容 / 改邮箱都发 update:value { type, content, titleId, receiveInvoiceId, email }；抬头与收票人行尾的「编辑」只发 click-title / click-receive { item, index }，组件内不展开编辑表单；点「提交」恒发 submit { data, valid, errors }，valid=false 时就地列出错误码，不弹 toast。选 none 时提交 valid=true、errors=[]。组件不请求接口、不持久化。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-invoice-selector :value="selection" :titles="titles" :receives="receives" :contents="contents"
+						:loading="loading" @update:value="onUpdateValue" @click-title="onClickTitle"
+						@click-receive="onClickReceive" @submit="onSubmit">
+						<template #header>
+							<view v-if="slotsOn" class="shop-demo__slot">
+								<text class="shop-demo__slot-t">header 插槽：开票信息仅在订单完成后开具</text>
+							</view>
+						</template>
+						<template #footer>
+							<view v-if="slotsOn" class="shop-demo__slot">
+								<text class="shop-demo__slot-t">footer 插槽：电子发票将发送至所填邮箱</text>
+							</view>
+						</template>
+					</cu-shop-invoice-selector>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R10-2 演示页：invoice-selector（默认不开发票 / 普票个人 / 专票企业 / 专票缺资料 / 专票配个人抬头 / 普票缺邮箱 / 空列表 / 加载中 / 插槽 / 暗黑 / 品牌色）。
+	import CuShopInvoiceSelector from '@/pages/shop-order/components/cu-shop-invoice-selector/cu-shop-invoice-selector.uvue'
+	import { mockInvoiceTitles, mockReceiveInvoices } from '@/common/shop/examples/mock/nested.uts'
+
+	const specialMissing: UTSJSONObject = { id: 'title-9001', title: '怀化南山田舍供应链有限公司', titleType: 'company', type: 'special', taxNo: '91431200MA4L000001', bankName: '', bankAccount: '', companyAddress: '', companyPhone: '', status: 'pending', isDefault: false, createdAt: '2026-10-25T10:00:00+08:00' }
+	const titlesAll: Array<any> = mockInvoiceTitles()
+	titlesAll.push(specialMissing)
+	const receivesAll: Array<any> = mockReceiveInvoices()
+	const contentsAll: Array<any> = ['商品明细', '商品类别']
+	const emptyList: Array<any> = []
+
+	function selectionOf(type: string, titleId: string, receiveId: string, email: string): UTSJSONObject {
+		const out: UTSJSONObject = { type: type, content: 'detail', titleId: titleId, receiveInvoiceId: receiveId, email: email }
+		return out
+	}
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const selection = ref<UTSJSONObject>(selectionOf('none', '', '', ''))
+	const titles = ref<Array<any>>(titlesAll)
+	const receives = ref<Array<any>>(receivesAll)
+	const contents = ref<Array<any>>(contentsAll)
+	const loading = ref<boolean>(false)
+	const slotsOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		selection.value = selectionOf('none', '', '', '')
+		titles.value = titlesAll
+		receives.value = receivesAll
+		contents.value = contentsAll
+		loading.value = false
+		slotsOn.value = false
+	}
+
+	function applyNone(): void {
+		resetAll()
+		echoText.value = '档位：默认不开发票（none，选提交应得 valid=true、errors=[]）'
+	}
+
+	function applyNormalPersonal(): void {
+		resetAll()
+		selection.value = selectionOf('normal', 'title-3002', 'receiver-3001', 'buyer@example.com')
+		echoText.value = '档位：普票个人抬头（normal / title-3002 / r1 / buyer@example.com）'
+	}
+
+	function applySpecialCompany(): void {
+		resetAll()
+		selection.value = selectionOf('special', 'title-3001', 'receiver-3002', 'finance@example.com')
+		echoText.value = '档位：专票企业抬头（special / title-3001 五项资料齐全 / finance@example.com）'
+	}
+
+	function applySpecialMissing(): void {
+		resetAll()
+		selection.value = selectionOf('special', 'title-9001', 'receiver-3001', 'buyer@example.com')
+		echoText.value = '档位：专票缺资料（点提交应得 bankName / bankAccount / companyAddress / companyPhone 四条）'
+	}
+
+	function applySpecialPersonal(): void {
+		resetAll()
+		selection.value = selectionOf('special', 'title-3002', 'receiver-3001', 'buyer@example.com')
+		echoText.value = '档位：专票配个人抬头（点提交应得 titleCompany 一条）'
+	}
+
+	function applyNormalNoEmail(): void {
+		resetAll()
+		selection.value = selectionOf('normal', 'title-3003', 'receiver-3001', '')
+		echoText.value = '档位：普票缺邮箱（点提交应得 email 一条）'
+	}
+
+	function applyEmptyLists(): void {
+		resetAll()
+		titles.value = emptyList
+		receives.value = emptyList
+		selection.value = selectionOf('normal', '', '', '')
+		echoText.value = '档位：空列表（titles / receives 均空，点提交应得 title + email）'
+	}
+
+	function applyLoading(): void {
+		resetAll()
+		loading.value = true
+		echoText.value = '档位：加载中'
+	}
+
+	function applySlots(): void {
+		resetAll()
+		slotsOn.value = true
+		echoText.value = '档位：header / footer 插槽'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		selection.value = selectionOf('normal', 'title-3002', 'receiver-3001', 'buyer@example.com')
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		selection.value = selectionOf('normal', 'title-3002', 'receiver-3001', 'buyer@example.com')
+		echoText.value = '档位：品牌色'
+	}
+
+	function textOrEmpty(value: string): string {
+		return value == '' ? '空' : value
+	}
+
+	function onUpdateValue(val: UTSJSONObject): void {
+		selection.value = val
+		echoText.value = 'update:value（type=' + val.getString('type', '') + ', content=' + val.getString('content', '') + ', titleId=' + textOrEmpty(val.getString('titleId', '')) + ', receiveInvoiceId=' + textOrEmpty(val.getString('receiveInvoiceId', '')) + ', email=' + textOrEmpty(val.getString('email', '')) + '）'
+	}
+
+	function onClickTitle(payload: UTSJSONObject): void {
+		const item = payload.getJSON('item')
+		const index = payload.getNumber('index', -1)
+		const title = item == null ? '' : item.getString('title', '')
+		echoText.value = 'click-title（index=' + index.toString() + ', title=' + title + '）'
+	}
+
+	function onClickReceive(payload: UTSJSONObject): void {
+		const item = payload.getJSON('item')
+		const index = payload.getNumber('index', -1)
+		const name = item == null ? '' : item.getString('name', '')
+		echoText.value = 'click-receive（index=' + index.toString() + ', name=' + name + '）'
+	}
+
+	function onSubmit(payload: UTSJSONObject): void {
+		const valid = payload.getBoolean('valid', false)
+		const errors = payload.getArray('errors')
+		let codes = ''
+		if (errors != null) {
+			for (let i = 0; i < errors.length; i++) {
+				const code = errors[i] as string
+				if (codes != '') {
+					codes += ','
+				}
+				codes += code
+			}
+		}
+		const data = payload.getJSON('data')
+		let type = ''
+		let titleId = ''
+		let email = ''
+		if (data != null) {
+			type = data.getString('type', '')
+			titleId = data.getString('titleId', '')
+			email = data.getString('email', '')
+		}
+		echoText.value = 'submit（valid=' + (valid ? 'true' : 'false') + ', type=' + type + ', titleId=' + textOrEmpty(titleId) + ', email=' + textOrEmpty(email) + ', errors=[' + (codes == '' ? '无' : codes) + ']）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__slot {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__slot-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

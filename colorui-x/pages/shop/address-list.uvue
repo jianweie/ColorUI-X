@@ -1,0 +1,227 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（3 条）</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空列表</text></view>
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（长地址）</text></view>
+					<view class="shop-demo__btn" @tap="applySwipe"><text class="shop-demo__btn-t">滑动删除 + 长按菜单</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyNoBottom"><text class="shop-demo__btn-t">隐藏底部新增</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">data 取 mockAddressList(3)；边界态取 mockAddressBoundary()；空态为 []；dataMapOptions 留空，字段按默认 key（id / name / tel / region / detail）读。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">点行发 itemClick 与 clickItem（同一地址对象）；编辑图标发 editIcon、删除图标发 delIcon；滑动删除与长按删除先弹确认框，确认后发 swipeDel / longDel；长按菜单的复制 / 设默认发 longCopy / longSet；底部新增发 add。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-address-list :data="data" :longPress="longPress" :swipeEdition="swipeEdition"
+						:showBottomButton="showBottomButton" :dataMapOptions="dataMapOptions" @add="onAdd" @delIcon="onDelIcon"
+						@editIcon="onEditIcon" @itemClick="onItemClick" @clickItem="onClickItem" @swipeDel="onSwipeDel"
+						@longCopy="onLongCopy" @longSet="onLongSet" @longDel="onLongDel"></cu-shop-address-list>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R6-1 演示页：address-list（默认 / 空 / 边界 / 滑动删除 + 长按 / 隐藏底部 / 暗黑 / 品牌色）。
+	// data 取 mockAddressList(3) 与 mockAddressBoundary()，不改 mock 对象。
+	import CuShopAddressList from '@/pages/shop/components/cu-shop-address-list/cu-shop-address-list.uvue'
+	import { mockAddressBoundary, mockAddressList } from '@/common/shop/examples/mock/index.uts'
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const data = ref<Array<any>>(mockAddressList(3) as Array<any>)
+	const longPress = ref<boolean>(false)
+	const swipeEdition = ref<boolean>(false)
+	const showBottomButton = ref<boolean>(true)
+	const dataMapOptions = ref<UTSJSONObject>({})
+
+	function resetAll(): void {
+		themeClass.value = ''
+		data.value = mockAddressList(3)
+		longPress.value = false
+		swipeEdition.value = false
+		showBottomButton.value = true
+		dataMapOptions.value = {}
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认（3 条）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		data.value = []
+		echoText.value = '档位：空列表'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		const rows: Array<any> = [mockAddressBoundary()]
+		rows.push(mockAddressList(1)[0])
+		data.value = rows
+		echoText.value = '档位：边界（长地址）'
+	}
+
+	function applySwipe(): void {
+		resetAll()
+		longPress.value = true
+		swipeEdition.value = true
+		echoText.value = '档位：滑动删除 + 长按菜单'
+	}
+
+	function applyNoBottom(): void {
+		resetAll()
+		showBottomButton.value = false
+		echoText.value = '档位：隐藏底部新增'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function nameOf(item: UTSJSONObject | null): string {
+		if (item == null) {
+			return ''
+		}
+		return item.getString('name', '')
+	}
+
+	function onAdd(): void {
+		echoText.value = 'add'
+	}
+
+	function onDelIcon(item: UTSJSONObject): void {
+		echoText.value = 'delIcon（' + nameOf(item) + '）'
+	}
+
+	function onEditIcon(item: UTSJSONObject): void {
+		echoText.value = 'editIcon（' + nameOf(item) + '）'
+	}
+
+	function onItemClick(item: UTSJSONObject): void {
+		echoText.value = 'itemClick（' + nameOf(item) + '）'
+	}
+
+	function onClickItem(item: UTSJSONObject): void {
+		echoText.value = 'clickItem（' + nameOf(item) + '）'
+	}
+
+	function onSwipeDel(item: UTSJSONObject): void {
+		echoText.value = 'swipeDel（' + nameOf(item) + '）'
+	}
+
+	function onLongCopy(item: UTSJSONObject): void {
+		echoText.value = 'longCopy（' + nameOf(item) + '）'
+	}
+
+	function onLongSet(item: UTSJSONObject): void {
+		echoText.value = 'longSet（' + nameOf(item) + '）'
+	}
+
+	function onLongDel(item: UTSJSONObject): void {
+		echoText.value = 'longDel（' + nameOf(item) + '）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

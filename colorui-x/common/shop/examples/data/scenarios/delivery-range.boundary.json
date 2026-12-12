@@ -1,0 +1,18 @@
+{
+	"id": "range-9002",
+	"address": {
+		"name": "",
+		"phone": "",
+		"province": "",
+		"city": "",
+		"district": "",
+		"street": "",
+		"detail": "",
+		"isSuccess": false
+	},
+	"status": "unavailable",
+	"feeFen": 0,
+	"estimatedAt": "",
+	"tip": "该地址暂不在配送范围内，超出主城区范围约十五公里，建议选择到店自提或修改收货地址；Out of delivery range, please choose pickup or another address 🚚",
+	"queriedAt": "2026-10-31T10:05:00+08:00"
+}

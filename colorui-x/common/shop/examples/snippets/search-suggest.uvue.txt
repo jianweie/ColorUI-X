@@ -1,0 +1,54 @@
+<!-- cu-shop-search-suggest · 样例数据已内联为片段内字面量，不依赖全量库示例数据；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref<Array<any>>(JSON.parseArray(`
+[
+	{
+		"id": "suggest-1",
+		"text": "山茶油 冷榨",
+		"type": "suggest",
+		"highlight": "山茶油"
+	},
+	{
+		"id": "suggest-2",
+		"text": "山茶油 一级压榨 500ml",
+		"type": "suggest",
+		"highlight": "山茶油"
+	},
+	{
+		"id": "hot-1",
+		"text": "中秋礼盒",
+		"type": "hot",
+		"highlight": ""
+	},
+	{
+		"id": "hot-2",
+		"text": "野生菌",
+		"type": "hot",
+		"highlight": ""
+	},
+	{
+		"id": "history-1",
+		"text": "野生菌",
+		"type": "history",
+		"highlight": "野生"
+	},
+	{
+		"id": "history-2",
+		"text": "当季新米",
+		"type": "history",
+		"highlight": ""
+	}
+]
+`)!)
+
+function onSelect() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-search-suggest :suggests="data" @select="onSelect" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

@@ -1,0 +1,63 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass" direction="vertical" style="flex: 1">
+		<text class="probe__t">台账 6 补证页（layer 系列第 17 张、探针页共 34 张）：核 cu-tooltip 的触发事件 @longpress 在 App-Android 是否生效。本仓事件名零实测（编码基线 §8 第 4 条），参考实现 u-tooltip.vue 的 @ 绑定全集实测为 :9 @click（遮罩）、:18 @longpress.stop（text 节点）、:57 与 :76 @tap（面板按钮），本仓与参考实现同构；若不生效则本件在本仓无触发入口，须裁定是否改 @tap。【真机已判定 2026-10-19：@longpress 生效】A 组 @tap 与 B 组 @longpress 的文案均翻转，且组件本体长按后气泡面板挂载 ⇒ 「text 节点收不到触摸」的替代解释被排除，触发入口可用，取证见 docs/04-测试与验收/实测记录/波次2-集成记录.md §8.3。</text>
+		<text class="lp__body">判读三问：① 初始截图只有文本、无气泡（v-if=false 生效）；② 长按文本后重拍是否多出「复制 / 收藏 / 转发」面板；③ 下面两块命中区对照 —— 同为 text 节点、同字号同色，只换事件名：若 A 组 @tap 能翻转文案而 B 组 @longpress 不能，才能把「没反应」定档成「longpress 事件不派发」，而不是「text 节点收不到触摸」。</text>
+		<!-- 被测件：气泡面板在 text 之前（组件模板顺序），故生效后文本会下移，屏上会多出近黑面板 + 白字。 -->
+		<cu-tooltip text="长按我测试气泡" :buttons="btns" :size="40" bgColor="#FFF5E1"></cu-tooltip>
+		<!-- 对照 A：@tap 翻转。落点由初拍图量得（见 波次2-集成记录 §8.3），字号与色和被测 text 一致；文案压到 4 字保证单行，避免换行后落点算偏。 -->
+		<text class="lp__ctl" @tap="onTap">{{ tapped ? 'A组已收到' : 'A组点我' }}</text>
+		<!-- 对照 B：@longpress 翻转，与组件绑在同一类节点上的事件名一致，用于分离「事件不派发」与「.stop 修饰符吞事件」。 -->
+		<text class="lp__ctl" @longpress="onLp">{{ lpned ? 'B组已收到' : 'B组长按' }}</text>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+		// 台账 6 探针页：layer-tooltip-longpress —— 触发条件为设备侧动作（adb input swipe x y x y N 即长按）
+	// buttons 走 script 常量 + : 绑定，照抄 pages/base/cu-tooltip.uvue:25 的已验证写法（模板内联数组字面量本仓未实测，不冒险）
+	const btns: string[] = ['收藏', '转发'];
+	const tapped = ref(false);
+	const lpned = ref(false);
+	function onTap() { tapped.value = true }
+	function onLp() { lpned.value = true }
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.probe__t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.lp__body {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	/* 对照块：字号写字面量 80rpx，与被测 text 的内联值同档（组件把 size=40 按 ×2 换成 80rpx）；
+	   色用 $cu-text-main(#333333)，与被测 text 的缺省 #606266 同为深色，
+	   目的是让「收不到事件」不能被解释成样式差异 */
+	.lp__ctl {
+		margin-top: $cu-space-sm;
+		font-size: 80rpx;
+		color: $cu-text-main;
+		text-align: center;
+	}
+</style>

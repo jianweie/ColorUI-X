@@ -1,0 +1,124 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 04 · flex-shrink 初值</text>
+				<cu-tag text="已取证" type="success" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：三条 400rpx 子项同排对照</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：三条合计超屏宽，看是否被压缩</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/真机实测-调试台.md · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<text class="probe__title">1. 三条子项各 400rpx 宽，均未声明 flex-shrink（屏幕宽 750rpx，三条合计 1200rpx）</text>
+		<view class="probe__row">
+			<view class="probe__box probe__box--a"><text class="probe__t">A</text></view>
+			<view class="probe__box probe__box--b"><text class="probe__t">B</text></view>
+			<view class="probe__box probe__box--c"><text class="probe__t">C</text></view>
+		</view>
+
+		<text class="probe__title">2. 阳性对照：同样三条，显式 flex-shrink: 1</text>
+		<view class="probe__row">
+			<view class="probe__box probe__box--a probe__box--shrink1"><text class="probe__t">A</text></view>
+			<view class="probe__box probe__box--b probe__box--shrink1"><text class="probe__t">B</text></view>
+			<view class="probe__box probe__box--c probe__box--shrink1"><text class="probe__t">C</text></view>
+		</view>
+
+		<text class="probe__title">3. 阴性对照：同样三条，显式 flex-shrink: 0</text>
+		<view class="probe__row">
+			<view class="probe__box probe__box--a probe__box--shrink0"><text class="probe__t">A</text></view>
+			<view class="probe__box probe__box--b probe__box--shrink0"><text class="probe__t">B</text></view>
+			<view class="probe__box probe__box--c probe__box--shrink0"><text class="probe__t">C</text></view>
+		</view>
+
+		<text class="probe__note">判读：第 1 节与第 2 节外观一致 ⇒ App 端初值 = 1；与第 3 节一致 ⇒ 初值 = 0。第 2/3 节若彼此一致，说明这条属性在 App 端不起作用，本仓不得依赖「补一行 flex-shrink 就能救溢出」。</text>
+
+		<text class="probe__title">4. :active 伪类按下态（本页唯一需要「按住不放」的一节）</text>
+		<view class="probe__press"><text class="probe__t">按住这块：底色变黄即 :active 生效</text></view>
+		<text class="probe__note">取证姿势：`adb shell input swipe x y x y 3000 &` 起一个 3 秒的按住，再在按住期间 screencap。语法通过不等于真机生效（编码基线 §8 第 5 条只核到编译层）。</text>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		flex: 1;
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+	.probe__title {
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+		margin: 20rpx 24rpx 10rpx 24rpx;
+	}
+
+	.probe__note {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+		margin: 10rpx 24rpx 0 24rpx;
+	}
+
+	.probe__row {
+		display: flex;
+		flex-direction: row;
+		margin: 0 24rpx;
+	}
+
+	.probe__box {
+		width: 400rpx;
+		height: 80rpx;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.probe__box--a {
+		background-color: $cu-color-red;
+	}
+
+	.probe__box--b {
+		background-color: $cu-color-blue;
+	}
+
+	.probe__box--c {
+		background-color: $cu-color-green;
+	}
+
+	.probe__box--shrink1 {
+		flex-shrink: 1;
+	}
+
+	.probe__box--shrink0 {
+		flex-shrink: 0;
+	}
+
+	.probe__t {
+		font-size: $cu-font-size-sm;
+		color: $cu-color-white;
+	}
+
+	.probe__press {
+		margin: 10rpx 24rpx 0 24rpx;
+		padding: 30rpx;
+		background-color: $cu-color-grey;
+	}
+
+	.probe__press:active {
+		background-color: $cu-color-yellow;
+	}
+</style>

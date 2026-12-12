@@ -1,0 +1,434 @@
+<template>
+	<view :class="rootClass" :style="[props.customStyle]">
+		<view class="cu-shop-message-center__header">
+			<slot name="header">
+				<view class="cu-shop-message-center__head-row">
+					<text class="cu-shop-message-center__title">{{ titleText }}</text>
+					<view v-if="props.unreadTotal > 0" class="cu-shop-message-center__read-all"
+						hover-class="cu-shop-message-center__read-all--hover" @tap="onReadAllTap">
+						<text class="cu-shop-message-center__read-all-t">{{ readAllText }}</text>
+					</view>
+				</view>
+			</slot>
+		</view>
+		<view v-if="props.loading" class="cu-shop-message-center__loading">
+			<cu-loading-icon :show="true" vertical :size="20" :textSize="13"></cu-loading-icon>
+		</view>
+		<view v-else class="cu-shop-message-center__list">
+			<view v-for="(row, index) in rows" :key="index" class="cu-shop-message-center__item">
+				<view class="cu-shop-message-center__icon" hover-class="cu-shop-message-center__icon--hover"
+					@tap="onGroupTap(row)">
+					<image v-if="iconUrlOf(row) != ''" class="cu-shop-message-center__icon-img" :src="iconUrlOf(row)"
+						mode="aspectFill"></image>
+					<view v-else class="cu-shop-message-center__icon-fallback">
+						<text class="cu-shop-message-center__icon-t">{{ iconCharOf(row) }}</text>
+					</view>
+				</view>
+				<view class="cu-shop-message-center__main">
+					<view class="cu-shop-message-center__head" hover-class="cu-shop-message-center__head--hover"
+						@tap="onGroupTap(row)">
+						<text class="cu-shop-message-center__item-title">{{ titleOf(row) }}</text>
+						<text class="cu-shop-message-center__item-time">{{ timeOf(row) }}</text>
+					</view>
+					<view class="cu-shop-message-center__body">
+						<view v-if="latestTextOf(row) == ''" class="cu-shop-message-center__latest"
+							@tap="onGroupTap(row)">
+							<slot name="empty">
+								<text class="cu-shop-message-center__latest-t cu-shop-message-center__latest-t--empty">{{ emptyGroupText }}</text>
+							</slot>
+						</view>
+						<view v-else class="cu-shop-message-center__latest"
+							hover-class="cu-shop-message-center__latest--hover" @tap="onLatestTap(row)">
+							<text class="cu-shop-message-center__latest-t">{{ latestTextOf(row) }}</text>
+						</view>
+						<view v-if="unreadOf(row) > 0" class="cu-shop-message-center__badge" @tap="onGroupTap(row)">
+							<text class="cu-shop-message-center__badge-t">{{ badgeTextOf(row) }}</text>
+						</view>
+					</view>
+				</view>
+			</view>
+		</view>
+		<cu-modal :show="readAllOpen" :title="readAllTitle" :content="readAllContent" :showCancelButton="true"
+			:confirmText="confirmText" :cancelText="cancelText" @confirm="onReadAllConfirm"
+			@cancel="onReadAllCancel"></cu-modal>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-message-center —— 消息中心（R9-1，自研，方案 §6.6）。
+	// 契约：3 条数据 props + 4 条 mixin；事件 click-group / click-message / read-all；插槽 header、empty。
+	// 四组固定顺序（交易 / 物流 / 售后 / 活动），缺组也占位；点分组标题发 click-group，点最新一条发 click-message。
+	// 「全部已读」用 cu-modal 二次确认，unreadTotal 为 0 时隐藏；不请求接口、不持久化、不弹轻提示。
+	import CuModal from '@/uni_modules/colorui-x/components/cu-modal/cu-modal.uvue'
+	import CuLoadingIcon from '@/uni_modules/colorui-x/components/cu-loading-icon/cu-loading-icon.uvue'
+	import { formatDate } from '@/uni_modules/colorui-x/utils/date.uts'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		groups: { type: Array, default: (): Array<any> => [] },
+		unreadTotal: { type: Number, default: 0 },
+		loading: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['click-group', 'click-message', 'read-all'])
+
+	const GROUP_TYPES: Array<string> = ['trade', 'logistics', 'after-sale', 'activity']
+
+	const readAllOpen = ref<boolean>(false)
+
+	const todayKey = formatDate(Date.now(), 'YYYY-MM-DD')
+	const yesterdayKey = formatDate(Date.now() - 86400000, 'YYYY-MM-DD')
+
+	const titleText = computed((): string => cuShopT('shop.messageCenter.title'))
+	const readAllText = computed((): string => cuShopT('shop.messageCenter.readAll'))
+	const readAllTitle = computed((): string => cuShopT('shop.messageCenter.readAllTitle'))
+	const readAllContent = computed((): string => cuShopT('shop.messageCenter.readAllContent'))
+	const confirmText = computed((): string => cuShopT('shop.messageCenter.confirmText'))
+	const cancelText = computed((): string => cuShopT('shop.messageCenter.cancelText'))
+	const emptyGroupText = computed((): string => cuShopT('shop.messageCenter.emptyGroup'))
+
+	function groupTitleFallback(type: string): string {
+		if (type == 'trade') {
+			return cuShopT('shop.messageCenter.groupTrade')
+		}
+		if (type == 'logistics') {
+			return cuShopT('shop.messageCenter.groupLogistics')
+		}
+		if (type == 'after-sale') {
+			return cuShopT('shop.messageCenter.groupAfterSale')
+		}
+		return cuShopT('shop.messageCenter.groupActivity')
+	}
+
+	function findGroup(type: string): UTSJSONObject {
+		for (let i = 0; i < props.groups.length; i++) {
+			const raw = props.groups[i]
+			if (raw == null) {
+				continue
+			}
+			const group = raw as UTSJSONObject
+			if (group.getString('type', '') == type) {
+				return group
+			}
+		}
+		const empty: UTSJSONObject = {}
+		return empty
+	}
+
+	function itemsOf(row: UTSJSONObject): Array<any> {
+		const items = row.getArray('items')
+		if (items == null) {
+			const empty: Array<any> = []
+			return empty
+		}
+return items as Array<any>
+s
+	}
+
+	function buildRows(): Array<UTSJSONObject> {
+		const out: Array<UTSJSONObject> = []
+		for (let i = 0; i < GROUP_TYPES.length; i++) {
+			const type = GROUP_TYPES[i]
+			const group = findGroup(type)
+			const hasGroup = group.getString('type', '') != ''
+			let title = groupTitleFallback(type)
+			if (hasGroup) {
+				const rawTitle = group.getString('title', '')
+				if (rawTitle != '') {
+					title = rawTitle
+				}
+			}
+			const row: UTSJSONObject = {
+				type: type,
+				title: title,
+				iconUrl: hasGroup ? group.getString('iconUrl', '') : '',
+				latestText: hasGroup ? group.getString('latestText', '') : '',
+				latestAt: hasGroup ? group.getString('latestAt', '') : '',
+				unread: hasGroup ? group.getNumber('unread', 0) : 0,
+				items: hasGroup ? itemsOf(group) : [] as Array<any>,
+				group: group,
+				hasGroup: hasGroup
+			}
+			out.push(row)
+		}
+		return out
+	}
+
+	const rows = computed((): Array<UTSJSONObject> => buildRows())
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-message-center'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function titleOf(row: UTSJSONObject): string {
+		return row.getString('title', '')
+	}
+
+	function iconUrlOf(row: UTSJSONObject): string {
+		return row.getString('iconUrl', '')
+	}
+
+	function iconCharOf(row: UTSJSONObject): string {
+		const title = titleOf(row)
+		if (title.length > 0) {
+			return title.substring(0, 1)
+		}
+		return ''
+	}
+
+	function latestTextOf(row: UTSJSONObject): string {
+		return row.getString('latestText', '')
+	}
+
+	function unreadOf(row: UTSJSONObject): number {
+		return row.getNumber('unread', 0)
+	}
+
+	function badgeTextOf(row: UTSJSONObject): string {
+		const unread = unreadOf(row)
+		if (unread > 99) {
+			return '99+'
+		}
+		return unread.toString()
+	}
+
+	function timeOf(row: UTSJSONObject): string {
+		const latestAt = row.getString('latestAt', '')
+		if (latestAt.length < 16) {
+			return ''
+		}
+		const day = latestAt.substring(0, 10)
+		if (day == todayKey) {
+			return latestAt.substring(11, 16)
+		}
+		if (day == yesterdayKey) {
+			return cuShopT('shop.messageCenter.yesterday')
+		}
+		return latestAt.substring(5, 10)
+	}
+
+	function onGroupTap(row: UTSJSONObject): void {
+		if (!row.getBoolean('hasGroup', false)) {
+			return
+		}
+		const payload: UTSJSONObject = { group: row.getJSON('group')! }
+		emit('click-group', payload)
+	}
+
+	function onLatestTap(row: UTSJSONObject): void {
+		const items = itemsOf(row)
+		if (items.length == 0) {
+			return
+		}
+		const first = items[0]
+		if (first == null) {
+			return
+		}
+		const payload: UTSJSONObject = { message: first as UTSJSONObject }
+		emit('click-message', payload)
+	}
+
+	function onReadAllTap(): void {
+		readAllOpen.value = true
+	}
+
+	function onReadAllConfirm(): void {
+		readAllOpen.value = false
+		emit('read-all')
+	}
+
+	function onReadAllCancel(): void {
+		readAllOpen.value = false
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-message-center {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-message-center__header {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-message-center__head-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding: $shop-space-sm $shop-space-base;
+	}
+
+	.cu-shop-message-center__title {
+		font-size: $shop-font-lg;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-message-center__read-all {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: 8rpx 20rpx;
+		border-radius: $shop-radius-round;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-message-center__read-all--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-message-center__read-all-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-message-center__loading {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding: $shop-space-xl $shop-space-base;
+	}
+
+	.cu-shop-message-center__list {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-message-center__item {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		padding: $shop-space-sm $shop-space-base;
+		border-top-width: 1rpx;
+		border-top-style: solid;
+		border-top-color: $shop-border-light;
+	}
+
+	.cu-shop-message-center__icon {
+		display: flex;
+		flex-direction: column;
+		width: 76rpx;
+		height: 76rpx;
+		border-radius: $shop-radius-circle;
+		overflow: hidden;
+	}
+
+	.cu-shop-message-center__icon--hover {
+		opacity: 0.85;
+	}
+
+	.cu-shop-message-center__icon-img {
+		width: 76rpx;
+		height: 76rpx;
+	}
+
+	.cu-shop-message-center__icon-fallback {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 76rpx;
+		height: 76rpx;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-message-center__icon-t {
+		font-size: $shop-font-md;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-message-center__main {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $shop-space-sm;
+	}
+
+	.cu-shop-message-center__head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.cu-shop-message-center__head--hover {
+		opacity: 0.85;
+	}
+
+	.cu-shop-message-center__item-title {
+		flex: 1;
+		font-size: $shop-font-md;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+		text-overflow: ellipsis;
+	}
+
+	.cu-shop-message-center__item-time {
+		margin-left: $shop-space-sm;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-message-center__body {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: 8rpx;
+	}
+
+	.cu-shop-message-center__latest {
+		display: flex;
+		flex-direction: row;
+		flex: 1;
+	}
+
+	.cu-shop-message-center__latest--hover {
+		opacity: 0.85;
+	}
+
+	.cu-shop-message-center__latest-t {
+		flex: 1;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+		text-overflow: ellipsis;
+	}
+
+	.cu-shop-message-center__latest-t--empty {
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-message-center__badge {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		min-width: 36rpx;
+		height: 36rpx;
+		margin-left: $shop-space-sm;
+		padding: 0 8rpx;
+		border-radius: $shop-radius-round;
+		background-color: $shop-color-danger;
+	}
+
+	.cu-shop-message-center__badge-t {
+		font-size: $shop-font-xs;
+		font-weight: $shop-font-weight-bold;
+		color: var(--cu-color-white, #ffffff);
+	}
+</style>

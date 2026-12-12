@@ -1,0 +1,259 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<swiper v-if="slideMode == 'swiper'" class="cu-shop-quick-enter__swiper" :style="[pageBoxStyle]"
+			:indicator-dots="indicatorVisible" :indicator-color="indicatorBgColor"
+			:indicator-active-color="indicatorActiveColor">
+			<swiper-item v-for="(page, pageIndex) in pages" :key="pageIndex" class="cu-shop-quick-enter__swiper-item">
+				<view class="cu-shop-quick-enter__page">
+					<view v-for="(item, index) in page" :key="index" class="cu-shop-quick-enter__item" :style="[itemStyle]"
+						@tap="onItemClick(item, pageIndex * pageSize + index)">
+						<view class="cu-shop-quick-enter__icon-box">
+							<slot name="icon" :item="item" :index="pageIndex * pageSize + index">
+								<image v-if="itemIcon(item) != ''" class="cu-shop-quick-enter__icon" :src="itemIcon(item)"
+									:style="iconStyle" mode="aspectFill"></image>
+								<view v-else class="cu-shop-quick-enter__icon-empty" :style="iconStyle">
+									<text class="cu-shop-quick-enter__icon-empty-t">·</text>
+								</view>
+							</slot>
+							<view v-if="itemBadge(item) != ''" class="cu-shop-quick-enter__badge">
+								<text class="cu-shop-quick-enter__badge-t">{{ itemBadge(item) }}</text>
+							</view>
+						</view>
+						<text class="cu-shop-quick-enter__title">{{ itemTitle(item) }}</text>
+					</view>
+				</view>
+			</swiper-item>
+		</swiper>
+		<scroll-view v-else class="cu-shop-quick-enter__slide" scroll-x="true" :show-scrollbar="false">
+			<view class="cu-shop-quick-enter__track">
+				<view v-for="(page, pageIndex) in pages" :key="pageIndex" class="cu-shop-quick-enter__page cu-shop-quick-enter__page--slide" :style="[pageBoxStyle]">
+					<view v-for="(item, index) in page" :key="index" class="cu-shop-quick-enter__item" :style="[itemStyle]"
+						@tap="onItemClick(item, pageIndex * pageSize + index)">
+						<view class="cu-shop-quick-enter__icon-box">
+							<slot name="icon" :item="item" :index="pageIndex * pageSize + index">
+								<image v-if="itemIcon(item) != ''" class="cu-shop-quick-enter__icon" :src="itemIcon(item)"
+									:style="iconStyle" mode="aspectFill"></image>
+								<view v-else class="cu-shop-quick-enter__icon-empty" :style="iconStyle">
+									<text class="cu-shop-quick-enter__icon-empty-t">·</text>
+								</view>
+							</slot>
+							<view v-if="itemBadge(item) != ''" class="cu-shop-quick-enter__badge">
+								<text class="cu-shop-quick-enter__badge-t">{{ itemBadge(item) }}</text>
+							</view>
+						</view>
+						<text class="cu-shop-quick-enter__title">{{ itemTitle(item) }}</text>
+					</view>
+				</view>
+			</view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-quick-enter —— 快捷入口（R1-2，参考 QuickEnter，`_ref_api.md#cu-shop-quick-enter`）。
+	// 强制差异：iconSize 拆成 iconWidth / iconHeight；data[].imageUrl（ReactNode）改 imageUrl: string + icon 具名插槽（作用域 { item, index }），插槽优先；
+	// click 载荷 { item, index }。
+	// 分支决定：cu-swiper 只渲染 list 图片 + 标题、无默认/内容插槽，装不下 columns × rows 宫格与角标；
+	// 多屏改用其内部同款平台原语 <swiper>/<swiper-item>，指示器走原生 indicator-* 属性（不自绘轮播、不自绘指示器），偏差登记 R1-2.md。
+	// slideMode = slide 用原生 <scroll-view scroll-x>，两档均不发请求、不持久化。
+	const props = defineProps({
+		columns: { type: Number, default: 5 },
+		rows: { type: Number, default: 2 },
+		data: { type: Array, default: (): Array<any> => [] },
+		slideMode: { type: String, default: 'swiper' },
+		iconWidth: { type: Number, default: 30 },
+		iconHeight: { type: Number, default: 30 },
+		indicatorVisible: { type: Boolean, default: false },
+		indicatorBgColor: { type: String, default: 'rgba(0, 0, 0, 0.2)' },
+		indicatorActiveColor: { type: String, default: '#fa2c19' },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['click'])
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function itemTitle(value: any | null): string {
+		return toObj(value).getString('title', '')
+	}
+
+	function itemIcon(value: any | null): string {
+		return toObj(value).getString('iconUrl', '')
+	}
+
+	function itemBadge(value: any | null): string {
+		return toObj(value).getString('badge', '')
+	}
+
+	const pageSize = computed((): number => {
+		const c = props.columns > 0 ? props.columns : 1
+		const r = props.rows > 0 ? props.rows : 1
+		return c * r
+	})
+
+	// 模板里是嵌套 v-for（页 -> 项）：外层元素若声明为 Any，内层循环变量无法推断类型，
+	// 报「Cannot infer type for this parameter」。故显式声明为 Array<Array<any>>。
+	const pages = computed((): Array<Array<any>> => {
+		const out: Array<Array<any>> = []
+		const size = pageSize.value
+		if (size <= 0) {
+			return out
+		}
+		let index = 0
+		while (index < props.data.length) {
+			// props.data 是 type: Array ⇒ UTSArray<Any?>，slice 结果需断言为 Array<any>
+			out.push(props.data.slice(index, index + size) as Array<any>)
+			index = index + size
+		}
+		return out
+	})
+
+	const rowHeight = computed((): number => {
+		return props.iconHeight * 2 + 56
+	})
+
+	const itemStyle = computed((): UTSJSONObject => {
+		const c = props.columns > 0 ? props.columns : 1
+		return {
+			width: (100 / c).toFixed(2) + '%',
+			height: rowHeight.value.toString() + 'rpx'
+		} as UTSJSONObject
+	})
+
+	const pageBoxStyle = computed((): UTSJSONObject => {
+		const r = props.rows > 0 ? props.rows : 1
+		return { height: (r * rowHeight.value).toString() + 'rpx' } as UTSJSONObject
+	})
+
+	const iconStyle = computed((): UTSJSONObject => {
+		return {
+			width: (props.iconWidth * 2).toString() + 'rpx',
+			height: (props.iconHeight * 2).toString() + 'rpx'
+		} as UTSJSONObject
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-quick-enter'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function onItemClick(item: any | null, index: number): void {
+		const payload: UTSJSONObject = { item: toObj(item), index: index }
+		emit('click', payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-quick-enter {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-quick-enter__swiper {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
+
+	.cu-shop-quick-enter__swiper-item {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-quick-enter__page {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		width: 100%;
+	}
+
+	.cu-shop-quick-enter__page--slide {
+		flex-shrink: 0;
+	}
+
+	.cu-shop-quick-enter__slide {
+		display: flex;
+		flex-direction: row;
+		width: 100%;
+	}
+
+	.cu-shop-quick-enter__track {
+		display: flex;
+		flex-direction: row;
+	}
+
+	.cu-shop-quick-enter__item {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.cu-shop-quick-enter__icon-box {
+		display: flex;
+		flex-direction: column;
+		position: relative;
+	}
+
+	.cu-shop-quick-enter__icon {
+		border-radius: $shop-radius-circle;
+	}
+
+	.cu-shop-quick-enter__icon-empty {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		border-radius: $shop-radius-circle;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-quick-enter__icon-empty-t {
+		font-size: $shop-font-base;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-quick-enter__badge {
+		display: flex;
+		flex-direction: row;
+		position: absolute;
+		top: 0;
+		right: 0;
+		padding-left: $shop-space-xs;
+		padding-right: $shop-space-xs;
+		border-radius: $shop-radius-round;
+		background-color: $shop-color-danger;
+	}
+
+	.cu-shop-quick-enter__badge-t {
+		font-size: $shop-font-xs;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-quick-enter__title {
+		width: 100%;
+		margin-top: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-text-main;
+		text-align: center;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+</style>

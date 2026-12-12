@@ -1,0 +1,501 @@
+<template>
+	<scroll-view :class="'shop-scene ' + themeClass" scroll-y direction="vertical">
+		<view class="shop-scene__head">
+			<text class="shop-scene__title">客服与消息板块</text>
+			<text class="shop-scene__sub">入口卡 → 常见问题 → 会话窗 / 气泡 / 输入条 → 会话列表 → 消息中心 → 客服评价与留言板：一页看完客服生态的九件组合。</text>
+			<view class="shop-scene__switch">
+				<text class="shop-scene__switch-k">切换数据</text>
+				<view v-for="(t, ti) in modeLabels" :key="ti" :class="modeClass(ti)" @tap="pickMode(ti)">
+					<text :class="modeTextClass(ti)">{{ t }}</text>
+				</view>
+			</view>
+			<view class="shop-scene__switch">
+				<text class="shop-scene__switch-k">外观</text>
+				<view v-for="(t, ti) in themeLabels" :key="ti" :class="themeBtnClass(ti)" @tap="pickTheme(ti)">
+					<text :class="themeTextClass(ti)">{{ t }}</text>
+				</view>
+			</view>
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">客服入口卡</text>
+			<!-- serviceType 期望 online/phone/both，与 mock service.type（store）语义不同；queueCount 期望数字，mock 只有 queueTip 文案。两者均无对应取数源，走组件默认（见台账 230）。 -->
+			<cu-shop-service-card :shopName="cardName" :status="cardStatus" :onlineTime="cardOnlineTime" :phone="cardPhone" :avatar="cardAvatar" @click="onCardClick" @call="onCardCall" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">常见问题</text>
+			<!-- quick-reply 的 groups 无 mock 取数函数（演示页在页内按契约构造），场景页不造业务数据 ⇒ 走组件默认空数组（见台账 230）。 -->
+			<cu-shop-quick-reply @select="onReplySelect" @toggle="onReplyToggle" @transfer="onReplyTransfer" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">会话窗</text>
+			<cu-shop-chat-window :messages="chatMessages" :selfId="chatSelfId" :serviceName="chatServiceName" :hasMore="chatHasMore" @send="onChatSend" @load-more="onChatLoadMore" @retry-message="onChatRetryMessage" @click-message="onChatClickMessage" @click-image="onChatClickImage" @scroll="onChatScroll" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">消息气泡</text>
+			<!-- 单条气泡取会话首条消息；self 由消息 direction 派生（纯形态适配） -->
+			<cu-shop-chat-bubble :message="chatBubbleMessage" :self="chatBubbleSelf" @click="onBubbleClick" @click-image="onBubbleClickImage" @retry="onBubbleRetry" @long-press="onBubbleLongPress" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">输入条</text>
+			<cu-shop-chat-input :value="inputValue" @update:value="onInputValue" @send="onInputSend" @select-image="onInputSelectImage" @emoji="onInputEmoji" @focus="onInputFocus" @blur="onInputBlur" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">会话列表</text>
+			<cu-shop-conversation-list :conversations="conversationData" @select="onConvSelect" @delete="onConvDelete" @toggle-pin="onConvTogglePin" @retry="onConvRetry" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">消息中心</text>
+			<cu-shop-message-center :groups="messageGroups" :unreadTotal="messageUnread" @click-group="onMsgGroup" @click-message="onMsgMessage" @read-all="onMsgReadAll" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">客服评价</text>
+			<text class="shop-scene__note">弹层件（cu-popup）默认不展开，点按钮开合。</text>
+			<view class="shop-scene__btn" @tap="showRating = !showRating">
+				<text class="shop-scene__btn-t">{{ showRating ? '收起客服评价' : '展开客服评价' }}</text>
+			</view>
+			<cu-shop-service-rating :show="showRating" :tags="ratingTags" :selectedTags="ratingSelectedTags" :score="ratingScore" :anonymous="ratingAnonymous" @update:show="onRatingShow" @update:score="onRatingScore" @update:selectedTags="onRatingTags" @update:anonymous="onRatingAnonymous" @submit="onRatingSubmit" @cancel="onRatingCancel" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">留言板</text>
+			<text class="shop-scene__note">弹层件（cu-popup）默认不展开，点按钮开合。</text>
+			<view class="shop-scene__btn" @tap="showLeave = !showLeave">
+				<text class="shop-scene__btn-t">{{ showLeave ? '收起留言板' : '展开留言板' }}</text>
+			</view>
+			<cu-shop-leave-message :show="showLeave" :phone="leavePhone" @update:show="onLeaveShow" @submit="onLeaveSubmit" @change="onLeaveChange" @cancel="onLeaveCancel" />
+		</view>
+
+		<view class="shop-scene__echo">
+			<text class="shop-scene__echo-t">{{ echoText }}</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import CuShopServiceCard from '@/pages/shop-order/components/cu-shop-service-card/cu-shop-service-card.uvue'
+	import CuShopQuickReply from '@/pages/shop-order/components/cu-shop-quick-reply/cu-shop-quick-reply.uvue'
+	import CuShopChatWindow from '@/pages/shop-order/components/cu-shop-chat-window/cu-shop-chat-window.uvue'
+	import CuShopChatBubble from '@/pages/shop-order/components/cu-shop-chat-bubble/cu-shop-chat-bubble.uvue'
+	import CuShopChatInput from '@/pages/shop-order/components/cu-shop-chat-input/cu-shop-chat-input.uvue'
+	import CuShopConversationList from '@/pages/shop-order/components/cu-shop-conversation-list/cu-shop-conversation-list.uvue'
+	import CuShopMessageCenter from '@/pages/shop-order/components/cu-shop-message-center/cu-shop-message-center.uvue'
+	import CuShopServiceRating from '@/pages/shop-order/components/cu-shop-service-rating/cu-shop-service-rating.uvue'
+	import CuShopLeaveMessage from '@/pages/shop-order/components/cu-shop-leave-message/cu-shop-leave-message.uvue'
+	// R12-1 场景页：客服与消息板块九件组合（service-card / quick-reply / chat-window / chat-bubble / chat-input /
+	// conversation-list / message-center / service-rating / leave-message）。
+	// 组件标签走 easycom，不 import 兄弟组件；数据只取 examples/mock 的现成函数，页内不构造业务数据。
+	import { mockService, mockServiceEmpty, mockServiceError, mockChat, mockChatEmpty, mockChatError, mockUser, mockConversationList, mockConversationError, mockMessage, mockMessageEmpty, mockMessageError } from '@/common/shop/examples/mock/index.uts'
+	import { mockRatingTags, mockRatingTagsEmpty, mockRatingTagsError } from '@/common/shop/examples/mock/nested.uts'
+
+	import { cuThemeRootClass, cuThemeMode, setThemeMode, applyThemeNavigationBar } from '../../../uni_modules/colorui-x/store/theme.uts'
+
+	// 三档外观的顺序是契约（与 store/theme.uts 的 cuThemeModeList 一致）
+	const themeLabels: string[] = ['浅色', '深色', '跟随系统']
+	const themeKeys: string[] = ['light', 'dark', 'auto']
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	const modeLabels: string[] = ['正常', '空', '异常']
+	const mode = ref<number>(0)
+	const showRating = ref<boolean>(false)
+	const showLeave = ref<boolean>(false)
+	const inputValue = ref<string>('')
+	const ratingScore = ref<number>(5)
+	const ratingAnonymous = ref<boolean>(false)
+	const ratingSelectedTags = ref<Array<any>>([])
+	const echoText = ref<string>('—')
+
+	const serviceData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockServiceEmpty() }
+		if (mode.value == 2) { return mockServiceError() }
+		return mockService()
+	})
+	const cardName = computed((): string => serviceData.value.getString('name', ''))
+	const cardOnlineTime = computed((): string => serviceData.value.getString('workTime', ''))
+	const cardPhone = computed((): string => serviceData.value.getString('phone', ''))
+	const cardAvatar = computed((): string => serviceData.value.getString('avatar', ''))
+	// status 只有 online/busy/offline 三值，mock 给的是 isOnline 布尔 ⇒ 派生
+	const cardStatus = computed((): string => serviceData.value.getBoolean('isOnline', false) ? 'online' : 'offline')
+
+	const chatData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockChatEmpty() }
+		if (mode.value == 2) { return mockChatError() }
+		return mockChat()
+	})
+	const chatMessages = computed((): Array<any> => {
+		const out: Array<any> = []
+		const raw = chatData.value.getArray('messages')
+		if (raw == null) { return out }
+		for (let i = 0; i < raw.length; i++) {
+			out.push(raw[i] as any)
+		}
+		return out
+	})
+	const chatServiceName = computed((): string => chatData.value.getString('serviceName', ''))
+	const chatHasMore = computed((): boolean => chatData.value.getBoolean('hasMore', false))
+	// 会话气泡的「我」取用户实体 id（mock 里 out 方向消息的 sender.id 同值）
+	const chatSelfId = computed((): string => mockUser().getString('id', ''))
+	const chatBubbleMessage = computed((): UTSJSONObject => {
+		const empty: UTSJSONObject = {}
+		const list = chatMessages.value
+		if (list.length == 0) { return empty }
+		const first = list[0] as UTSJSONObject
+		return first
+	})
+	const chatBubbleSelf = computed((): boolean => chatBubbleMessage.value.getString('direction', '') == 'out')
+
+	const conversationData = computed((): Array<any> => {
+		if (mode.value == 1) { return [] as Array<any> }
+		if (mode.value == 2) { return [mockConversationError()] }
+		return mockConversationList(6)
+	})
+
+	const messageData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockMessageEmpty() }
+		if (mode.value == 2) { return mockMessageError() }
+		return mockMessage()
+	})
+	const messageGroups = computed((): Array<any> => {
+		const out: Array<any> = []
+		const raw = messageData.value.getArray('groups')
+		if (raw == null) { return out }
+		for (let i = 0; i < raw.length; i++) {
+			out.push(raw[i] as any)
+		}
+		return out
+	})
+	const messageUnread = computed((): number => messageData.value.getNumber('unreadTotal', 0))
+
+	const ratingTags = computed((): Array<any> => {
+		if (mode.value == 1) { return mockRatingTagsEmpty() }
+		if (mode.value == 2) { return mockRatingTagsError() }
+		return mockRatingTags()
+	})
+	// selectedTags 无独立取数源：按标签自带的 isSelected 派生 code 列表（纯形态适配）
+	const ratingSelectedTagList = computed((): Array<any> => {
+		const out: Array<any> = []
+		const src = ratingTags.value
+		for (let i = 0; i < src.length; i++) {
+			const item = src[i] as UTSJSONObject
+			if (item.getBoolean('isSelected', false)) {
+				out.push(item.getString('code', ''))
+			}
+		}
+		return out
+	})
+	const leavePhone = computed((): string => mockUser().getString('phone', ''))
+	// 受控属性 selectedTags 的初值要在 computed 定义之后回填（UTS 不支持前向引用）
+	ratingSelectedTags.value = ratingSelectedTagList.value
+
+	function pickMode(i: number) {
+		mode.value = i
+		showRating.value = false
+		showLeave.value = false
+		ratingSelectedTags.value = ratingSelectedTagList.value
+		echoText.value = '数据档位 = ' + modeLabels[i]
+	}
+
+	function modeClass(i: number): string {
+		return mode.value == i ? 'shop-scene__btn shop-scene__btn--on' : 'shop-scene__btn'
+	}
+
+	function modeTextClass(i: number): string {
+		return mode.value == i ? 'shop-scene__btn-t shop-scene__btn-t--on' : 'shop-scene__btn-t'
+	}
+	function themeIndex(): number {
+		const k = cuThemeMode.value
+		for (let i = 0; i < themeKeys.length; i++) {
+			if (themeKeys[i] == k) { return i }
+		}
+		return 2
+	}
+
+	function pickTheme(i: number) {
+		setThemeMode(themeKeys[i])
+		applyThemeNavigationBar()
+		echoText.value = '外观 = ' + themeLabels[i]
+	}
+
+	function themeBtnClass(i: number): string {
+		return themeIndex() == i ? 'shop-scene__btn shop-scene__btn--on' : 'shop-scene__btn'
+	}
+
+	function themeTextClass(i: number): string {
+		return themeIndex() == i ? 'shop-scene__btn-t shop-scene__btn-t--on' : 'shop-scene__btn-t'
+	}
+
+
+	function onCardClick(payload: UTSJSONObject) {
+		echoText.value = 'service-card.click ' + JSON.stringify(payload)
+	}
+
+	function onCardCall(payload: UTSJSONObject) {
+		echoText.value = 'service-card.call ' + JSON.stringify(payload)
+	}
+
+	function onReplySelect(payload: UTSJSONObject) {
+		echoText.value = 'quick-reply.select ' + JSON.stringify(payload)
+	}
+
+	function onReplyToggle(payload: UTSJSONObject) {
+		echoText.value = 'quick-reply.toggle ' + JSON.stringify(payload)
+	}
+
+	function onReplyTransfer() {
+		echoText.value = 'quick-reply.transfer'
+	}
+
+	function onChatSend(payload: UTSJSONObject) {
+		echoText.value = 'chat-window.send ' + JSON.stringify(payload)
+	}
+
+	function onChatLoadMore() {
+		echoText.value = 'chat-window.load-more'
+	}
+
+	function onChatRetryMessage(payload: UTSJSONObject) {
+		echoText.value = 'chat-window.retry-message ' + JSON.stringify(payload)
+	}
+
+	function onChatClickMessage(payload: UTSJSONObject) {
+		echoText.value = 'chat-window.click-message ' + JSON.stringify(payload)
+	}
+
+	function onChatClickImage(payload: UTSJSONObject) {
+		echoText.value = 'chat-window.click-image ' + JSON.stringify(payload)
+	}
+
+	function onChatScroll(payload: UTSJSONObject) {
+		echoText.value = 'chat-window.scroll ' + JSON.stringify(payload)
+	}
+
+	function onBubbleClick(payload: UTSJSONObject) {
+		echoText.value = 'chat-bubble.click ' + JSON.stringify(payload)
+	}
+
+	function onBubbleClickImage(payload: UTSJSONObject) {
+		echoText.value = 'chat-bubble.click-image ' + JSON.stringify(payload)
+	}
+
+	function onBubbleRetry(payload: UTSJSONObject) {
+		echoText.value = 'chat-bubble.retry ' + JSON.stringify(payload)
+	}
+
+	function onBubbleLongPress(payload: UTSJSONObject) {
+		echoText.value = 'chat-bubble.long-press ' + JSON.stringify(payload)
+	}
+
+	function onInputValue(value: string) {
+		inputValue.value = value
+		echoText.value = 'chat-input.update:value 长度=' + value.length.toString()
+	}
+
+	function onInputSend(payload: UTSJSONObject) {
+		inputValue.value = ''
+		echoText.value = 'chat-input.send ' + JSON.stringify(payload)
+	}
+
+	function onInputSelectImage() {
+		echoText.value = 'chat-input.select-image'
+	}
+
+	function onInputEmoji(payload: UTSJSONObject) {
+		echoText.value = 'chat-input.emoji ' + JSON.stringify(payload)
+	}
+
+	function onInputFocus() {
+		echoText.value = 'chat-input.focus'
+	}
+
+	function onInputBlur() {
+		echoText.value = 'chat-input.blur'
+	}
+
+	function onConvSelect(payload: UTSJSONObject) {
+		echoText.value = 'conversation-list.select ' + JSON.stringify(payload)
+	}
+
+	function onConvDelete(payload: UTSJSONObject) {
+		echoText.value = 'conversation-list.delete ' + JSON.stringify(payload)
+	}
+
+	function onConvTogglePin(payload: UTSJSONObject) {
+		echoText.value = 'conversation-list.toggle-pin ' + JSON.stringify(payload)
+	}
+
+	function onConvRetry() {
+		echoText.value = 'conversation-list.retry'
+	}
+
+	function onMsgGroup(payload: UTSJSONObject) {
+		echoText.value = 'message-center.click-group ' + JSON.stringify(payload)
+	}
+
+	function onMsgMessage(payload: UTSJSONObject) {
+		echoText.value = 'message-center.click-message ' + JSON.stringify(payload)
+	}
+
+	function onMsgReadAll() {
+		echoText.value = 'message-center.read-all'
+	}
+
+	function onRatingShow(value: boolean) {
+		showRating.value = value
+		echoText.value = 'service-rating.update:show ' + value.toString()
+	}
+
+	function onRatingScore(value: number) {
+		ratingScore.value = value
+		echoText.value = 'service-rating.update:score ' + value.toString()
+	}
+
+	function onRatingTags(value: Array<string>) {
+		// 组件发的是 code 字符串数组，props 收 Array<any> ⇒ 逐项搬运
+		const out: Array<any> = []
+		for (let i = 0; i < value.length; i++) {
+			out.push(value[i] as any)
+		}
+		ratingSelectedTags.value = out
+		echoText.value = 'service-rating.update:selectedTags 数量=' + value.length.toString()
+	}
+
+	function onRatingAnonymous(value: boolean) {
+		ratingAnonymous.value = value
+		echoText.value = 'service-rating.update:anonymous ' + value.toString()
+	}
+
+	function onRatingSubmit(payload: UTSJSONObject) {
+		echoText.value = 'service-rating.submit ' + JSON.stringify(payload)
+	}
+
+	function onRatingCancel() {
+		showRating.value = false
+		echoText.value = 'service-rating.cancel'
+	}
+
+	function onLeaveShow(value: boolean) {
+		showLeave.value = value
+		echoText.value = 'leave-message.update:show ' + value.toString()
+	}
+
+	function onLeaveSubmit(payload: UTSJSONObject) {
+		echoText.value = 'leave-message.submit ' + JSON.stringify(payload)
+	}
+
+	function onLeaveChange(payload: UTSJSONObject) {
+		echoText.value = 'leave-message.change ' + JSON.stringify(payload)
+	}
+
+	function onLeaveCancel() {
+		showLeave.value = false
+		echoText.value = 'leave-message.cancel'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-scene {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-scene__head {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-base;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-scene__title {
+		font-size: $cu-font-size-xl;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__sub {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-scene__switch {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+		margin-top: $cu-space-sm;
+	}
+
+	.shop-scene__switch-k {
+		margin-right: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: $cu-space-xs $cu-space-sm;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-scene__btn--on {
+		background-color: $cu-color-blue;
+	}
+
+	.shop-scene__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__btn-t--on {
+		color: $cu-color-white;
+	}
+
+	.shop-scene__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-scene__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__note {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-scene__echo {
+		display: flex;
+		flex-direction: row;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-skeleton;
+	}
+
+	.shop-scene__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+</style>

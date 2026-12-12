@@ -1,0 +1,330 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">按钮</text>
+				<text class="demo__sub">五种类型、四档尺寸、两种形状</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-button</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">类型</text>
+					<text class="cux-sec__n">5 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="info 默认" type="info"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<cu-button text="success" type="success"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<cu-button text="primary" type="primary"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<cu-button text="error" type="error"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<cu-button text="warning" type="warning"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">type 传入五个合法值之一，其余取值不报错但落到默认态。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">镂空</text>
+					<text class="cux-sec__n">5 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="info plain" type="info" :plain="true"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<cu-button text="success plain" type="success" :plain="true"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<cu-button text="primary plain" type="primary" :plain="true"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<cu-button text="error plain" type="error" :plain="true"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<cu-button text="warning plain" type="warning" :plain="true"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">plain 为 true 时只保留描边与字色，去掉实心底。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">尺寸</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="large" size="large" type="primary"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<cu-button text="normal" size="normal" type="primary"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<cu-button text="small" size="small" type="primary"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<cu-button text="mini" size="mini" type="primary"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">props.size 默认 normal，四档只改字号与高度，不影响色板。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">形状</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="square" shape="square" type="success"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<cu-button text="circle" shape="circle" type="success"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">shape = square / circle，circle 走全圆角。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">禁用</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="disabled 实心" type="primary" :disabled="true"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<cu-button text="disabled 镂空" type="primary" :plain="true" :disabled="true"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">预期 opacity 0.5 且不响应 @click；按下态另见第 11 节。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">加载</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="loading 无文案" type="primary" :loading="true"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<cu-button text="不该显示" type="primary" :loading="true" loadingText="提交中"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<cu-button type="primary" :loading="true" loadingMode="circle" loadingText="circle 模式"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">loadingText 为空时显示原文；loadingMode = circle 时只转圈、不出文案。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">描边</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="hairline + plain" type="error" :plain="true" :hairline="true"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">参考实现为 0.5px，本仓落 1px；App 端 1px 描边在深色底上肉眼可能仍看不见，属已知偏差记录。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">自定义色</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="color 实心" color="#39b54a"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<cu-button text="color 镂空" color="#39b54a" :plain="true"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">有 color 时不拼 type 类：与参考实现 bemClass 分支一致，传 color 即接管底色。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">图标</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="带 icon" type="primary" icon="cuIcon-edit"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<cu-button text="icon 指定色" type="primary" icon="cuIcon-edit" iconColor="#ffffff"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">本包不随带图标字体资产，预期只有文字、图标位为空（见 docs/01-交付与接入/限制说明.md）。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+					<text class="demo__section__title cux-sec__t">插槽</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button type="warning">
+						<text class="demo__slot-text">插槽文字</text>
+					</cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">不传 text 时渲染默认插槽里的内容。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">11</text></view>
+					<text class="demo__section__title cux-sec__t">事件</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-button text="点我触发 @click" type="primary" @click="onTap"></cu-button>
+					</view>
+					<text class="demo__echo">{{ echo }}</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">按下态由 hover-class 承担（App-Android VDOM 真机实测生效，:active 不消费），取证见 docs/04-测试与验收/实测记录/波次2-集成记录.md §11.1。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">12</text></view>
+					<text class="demo__section__title cux-sec__t">节流</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-button text="不节流" type="primary" @click="onFreeTap"></cu-button>
+						<view class="demo__row__gap"></view>
+						<cu-button text="节流 1s" type="success" :throttleTime="1000" @click="onThrottleTap"></cu-button>
+					</view>
+					<text class="demo__echo">不节流 {{ freeCount }} 次 · 节流 {{ throttleCount }} 次</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">throttleTime 默认 0 = 不节流；1 秒内连点，左侧每次 +1，右侧只有首次 +1（组件内 Date.now 窗口判定，不依赖全局节流工具）。</text>
+			</view>
+		</view>
+
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">13</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现 v2.0.38 的按钮（33 条 props / 1 条 emits）。合法枚举：type = info/success/primary/error/warning，size = large/normal/small/mini，shape = square/circle；其余取值组件不报错但落到默认态。ColorUI 侧基线 = `.btn` 族。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 模板表达式里不能直接调用外部导入的函数（UTS 编译期报「找不到名称 invoke」），
+	// 统一在页面内包一层 computed；它读到 store 的 ref，主题一变本页自动重渲染。
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+
+	const echo = ref('@click 未触发')
+	const freeCount = ref(0)
+	const throttleCount = ref(0)
+
+	function onTap() {
+		echo.value = '收到 cu-button 的 @click'
+	}
+
+	function onFreeTap() {
+		freeCount.value = freeCount.value + 1
+	}
+
+	function onThrottleTap() {
+		throttleCount.value = throttleCount.value + 1
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+	/* 横排必须显式写 row：App 端 flex 默认列向 */
+	.demo__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-shrink: 0;
+		margin-top: $cu-space-xs;
+	}
+
+	/* 横排内相邻组件的间隔（第 12 节「不节流 / 节流 1s」两枚按钮曾贴在一起）。
+	   本仓禁关系选择器，不能给 `.demo__row` 写 `> * + *`，故用真实占位节点；
+	   `.cux-sec__gap` 只能管列向高度，横排要宽度，故单独一个类。 */
+	.demo__row__gap {
+		width: $cu-space-sm;
+		flex-shrink: 0;
+	}
+
+	/* 事件回显：2026-11-06 起它随演示内容一起进了中段 `.cux-card__bd`，
+	   中段自带 30rpx 内距 ⇒ 这里必须去掉左右内距，否则变成 60rpx 缩进。 */
+	.demo__echo {
+		margin-top: $cu-space-xs;
+		padding: 0;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+		flex-shrink: 1;
+	}
+
+	/* 第 10 节插槽里的文字：与 .cu-button--warning 实心底配套，字色写在 text 自己身上 */
+	.demo__slot-text {
+		font-size: $cu-font-size-base;
+		color: $cu-color-white;
+	}
+</style>

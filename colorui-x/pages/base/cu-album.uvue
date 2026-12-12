@@ -1,0 +1,334 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" scroll-y="true">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">相册</text>
+				<text class="demo__sub">九宫格图片聚合，超出折叠</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-album</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">空值</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="ab-demo__frame"><cu-album :urls="emptyUrls"></cu-album></view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">urls 为空数组，整块只剩根节点。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">单图</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-album :urls="oneUrl"></cu-album>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">singleSize 默认 180，mode 收成 widthFix。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">单图尺寸</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-album :urls="oneUrl" :singleSize="300" singleMode="aspectFit"></cu-album>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">单图放大到 300；singleMode 声明但未消费。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">两张</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-album :urls="twoUrls"></cu-album>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">multipleSize 默认 70、space 6、rowCount 3。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">三张</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-album :urls="threeUrls"></cu-album>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">刚好一行，末格应无右边距。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">四张</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-album :urls="fourUrls"></cu-album>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">第二行只有一格，用来验证末行无下边距、行内无右边距。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">每行数量</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-album :urls="sixUrls" :rowCount="2"></cu-album>
+					<view class="cux-sec__gap"></view>
+					<cu-album :urls="sixUrls" :rowCount="4"></cu-album>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">rowCount 取 2 与 4，切档演示二维分组。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">行数边界</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-album :urls="sixUrls" :rowCount="0"></cu-album>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">rowCount 为 0 时分不出行，全部落进同一行。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">最大数</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-album :urls="twelveUrls"></cu-album>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">12 张配 maxCount 9，应显示 +3；是随流块，不是覆盖角标。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+					<text class="demo__section__title cux-sec__t">关闭更多</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-album :urls="twelveUrls" :maxCount="4" :showMore="false"></cu-album>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">showMore 为假时，超出 maxCount 也不给 +N。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">11</text></view>
+					<text class="demo__section__title cux-sec__t">最大数边界</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-album :urls="sixUrls" :maxCount="0"></cu-album>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">maxCount 为 0 时一张都不出。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">12</text></view>
+					<text class="demo__section__title cux-sec__t">间距</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-album :urls="fourUrls" :space="0"></cu-album>
+					<view class="cux-sec__gap"></view>
+					<cu-album :urls="fourUrls" :space="20"></cu-album>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">space 取 0 紧挨、取 20 宽间隔。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">13</text></view>
+					<text class="demo__section__title cux-sec__t">格宽</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-album :urls="sixUrls" :multipleSize="40"></cu-album>
+					<view class="cux-sec__gap"></view>
+					<cu-album :urls="threeUrls" :multipleSize="120"></cu-album>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">多图格宽取 40 与 120 两档。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">14</text></view>
+					<text class="demo__section__title cux-sec__t">多图缩放</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-album :urls="sixUrls" multipleMode="scaleToFill"></cu-album>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">多图的缩放模式档。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">15</text></view>
+					<text class="demo__section__title cux-sec__t">关闭预览</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-album :urls="fourUrls" :previewFullImage="false"></cu-album>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">previewFullImage 为假时点格子不应拉起大图预览。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">16</text></view>
+					<text class="demo__section__title cux-sec__t">未消费 / 自定义</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-album :urls="threeUrls" keyName="url" customClass="ab-demo__custom"></cu-album>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">keyName 声明未消费，本仓不支持对象元素；customClass 拼在类名末位。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">17</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的相册：urls 为字符串数组、singleSize 与 multipleSize 为数字、rowCount 与 maxCount 为数字、space 为数字、showMore 与 previewFullImage 为布尔；image 点击触发 @click。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-album demo 页（波次 2 · E3）：easycom autoscan 直接挂标签，不 import（派工简报 §3）
+	// 数组型 props 一律在脚本里定型（对象型同口径，先例 pages/debug/cell.uvue:148-149）；图片用本仓已有的 /static/logo.png
+	const emptyUrls: Array<string> = []
+	const oneUrl: Array<string> = ['/static/logo.png']
+	const twoUrls: Array<string> = ['/static/logo.png', '/static/logo.png']
+	const threeUrls: Array<string> = ['/static/logo.png', '/static/logo.png', '/static/logo.png']
+	const fourUrls: Array<string> = ['/static/logo.png', '/static/logo.png', '/static/logo.png', '/static/logo.png']
+	const sixUrls: Array<string> = ['/static/logo.png', '/static/logo.png', '/static/logo.png', '/static/logo.png', '/static/logo.png', '/static/logo.png']
+	const twelveUrls: Array<string> = ['/static/logo.png', '/static/logo.png', '/static/logo.png', '/static/logo.png', '/static/logo.png', '/static/logo.png',
+		'/static/logo.png', '/static/logo.png', '/static/logo.png', '/static/logo.png', '/static/logo.png', '/static/logo.png']
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	/* 空数组档要有可见边界，否则看不出组件到底渲染了什么 */
+	.ab-demo__frame {
+		display: flex;
+		flex-direction: row;
+		height: 60rpx;
+		background-color: $cu-bg-page;
+		border-radius: $cu-radius-base;
+		flex-shrink: 0;
+	}
+
+	.ab-demo__custom {
+		background-color: $cu-bg-grey-light;
+	}
+</style>

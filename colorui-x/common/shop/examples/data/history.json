@@ -1,0 +1,30 @@
+{
+	"id": "history-1001",
+	"groups": [
+		{
+			"date": "2026-10-31",
+			"label": "今天",
+			"items": [
+				{ "id": "history-item-1", "goodsId": "goods-88001", "title": "有机山茶油 500ml", "imageUrl": "https://picsum.photos/seed/goods-88001/200/200", "priceFen": 12800, "visitedAt": "2026-10-31T09:12:00+08:00" },
+				{ "id": "history-item-2", "goodsId": "goods-88002", "title": "高山云雾绿茶 250g", "imageUrl": "https://picsum.photos/seed/goods-88002/200/200", "priceFen": 9900, "visitedAt": "2026-10-31T08:40:00+08:00" }
+			]
+		},
+		{
+			"date": "2026-10-30",
+			"label": "昨天",
+			"items": [
+				{ "id": "history-item-3", "goodsId": "goods-88003", "title": "湘西腊肉 500g", "imageUrl": "https://picsum.photos/seed/goods-88003/200/200", "priceFen": 6800, "visitedAt": "2026-10-30T21:05:00+08:00" }
+			]
+		},
+		{
+			"date": "2026-10-24",
+			"label": "更早",
+			"items": [
+				{ "id": "history-item-4", "goodsId": "goods-88004", "title": "野生葛根粉 300g", "imageUrl": "https://picsum.photos/seed/goods-88004/200/200", "priceFen": 4500, "visitedAt": "2026-10-24T15:30:00+08:00" },
+				{ "id": "history-item-5", "goodsId": "goods-88005", "title": "黑米糍粑 1kg", "imageUrl": "https://picsum.photos/seed/goods-88005/200/200", "priceFen": 3200, "visitedAt": "2026-10-24T14:02:00+08:00" }
+			]
+		}
+	],
+	"total": 5,
+	"isEditing": false
+}

@@ -1,0 +1,363 @@
+{
+	"openapi": "3.1.0",
+	"info": {
+		"title": "ColorUI Shop X Mock API",
+		"version": "0.8.0"
+	},
+	"servers": [
+		{ "url": "http://127.0.0.1:8787" }
+	],
+	"paths": {
+		"/after-sales/quote": {
+			"get": {
+				"operationId": "quoteAfterSale",
+				"summary": "售后退款试算",
+				"x-used-by": ["after-sale-apply", "refund-summary"],
+				"parameters": [
+					{ "name": "orderItemId", "in": "query", "required": true, "schema": { "type": "string", "maxLength": 64 } }
+				],
+				"responses": {
+					"200": {
+						"description": "退款金额明细",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/common.schema.json#/$defs/ShopAfterSaleAmounts" }
+							}
+						}
+					},
+					"404": {
+						"description": "订单行不存在（NOT_FOUND）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/after-sales": {
+			"get": {
+				"operationId": "listAfterSales",
+				"summary": "售后单列表",
+				"x-used-by": ["after-sale-record", "after-sale-entry"],
+				"parameters": [
+					{ "name": "orderId", "in": "query", "required": true, "schema": { "type": "string", "maxLength": 64 } }
+				],
+				"responses": {
+					"200": {
+						"description": "售后单列表",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": ["items", "page", "pageSize", "total", "hasMore"],
+									"properties": {
+										"items": { "type": "array", "items": { "$ref": "../schema/after-sale.schema.json" } },
+										"page": { "type": "integer" },
+										"pageSize": { "type": "integer" },
+										"total": { "type": "integer" },
+										"hasMore": { "type": "boolean" }
+									}
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"operationId": "createAfterSale",
+				"summary": "提交售后申请",
+				"x-used-by": ["after-sale-apply", "after-sale-type-picker"],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/ShopAfterSaleApply" }
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "售后单",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/after-sale.schema.json" }
+							}
+						}
+					},
+					"409": {
+						"description": "已过售后时效或库存不足（AFTER_SALE_EXPIRED / STOCK_NOT_ENOUGH）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/after-sales/{id}": {
+			"get": {
+				"operationId": "getAfterSale",
+				"summary": "售后单详情",
+				"x-used-by": ["after-sale-detail", "after-sale-record"],
+				"parameters": [
+					{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } }
+				],
+				"responses": {
+					"200": {
+						"description": "售后单",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/after-sale.schema.json" }
+							}
+						}
+					},
+					"404": {
+						"description": "售后单不存在（NOT_FOUND）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/after-sales/{id}/cancel": {
+			"post": {
+				"operationId": "cancelAfterSale",
+				"summary": "撤销售后申请",
+				"x-used-by": ["after-sale-detail", "after-sale-entry"],
+				"parameters": [
+					{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } }
+				],
+				"responses": {
+					"200": {
+						"description": "售后单",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/after-sale.schema.json" }
+							}
+						}
+					},
+					"409": {
+						"description": "售后状态已变化（AFTER_SALE_STATUS_CHANGED）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/after-sales/{id}/return-logistics": {
+			"post": {
+				"operationId": "saveReturnLogistics",
+				"summary": "提交退货物流",
+				"x-used-by": ["return-logistics-form"],
+				"parameters": [
+					{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } }
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/ShopReturnLogisticsSave" }
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "售后单",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/after-sale.schema.json" }
+							}
+						}
+					},
+					"400": {
+						"description": "运单号或承运商不合法（INVALID_PARAM）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					},
+					"409": {
+						"description": "售后状态已变化（AFTER_SALE_STATUS_CHANGED）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/disputes/{id}": {
+			"get": {
+				"operationId": "getDispute",
+				"summary": "售后纠纷详情",
+				"x-used-by": ["after-sale-dispute"],
+				"parameters": [
+					{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } }
+				],
+				"responses": {
+					"200": {
+						"description": "纠纷详情",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/dispute.schema.json" }
+							}
+						}
+					},
+					"404": {
+						"description": "纠纷不存在（NOT_FOUND）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/disputes/{id}/messages": {
+			"post": {
+				"operationId": "sendDisputeMessage",
+				"summary": "发送协商留言",
+				"x-used-by": ["after-sale-dispute"],
+				"parameters": [
+					{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } }
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/ShopDisputeMessageSend" }
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "新增留言",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/common.schema.json#/$defs/ShopDisputeMessage" }
+							}
+						}
+					},
+					"409": {
+						"description": "纠纷已关闭（DISPUTE_CLOSED）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					},
+					"429": {
+						"description": "发送过于频繁（RATE_LIMITED）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/disputes/{id}/escalate": {
+			"post": {
+				"operationId": "escalateDispute",
+				"summary": "申请平台介入",
+				"x-used-by": ["after-sale-dispute"],
+				"parameters": [
+					{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } }
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/ShopDisputeEscalate" }
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "纠纷详情",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/dispute.schema.json" }
+							}
+						}
+					},
+					"409": {
+						"description": "纠纷已关闭或已在介入中（DISPUTE_CLOSED / CONFLICT）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		}
+	},
+	"components": {
+		"schemas": {
+			"ErrorEnvelope": { "$ref": "../schema/common.schema.json#/$defs/ErrorEnvelope" },
+			"ShopAfterSale": { "$ref": "../schema/after-sale.schema.json" },
+			"ShopDispute": { "$ref": "../schema/dispute.schema.json" },
+			"ShopReturnLogistics": { "$ref": "../schema/return-logistics.schema.json" },
+			"ShopAfterSaleAmounts": { "$ref": "../schema/common.schema.json#/$defs/ShopAfterSaleAmounts" },
+			"ShopDisputeMessage": { "$ref": "../schema/common.schema.json#/$defs/ShopDisputeMessage" },
+			"ShopAfterSaleApply": {
+				"type": "object",
+				"required": ["orderId", "orderItemIds", "type", "reasonCode", "description", "evidenceUrls", "refundFen", "contactPhone"],
+				"additionalProperties": false,
+				"properties": {
+					"orderId": { "type": "string", "minLength": 1, "maxLength": 64 },
+					"orderItemIds": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+					"type": { "type": "string", "enum": ["refund-only", "return-refund", "exchange", "reship"] },
+					"reasonCode": { "type": "string", "enum": ["no-reason", "quality", "wrong-item", "missing", "damaged", "not-as-described", "logistics", "other"] },
+					"description": { "type": "string", "maxLength": 500 },
+					"evidenceUrls": { "type": "array", "items": { "type": "string" } },
+					"refundFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+					"contactPhone": { "type": "string", "minLength": 1, "maxLength": 30 }
+				}
+			},
+			"ShopReturnLogisticsSave": {
+				"type": "object",
+				"required": ["carrierCode", "trackingNo", "shippedAt", "images"],
+				"additionalProperties": false,
+				"properties": {
+					"carrierCode": { "type": "string", "minLength": 1, "maxLength": 32 },
+					"trackingNo": { "type": "string", "minLength": 1, "maxLength": 64 },
+					"shippedAt": { "type": "string" },
+					"images": { "type": "array", "items": { "type": "string" } }
+				}
+			},
+			"ShopDisputeMessageSend": {
+				"type": "object",
+				"required": ["text", "images"],
+				"additionalProperties": false,
+				"properties": {
+					"text": { "type": "string", "minLength": 1, "maxLength": 500 },
+					"images": { "type": "array", "items": { "type": "string" } }
+				}
+			},
+			"ShopDisputeEscalate": {
+				"type": "object",
+				"required": ["reason", "evidenceUrls"],
+				"additionalProperties": false,
+				"properties": {
+					"reason": { "type": "string", "maxLength": 500 },
+					"evidenceUrls": { "type": "array", "items": { "type": "string" } }
+				}
+			}
+		}
+	}
+}

@@ -1,0 +1,12 @@
+{
+	"id": "pay-9001",
+	"orderId": "1927364500123456789",
+	"amountFen": 28000,
+	"status": "",
+	"methods": [],
+	"selectedMethod": "",
+	"balanceFen": 0,
+	"isAgreementChecked": false,
+	"paidAt": "",
+	"transactionNo": ""
+}

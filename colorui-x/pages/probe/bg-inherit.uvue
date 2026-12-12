@@ -1,0 +1,90 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass" direction="vertical" style="flex: 1">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 14 · 主题 color 继承</text>
+				<cu-tag text="已取证" type="success" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：view.bg-* 与裸 text 对照</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：底色出现且 color 是否下发可看</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/波次2-集成记录.md · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<text class="probe__t">推荐⑤ 收尾取证：主题层 theme/color.scss 的 .bg-* 族是从参考实现逐字移植的，每条除了底色还带一句 color（.bg-red @ color.scss:150-153，参考实现 main.css:3406-3409 同构）。
+		这一句挂在 view 节点上会被 App-uvue 拒收并打运行期告警（_alert_surface.mjs 对 pages/debug/style 的读数：93 条告警 100% 归因这一族，本仓自有写法 0 条），
+		但「拒收」有两种后果，屏上判据完全不同：① 声明被丢掉、文字色由 text 节点自己决定 ⇒ 使用者把 bg-red 写在一个装着裸 text 的 view 上，得到的是深字压红底（可读性下降，属参考实现语义在本端静默失效）；② 声明被丢掉但仍作为继承值下发 ⇒ 与参考实现一致，只是噪音。
+		本页只测这一件事：V1/V4 的裸 text 字形取到白色 ⇒ ②；取到与 V2 同值的深色 ⇒ ①。V3 给一个显式白字做阳性对照，保证取色器在同一帧里既能取到白也能取到深。</text>
+
+		<text class="probe__h">V1 `view.bg-red` + 裸 text（无 color 声明）—— 主判据</text>
+		<view class="probe__box bg-red"><text class="probe__bare">V1 裸 text 在 bg-red 内</text></view>
+
+		<text class="probe__h">V2 `view.bg-white` + 裸 text —— 阴性对照（同一份裸 text 落在白底上应渲出深字）</text>
+		<view class="probe__box bg-white"><text class="probe__bare">V2 裸 text 在 bg-white 内</text></view>
+
+		<text class="probe__h">V3 `view.bg-blue` + 显式白字 —— 阳性对照（证明本帧白字形可取色）</text>
+		<view class="probe__box bg-blue"><text class="probe__white">V3 显式 text-white 在 bg-blue 内</text></view>
+
+		<text class="probe__h">V4 `view.bg-grey` 里再套一层 `view` 才放裸 text —— 跨层继承是否下发</text>
+		<view class="probe__box bg-grey"><view class="probe__mid"><text class="probe__bare">V4 隔一层的裸 text</text></view></view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// 推荐⑤ 探针页：主题层 `.bg-*` 带的那句 `color` 在 App-uvue 上是「no-op」还是「继承仍下发」
+	// 真源：`theme/color.scss:150-153`（`.bg-red`）、`docs/04-测试与验收/实测记录/_alert_surface.mjs`（告警归因件）
+	// 本页预期运行期告警 4 条（V1-V4 各一条 `<view class="probe__box bg-*">`）—— 这正是被测对象，不是缺陷
+	// 取色判据：V1 与 V4 的字形色若等于 V2 的字形色 ⇒ `color` 在 view 上不生效也不下发（参考实现白字语义在本端失效）
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		padding: $cu-space-sm;
+		background-color: $cu-bg-page;
+	}
+
+	.probe__t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.probe__h {
+		margin-top: $cu-space-sm;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-main;
+	}
+
+	/* 每盒给足高度，保证字形带与底色带都能被 _png_profile 逐行分开 */
+	.probe__box {
+		margin-top: $cu-space-xs;
+		padding-top: $cu-space-base;
+		padding-bottom: $cu-space-base;
+		padding-left: $cu-space-base;
+	}
+
+	.probe__mid {
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	/* 关键：这一类故意只写字号、不写 color —— 写了 color 就等于把被测的继承链自己补上了 */
+	.probe__bare {
+		font-size: $cu-font-size-lg;
+	}
+
+	.probe__white {
+		font-size: $cu-font-size-lg;
+		color: $cu-color-white;
+	}
+</style>

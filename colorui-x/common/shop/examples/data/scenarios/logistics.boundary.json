@@ -1,0 +1,34 @@
+{
+	"id": "logi-7001-boundary",
+	"orderId": "1927364500123456789",
+	"carrierCode": "SF",
+	"carrierName": "顺丰速运怀化鹤城营业部同城急送与冷链生鲜优先配送专线",
+	"trackingNo": "SF123456789012345678901234567890",
+	"status": "exception",
+	"phone": "95338",
+	"latestText": "Delivery is delayed by highway traffic control, the local station is handling it with priority 🚚",
+	"latestAt": "2026-10-31T09:10:00+08:00",
+	"nodes": [
+		{
+			"id": "node-7001-b5",
+			"status": "exception",
+			"text": "因怀化市鹤城区迎丰街道片区临时交通管制，快件在沪昆高速怀化南出口滞留超过四小时，网点已安排专人跟进并优先中转，预计今日二十点前恢复派送，给您带来不便敬请谅解，谢谢。",
+			"address": "湖南省怀化市鹤城区迎丰街道沪昆高速怀化南出口临时管制点",
+			"createdAt": "2026-10-31T09:10:00+08:00"
+		},
+		{
+			"id": "node-7001-b4",
+			"status": "in-transit",
+			"text": "International parcel arrived at Huaihua transfer center and is waiting for the next delivery wave 📦",
+			"address": "怀化市鹤城区",
+			"createdAt": "2026-10-31T07:40:00+08:00"
+		},
+		{
+			"id": "node-7001-b3",
+			"status": "pending",
+			"text": "商家已发货，等待揽收",
+			"address": "",
+			"createdAt": "2026-10-29T09:00:00+08:00"
+		}
+	]
+}

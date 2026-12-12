@@ -1,0 +1,347 @@
+<template>
+	<scroll-view :class="'wk ' + themeClass" direction="vertical" style="flex: 1">
+		<view class="wk__herobox">
+			<view class="wk__hero bg-gradual-blue">
+				<text class="wk__hero__title">工作台</text>
+				<text class="wk__hero__sub">巡检一班 · 2026-10-27　·　今日计划 12 单，已完成 5 单</text>
+			</view>
+		</view>
+
+		<view class="cux-card wk__lift">
+			<view class="cux-sec">
+				<view class="cux-sec__bar cux-sec__bar--blue"></view>
+				<text class="cux-sec__t">今日概览</text>
+			</view>
+			<view class="wk__ov">
+				<view class="wk__metrics">
+					<view class="wk__metric">
+						<cu-count-to :endVal="8" :fontSize="30" :bold="true"></cu-count-to>
+						<text class="wk__metric-label">待处理</text>
+					</view>
+					<view class="wk__metric">
+						<cu-count-to :endVal="5" :fontSize="30" :bold="true"></cu-count-to>
+						<text class="wk__metric-label">今日完成</text>
+					</view>
+					<view class="wk__metric">
+						<cu-count-to :endVal="1" :fontSize="30" :bold="true"></cu-count-to>
+						<text class="wk__metric-label">超时预警</text>
+					</view>
+				</view>
+				<text class="wk__hint">5 / 12 单，剩余 7 单需在 18:00 前完成</text>
+				<view class="wk__bar">
+					<cu-progress :percentage="42"></cu-progress>
+				</view>
+			</view>
+		</view>
+
+		<view class="cux-card">
+			<view class="cux-sec">
+				<view class="cux-sec__bar cux-sec__bar--green"></view>
+				<text class="cux-sec__t">快捷入口</text>
+			</view>
+			<view class="wk__qks">
+				<view class="wk__qk" @click="onQuick('新建工单')">
+					<view class="wk__qk__ico wk__qk__ico--blue"><text class="wk__qk__ico-t wk__qk__ico-t--blue">新</text></view>
+					<text class="wk__qk__label">新建工单</text>
+				</view>
+				<view class="wk__qk" @click="onQuick('扫码巡检')">
+					<view class="wk__qk__ico wk__qk__ico--green"><text class="wk__qk__ico-t wk__qk__ico-t--green">扫</text></view>
+					<text class="wk__qk__label">扫码巡检</text>
+				</view>
+				<view class="wk__qk" @click="onQuick('缺陷上报')">
+					<view class="wk__qk__ico wk__qk__ico--orange"><text class="wk__qk__ico-t wk__qk__ico-t--orange">缺</text></view>
+					<text class="wk__qk__label">缺陷上报</text>
+				</view>
+				<view class="wk__qk" @click="onQuick('紧急派单')">
+					<view class="wk__qk__ico wk__qk__ico--red"><text class="wk__qk__ico-t wk__qk__ico-t--red">急</text></view>
+					<text class="wk__qk__label">紧急派单</text>
+				</view>
+			</view>
+		</view>
+
+		<view class="cux-card">
+			<view class="cux-sec">
+				<view class="cux-sec__bar cux-sec__bar--orange"></view>
+				<text class="cux-sec__t">待办工单</text>
+			</view>
+			<cu-cell-group>
+				<cu-cell title="PDS-G-0311" label="3 号楼配电柜 · 温升报警" icon="急" :isLink="true" :clickable="true" :border="true" @click="onCell">
+					<template #icon>
+						<view class="wk__td__ico wk__td__ico--red"><text class="wk__td__ico-t wk__td__ico-t--red">急</text></view>
+					</template>
+					<template #value>
+						<cu-tag text="急单" type="error" size="mini"></cu-tag>
+					</template>
+				</cu-cell>
+				<cu-cell title="AHU-2F-007" label="2 层空调机组 · 滤网更换" icon="常" :isLink="true" :clickable="true" :border="true" @click="onCell">
+					<template #icon>
+						<view class="wk__td__ico wk__td__ico--grey"><text class="wk__td__ico-t wk__td__ico-t--grey">常</text></view>
+					</template>
+					<template #value>
+						<cu-tag text="处理中" type="warning" size="mini" :plain="true"></cu-tag>
+					</template>
+				</cu-cell>
+				<cu-cell title="LGT-1F-114" label="大厅照明回路 · 频闪" icon="待" :isLink="true" :clickable="true" :border="false" @click="onCell">
+					<template #icon>
+						<view class="wk__td__ico wk__td__ico--blue"><text class="wk__td__ico-t wk__td__ico-t--blue">待</text></view>
+					</template>
+					<template #value>
+						<cu-tag text="待派单" type="info" size="mini"></cu-tag>
+					</template>
+				</cu-cell>
+			</cu-cell-group>
+		</view>
+
+		<view class="wk__echo">
+			<text class="wk__echo-text">{{ echo }}</text>
+		</view>
+
+		<view class="wk__actions">
+			<cu-button type="primary" size="large" text="开始巡检" @click="onStart"></cu-button>
+		</view>
+
+		<cu-gap :height="24"></cu-gap>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// T3-4 示例工程 · 工作台：只用 demo 页里已实测过的档位；<style> 段全部走 token，hex 仅出现在颜色 prop。
+	const echo = ref('尚未触发任何操作')
+
+	// 「新建工单」打开既有表单页；其余快捷项维持原来的本地回显
+	function onQuick(name: string) {
+		if (name == '新建工单') {
+			uni.navigateTo({
+				url: '/pages/sample/order-form',
+				fail: () => {
+					echo.value = '新建工单页面打开失败，请稍后重试'
+				}
+			})
+			return
+		}
+		echo.value = '快捷入口：' + name
+	}
+
+	function onCell(e: UTSJSONObject) {
+		void e
+		echo.value = '已选中待办工单行'
+	}
+
+	function onStart() {
+		echo.value = '巡检已开始（演示用，不写后端）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.wk {
+		background-color: $cu-bg-page;
+	}
+
+	.wk__herobox {
+		margin-top: $cu-space-base;
+		margin-right: $cu-space-base;
+		margin-left: $cu-space-base;
+	}
+
+	/* 渐变底由全局色彩层类提供（theme/color.scss:502），本类只写内距与圆角 */
+	.wk__hero {
+		padding-top: $cu-space-lg;
+		padding-right: $cu-space-base;
+		padding-bottom: $cu-space-xl;
+		padding-left: $cu-space-base;
+		border-radius: $cu-radius-lg;
+	}
+
+	.wk__hero__title {
+		font-size: $cu-font-size-xl;
+		font-weight: bold;
+		color: $cu-color-white;
+	}
+
+	.wk__hero__sub {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-color-white;
+	}
+
+	/* 浮起：概览卡上提一档压住头图底部内距（头图底 50rpx，压 30rpx 后仍留 20rpx 间隙） */
+	.wk__lift {
+		margin-top: -$cu-space-base;
+	}
+
+	/* 卡内容列：card 自身无左右内距，概览卡的多子节点统一由本类给列向与内距 */
+	.wk__ov {
+		display: flex;
+		flex-direction: column;
+		padding-right: $cu-space-sm;
+		padding-bottom: $cu-space-sm;
+		padding-left: $cu-space-sm;
+	}
+
+	.wk__metrics {
+		display: flex;
+		flex-direction: row;
+		justify-content: space-between;
+	}
+
+	.wk__metric {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.wk__metric-label {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.wk__hint {
+		margin-top: $cu-space-sm;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.wk__bar {
+		margin-top: $cu-space-sm;
+	}
+
+	.wk__qks {
+		display: flex;
+		flex-direction: row;
+		padding-right: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+		padding-left: $cu-space-xs;
+	}
+
+	.wk__qk {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	/* 字母块：浅底 + 同色字成对取 token，亮/暗与品牌色由 theme.css 覆盖 */
+	.wk__qk__ico {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 80rpx;
+		height: 80rpx;
+		margin-bottom: $cu-space-xs;
+		border-radius: $cu-radius-lg;
+	}
+
+	.wk__qk__ico-t {
+		font-size: $cu-font-size-sm;
+		font-weight: bold;
+	}
+
+	.wk__td__ico {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 60rpx;
+		height: 60rpx;
+		margin-right: $cu-space-xs;
+		border-radius: $cu-radius-lg;
+	}
+
+	.wk__td__ico-t {
+		font-size: $cu-font-size-sm;
+		font-weight: bold;
+	}
+
+	.wk__qk__ico--blue,
+	.wk__td__ico--blue {
+		background-color: $cu-bg-blue-light;
+	}
+
+	.wk__qk__ico-t--blue,
+	.wk__td__ico-t--blue {
+		color: $cu-color-blue;
+	}
+
+	.wk__qk__ico--green,
+	.wk__td__ico--green {
+		background-color: $cu-bg-green-light;
+	}
+
+	.wk__qk__ico-t--green,
+	.wk__td__ico-t--green {
+		color: $cu-color-green;
+	}
+
+	.wk__qk__ico--orange,
+	.wk__td__ico--orange {
+		background-color: $cu-bg-orange-light;
+	}
+
+	.wk__qk__ico-t--orange,
+	.wk__td__ico-t--orange {
+		color: $cu-color-orange;
+	}
+
+	.wk__qk__ico--red,
+	.wk__td__ico--red {
+		background-color: $cu-bg-red-light;
+	}
+
+	.wk__qk__ico-t--red,
+	.wk__td__ico-t--red {
+		color: $cu-color-red;
+	}
+
+	.wk__qk__ico--grey,
+	.wk__td__ico--grey {
+		background-color: $cu-bg-grey-light;
+	}
+
+	.wk__qk__ico-t--grey,
+	.wk__td__ico-t--grey {
+		color: $cu-color-grey;
+	}
+
+	.wk__qk__label {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.wk__echo {
+		margin-top: $cu-space-sm;
+		margin-left: $cu-space-base;
+		margin-right: $cu-space-base;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+		background-color: $cu-bg-grey-light;
+	}
+
+	.wk__echo-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+		text-align: center;
+	}
+
+	.wk__actions {
+		margin-top: $cu-space-base;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+	}
+</style>

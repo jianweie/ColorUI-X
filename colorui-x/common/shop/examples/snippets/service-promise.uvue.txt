@@ -1,0 +1,38 @@
+<!-- cu-shop-service-promise · 样例数据已内联为片段内字面量，不依赖全量库示例数据；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref<Array<any>>(JSON.parseArray(`
+[
+	{
+		"type": "authentic",
+		"text": "正品保障",
+		"description": "品牌官方直供，假一赔十"
+	},
+	{
+		"type": "return",
+		"text": "七天无理由",
+		"description": "不影响二次销售可申请退货"
+	},
+	{
+		"type": "freight",
+		"text": "运费险",
+		"description": "退货运费最高赔付 12 元"
+	},
+	{
+		"type": "fast-refund",
+		"text": "极速退款",
+		"description": "满足条件秒退原支付账户"
+	}
+]
+`)!)
+
+function onClick() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-service-promise :promises="data" @click="onClick" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

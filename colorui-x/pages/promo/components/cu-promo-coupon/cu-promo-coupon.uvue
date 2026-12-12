@@ -1,0 +1,236 @@
+<template>
+	<view class="cu-promo-coupon" :class="rootClass" :style="customStyle" @tap="onCardTap"
+		hover-class="cu-promo-coupon--hover">
+		<slot>
+			<view class="cu-promo-coupon__value">
+				<slot name="value">
+					<view class="cu-promo-price cu-promo-price--large cu-promo-price--bold">
+						<text class="cu-promo-price__symbol">¥</text>
+						<text class="cu-promo-price__int">{{ valueText }}</text>
+					</view>
+					<text class="cu-promo-coupon__threshold">{{ thresholdText }}</text>
+				</slot>
+			</view>
+			<view class="cu-promo-coupon__notch cu-promo-coupon__notch--top"></view>
+			<view class="cu-promo-coupon__notch cu-promo-coupon__notch--bottom"></view>
+			<view class="cu-promo-coupon__body">
+				<text v-if="scope != ''" class="cu-promo-coupon__scope">{{ scope }}</text>
+				<text v-if="validTime != ''" class="cu-promo-coupon__valid">{{ validTime }}</text>
+			</view>
+			<view class="cu-promo-coupon__action">
+				<slot name="action">
+					<view class="cu-promo-coupon__button"
+						:class="safeStatus == 'available' ? '' : 'cu-promo-coupon__button--disabled'">
+						<text class="cu-promo-coupon__button-text">{{ buttonLabel }}</text>
+					</view>
+				</slot>
+			</view>
+		</slot>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-promo-coupon —— 单张优惠券卡（R4-1）。三态 × 三皮肤；items / fieldMapping 声明不读（§3.2 例外）。
+	// 面额与门槛用 promo-price 类名 + promoMoney 自绘，不嵌 promo-price 组件（§3.9 第 1 条）。
+	// status / skin 用 safeXxx 计算值，非法值既要落默认视觉、又要只告警一次（cuWarn 自带同文案去重）。
+	import { cuWarn } from '@/uni_modules/colorui-x/utils/logger.uts'
+	import { promoMoney } from '../../utils/price.uts'
+
+	const props = defineProps({
+		items: { type: Array, default: (): UTSJSONObject[] => [] },
+		fieldMapping: { type: Object, default: (): UTSJSONObject => ({}) },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' },
+		value: { type: Number, default: 0 },
+		threshold: { type: Number, default: 0 },
+		scope: { type: String, default: '' },
+		validTime: { type: String, default: '' },
+		status: { type: String, default: 'available' },
+		skin: { type: String, default: 'red' },
+		buttonText: { type: String, default: '' }
+	})
+
+	const emit = defineEmits(['action'])
+
+	const safeStatus = computed((): string => {
+		const s: string = props.status
+		if (s == 'available' || s == 'used' || s == 'expired') { return s }
+		cuWarn('[cu-promo-coupon] 未知 status: ' + s)
+		return 'available'
+	})
+
+	const safeSkin = computed((): string => {
+		const s: string = props.skin
+		if (s == 'red' || s == 'gold' || s == 'gray') { return s }
+		cuWarn('[cu-promo-coupon] 未知 skin: ' + s)
+		return 'red'
+	})
+
+	const valueText = computed((): string => {
+		const v: number = props.value < 0 ? 0 : props.value
+		return promoMoney(v, 0, false)
+	})
+
+	const thresholdText = computed((): string => {
+		if (props.threshold <= 0) { return '无门槛' }
+		return '满 ' + promoMoney(props.threshold, 0, false) + ' 元可用'
+	})
+
+	const buttonLabel = computed((): string => {
+		if (props.buttonText != '') { return props.buttonText }
+		if (safeStatus.value == 'used') { return '去使用' }
+		if (safeStatus.value == 'expired') { return '已过期' }
+		return '立即领取'
+	})
+
+	// 动态类只能走 :class 绑定：class 属性里的 {{ }} 在 H5 原样进 DOM（R1-6 截图取证）。
+	const rootClass = computed((): string => {
+		let c = 'cu-promo-coupon--' + safeSkin.value + ' cu-promo-coupon--' + safeStatus.value
+		if (props.customClass != '') { c = c + ' ' + props.customClass }
+		return c
+	})
+
+	function onCardTap() {
+		const s: string = safeStatus.value
+		if (s == 'expired') { return }
+		const t: string = s == 'used' ? 'use' : 'claim'
+		const empty: UTSJSONObject = {}
+		const payload: UTSJSONObject = { type: t, item: empty, index: -1 }
+		emit('action', payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../theme/promo-price.scss';
+	@import '../../theme/promo-token.scss';
+
+	.cu-promo-coupon {
+		display: flex;
+		flex-direction: row;
+		position: relative;
+		width: 100%;
+		height: 200rpx;
+		border-radius: $promo-radius;
+		background-color: $promo-card-bg;
+	}
+
+	.cu-promo-coupon--hover {
+		opacity: 0.9;
+	}
+
+	.cu-promo-coupon__value {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		width: 200rpx;
+		height: 200rpx;
+		border-top-left-radius: $promo-radius;
+		border-bottom-left-radius: $promo-radius;
+	}
+
+	.cu-promo-coupon--red .cu-promo-coupon__value {
+		background-color: $promo-tag-red;
+	}
+
+	.cu-promo-coupon--gold .cu-promo-coupon__value {
+		background-color: $promo-tag-gold;
+	}
+
+	.cu-promo-coupon--gray .cu-promo-coupon__value {
+		background-color: $promo-tag-gray;
+	}
+
+	.cu-promo-coupon--used .cu-promo-coupon__value,
+	.cu-promo-coupon--expired .cu-promo-coupon__value {
+		background-color: $promo-tag-gray;
+	}
+
+	.cu-promo-coupon__threshold {
+		margin-top: 4rpx;
+		font-size: $promo-desc-size;
+		color: $promo-tag-text-light;
+	}
+
+	.cu-promo-coupon__notch {
+		position: absolute;
+		left: 186rpx;
+		z-index: $cu-z-raised;
+		width: 28rpx;
+		height: 28rpx;
+		border-radius: 14rpx;
+		background-color: $promo-card-bg;
+	}
+
+	.cu-promo-coupon__notch--top {
+		top: -14rpx;
+	}
+
+	.cu-promo-coupon__notch--bottom {
+		bottom: -14rpx;
+	}
+
+	.cu-promo-coupon__body {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		justify-content: center;
+		padding-left: 20rpx;
+		padding-right: 20rpx;
+	}
+
+	.cu-promo-coupon__scope {
+		font-size: $promo-desc-size;
+		color: $promo-text-sub;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	.cu-promo-coupon__valid {
+		margin-top: 8rpx;
+		font-size: $promo-desc-size;
+		color: $promo-text-sub;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	.cu-promo-coupon__action {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		width: 160rpx;
+		padding-right: 16rpx;
+	}
+
+	.cu-promo-coupon__button {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 140rpx;
+		height: 56rpx;
+		border-radius: 28rpx;
+		background-color: $promo-tag-red;
+	}
+
+	.cu-promo-coupon__button--disabled {
+		background-color: transparent;
+		border-width: 1rpx;
+		border-style: solid;
+		border-color: $promo-border;
+	}
+
+	.cu-promo-coupon__button-text {
+		font-size: 24rpx;
+		color: $promo-tag-text-light;
+	}
+
+	.cu-promo-coupon__button--disabled .cu-promo-coupon__button-text {
+		color: $promo-text-sub;
+	}
+</style>

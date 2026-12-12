@@ -1,0 +1,223 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">加载图标</text>
+				<text class="demo__sub">转圈指示器，多档模式</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-loading-icon</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-loading-icon></cu-loading-icon>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">mode=circle、size 24 渲染 48rpx、无文字。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">转圈样式</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-loading-icon mode="circle" color="#0081ff"></cu-loading-icon>
+						<cu-loading-icon mode="spinner" color="#e54d42"></cu-loading-icon>
+						<cu-loading-icon mode="semicircle" color="#39b54a"></cu-loading-icon>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">三档 mode：spinner 与 circle 本仓同构，semicircle 另三边透明、只剩一段弧。非法 mode 落不到修饰类，只有基类的四边 1px 实线且无圆角。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">尺寸</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-loading-icon :size="12" color="#0081ff"></cu-loading-icon>
+						<cu-loading-icon :size="24" color="#0081ff"></cu-loading-icon>
+						<cu-loading-icon :size="40" color="#0081ff"></cu-loading-icon>
+						<cu-loading-icon :size="0" color="#0081ff"></cu-loading-icon>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">四档：12、24（默认）、40、0；0 应塌成不可见。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">文案</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-loading-icon text="" color="#6739b6"></cu-loading-icon>
+						<text class="demo__tip">← 这条只有环，无文字节点</text>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__row">
+						<cu-loading-icon text="加载中" color="#6739b6"></cu-loading-icon>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__row">
+						<cu-loading-icon text="正在提交订单，请勿关闭页面，网络较慢时这段提示会持续显示很久" color="#6739b6"></cu-loading-icon>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__row">
+						<cu-loading-icon text="textSize=12" :textSize="12" color="#9c26b0"></cu-loading-icon>
+						<cu-loading-icon text="textSize=20" :textSize="20" color="#9c26b0"></cu-loading-icon>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">空串不渲染文字节点、短文案、超长文案三种，附 textSize 两档。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">竖排</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-loading-icon text="横向" color="#1cbbb4"></cu-loading-icon>
+						<cu-loading-icon text="竖向" :vertical="true" color="#1cbbb4"></cu-loading-icon>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">vertical 两档；true 时文字排在环下方，横向 margin 由修饰类覆掉。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">颜色</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-loading-icon color="#e54d42" textColor="#e54d42" text="顶边红 + 文字红"></cu-loading-icon>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__row">
+						<cu-loading-icon color="#0081ff" inactiveColor="#cce6ff" text="暗边自定义"></cu-loading-icon>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__row">
+						<cu-loading-icon color="" textColor="" text="两个色值都传空串（应走空值保护，不刷非法声明）"></cu-loading-icon>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">color / textColor / inactiveColor 三个 prop；本仓不做颜色运算，circle 暗边默认取浅灰 token。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">隐藏 / 未消费</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-loading-icon :show="false" color="#39b54a" text="不该出现"></cu-loading-icon>
+						<text class="demo__tip">← 这一格应为空</text>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__row">
+						<cu-loading-icon color="#39b54a" text="默认时长"></cu-loading-icon>
+						<cu-loading-icon color="#39b54a" :duration="300" timingFunction="linear" text="传了时长"></cu-loading-icon>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">show=false 整节点不渲染；duration 与 timingFunction 未消费，两行应一模一样。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">合法取值：mode = circle / spinner / semicircle，show 与 vertical 为布尔，size 与 textSize 为数字（px 语义 ×2），color / textColor / inactiveColor 为任意 CSS 色值；转圈引用参考实现类，动画层未移植前应为静止环。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-loading-icon demo：本页无交互逻辑（参考实现契约零事件、零方法对外），script 段仅保留以满足三段顺序（docs/03-规则与台账/编码基线.md §2）
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+
+	.demo__tip {
+		margin-left: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.demo__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-bottom: 16rpx;
+	}
+</style>

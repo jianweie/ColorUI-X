@@ -1,0 +1,358 @@
+<template>
+	<scroll-view :class="'home ' + themeClass" style="flex: 1" direction="vertical">
+		<!-- 品牌区：蓝底大卡，四个库的规模一眼可见。
+		     外层 wrap 承担左右留白：uvue 里 scroll-view 直接子元素上的 margin 不生效（真机实测 2026-11-04 12:41），
+		     所以左右缩进一律用 padding 包一层，与 .home__libs 同构。 -->
+		<view class="home__hero-wrap">
+			<view class="home__hero">
+				<view class="home__brand">
+					<view class="home__logo">
+						<image class="home__logo__img" src="/static/brand/colorui-mark.png"></image>
+					</view>
+					<view class="home__brand__body">
+						<text class="home__brand__t">ColorUI-X</text>
+					</view>
+				</view>
+				<text class="home__brand__d">uni-app x 组件库 · 4 个库 · 220 件 · 分类与搜索在各库目录内</text>
+				<view class="home__hero__stats">
+					<view class="home__hero__stat">
+						<text class="home__hero__stat-n">91</text>
+						<text class="home__hero__stat-t">基础</text>
+					</view>
+					<view class="home__hero__stat">
+						<text class="home__hero__stat-n">90</text>
+						<text class="home__hero__stat-t">电商</text>
+					</view>
+					<view class="home__hero__stat">
+						<text class="home__hero__stat-n">26</text>
+						<text class="home__hero__stat-t">大促</text>
+					</view>
+					<view class="home__hero__stat">
+						<text class="home__hero__stat-n">13</text>
+						<text class="home__hero__stat-t">互动</text>
+					</view>
+				</view>
+			</view>
+		</view>
+
+		<view class="home__sec">
+			<view class="home__sec__bar"></view>
+			<text class="home__sec__t">组件库</text>
+		</view>
+
+		<view class="home__libs">
+			<view class="lib" @tap="toBase">
+				<view class="lib__ico lib__ico--base">
+					<cu-icon name="cuIcon-apps" size="22px" color="#ffffff"></cu-icon>
+				</view>
+				<view class="lib__main">
+					<text class="lib__t">基础组件库</text>
+					<text class="lib__d">分类索引、搜索与试玩台，91 件通用组件</text>
+				</view>
+				<text class="lib__n">91</text>
+				<cu-icon name="cuIcon-right" size="14px" color="#bbbbbb"></cu-icon>
+			</view>
+
+			<view class="lib" @tap="toShop">
+				<view class="lib__ico lib__ico--shop">
+					<cu-icon name="cuIcon-shop" size="22px" color="#ffffff"></cu-icon>
+				</view>
+				<view class="lib__main">
+					<text class="lib__t">电商组件库</text>
+					<text class="lib__d">商详、下单、售后全链路场景组件</text>
+				</view>
+				<text class="lib__n">90</text>
+				<cu-icon name="cuIcon-right" size="14px" color="#bbbbbb"></cu-icon>
+			</view>
+
+			<view class="lib" @tap="toPromo">
+				<view class="lib__ico lib__ico--promo">
+					<cu-icon name="cuIcon-present" size="22px" color="#ffffff"></cu-icon>
+				</view>
+				<view class="lib__main">
+					<text class="lib__t">大促组件库</text>
+					<text class="lib__d">商品楼层、会场、券与营销氛围位</text>
+				</view>
+				<text class="lib__n">26</text>
+				<cu-icon name="cuIcon-right" size="14px" color="#bbbbbb"></cu-icon>
+			</view>
+
+			<view class="lib" @tap="toBingo">
+				<view class="lib__ico lib__ico--bingo">
+					<cu-icon name="cuIcon-game" size="22px" color="#ffffff"></cu-icon>
+				</view>
+				<view class="lib__main">
+					<text class="lib__t">互动游戏库</text>
+					<text class="lib__d">砸金蛋、大转盘、刮刮卡等活动玩法</text>
+				</view>
+				<text class="lib__n">13</text>
+				<cu-icon name="cuIcon-right" size="14px" color="#bbbbbb"></cu-icon>
+			</view>
+		</view>
+
+		<view class="home__sec">
+			<view class="home__sec__bar home__sec__bar--cyan"></view>
+			<text class="home__sec__t">工具与示例</text>
+		</view>
+
+		<view class="cux-card">
+			<cu-cell-group>
+				<!-- 2026-11-06：主题与品牌色原先只在组件目录页（pages/base/index）最底部的「工程入口」里，
+				     真机上要滚过全部组件分组才够得到，用户找不到 ⇒ 提到首页工具区第一位 -->
+				<cu-cell title="主题与品牌色" label="浅色 / 深色 / 跟随系统三档外观，六种品牌主色，切换即时生效并记住选择" :isLink="true" url="/pages/theme/index"></cu-cell>
+				<cu-cell title="组件试玩台" label="先选件，再逐条改 props 立刻看渲染" :isLink="true" url="/pages/playground/hub"></cu-cell>
+				<cu-cell title="真机探针目录（55 件）" label="按类别查看判据、状态与取证文档" :isLink="true" url="/pages/probe/index"></cu-cell>
+				<cu-cell title="调试台自检" label="事件回传、disabled、跳转分支与探针页入口" :isLink="true" url="/pages/debug/console"></cu-cell>
+				<cu-cell title="示例工程（5 个）" label="设备巡检工单 · 工作台 · 工单列表 · 新建工单 · 我的" :isLink="true" url="/pages/base/index"></cu-cell>
+			</cu-cell-group>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+
+	// 四个库各走 uni.navigateTo，fail 兜底 toast（照 pages/base/index.uvue:341-348 的既有写法）
+	function toBase() {
+		uni.navigateTo({
+			url: '/pages/base/index',
+			fail: () => {
+				uni.showToast({ title: '基础组件库打开失败，请稍后再试' })
+			}
+		})
+	}
+
+	function toShop() {
+		uni.navigateTo({
+			url: '/pages/shop/index',
+			fail: () => {
+				uni.showToast({ title: '电商组件库打开失败，请稍后再试' })
+			}
+		})
+	}
+
+	function toPromo() {
+		uni.navigateTo({
+			url: '/pages/promo/index',
+			fail: () => {
+				uni.showToast({ title: '大促组件库打开失败，请稍后再试' })
+			}
+		})
+	}
+
+	function toBingo() {
+		uni.navigateTo({
+			url: '/pages/bingo/index',
+			fail: () => {
+				uni.showToast({ title: '互动游戏库打开失败，请稍后再试' })
+			}
+		})
+	}
+
+	// 本页自 2026-11-01 起重新成为启动页：拆包要求启动页不能落在任何分包 root 下，故从 pages/base/index 迁回本页。
+	// 2026-10-19 至 2026-10-31 期间启动页曾是 pages/base/index；docs/04-测试与验收/实测记录/ 下波次 0/1 的取证记录按本路径引用启动页。
+	// 2026-11-04 改版：原 8 行入口里 7 行与 hub 重复（探针 / 调试台 / 5 个示例工程 hub 全有），
+	// 改为「四个库入口 + 工具与示例」，把库入口补全（shop / promo / bingo 此前无任何入口），示例工程收成一行转 hub。
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.home {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+	/* ============ 品牌区 ============ */
+	.home__hero-wrap {
+		padding-top: $cu-space-base;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+	}
+
+	.home__hero {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-base;
+		border-radius: $cu-radius-lg;
+		background-color: $cu-color-blue;
+	}
+
+	/* 品牌行与 pages/base/index.uvue 同构：白底圆角块压标识 + 字标，文字色逐个显式给白 */
+	.home__brand {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.home__logo {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 96rpx;
+		height: 96rpx;
+		flex-shrink: 0;
+		border-radius: $cu-radius-lg;
+		background-color: $cu-color-white;
+	}
+
+	.home__logo__img {
+		width: 72rpx;
+		height: 72rpx;
+	}
+
+	.home__brand__body {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $cu-space-sm;
+	}
+
+	.home__brand__t {
+		font-size: 44rpx;
+		font-weight: bold;
+		color: $cu-color-white;
+	}
+
+	.home__brand__d {
+		margin-top: 6rpx;
+		font-size: $cu-font-size-xs;
+		color: $cu-color-white;
+	}
+
+	.home__hero__stats {
+		display: flex;
+		flex-direction: row;
+		margin-top: $cu-space-base;
+	}
+
+	.home__hero__stat {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		align-items: center;
+	}
+
+	.home__hero__stat-n {
+		font-size: $cu-font-size-lg;
+		font-weight: bold;
+		color: $cu-color-white;
+	}
+
+	.home__hero__stat-t {
+		margin-top: 2rpx;
+		font-size: $cu-font-size-xs;
+		color: $cu-color-white;
+	}
+
+	/* ============ 分区标题（与 hub 页 cux-sec 同形的色点 + 标题） ============ */
+	.home__sec {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-top: $cu-space-base;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+	}
+
+	.home__sec__bar {
+		width: 8rpx;
+		height: 28rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-color-blue;
+	}
+
+	.home__sec__bar--cyan {
+		background-color: $cu-color-cyan;
+	}
+
+	.home__sec__t {
+		margin-left: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	/* ============ 库入口卡 ============ */
+	.home__libs {
+		display: flex;
+		flex-direction: column;
+		padding-top: $cu-space-sm;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+	}
+
+	.lib {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-bottom: $cu-space-sm;
+		padding-top: $cu-space-sm;
+		padding-bottom: $cu-space-sm;
+		padding-left: $cu-space-sm;
+		padding-right: $cu-space-base;
+		border-radius: $cu-radius-lg;
+		background-color: $cu-bg-surface;
+	}
+
+	.lib__ico {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 76rpx;
+		height: 76rpx;
+		border-radius: $cu-radius-md;
+	}
+
+	.lib__ico--base {
+		background-color: $cu-color-blue;
+	}
+
+	.lib__ico--shop {
+		background-color: $cu-color-red;
+	}
+
+	.lib__ico--promo {
+		background-color: $cu-color-orange;
+	}
+
+	.lib__ico--bingo {
+		background-color: $cu-color-purple;
+	}
+
+	.lib__main {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $cu-space-sm;
+	}
+
+	.lib__t {
+		font-size: $cu-font-size-lg;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.lib__d {
+		margin-top: 4rpx;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.lib__n {
+		margin-right: 6rpx;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+</style>

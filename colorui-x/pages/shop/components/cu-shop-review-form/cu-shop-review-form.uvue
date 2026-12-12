@@ -1,0 +1,482 @@
+<template>
+	<view v-if="show" :class="rootClass" :style="[customStyle]">
+		<view class="cu-shop-review-form__head">
+			<text class="cu-shop-review-form__title">{{ titleText }}</text>
+			<view class="cu-shop-review-form__close" hover-class="cu-shop-review-form__close--hover" @tap="onCloseTap">
+				<text class="cu-shop-review-form__close-t">×</text>
+			</view>
+		</view>
+		<view class="cu-shop-review-form__header">
+			<slot name="header"></slot>
+		</view>
+		<view v-if="hasOrder" class="cu-shop-review-form__goods">
+			<image v-if="goodsImage != ''" class="cu-shop-review-form__goods-img" :src="goodsImage"
+				mode="aspectFill"></image>
+			<view class="cu-shop-review-form__goods-main">
+				<text class="cu-shop-review-form__goods-title">{{ goodsTitle }}</text>
+				<text v-if="goodsSku != ''" class="cu-shop-review-form__goods-sku">{{ goodsSku }}</text>
+			</view>
+		</view>
+		<view class="cu-shop-review-form__field">
+			<text class="cu-shop-review-form__label">{{ scoreLabel }}</text>
+			<cu-rate :value="score" :count="5" :size="22" :gutter="6" @change="onScoreChange"></cu-rate>
+			<text v-if="scoreError != ''" class="cu-shop-review-form__err">{{ scoreError }}</text>
+		</view>
+		<view class="cu-shop-review-form__field">
+			<cu-textarea :value="content" :placeholder="placeholderText" :height="140" :maxlength="maxLength"
+				:count="true" border="none" @input="onContentInput"></cu-textarea>
+			<text v-if="contentError != ''" class="cu-shop-review-form__err">{{ contentError }}</text>
+		</view>
+		<view class="cu-shop-review-form__field">
+			<cu-upload :fileList="images" :maxCount="maxImages" :width="80" :height="80" accept="image"
+				:uploadText="uploadText" @afterRead="onUpload" @delete="onDeleteImage"></cu-upload>
+			<text v-if="imagesError != ''" class="cu-shop-review-form__err">{{ imagesError }}</text>
+		</view>
+		<view class="cu-shop-review-form__anon" hover-class="cu-shop-review-form__anon--hover" @tap="onAnonymousTap">
+			<view :class="anonBoxClass">
+				<text v-if="anonymous" class="cu-shop-review-form__anon-check">✓</text>
+			</view>
+			<text class="cu-shop-review-form__anon-t">{{ anonymousText }}</text>
+		</view>
+		<view class="cu-shop-review-form__before">
+			<slot name="before-submit"></slot>
+		</view>
+		<view :class="submitClass" hover-class="cu-shop-review-form__submit--hover" @tap="onSubmitTap">
+			<text class="cu-shop-review-form__submit-t">{{ submitText }}</text>
+		</view>
+		<view class="cu-shop-review-form__footer">
+			<slot name="footer"></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+
+	// type: Object 的 prop 在 UTS 里推断为 Any，直接取字段编不过（getString/getJSON 找不到名称）。
+	// 统一经此函数转 UTSJSONObject 再取值。
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+	// cu-shop-review-form —— 发布评价表单（R3-2，自研，方案 §6.2）。
+	// 契约：7 props + 4 条 mixin；事件 update:show / update:score / update:anonymous / submit { data, valid, errors } /
+	//       upload { file } / deleteImage { index } / change { field, value }；插槽 header、before-submit、footer。
+	// 规则：星级默认即有效；文字 ≥5 字，≤2 星时文字必填；图片只收选图结果并 emit upload，组件不调上传接口；
+	//       submitting 时提交禁用；校验走 utils/review.uts 的 validateReview，错误就地显示、不弹 toast。
+	// 图片列表是组件内部状态（方案 7 props 面没有 images 入口）：选图结果直接显示，submit 载荷带本地路径，上传由宿主完成。
+	import CuRate from '@/uni_modules/colorui-x/components/cu-rate/cu-rate.uvue'
+	import CuUpload from '@/uni_modules/colorui-x/components/cu-upload/cu-upload.uvue'
+	import CuTextarea from '@/uni_modules/colorui-x/components/cu-textarea/cu-textarea.uvue'
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+	import { validateReview } from '@/common/shop/utils/review.uts'
+
+	const props = defineProps({
+		show: { type: Boolean, default: false },
+		orderItem: { type: Object, default: (): UTSJSONObject => ({}) },
+		score: { type: Number, default: 5 },
+		maxImages: { type: Number, default: 9 },
+		maxLength: { type: Number, default: 500 },
+		anonymous: { type: Boolean, default: false },
+		submitting: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits([
+		'update:show',
+		'update:score',
+		'update:anonymous',
+		'submit',
+		'upload',
+		'deleteImage',
+		'change'
+	])
+
+	const content = ref<string>('')
+	const images = ref<Array<any>>([])
+	const attempted = ref<boolean>(false)
+
+	function imageUrls(): Array<string> {
+		const out: Array<string> = []
+		for (let i = 0; i < images.value.length; i++) {
+			const item = images.value[i] as UTSJSONObject
+			out.push(item.getString('url', ''))
+		}
+		return out
+	}
+
+	const titleText = computed((): string => cuShopT('shop.reviewForm.title'))
+
+	const scoreLabel = computed((): string => cuShopT('shop.reviewForm.scoreLabel'))
+
+	const placeholderText = computed((): string => cuShopT('shop.reviewForm.placeholder'))
+
+	const uploadText = computed((): string => cuShopT('shop.reviewForm.uploadText'))
+
+	const anonymousText = computed((): string => cuShopT('shop.reviewForm.anonymous'))
+
+	const submitText = computed((): string => {
+		if (props.submitting) {
+			return cuShopT('shop.reviewForm.submitting')
+		}
+		return cuShopT('shop.common.submit')
+	})
+
+	const goodsImage = computed((): string => toObj(props.orderItem).getString('imageUrl', ''))
+
+	const goodsTitle = computed((): string => toObj(props.orderItem).getString('title', ''))
+
+	const goodsSku = computed((): string => toObj(props.orderItem).getString('skuText', ''))
+
+	const hasOrder = computed((): boolean => goodsTitle.value != '' || goodsImage.value != '')
+
+	const validation = computed((): UTSJSONObject => {
+		const input: UTSJSONObject = { score: props.score, content: content.value, images: imageUrls() }
+		return validateReview(input, props.maxLength, props.maxImages)
+	})
+
+	function errorText(code: string): string {
+		if (code == 'scoreInvalid') {
+			return cuShopT('shop.reviewForm.errScoreInvalid')
+		}
+		if (code == 'contentTooShort') {
+			return cuShopT('shop.reviewForm.errContentTooShort')
+		}
+		if (code == 'contentRequiredForLowScore') {
+			return cuShopT('shop.reviewForm.errContentRequired')
+		}
+		if (code == 'imagesTooMany') {
+			return cuShopTf('shop.reviewForm.errImagesTooMany', 'n', props.maxImages.toString())
+		}
+		if (code == 'contentTooLong') {
+			return cuShopTf('shop.reviewForm.errContentTooLong', 'n', props.maxLength.toString())
+		}
+		return ''
+	}
+
+	function errorOf(field: string): string {
+		if (!attempted.value) {
+			return ''
+		}
+		const errors = validation.value.getArray('errors')
+		if (errors == null) {
+			return ''
+		}
+		for (let i = 0; i < errors.length; i++) {
+			const item = errors[i] as UTSJSONObject
+			if (item.getString('field', '') != field) {
+				continue
+			}
+			return errorText(item.getString('code', ''))
+		}
+		return ''
+	}
+
+	const scoreError = computed((): string => errorOf('score'))
+
+	const contentError = computed((): string => errorOf('content'))
+
+	const imagesError = computed((): string => errorOf('images'))
+
+	const anonBoxClass = computed((): string => {
+		let cls = 'cu-shop-review-form__anon-box'
+		if (props.anonymous) {
+			cls += ' cu-shop-review-form__anon-box--on'
+		}
+		return cls
+	})
+
+	const submitClass = computed((): string => {
+		let cls = 'cu-shop-review-form__submit'
+		if (props.submitting) {
+			cls += ' cu-shop-review-form__submit--disabled'
+		}
+		return cls
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-review-form'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function onCloseTap(): void {
+		emit('update:show', false)
+	}
+
+	function onScoreChange(value: number): void {
+		emit('update:score', value)
+		const payload: UTSJSONObject = { field: 'score', value: value }
+		emit('change', payload)
+	}
+
+	function onContentInput(value: string): void {
+		content.value = value
+		const payload: UTSJSONObject = { field: 'content', value: value }
+		emit('change', payload)
+	}
+
+	function onAnonymousTap(): void {
+		const next = !props.anonymous
+		emit('update:anonymous', next)
+		const payload: UTSJSONObject = { field: 'anonymous', value: next }
+		emit('change', payload)
+	}
+
+	function onUpload(picked: UTSJSONObject): void {
+		const files = picked.getArray('file')
+		if (files == null) {
+			return
+		}
+		const next: Array<any> = []
+		for (let i = 0; i < images.value.length; i++) {
+			next.push(images.value[i])
+		}
+		for (let i = 0; i < files.length; i++) {
+			const raw = files[i] as UTSJSONObject
+			const tile: UTSJSONObject = {
+				url: raw.getString('url', ''),
+				thumb: raw.getString('thumb', ''),
+				status: 'success'
+			}
+			next.push(tile)
+		}
+		images.value = next
+		const payload: UTSJSONObject = { file: files }
+		emit('upload', payload)
+	}
+
+	function onDeleteImage(removed: UTSJSONObject): void {
+		const index = removed.getNumber('index', 0)
+		if (index < 0 || index >= images.value.length) {
+			return
+		}
+		const next: Array<any> = []
+		for (let i = 0; i < images.value.length; i++) {
+			if (i != index) {
+				next.push(images.value[i])
+			}
+		}
+		images.value = next
+		const payload: UTSJSONObject = { index: index }
+		emit('deleteImage', payload)
+	}
+
+	function onSubmitTap(): void {
+		if (props.submitting) {
+			return
+		}
+		attempted.value = true
+		const result = validation.value
+		const errors = result.getArray('errors')
+		const errorList: Array<any> = []
+		if (errors != null) {
+			for (let i = 0; i < errors.length; i++) {
+				const item = errors[i]
+				// getArray 元素是 CapturedType(*)，push 形参要非空，先收窄
+				if (item != null) {
+					errorList.push(item)
+				}
+			}
+		}
+		const data: UTSJSONObject = {
+			orderId: toObj(props.orderItem).getString('id', ''),
+			goodsId: toObj(props.orderItem).getString('goodsId', ''),
+			score: props.score,
+			content: content.value,
+			images: imageUrls(),
+			anonymous: props.anonymous
+		}
+		const payload: UTSJSONObject = {
+			data: data,
+			valid: result.getBoolean('valid', false),
+			errors: errorList
+		}
+		emit('submit', payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-review-form {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		padding: $shop-space-sm;
+		border-radius: $shop-radius-lg;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-review-form__head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.cu-shop-review-form__title {
+		font-size: $shop-font-lg;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-review-form__close {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 56rpx;
+		height: 56rpx;
+	}
+
+	.cu-shop-review-form__close--hover {
+		opacity: 0.6;
+	}
+
+	.cu-shop-review-form__close-t {
+		font-size: $shop-font-xl;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-review-form__header {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-review-form__goods {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $shop-space-sm;
+		padding: 16rpx;
+		border-radius: $shop-radius-md;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-review-form__goods-img {
+		width: 96rpx;
+		height: 96rpx;
+		border-radius: $shop-radius-base;
+	}
+
+	.cu-shop-review-form__goods-main {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $shop-space-xs;
+	}
+
+	.cu-shop-review-form__goods-title {
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-review-form__goods-sku {
+		margin-top: 6rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-review-form__field {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-review-form__label {
+		margin-bottom: $shop-space-xs;
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-review-form__err {
+		margin-top: 6rpx;
+		font-size: $shop-font-xs;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-review-form__anon {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $shop-space-sm;
+		padding-top: 8rpx;
+		padding-bottom: 8rpx;
+	}
+
+	.cu-shop-review-form__anon--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-review-form__anon-box {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 34rpx;
+		height: 34rpx;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $shop-border-base;
+		border-radius: $shop-radius-circle;
+	}
+
+	.cu-shop-review-form__anon-box--on {
+		border-color: $shop-color-primary;
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-review-form__anon-check {
+		font-size: $shop-font-xs;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-review-form__anon-t {
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-review-form__before {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-review-form__submit {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		height: 84rpx;
+		margin-top: $shop-space-sm;
+		border-radius: $shop-radius-round;
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-review-form__submit--hover {
+		opacity: 0.85;
+	}
+
+	.cu-shop-review-form__submit--disabled {
+		opacity: 0.5;
+	}
+
+	.cu-shop-review-form__submit-t {
+		font-size: $shop-font-md;
+		font-weight: $shop-font-weight-bold;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-review-form__footer {
+		display: flex;
+		flex-direction: column;
+	}
+</style>

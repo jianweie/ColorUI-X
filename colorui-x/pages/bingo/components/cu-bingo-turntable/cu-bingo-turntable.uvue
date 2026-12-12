@@ -1,0 +1,539 @@
+<template>
+	<view class="cu-bingo-turntable" :class="rootClass" :style="rootStyle">
+		<view class="cu-bingo-turntable__rotator" :style="rotatorStyle">
+			<canvas :id="canvasId" class="cu-bingo-turntable__cv" :style="wheelStyle"></canvas>
+			<view
+				v-for="(item, index) in prizes"
+				:key="index"
+				class="cu-bingo-turntable__label"
+				:style="labelStyle(index)"
+			>
+				<text class="cu-bingo-turntable__label-t" :style="labelTextStyle">{{ prizeNameAt(index) }}</text>
+			</view>
+		</view>
+
+		<view
+			class="cu-bingo-turntable__hub"
+			:style="hubStyle"
+			:hover-class="hubHoverClass"
+			@tap="onHubTap"
+		>
+			<image v-if="hubImage != ''" class="cu-bingo-turntable__hub-img" :src="hubImage" mode="aspectFit"></image>
+			<text v-else-if="hubText != ''" class="cu-bingo-turntable__hub-t" :style="hubTextStyle">{{ hubText }}</text>
+		</view>
+
+		<view class="cu-bingo-turntable__pointer" :style="pointerBoxStyle">
+			<slot name="pointer">
+				<image v-if="pointerImage != ''" class="cu-bingo-turntable__pointer-img" :src="pointerImage" mode="aspectFit"></image>
+				<view v-else class="cu-bingo-turntable__pointer-tri">
+					<view class="cu-bingo-turntable__pointer-tri-sq" :style="pointerTriSqStyle"></view>
+				</view>
+			</slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-bingo-turntable —— 大转盘（R3-1，方案 §7.8）。
+	// 角度定义：0° 指向正上方、顺时针为正；扇区 i 占 [i*step, (i+1)*step)，step = 360 / N。
+	// 扇区画在 canvas（读不到 CSS 变量，颜色只来自 sector-colors，暗色不变色 —— 已知限制）；
+	// 文字标签是不画在 canvas 上的绝对定位 <text>，与 canvas 同挂旋转层；指针与中心圆不旋转。
+	import { strOf } from '../../types.uts'
+	import { randomInt } from '../../utils/random.uts'
+	import { easeOutCubic } from '../../utils/ease.uts'
+	import type { BingoTicker } from '../../utils/ticker.uts'
+	import { startTicker } from '../../utils/ticker.uts'
+
+	const props = defineProps({
+		prizeList: { type: Array, default: (): UTSJSONObject[] => [] },
+		prizeIndex: { type: Number, default: -1 },
+		turnsNumber: { type: Number, default: 5 },
+		duration: { type: Number, default: 5000 },
+		lockTime: { type: Number, default: 0 },
+		size: { type: String, default: '300px' },
+		pointerImage: { type: String, default: '' },
+		pointerSize: { type: String, default: '40px' },
+		sectorColors: { type: Array, default: (): string[] => [] },
+		labelColor: { type: String, default: '' },
+		fontSize: { type: String, default: '12px' },
+		hubText: { type: String, default: '' },
+		hubImage: { type: String, default: '' }
+	})
+
+	const emit = defineEmits(['start', 'end', 'lock'])
+
+	const DEFAULT_SECTOR_COLORS: string[] = ['#fbbd08', '#f37b1d']
+	const DEFAULT_LABEL_COLOR = '#5A3A00'
+	const TRACK_INTERVAL = 16
+
+	const rotation = ref(0)
+	const phase = ref<string>('idle')
+	const targetIndex = ref(-1)
+
+	const canvasId = 'cuBingoTurntableCv' + Math.floor(Math.random() * 1000000).toString()
+	const instance = getCurrentInstance()!.proxy!
+
+	let ticker: BingoTicker | null = null
+	let rc: CanvasRenderingContext2D | null = null
+	let cvEl: UniCanvasElement | null = null
+	let startRotation: number = 0
+	let endRotation: number = 0
+	let animStartedAt: number = 0
+	let animDuration: number = 0
+	let lockTimer: number = 0
+	let attachTries: number = 0
+	let alive: boolean = true
+	let promptedFallback: boolean = false
+
+	const prizes = computed((): UTSJSONObject[] => {
+		const out: UTSJSONObject[] = []
+		for (const it of props.prizeList) { out.push(it as UTSJSONObject) }
+		return out
+	})
+
+	function pxOf(value: string, fallback: number): number {
+		const n = parseFloat(value)
+		if (isNaN(n) || n <= 0) { return fallback }
+		return n
+	}
+
+	const sizePx = computed((): number => pxOf(props.size, 300))
+	const pointerPx = computed((): number => pxOf(props.pointerSize, 40))
+	const fontPx = computed((): number => pxOf(props.fontSize, 12))
+
+	const rootClass = computed((): string => {
+		if (phase.value == 'locked') { return 'cu-bingo-turntable cu-bingo-turntable--locked' }
+		return 'cu-bingo-turntable'
+	})
+
+	const rootStyle = computed((): string => {
+		return 'width:' + sizePx.value + 'px;height:' + sizePx.value + 'px;'
+	})
+
+	const wheelStyle = computed((): string => {
+		return 'width:' + sizePx.value + 'px;height:' + sizePx.value + 'px;'
+	})
+
+	const rotatorStyle = computed((): string => {
+		return 'transform:rotate(' + rotation.value + 'deg);'
+	})
+
+	const hubPx = computed((): number => {
+		const v = sizePx.value * 0.3
+		if (v < 48) { return 48 }
+		return v
+	})
+
+	const hubStyle = computed((): string => {
+		const s = hubPx.value
+		const half = s / 2
+		return 'width:' + s + 'px;height:' + s + 'px;margin-left:-' + half + 'px;margin-top:-' + half + 'px;'
+	})
+
+	const hubTextStyle = computed((): string => {
+		let f = Math.floor(hubPx.value * 0.2)
+		if (f < 12) { f = 12 }
+		return 'font-size:' + f + 'px;'
+	})
+
+	const hubHoverClass = computed((): string => {
+		if (phase.value == 'running') { return '' }
+		return 'cu-bingo-turntable__hub--hover'
+	})
+
+	const pointerBoxStyle = computed((): string => {
+		const s = pointerPx.value
+		return 'width:' + s + 'px;height:' + s + 'px;margin-left:-' + (s / 2) + 'px;'
+	})
+
+	// App 端边框三角（transparent 三边）渲染成黑簇，改用旋转方块 + 父级裁切：只留菱形下半 = 朝下三角
+	const pointerTriSqStyle = computed((): string => {
+		const s = pointerPx.value
+		const d = s / 1.4142135623730951
+		return 'width:' + d + 'px;height:' + d + 'px;left:' + ((s - d) / 2) + 'px;top:-' + (d / 2) + 'px;'
+	})
+
+	function prizeAt(index: number): UTSJSONObject | null {
+		const list = prizes.value
+		if (index < 0 || index >= list.length) { return null }
+		return list[index]
+	}
+
+	function prizeNameAt(index: number): string {
+		const p = prizeAt(index)
+		if (p == null) { return '' }
+		return strOf(p, 'name')
+	}
+
+	function sectorColorAt(index: number): string {
+		const colors = props.sectorColors
+		if (colors.length > 0) {
+			const raw: any | null = colors[index % colors.length]
+			if (raw != null && typeof raw == 'string') { return raw as string }
+		}
+		return DEFAULT_SECTOR_COLORS[index % DEFAULT_SECTOR_COLORS.length]
+	}
+
+	function labelColorValue(): string {
+		if (props.labelColor != '') { return props.labelColor }
+		return DEFAULT_LABEL_COLOR
+	}
+
+	// App 端多项 transform（rotate + translateY）定位不生效，全部标签会叠在一处；改为 left/top 算好圆心，
+	// 只用单值 rotate 做文字朝向（单值 rotate 已由指针方块验证可用）
+	function labelStyle(index: number): string {
+		const n = prizes.value.length
+		if (n <= 0) { return 'width:0px;height:0px;' }
+		const radius = sizePx.value / 2
+		const step = 360 / n
+		const angle = (index + 0.5) * step
+		const dist = radius * 0.65
+		let width = 2 * Math.PI * dist / n * 0.92
+		const cap = radius * 0.9
+		if (width > cap) { width = cap }
+		if (width < 24) { width = 24 }
+		const height = fontPx.value * 2.4
+		const rad = angle * Math.PI / 180
+		const left = radius + Math.sin(rad) * dist - width / 2
+		const top = radius - Math.cos(rad) * dist - height / 2
+		return 'left:' + left + 'px;top:' + top + 'px;width:' + width + 'px;height:' + height + 'px;transform:rotate(' + angle + 'deg);'
+	}
+
+	// 必须是 computed：模板里以 :style="labelTextStyle" 引用，函数引用会被当作样式对象丢弃（2026-10-31 实测）
+	const labelTextStyle = computed((): string => {
+		return 'font-size:' + fontPx.value + 'px;color:' + labelColorValue() + ';'
+	})
+
+	function readDpr(): number {
+		const info = uni.getSystemInfoSync()
+		if (info.pixelRatio > 0) { return info.pixelRatio }
+		return 1
+	}
+
+	function drawSectors(): void {
+		const ctx = rc
+		if (ctx == null) { return }
+		const size = sizePx.value
+		if (size <= 0) { return }
+		const ratio = readDpr()
+		// #ifdef H5
+		// Web 端 canvas 缓冲区默认 300×150 且不会自动跟随 CSS；App 端缓冲区只读、自动 = CSS×dpr（P0-5）
+		const cv = cvEl
+		if (cv != null) {
+			const want = Math.round(size * ratio)
+			if (cv.width != want || cv.height != want) {
+				cv.width = want
+				cv.height = want
+			}
+		}
+		// #endif
+		const list = prizes.value
+		const n = list.length
+		const center = size / 2
+		const radius = center - 6
+		ctx.save()
+		ctx.scale(ratio, ratio)
+		ctx.clearRect(0, 0, size, size)
+		if (n > 0 && radius > 0) {
+			const step = 360 / n
+			// 相邻扇区各外扩 0.35°，消除抗锯齿造成的发丝缝
+			const pad = 0.35 * Math.PI / 180
+			for (let i = 0; i < n; i++) {
+				const a0 = (i * step - 90) * Math.PI / 180 - pad
+				const a1 = ((i + 1) * step - 90) * Math.PI / 180 + pad
+				ctx.fillStyle = sectorColorAt(i)
+				ctx.beginPath()
+				ctx.moveTo(center, center)
+				ctx.arc(center, center, radius, a0, a1, false)
+				ctx.closePath()
+				ctx.fill()
+			}
+		}
+		ctx.restore()
+	}
+
+	function warnCanvasFallback(): void {
+		if (promptedFallback) { return }
+		promptedFallback = true
+		console.error('cu-bingo-turntable: canvas 上下文不可用，降级为纯色底盘（扇区不绘制，文字标签与旋转照常）')
+	}
+
+	function tryAttachByElement(): boolean {
+		const el = uni.getElementById(canvasId)
+		if (el == null) { return false }
+		const cv = el as UniCanvasElement
+		const ctx = cv.getContext('2d')
+		if (ctx == null) { return false }
+		rc = ctx
+		cvEl = cv
+		drawSectors()
+		console.log('cu-bingo-turntable canvas ready by element dpr=' + readDpr().toString())
+		return true
+	}
+
+	function attachCanvas(): void {
+		if (!alive) { return }
+		if (rc != null) { return }
+		if (tryAttachByElement()) { return }
+		if (attachTries == 1) {
+			uni.createCanvasContextAsync({
+				id: canvasId,
+				component: instance,
+				success: (context: CanvasContext) => {
+					const ctx = context.getContext('2d')
+					if (ctx == null) { return }
+					if (rc == null) {
+						rc = ctx
+						drawSectors()
+						console.log('cu-bingo-turntable canvas ready by async dpr=' + readDpr().toString())
+					}
+				}
+			})
+		}
+		attachTries = attachTries + 1
+		if (attachTries >= 12) {
+			warnCanvasFallback()
+			return
+		}
+		setTimeout((): void => {
+			attachCanvas()
+		}, 150)
+	}
+
+	function clearLockTimer(): void {
+		if (lockTimer != 0) {
+			clearTimeout(lockTimer)
+			lockTimer = 0
+		}
+	}
+
+	function stopTick(): void {
+		const t = ticker
+		if (t == null) { return }
+		t.cancel()
+	}
+
+	function finishSpin(): void {
+		stopTick()
+		const target = targetIndex.value
+		const lockMs = props.lockTime
+		if (lockMs > 0) {
+			phase.value = 'locked'
+		} else {
+			phase.value = 'idle'
+		}
+		const payload: UTSJSONObject = { index: target, prize: prizeAt(target) }
+		emit('end', payload)
+		if (lockMs > 0) {
+			clearLockTimer()
+			lockTimer = setTimeout((): void => {
+				lockTimer = 0
+				if (phase.value == 'locked') { phase.value = 'idle' }
+			}, lockMs)
+		}
+	}
+
+	function tick(): void {
+		if (phase.value != 'running') { return }
+		const elapsed = Date.now() - animStartedAt
+		if (animDuration <= 0 || elapsed >= animDuration) {
+			rotation.value = endRotation
+			finishSpin()
+			return
+		}
+		const t = elapsed / animDuration
+		rotation.value = startRotation + (endRotation - startRotation) * easeOutCubic(t)
+	}
+
+	ticker = startTicker(tick, TRACK_INTERVAL)
+
+	// 必须返回 boolean：App 端带参 void 暴露方法会被编译成 `callKotlinFunction(...) as Unit`，反射返回 null 抛 NPE（台账 109）
+	function start(index: number = -1): boolean {
+		if (phase.value == 'running') { return false }
+		const n = prizes.value.length
+		if (n == 0) { return false }
+		clearLockTimer()
+		stopTick()
+		let target = Math.floor(index)
+		if (target < 0 || target >= n) {
+			target = randomInt(0, n - 1)
+		}
+		const step = 360 / n
+		const targetOffset = 360 - (target + 0.5) * step
+		const current = rotation.value
+		let delta = targetOffset - (current % 360)
+		if (delta < 0) { delta = delta + 360 }
+		const turnsValue = Math.floor(props.turnsNumber)
+		const turns = turnsValue > 0 ? turnsValue : 0
+		startRotation = current
+		endRotation = current + turns * 360 + delta
+		animStartedAt = Date.now()
+		animDuration = props.duration
+		targetIndex.value = target
+		phase.value = 'running'
+		const payload: UTSJSONObject = { index: target }
+		emit('start', payload)
+		if (animDuration <= 0) {
+			rotation.value = endRotation
+			finishSpin()
+			return true
+		}
+		const t = ticker
+		if (t != null) { t.run() }
+		return true
+	}
+
+	function reset(): void {
+		clearLockTimer()
+		stopTick()
+		rotation.value = 0
+		phase.value = 'idle'
+		targetIndex.value = -1
+	}
+
+	function onHubTap(): void {
+		if (phase.value == 'running') { return }
+		if (phase.value == 'locked') {
+			emit('lock')
+			return
+		}
+		start(props.prizeIndex)
+	}
+
+	watch((): number => props.prizeList.length, (n: number): void => {
+		drawSectors()
+	})
+
+	watch((): number => props.sectorColors.length, (n: number): void => {
+		drawSectors()
+	})
+
+	watch((): string => props.size, (n: string): void => {
+		setTimeout((): void => {
+			drawSectors()
+		}, 32)
+	})
+
+	onMounted((): void => {
+		alive = true
+		attachCanvas()
+	})
+
+	onUnmounted((): void => {
+		alive = false
+		clearLockTimer()
+		stopTick()
+	})
+
+	defineExpose({ start, reset })
+</script>
+
+<style lang="scss" scoped>
+	@import '../../theme/bingo-token.scss';
+
+	.cu-bingo-turntable {
+		position: relative;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		border-radius: 50%;
+		background-color: var(--cu-bingo-cream, #fef2ce);
+	}
+
+	.cu-bingo-turntable--locked {
+		opacity: 0.9;
+	}
+
+	.cu-bingo-turntable__rotator {
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: 100%;
+		height: 100%;
+		border-radius: 50%;
+		background-color: var(--cu-bingo-cream, #fef2ce);
+	}
+
+	.cu-bingo-turntable__cv {
+		position: absolute;
+		left: 0;
+		top: 0;
+		border-radius: 50%;
+	}
+
+	.cu-bingo-turntable__label {
+		position: absolute;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		z-index: 1;
+	}
+
+	.cu-bingo-turntable__label-t {
+		width: 100%;
+		text-align: center;
+		line-height: 1.2;
+	}
+
+	.cu-bingo-turntable__hub {
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		border-radius: 50%;
+		background-color: var(--cu-bingo-accent, #e54d42);
+		border-width: 4px;
+		border-style: solid;
+		border-color: var(--cu-bingo-cream, #fef2ce);
+		z-index: 2;
+	}
+
+	.cu-bingo-turntable__hub--hover {
+		opacity: 0.85;
+	}
+
+	.cu-bingo-turntable__hub-t {
+		text-align: center;
+		font-weight: bold;
+		color: var(--cu-bingo-accent-ink, #fef2ce);
+	}
+
+	.cu-bingo-turntable__hub-img {
+		width: 70%;
+		height: 70%;
+	}
+
+	.cu-bingo-turntable__pointer {
+		position: absolute;
+		left: 50%;
+		top: 0;
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		justify-content: center;
+		z-index: 3;
+	}
+
+	.cu-bingo-turntable__pointer-img {
+		width: 100%;
+		height: 100%;
+	}
+
+	.cu-bingo-turntable__pointer-tri {
+		position: relative;
+		width: 100%;
+		height: 50%;
+		overflow: hidden;
+	}
+
+	.cu-bingo-turntable__pointer-tri-sq {
+		position: absolute;
+		background-color: var(--cu-bingo-accent, #e54d42);
+		transform: rotate(45deg);
+	}
+</style>

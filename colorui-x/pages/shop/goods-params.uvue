@@ -1,0 +1,114 @@
+<template>
+	<scroll-view class="shop-demo" direction="vertical">
+		<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">默认（3 组 7 行，maxVisible=6 折叠）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-goods-params :groups="dGroups" @expand="onExpand" @copy="onCopy" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">边界（7 组 12 行，长 value，含 isCopyable 行）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-goods-params :groups="bGroups" @expand="onExpand" @copy="onCopy" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">空态（groups 为空数组）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-goods-params :groups="eGroups" @expand="onExpand" @copy="onCopy" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">不折叠（expandable=false，同边界数据）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-goods-params :groups="bGroups" :expandable="false" @expand="onExpand" @copy="onCopy" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">maxVisible=3（同边界数据）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-goods-params :groups="bGroups" :maxVisible="3" @expand="onExpand" @copy="onCopy" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">暗黑</text>
+			<view class="cu-theme-dark">
+				<view class="shop-demo__stage">
+					<cu-shop-goods-params :groups="dGroups" @expand="onExpand" @copy="onCopy" />
+				</view>
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">品牌色</text>
+			<view class="cu-brand-pink">
+				<view class="shop-demo__stage">
+					<cu-shop-goods-params :groups="dGroups" @expand="onExpand" @copy="onCopy" />
+				</view>
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// R3-2 演示页：goods-params（默认 / 边界 / 空态 / 不折叠 / maxVisible=3 / 暗黑 / 品牌）。
+	// 数据只用 nested.uts 的 mockParamGroups*()；copy 只回显载荷，页面不调剪贴板。
+	import CuShopGoodsParams from '@/pages/shop/components/cu-shop-goods-params/cu-shop-goods-params.uvue'
+	import { mockParamGroups, mockParamGroupsEmpty, mockParamGroupsBoundary } from '@/common/shop/examples/mock/nested.uts'
+
+	const dGroups = ref<Array<any>>(mockParamGroups() as Array<any>)
+	const bGroups = ref<Array<any>>(mockParamGroupsBoundary() as Array<any>)
+	const eGroups = ref<Array<any>>(mockParamGroupsEmpty() as Array<any>)
+
+	const echoText = ref<string>('—')
+
+	function onExpand(payload: UTSJSONObject): void {
+		echoText.value = 'expand expanded=' + payload.getBoolean('expanded', false).toString()
+	}
+
+	function onCopy(payload: UTSJSONObject): void {
+		echoText.value = 'copy label=' + payload.getString('label', '') + ' text=' + payload.getString('text', '')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-demo {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__stage {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-xs;
+	}
+</style>

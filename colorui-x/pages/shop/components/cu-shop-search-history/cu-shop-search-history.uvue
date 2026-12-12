@@ -1,0 +1,395 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<view class="cu-shop-search-history__bar">
+			<view v-if="backVisible" class="cu-shop-search-history__back" @tap="onBack">
+				<slot name="back">
+					<image v-if="backUrl != ''" class="cu-shop-search-history__back-img" :src="backUrl" mode="aspectFit"></image>
+					<text v-else class="cu-shop-search-history__back-t">{{ backText }}</text>
+				</slot>
+			</view>
+			<view class="cu-shop-search-history__search-box">
+				<cu-search :value="innerKeyword" :placeholder="placeholderText" :actionText="searchButtonText"
+					:showAction="true" @change="onSearchChange" @action="onSearchAction"></cu-search>
+			</view>
+		</view>
+
+		<view v-if="recentItems.length > 0" class="cu-shop-search-history__recent">
+			<view class="cu-shop-search-history__head">
+				<text class="cu-shop-search-history__title">{{ recentTitleText }}</text>
+				<view v-if="deleteMode" class="cu-shop-search-history__head-actions">
+					<view class="cu-shop-search-history__action" @tap="onDeleteAll">
+						<text class="cu-shop-search-history__action-t">{{ deleteAllText }}</text>
+					</view>
+					<text class="cu-shop-search-history__divider">|</text>
+					<view class="cu-shop-search-history__action" @tap="onExitDeleteMode">
+						<text class="cu-shop-search-history__action-t">{{ finishText }}</text>
+					</view>
+				</view>
+				<view v-else class="cu-shop-search-history__head-icon" @tap="onDeleteTap">
+					<slot name="delete">
+						<image v-if="deleteUrl != ''" class="cu-shop-search-history__icon-img" :src="deleteUrl"
+							mode="aspectFit"></image>
+						<text v-else class="cu-shop-search-history__icon-t">{{ deleteText }}</text>
+					</slot>
+				</view>
+			</view>
+			<view class="cu-shop-search-history__tags">
+				<view v-for="(item, index) in visibleRecent" :key="index" class="cu-shop-search-history__tag"
+					@tap="onItemTap(item)">
+					<text class="cu-shop-search-history__tag-t">{{ keyOf(item) }}</text>
+					<text v-if="deleteMode" class="cu-shop-search-history__tag-del">✕</text>
+				</view>
+			</view>
+			<view v-if="canCollapse" class="cu-shop-search-history__collapse" @tap="onToggleCollapse">
+				<text class="cu-shop-search-history__collapse-t">{{ collapsed ? '∨' : '∧' }}</text>
+			</view>
+		</view>
+
+		<view v-if="discoverItems.length > 0" class="cu-shop-search-history__discover">
+			<view class="cu-shop-search-history__head">
+				<text class="cu-shop-search-history__title">{{ discoverTitleText }}</text>
+				<view class="cu-shop-search-history__head-icon" @tap="onToggleEye">
+					<slot v-if="eyeOpened" name="openEye">
+						<image v-if="openEyeUrl != ''" class="cu-shop-search-history__icon-img" :src="openEyeUrl"
+							mode="aspectFit"></image>
+						<text v-else class="cu-shop-search-history__icon-t">{{ openEyeText }}</text>
+					</slot>
+					<slot v-else name="closeEye">
+						<image v-if="closeEyeUrl != ''" class="cu-shop-search-history__icon-img" :src="closeEyeUrl"
+							mode="aspectFit"></image>
+						<text v-else class="cu-shop-search-history__icon-t">{{ closeEyeText }}</text>
+					</slot>
+				</view>
+			</view>
+			<view v-if="eyeOpened" class="cu-shop-search-history__tags">
+				<view v-for="(item, index) in discoverItems" :key="index" class="cu-shop-search-history__tag"
+					@tap="onItemTap(item)">
+					<text class="cu-shop-search-history__tag-t">{{ keyOf(item) }}</text>
+					<text v-if="deleteMode" class="cu-shop-search-history__tag-del">✕</text>
+				</view>
+			</view>
+			<view v-else class="cu-shop-search-history__hidden">
+				<text class="cu-shop-search-history__hidden-t">{{ discoverHiddenText }}</text>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-search-history —— 搜索历史（R2-2 参考件，参考 SearchHistory，`_ref_api.md#cu-shop-search-history`）。
+	// 强制差异：三入口图标（back / delete / openEye + closeEye）由 ReactNode 换成「Url 优先、Text 兜底」共 8 条 prop，
+	// 各自带同名具名插槽（back / delete / openEye / closeEye）；leftInIcon / rightOutIcon / rightInIcon 由内嵌 cu-search 自有，不再声明；
+	// searchDiscoverExtra 与 refreshIcon 删除（本仓无对应可点入口，故 @refresh / @clickRightInIcon 只声明不触发）。
+	// 数据：IsearchItem `{ key, url }` 或直接字符串（串项 url 为空）。删除：deleteType='single' 首点进删除态（头部「全部删除 | 完成」），
+	// 再点条目发 deleteSingle；其余情况点删除图标发 delete。眼睛开关只切内部 eyeOpened，隐藏时有数据则显示 noDiscoverDataText。
+	// recentSearchCollapse：参考源码未消费该 prop，本仓按文档描述落成「超过 8 条折叠」（两行近似值），仅内部状态。
+	// 只 emit，不请求接口、不持久化；搜索框词条走 locale 包。
+	import CuSearch from '@/uni_modules/colorui-x/components/cu-search/cu-search.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		recentSearchData: { type: Array, default: (): Array<any> => [] },
+		searchDiscoverData: { type: Array, default: (): Array<any> => [] },
+		recentSearchText: { type: String, default: '' },
+		searchDiscoverText: { type: String, default: '' },
+		keyword: { type: String, default: '' },
+		noDiscoverDataText: { type: String, default: '' },
+		deleteType: { type: String, default: 'all' },
+		recentSearchCollapse: { type: Boolean, default: true },
+		backText: { type: String, default: '‹' },
+		backUrl: { type: String, default: '' },
+		deleteText: { type: String, default: '✕' },
+		deleteUrl: { type: String, default: '' },
+		openEyeText: { type: String, default: '◉' },
+		openEyeUrl: { type: String, default: '' },
+		closeEyeText: { type: String, default: '◎' },
+		closeEyeUrl: { type: String, default: '' },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['clickSearchButton', 'clickBackIcon', 'clickSearchItem', 'clickRightInIcon',
+		'searchBarChange', 'delete', 'deleteSingle', 'refresh'])
+
+	const innerKeyword = ref(props.keyword)
+	const eyeOpened = ref(true)
+	const deleteMode = ref(false)
+	const collapsed = ref(true)
+
+	watch((): string => props.keyword, (n: string) => {
+		if (n != innerKeyword.value) {
+			innerKeyword.value = n
+		}
+	})
+
+	function keyOf(value: any | null): string {
+		if (value == null) {
+			return ''
+		}
+		if (typeof value == 'string') {
+			return value as string
+		}
+		return (value as UTSJSONObject).getString('key', '')
+	}
+
+	function urlOf(value: any | null): string {
+		if (value == null) {
+			return ''
+		}
+		if (typeof value == 'string') {
+			return ''
+		}
+		return (value as UTSJSONObject).getString('url', '')
+	}
+
+	function effectiveText(value: string, key: string): string {
+		if (value != '') {
+			return value
+		}
+		return cuShopT(key)
+	}
+
+	const recentItems = computed((): Array<any> => props.recentSearchData as Array<any>)
+	const discoverItems = computed((): Array<any> => props.searchDiscoverData as Array<any>)
+	const canCollapse = computed((): boolean => props.recentSearchCollapse && props.recentSearchData.length > 8)
+	const visibleRecent = computed((): Array<any> => {
+		if (!canCollapse.value || !collapsed.value) {
+			// type: Array 的 prop 是 UTSArray<Any?>，computed 声明为 Array<any> 需显式断言
+			return props.recentSearchData as Array<any>
+		}
+		return props.recentSearchData.slice(0, 8) as Array<any>
+	})
+
+	const backVisible = computed((): boolean => props.backText != '' || props.backUrl != '')
+	const recentTitleText = computed((): string => effectiveText(props.recentSearchText, 'shop.searchHistory.recentTitle'))
+	const discoverTitleText = computed((): string => effectiveText(props.searchDiscoverText, 'shop.searchHistory.discoverTitle'))
+	const discoverHiddenText = computed((): string => effectiveText(props.noDiscoverDataText, 'shop.searchHistory.discoverHidden'))
+	const placeholderText = computed((): string => cuShopT('shop.searchHistory.placeholder'))
+	const searchButtonText = computed((): string => cuShopT('shop.searchHistory.searchButton'))
+	const deleteAllText = computed((): string => cuShopT('shop.searchHistory.deleteAll'))
+	const finishText = computed((): string => cuShopT('shop.searchHistory.finish'))
+
+	const rootClass = computed((): string => {
+		if (props.customClass == '') {
+			return 'cu-shop-search-history'
+		}
+		return 'cu-shop-search-history ' + props.customClass
+	})
+
+	function onSearchChange(value: string): void {
+		innerKeyword.value = value
+		emit('searchBarChange', value)
+	}
+
+	function onSearchAction(value: string): void {
+		innerKeyword.value = ''
+		emit('clickSearchButton', value)
+	}
+
+	function onBack(): void {
+		emit('clickBackIcon')
+	}
+
+	function onDeleteTap(): void {
+		if (props.deleteType == 'single' && !deleteMode.value) {
+			deleteMode.value = true
+			return
+		}
+		emit('delete')
+	}
+
+	function onDeleteAll(): void {
+		emit('delete')
+	}
+
+	function onExitDeleteMode(): void {
+		deleteMode.value = false
+	}
+
+	function onItemTap(item: any | null): void {
+		const payload: UTSJSONObject = { key: keyOf(item), url: urlOf(item) }
+		if (deleteMode.value) {
+			emit('deleteSingle', payload)
+			return
+		}
+		emit('clickSearchItem', payload)
+	}
+
+	function onToggleEye(): void {
+		eyeOpened.value = !eyeOpened.value
+	}
+
+	function onToggleCollapse(): void {
+		collapsed.value = !collapsed.value
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-search-history {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-search-history__bar {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: $shop-space-sm;
+	}
+
+	.cu-shop-search-history__back {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 60rpx;
+		height: 60rpx;
+		margin-right: $shop-space-xs;
+	}
+
+	.cu-shop-search-history__back-t {
+		font-size: $shop-font-lg;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-search-history__back-img {
+		width: 40rpx;
+		height: 40rpx;
+	}
+
+	.cu-shop-search-history__search-box {
+		display: flex;
+		flex-direction: row;
+		flex: 1;
+		flex-shrink: 1;
+	}
+
+	.cu-shop-search-history__recent,
+	.cu-shop-search-history__discover {
+		display: flex;
+		flex-direction: column;
+		padding-left: $shop-space-sm;
+		padding-right: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+	}
+
+	.cu-shop-search-history__head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-search-history__title {
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-search-history__head-actions {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-search-history__action {
+		padding-left: $shop-space-xs;
+		padding-right: $shop-space-xs;
+	}
+
+	.cu-shop-search-history__action-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-search-history__divider {
+		margin-left: $shop-space-xs;
+		margin-right: $shop-space-xs;
+		font-size: $shop-font-sm;
+		color: $shop-border-base;
+	}
+
+	.cu-shop-search-history__head-icon {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 48rpx;
+		height: 48rpx;
+	}
+
+	.cu-shop-search-history__icon-t {
+		font-size: $shop-font-md;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-search-history__icon-img {
+		width: 32rpx;
+		height: 32rpx;
+	}
+
+	.cu-shop-search-history__tags {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+	}
+
+	.cu-shop-search-history__tag {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-right: $shop-space-xs;
+		margin-bottom: $shop-space-xs;
+		padding-left: $shop-space-sm;
+		padding-right: $shop-space-sm;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+		border-radius: $shop-radius-round;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-search-history__tag-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-search-history__tag-del {
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-search-history__collapse {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-search-history__collapse-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-search-history__hidden {
+		display: flex;
+		flex-direction: row;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+	}
+
+	.cu-shop-search-history__hidden-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+</style>

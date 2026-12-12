@@ -1,0 +1,197 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" scroll-y="true">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">标签项</text>
+				<text class="demo__sub">页签的内容面板</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-tabs-item</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">面板</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<swiper class="panel-swiper" :circular="false" :autoplay="false">
+						<cu-tabs-item>
+							<view class="panel">
+								<text class="panel__title">面板 A</text>
+								<text class="panel__body">壳件默认 slot 承载任意随流内容；面板自身不设高度、不裁剪。</text>
+							</view>
+						</cu-tabs-item>
+						<cu-tabs-item>
+							<view class="panel">
+								<text class="panel__title">面板 B</text>
+								<text class="panel__body">左右滑动本 swiper 即切到本面板（swiper 一次只显示一项）。</text>
+							</view>
+						</cu-tabs-item>
+						<cu-tabs-item>
+							<view class="panel">
+								<text class="panel__title">面板 C</text>
+								<text class="panel__body">若本面板在真机上仍不出现，说明组件包裹的 swiper-item 不被内置 swiper 识别。</text>
+							</view>
+						</cu-tabs-item>
+					</swiper>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">真机实测：脱离轮播直排时只挂载首个实例的内容，后两个面板不渲染，故本件仅在轮播内可用。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">与页签联动</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-tabs :list="tabList" :current="cur" :scrollable="false" @change="onCur"></cu-tabs>
+					<view class="cux-sec__gap"></view>
+					<cu-tabs-item v-if="cur == 0">
+						<view class="panel">
+							<text class="panel__title">综合内容</text>
+							<text class="panel__body">cur = 0 命中本面板。</text>
+						</view>
+					</cu-tabs-item>
+					<view class="cux-sec__gap"></view>
+					<cu-tabs-item v-if="cur == 1">
+						<view class="panel">
+							<text class="panel__title">销量内容</text>
+							<text class="panel__body">cur = 1 命中本面板。</text>
+						</view>
+					</cu-tabs-item>
+					<view class="cux-sec__gap"></view>
+					<cu-tabs-item v-if="cur == 2">
+						<view class="panel">
+							<text class="panel__title">价格内容</text>
+							<text class="panel__body">cur = 2 命中本面板。</text>
+						</view>
+					</cu-tabs-item>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">页签切换回传下标，页面据此条件渲染单个面板。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">空插槽</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-tabs-item></cu-tabs-item>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">零内容壳，验不报错且高度为零。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">未消费项</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-tabs-item customClass="panel--custom" url="/pages/base/index" linkType="redirectTo">
+						<view class="panel">
+							<text class="panel__title">传值不生效的面板</text>
+							<text class="panel__body">customClass 不参与本件根类拼接（根为 swiper-item，无类名通道），url/linkType 无跳转派发。url 仅作文档示例指向组件目录。</text>
+						</view>
+					</cu-tabs-item>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">四条公共 prop 声明未消费：参考实现模板零绑定，本仓也没有透传依据。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的页签内容壳 只有一个 swiper-item 包默认 slot（u-tabs-item.vue:2-5），与 cu-tabs 零 JS 耦合（cu-tabs 自绘页签项、不渲染本件）。本页两种形态：挂内置 swiper 的面板组 + 与 cu-tabs 联动（页面按 change 的 index 用 v-if 只渲染当前面板）。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-tabs-item demo 页（T2-D5，波次 2）——壳件两形态探针：直排 + 与 cu-tabs 受控联动
+	const tabList: UTSJSONObject[] = [
+		{ name: '综合' },
+		{ name: '销量' },
+		{ name: '价格' }
+	]
+
+	const cur = ref(0)
+
+	// 载荷取键：UTSJSONObject.getNumber 在 App 端行为待核实（本仓仅有 getString 先例 pages/index/index.uvue:47）
+	function onCur(e: UTSJSONObject) {
+		const idx = e.getNumber('index')
+		if (idx != null) { cur.value = idx }
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+
+	/* 面板容器：随流列块，字号/颜色只落 <text>（编码基线 §1 第 1 条） */
+	.panel {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-base;
+		background-color: $cu-bg-grey-light;
+		flex-shrink: 0;
+	}
+
+	/* 内置 swiper 必须有显式高度，否则 App 端零高不可见 */
+	.panel-swiper {
+		height: 300rpx;
+	}
+
+	.panel__title {
+		font-size: $cu-font-size-md;
+		color: $cu-text-main;
+	}
+
+	.panel__body {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+</style>

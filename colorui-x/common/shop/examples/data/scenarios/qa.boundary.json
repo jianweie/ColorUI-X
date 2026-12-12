@@ -1,0 +1,80 @@
+{
+	"goodsId": "goods-88001",
+	"questions": [
+		{
+			"id": "qa-b-1",
+			"question": "这个油开封后需要放冰箱吗？夏天室温三十多度会不会变质？",
+			"answer": "不需要放冰箱。茶籽油常温阴凉避光保存即可，开封后建议 6 个月内用完；夏季高温时可放在橱柜下层远离灶台，避免阳光直射与反复加热，若出现哈喇味请停止食用。",
+			"askerName": "山**客",
+			"answeredAt": "2026-10-28T09:00:00+08:00",
+			"status": "answered",
+			"helpfulCount": 9999
+		},
+		{
+			"id": "qa-b-2",
+			"question": "5L 装是几瓶？可以分装到小瓶里送人吗？",
+			"answer": "5L 装为单瓶，瓶口有密封圈，分装请使用干燥无水的玻璃瓶并尽快封口。",
+			"askerName": "茶**籽",
+			"answeredAt": "2026-10-28T10:15:00+08:00",
+			"status": "answered",
+			"helpfulCount": 126
+		},
+		{
+			"id": "qa-b-3",
+			"question": "孕妇和婴幼儿能吃吗？",
+			"answer": "本品为普通食用植物油，孕妇可正常食用；婴幼儿辅食添加请遵医嘱，不建议直接大量食用。",
+			"askerName": "南**人",
+			"answeredAt": "2026-10-28T11:40:00+08:00",
+			"status": "answered",
+			"helpfulCount": 88
+		},
+		{
+			"id": "qa-b-4",
+			"question": "能开发票吗？抬头可以开公司名称吗？",
+			"answer": "",
+			"askerName": "江**客",
+			"answeredAt": "",
+			"status": "pending",
+			"helpfulCount": 0
+		},
+		{
+			"id": "qa-b-5",
+			"question": "偏远地区包邮吗？新疆西藏怎么算运费？",
+			"answer": "",
+			"askerName": "海**风",
+			"answeredAt": "",
+			"status": "pending",
+			"helpfulCount": 0
+		},
+		{
+			"id": "qa-b-6",
+			"question": "买两瓶有优惠吗？",
+			"answer": "活动已于 2026 年 9 月结束，当前规格页价格即最终价，可关注店铺首页领券。",
+			"askerName": "林**间",
+			"answeredAt": "2026-09-20T16:00:00+08:00",
+			"status": "closed",
+			"helpfulCount": 41
+		},
+		{
+			"id": "qa-b-7",
+			"question": "瓶身是玻璃还是塑料？运输会破吗？",
+			"answer": "瓶身为食品级 PET 塑料，外箱五层瓦楞纸加气泡柱包装，破损包赔。",
+			"askerName": "月**明",
+			"answeredAt": "2026-10-29T08:20:00+08:00",
+			"status": "answered",
+			"helpfulCount": 57
+		},
+		{
+			"id": "qa-b-8",
+			"question": "这个问答还会继续回复吗？",
+			"answer": "该问题已合并至商品详情页常见问题。",
+			"askerName": "云**深",
+			"answeredAt": "2026-09-30T20:05:00+08:00",
+			"status": "closed",
+			"helpfulCount": 3
+		}
+	],
+	"total": 208,
+	"hasMore": true,
+	"canAsk": true
+}

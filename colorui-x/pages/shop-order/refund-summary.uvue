@@ -1,0 +1,224 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">等式成立（默认）</text></view>
+					<view class="shop-demo__btn" @tap="applyMismatch"><text class="shop-demo__btn-t">等式不成立</text></view>
+					<view class="shop-demo__btn" @tap="applyOver"><text class="shop-demo__btn-t">实退超上限</text></view>
+					<view class="shop-demo__btn" @tap="applyNoFormula"><text class="shop-demo__btn-t">隐藏计算式</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyNoDiscount"><text class="shop-demo__btn-t">无优惠</text></view>
+					<view class="shop-demo__btn" @tap="applyZero"><text class="shop-demo__btn-t">全零</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">金额取 mockAfterSale() 的 amounts 段（商品 26400 / 运费 800 / 优惠 1200 / 已退 0 / 可退 26000），本次实退取售后单 refundFen 26000；「等式不成立」把可退上限改成 25000，「实退超上限」把实退改成 27000，「无优惠」把优惠与可退上限分别改成 0 与 27200。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">分摊读数</text>
+				<text class="shop-demo__note">{{ allocNote }}</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">纯展示件，无事件；等式不成立时标题右侧出「金额待核对」红字，实退大于可退上限时实退数字标红。优惠分摊按商品金额占比向下取整，尾差记到运费行。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<text class="shop-demo__note">{{ stateNote }}</text>
+				<view :class="themeClass">
+					<cu-shop-refund-summary :goodsFen="goodsFen" :freightFen="freightFen" :discountFen="discountFen"
+						:refundedFen="refundedFen" :refundableFen="refundableFen" :refundFen="refundFen"
+						:showFormula="showFormula"></cu-shop-refund-summary>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R8-2 演示页：refund-summary（等式成立 / 不成立 / 实退超上限 / 隐藏计算式 / 无优惠 / 全零 / 暗黑 / 品牌色）。
+	import CuShopRefundSummary from '@/pages/shop-order/components/cu-shop-refund-summary/cu-shop-refund-summary.uvue'
+	import { mockAfterSale } from '@/common/shop/examples/mock/index.uts'
+	import { allocateDiscount } from '@/common/shop/utils/after-sale.uts'
+	import { formatFen } from '@/common/shop/utils/price.uts'
+
+	const amounts = mockAfterSale().getJSON('amounts')!
+	const baseGoods = amounts.getNumber('goodsFen', 0)
+	const baseFreight = amounts.getNumber('freightFen', 0)
+	const baseDiscount = amounts.getNumber('discountFen', 0)
+	const baseRefunded = amounts.getNumber('refundedFen', 0)
+	const baseRefundable = amounts.getNumber('refundableFen', 0)
+	const baseRefund = mockAfterSale().getNumber('refundFen', 0)
+
+	const echoText = ref<string>('—（纯展示件，无事件）')
+	const stateNote = ref<string>('当前档位：等式成立（可退 26000 = 26400 + 800 - 1200 - 0）')
+	const themeClass = ref<string>('')
+	const goodsFen = ref<number>(baseGoods)
+	const freightFen = ref<number>(baseFreight)
+	const discountFen = ref<number>(baseDiscount)
+	const refundedFen = ref<number>(baseRefunded)
+	const refundableFen = ref<number>(baseRefundable)
+	const refundFen = ref<number>(baseRefund)
+	const showFormula = ref<boolean>(true)
+
+	const alloc = allocateDiscount(baseGoods, baseFreight, baseDiscount)
+	const allocGoods = alloc.getNumber('goodsDiscountFen', 0)
+	const allocFreight = alloc.getNumber('freightDiscountFen', 0)
+	const allocNote = 'allocateDiscount(' + baseGoods.toString() + ', ' + baseFreight.toString() + ', ' + baseDiscount.toString() + ') → 商品分摊 ' + formatFen(allocGoods, true, '¥') + ' + 运费分摊 ' + formatFen(allocFreight, true, '¥') + ' = ' + formatFen(allocGoods + allocFreight, true, '¥') + '（尾差落运费行）。'
+
+	function resetAll(): void {
+		themeClass.value = ''
+		goodsFen.value = baseGoods
+		freightFen.value = baseFreight
+		discountFen.value = baseDiscount
+		refundedFen.value = baseRefunded
+		refundableFen.value = baseRefundable
+		refundFen.value = baseRefund
+		showFormula.value = true
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		stateNote.value = '档位：等式成立（可退 26000 = 26400 + 800 - 1200 - 0）'
+	}
+
+	function applyMismatch(): void {
+		resetAll()
+		refundableFen.value = 25000
+		stateNote.value = '档位：等式不成立（可退写成 25000，标题右侧出「金额待核对」）'
+	}
+
+	function applyOver(): void {
+		resetAll()
+		refundFen.value = 27000
+		stateNote.value = '档位：实退超上限（27000 > 26000，实退数字标红）'
+	}
+
+	function applyNoFormula(): void {
+		resetAll()
+		showFormula.value = false
+		stateNote.value = '档位：隐藏计算式（showFormula=false，分摊行同样不渲染）'
+	}
+
+	function applyNoDiscount(): void {
+		resetAll()
+		discountFen.value = 0
+		refundableFen.value = baseGoods + baseFreight
+		refundFen.value = baseGoods + baseFreight
+		stateNote.value = '档位：无优惠（优惠 0，可退与实退均为 27200）'
+	}
+
+	function applyZero(): void {
+		resetAll()
+		goodsFen.value = 0
+		freightFen.value = 0
+		discountFen.value = 0
+		refundedFen.value = 0
+		refundableFen.value = 0
+		refundFen.value = 0
+		stateNote.value = '档位：全零（等式成立，金额全部显示 ¥0.00）'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		stateNote.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		stateNote.value = '档位：品牌色'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__note {
+		font-size: $cu-font-size-xs;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

@@ -1,0 +1,80 @@
+// Bingo 数据实体与事件载荷（R1-2，字段表见方案 §4.7.2）。
+// 时间口径：实体内的 startAt / endAt / clientTime / wonAt 一律 ISO 8601 字符串（接口层）；
+// 组件 props 的时长 / 时间戳一律毫秒数字（D4），两者不混用。
+
+export type BingoPrize = { id: string, name: string, image: string, color: string }
+
+export type BingoActivity = {
+	id: string, title: string, type: string,
+	startAt: string, endAt: string,
+	dailyLimit: number, totalLimit: number,
+	prizes: BingoPrize[], rules: string
+}
+
+export type BingoPrizePoolItem = { prizeId: string, weight: number, stock: number }
+
+export type BingoDrawRequest = {
+	activityId: string, userId: string, idempotencyKey: string, clientTime: string
+}
+
+export type BingoDrawResponse = {
+	code: number, message: string, requestId: string,
+	prizeId: string, prizeIndex: number,
+	prize: BingoPrize | null, remainingChances: number
+}
+
+export type BingoWinRecord = {
+	recordId: string, activityId: string, userId: string,
+	prizeId: string, prizeName: string, wonAt: string, status: string
+}
+
+export type BingoStartPayload = { index: number }
+export type BingoEndPayload = { index: number, prize: BingoPrize | null }
+export type BingoHitPayload = { index: number }
+export type BingoGameOverPayload = { hits: number }
+export type BingoSelectPayload = { index: number, hit: boolean }
+
+// 从 UTSJSONObject 取字符串键：键缺失或值非字符串 → ''，不抛异常。
+// 键存在但值为 number / boolean 时同样返回 ''（组件 props 的字符串口径由调用方保证）。
+export function strOf(o: UTSJSONObject, key: string): string {
+	const v = o[key]
+	if (v == null) {
+		return ''
+	}
+	if (typeof v == 'string') {
+		return v as string
+	}
+	return ''
+}
+
+// 单个奖品对象 → BingoPrize，四字段逐个走 strOf，缺失补 ''。
+export function prizeFrom(o: UTSJSONObject): BingoPrize {
+	return {
+		id: strOf(o, 'id'),
+		name: strOf(o, 'name'),
+		image: strOf(o, 'image'),
+		color: strOf(o, 'color')
+	}
+}
+
+// 奖品数组 → BingoPrize[]：逐项转 UTSJSONObject 后 prizeFrom，非对象项跳过。
+export function prizeListFrom(list: Array<any>): BingoPrize[] {
+	const out: BingoPrize[] = []
+	for (let i = 0; i < list.length; i++) {
+		const item: any | null = list[i]
+		if (item == null) {
+			continue
+		}
+		if (typeof item == 'string') {
+			continue
+		}
+		if (typeof item == 'number') {
+			continue
+		}
+		if (typeof item == 'boolean') {
+			continue
+		}
+		out.push(prizeFrom(item as UTSJSONObject))
+	}
+	return out
+}

@@ -1,0 +1,404 @@
+<template>
+	<scroll-view :class="'utils ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="utils__head">
+			<view class="cux-pill"><text class="cux-pill__t">工具库</text></view>
+			<text class="utils__title">colorui-x/utils 真机读数</text>
+			<text class="utils__sub">一张卡一个导出函数；卡内读数由本页在真机上直接调用得出，并同时打 console（前缀 utils-demo）。签名与 docs/01-交付与接入/工具文档.md 逐字一致。</text>
+		</view>
+
+		<view class="u-card">
+			<text class="u-card__name">date.uts · formatDate</text>
+			<text class="u-card__sig">formatDate(ms: number, pattern: string = 'YYYY-MM-DD HH:mm:ss'): string</text>
+			<text class="u-card__in">输入：1793149507000（2026-10-28 09:05:07 本地）</text>
+			<text class="u-card__out">默认：{{ d1 }}</text>
+			<text class="u-card__out">中文：{{ d2 }}</text>
+			<text class="u-card__out">短格式：{{ d3 }}</text>
+			<text class="u-card__out">非法值 0：{{ d4 }}</text>
+		</view>
+
+		<view class="u-card">
+			<text class="u-card__name">function.uts · throttle</text>
+			<text class="u-card__sig">throttle(fn: () =&gt; void, wait: number = 500): CuTimer</text>
+			<text class="u-card__in">连点「run()」（wait=1500）：{{ tState }}</text>
+			<view class="u-btn" @tap="onThrottle">
+				<text class="u-btn__t">run()</text>
+			</view>
+			<text class="u-card__out">cancel() 后窗口清零：{{ tCancel }}</text>
+		</view>
+
+		<view class="u-card">
+			<text class="u-card__name">function.uts · debounce</text>
+			<text class="u-card__sig">debounce(fn: () =&gt; void, wait: number = 300): CuTimer</text>
+			<text class="u-card__in">连点「run()」（wait=1000）：{{ bState }}</text>
+			<view class="u-btn" @tap="onDebounce">
+				<text class="u-btn__t">run()</text>
+			</view>
+			<text class="u-card__out">cancel()：{{ bCancel }}</text>
+		</view>
+
+		<view class="u-card">
+			<text class="u-card__name">route.uts · buildUrl</text>
+			<text class="u-card__sig">buildUrl(path: string, params: UTSJSONObject): string</text>
+			<text class="u-card__in">输入：'/pages/probe/utils' + { a: '中文 &=值', n: 2 }</text>
+			<text class="u-card__out">输出：{{ u1 }}</text>
+			<text class="u-card__out">空参数：{{ u2 }}</text>
+		</view>
+
+		<view class="u-card">
+			<text class="u-card__name">route.uts · getQuery</text>
+			<text class="u-card__sig">getQuery(options: OnLoadOptions, key: string, fallback: string = ''): string</text>
+			<text class="u-card__in">输入：{ x: '7', empty: '' }</text>
+			<text class="u-card__out">getQuery(x)：{{ q1 }}</text>
+			<text class="u-card__out">getQuery(empty, '默认')：{{ q2 }}</text>
+			<text class="u-card__out">getQuery(missing, '默认')：{{ q3 }}</text>
+		</view>
+
+		<view class="u-card">
+			<text class="u-card__name">route.uts · openPage</text>
+			<text class="u-card__sig">openPage(url: string, type: string = 'navigateTo'): void</text>
+			<text class="u-card__in">四分支各一枚按钮，点后看页面是否跳走；switchTab 因本工程无 tabBar，预期留在本页并打一条 [colorui-x] 告警。</text>
+			<view class="u-row">
+				<view class="u-btn u-btn--half" @tap="onJumpNav">
+					<text class="u-btn__t">navigateTo</text>
+				</view>
+				<view class="u-btn u-btn--half" @tap="onJumpRedirect">
+					<text class="u-btn__t">redirectTo</text>
+				</view>
+			</view>
+			<view class="u-row">
+				<view class="u-btn u-btn--half" @tap="onJumpSwitch">
+					<text class="u-btn__t">switchTab</text>
+				</view>
+				<view class="u-btn u-btn--half" @tap="onJumpRelaunch">
+					<text class="u-btn__t">reLaunch</text>
+				</view>
+			</view>
+			<text class="u-card__out">最后动作：{{ j1 }}</text>
+		</view>
+
+		<view class="u-card">
+			<text class="u-card__name">storage.uts · setStorageString / getStorageString / removeStorage</text>
+			<text class="u-card__sig">getStorageString(key: string, fallback: string = ''): string</text>
+			<text class="u-card__in">写入 'cu-u-demo-str' = 'colorui-x' 后读回</text>
+			<text class="u-card__out">读回：{{ s1 }}</text>
+			<text class="u-card__out">缺失键带默认：{{ s2 }}</text>
+			<text class="u-card__out">删除后带默认：{{ s3 }}</text>
+		</view>
+
+		<view class="u-card">
+			<text class="u-card__name">storage.uts · setStorageObject / getStorageObject</text>
+			<text class="u-card__sig">getStorageObject(key: string): UTSJSONObject | null</text>
+			<text class="u-card__in">写入 { name: 'Tom', age: 30 } 后读回</text>
+			<text class="u-card__out">name：{{ o1 }}</text>
+			<text class="u-card__out">age：{{ o2 }}</text>
+			<text class="u-card__out">缺失键：{{ o3 }}</text>
+		</view>
+
+		<view class="u-card">
+			<text class="u-card__name">env.uts · platformName / isAndroid / isIOS / isWeb</text>
+			<text class="u-card__sig">platformName(): string</text>
+			<text class="u-card__out">platformName：{{ e1 }}</text>
+			<text class="u-card__out">isAndroid：{{ e2 }} / isIOS：{{ e3 }} / isWeb：{{ e4 }}</text>
+			<text class="u-card__out">判读：Android 真机应为 android / true / false / false；iOS 未实测。</text>
+		</view>
+
+		<view class="u-card">
+			<text class="u-card__name">number.uts · formatMoney</text>
+			<text class="u-card__sig">formatMoney(value: number, decimals: number = 2, thousand: boolean = true): string</text>
+			<text class="u-card__in">输入：1234567.891 / -1234.5 / 0 / 1e21</text>
+			<text class="u-card__out">默认：{{ m1 }}</text>
+			<text class="u-card__out">两位不分组：{{ m2 }}</text>
+			<text class="u-card__out">零位：{{ m3 }}</text>
+			<text class="u-card__out">极大数 1e21：{{ m4 }}</text>
+		</view>
+
+		<view class="u-card">
+			<text class="u-card__name">number.uts · padZero / numText（既有，附录）</text>
+			<text class="u-card__sig">padZero(num: number, targetLength: number): string</text>
+			<text class="u-card__out">padZero(7, 2)：{{ n1 }}</text>
+			<text class="u-card__out">numText(1.50)：{{ n2 }} / numText(50.0)：{{ n3 }}</text>
+		</view>
+
+		<text class="utils__note">读数一律以真机渲染为准；与本页 console（前缀 utils-demo）成对留证。源码在 colorui-x/uni_modules/colorui-x/utils/，说明见 docs/01-交付与接入/工具文档.md。</text>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	import { formatDate } from '../../uni_modules/colorui-x/utils/date.uts'
+	import { throttle, debounce } from '../../uni_modules/colorui-x/utils/function.uts'
+	import { openPage, buildUrl, getQuery } from '../../uni_modules/colorui-x/utils/route.uts'
+	import { setStorageString, getStorageString, setStorageObject, getStorageObject, removeStorage } from '../../uni_modules/colorui-x/utils/storage.uts'
+	import { isAndroid, isIOS, isWeb, platformName } from '../../uni_modules/colorui-x/utils/env.uts'
+	import { padZero, numText, formatMoney } from '../../uni_modules/colorui-x/utils/number.uts'
+
+	// 页面只做调用与展示；所有返回值都在 setup 顶层算好，读数即真机运行结果。
+	const d1 = ref('未执行')
+	const d2 = ref('未执行')
+	const d3 = ref('未执行')
+	const d4 = ref('未执行')
+
+	const tState = ref('未点击')
+	const tCancel = ref('未执行')
+	const bState = ref('未点击')
+	const bCancel = ref('未执行')
+
+	const u1 = ref('未执行')
+	const u2 = ref('未执行')
+	const q1 = ref('未执行')
+	const q2 = ref('未执行')
+	const q3 = ref('未执行')
+	const j1 = ref('未点击')
+
+	const s1 = ref('未执行')
+	const s2 = ref('未执行')
+	const s3 = ref('未执行')
+	const o1 = ref('未执行')
+	const o2 = ref('未执行')
+	const o3 = ref('未执行')
+
+	const e1 = ref('未执行')
+	const e2 = ref('未执行')
+	const e3 = ref('未执行')
+	const e4 = ref('未执行')
+
+	const m1 = ref('未执行')
+	const m2 = ref('未执行')
+	const m3 = ref('未执行')
+	const m4 = ref('未执行')
+	const n1 = ref('未执行')
+	const n2 = ref('未执行')
+	const n3 = ref('未执行')
+
+	// —— date ——
+	d1.value = formatDate(1793149507000)
+	d2.value = formatDate(1793149507000, 'YYYY年MM月DD日 HH:mm:ss')
+	d3.value = formatDate(1793149507000, 'YY/M/D H:m:s')
+	d4.value = formatDate(0)
+	console.log('utils-demo date ' + d1.value + ' | ' + d2.value + ' | ' + d3.value + ' | ' + d4.value)
+
+	// —— throttle / debounce ——（函数作参数、闭包跨定时器存活均已在探针 G1 取证）
+	let tTaps = 0
+	let tRuns = 0
+	const tOnce = throttle((): void => {
+		tRuns = tRuns + 1
+		tState.value = '点击 ' + tTaps.toString() + ' 次 → 实际执行 ' + tRuns.toString() + ' 次'
+	}, 500)
+	const tAfter = throttle((): void => {
+		tRuns = tRuns + 1
+		tCancel.value = 'cancel 后首次 run 立即执行，计数=' + tRuns.toString()
+	}, 500)
+
+	function onThrottle(): void {
+		tTaps = tTaps + 1
+		tOnce.run()
+		tState.value = '点击 ' + tTaps.toString() + ' 次 → 实际执行 ' + tRuns.toString() + ' 次'
+		if (tTaps == 1) {
+			tAfter.cancel()
+			tAfter.run()
+		}
+		console.log('utils-demo throttle taps=' + tTaps.toString() + ' runs=' + tRuns.toString())
+	}
+
+	let bTaps = 0
+	let bRuns = 0
+	const bOnce = debounce((): void => {
+		bRuns = bRuns + 1
+		bState.value = '点击 ' + bTaps.toString() + ' 次 → 实际执行 ' + bRuns.toString() + ' 次（末次后 300ms）'
+	}, 300)
+
+	function onDebounce(): void {
+		bTaps = bTaps + 1
+		bOnce.run()
+		bState.value = '点击 ' + bTaps.toString() + ' 次 → 等待 300ms，实际执行 ' + bRuns.toString() + ' 次'
+		if (bTaps == 3) {
+			bOnce.cancel()
+			bCancel.value = '已取消等待中的执行，计数仍为 ' + bRuns.toString()
+		}
+		console.log('utils-demo debounce taps=' + bTaps.toString() + ' runs=' + bRuns.toString())
+	}
+
+	// —— route ——
+	u1.value = buildUrl('/pages/probe/utils', { a: '中文 &=值', n: 2 } as UTSJSONObject)
+	u2.value = buildUrl('/pages/probe/utils', {} as UTSJSONObject)
+	// OnLoadOptions 是类（Android 类型表：class OnLoadOptions extends UTSJSONObject），不能写对象字面量，
+	// 用 new + set 构造一份与 onLoad options 同形的入参；索引读取形态由探针 G5b 与 getQuery 编译共同给出。
+	const qo = new OnLoadOptions()
+	qo.set('x', '7')
+	qo.set('empty', '')
+	q1.value = getQuery(qo, 'x')
+	q2.value = getQuery(qo, 'empty', '默认')
+	q3.value = getQuery(qo, 'missing', '默认')
+	console.log('utils-demo route ' + u1.value + ' | ' + u2.value + ' | ' + q1.value + '/' + q2.value + '/' + q3.value)
+
+	function onJumpNav(): void {
+		j1.value = 'navigateTo → /pages/probe/utils'
+		console.log('utils-demo openPage navigateTo')
+		openPage('/pages/probe/utils')
+	}
+
+	function onJumpRedirect(): void {
+		j1.value = 'redirectTo → /pages/debug/console'
+		console.log('utils-demo openPage redirectTo')
+		openPage('/pages/debug/console', 'redirectTo')
+	}
+
+	function onJumpSwitch(): void {
+		j1.value = 'switchTab → /pages/index/index（无 tabBar，预期 fail）'
+		console.log('utils-demo openPage switchTab')
+		openPage('/pages/index/index', 'switchTab')
+	}
+
+	function onJumpRelaunch(): void {
+		j1.value = 'reLaunch → /pages/index/index'
+		console.log('utils-demo openPage reLaunch')
+		openPage('/pages/index/index', 'reLaunch')
+	}
+
+	// —— storage ——
+	setStorageString('cu-u-demo-str', 'colorui-x')
+	s1.value = getStorageString('cu-u-demo-str', '未命中')
+	s2.value = getStorageString('cu-u-demo-missing', '默认值')
+	removeStorage('cu-u-demo-str')
+	s3.value = getStorageString('cu-u-demo-str', '已删除')
+	console.log('utils-demo storage str ' + s1.value + ' | ' + s2.value + ' | ' + s3.value)
+
+	setStorageObject('cu-u-demo-obj', { name: 'Tom', age: 30 } as UTSJSONObject)
+	const obj = getStorageObject('cu-u-demo-obj')
+	o1.value = obj == null ? 'null' : obj!.getString('name', '?')
+	o2.value = obj == null ? 'null' : obj!.getNumber('age', -1).toString()
+	const missingObj = getStorageObject('cu-u-demo-missing')
+	o3.value = missingObj == null ? 'null（符合预期）' : '非 null'
+	console.log('utils-demo storage obj ' + o1.value + '/' + o2.value + ' | missing=' + o3.value)
+
+	// —— env ——
+	e1.value = platformName()
+	e2.value = isAndroid().toString()
+	e3.value = isIOS().toString()
+	e4.value = isWeb().toString()
+	console.log('utils-demo env ' + e1.value + ' / ' + e2.value + '/' + e3.value + '/' + e4.value)
+
+	// —— number ——
+	m1.value = formatMoney(1234567.891)
+	m2.value = formatMoney(-1234.5, 2, false)
+	m3.value = formatMoney(0, 0)
+	m4.value = formatMoney(1e21)
+	n1.value = padZero(7, 2)
+	n2.value = numText(1.50)
+	n3.value = numText(50.0)
+	console.log('utils-demo number ' + m1.value + ' | ' + m2.value + ' | ' + m3.value + ' | ' + m4.value + ' | ' + n1.value + ' ' + n2.value + ' ' + n3.value)
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.utils {
+		display: flex;
+		flex-direction: column;
+		background-color: $cu-bg-page;
+	}
+
+	.utils__head {
+		display: flex;
+		flex-direction: column;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+		padding-top: $cu-space-base;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.utils__title {
+		font-size: $cu-font-size-lg;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.utils__sub {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-color-grey;
+	}
+
+	.utils__note {
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-lg;
+		font-size: $cu-font-size-xs;
+		color: $cu-color-grey;
+	}
+
+	.u-card {
+		display: flex;
+		flex-direction: column;
+		margin-left: $cu-space-base;
+		margin-right: $cu-space-base;
+		margin-top: $cu-space-base;
+		padding: $cu-space-base;
+		background-color: $cu-bg-surface;
+		border-radius: $cu-radius-base;
+	}
+
+	.u-card__name {
+		font-size: $cu-font-size-base;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.u-card__sig {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-color-blue;
+	}
+
+	.u-card__in {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-color-grey;
+	}
+
+	.u-card__out {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.u-row {
+		display: flex;
+		flex-direction: row;
+		margin-top: $cu-space-xs;
+	}
+
+	.u-btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-top: $cu-space-xs;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+		padding-left: $cu-space-sm;
+		padding-right: $cu-space-sm;
+		background-color: $cu-color-blue;
+		border-radius: $cu-radius-base;
+	}
+
+	.u-btn--half {
+		flex: 1;
+		margin-right: $cu-space-xs;
+	}
+
+	.u-btn__t {
+		font-size: $cu-font-size-sm;
+		color: $cu-color-white;
+	}
+</style>

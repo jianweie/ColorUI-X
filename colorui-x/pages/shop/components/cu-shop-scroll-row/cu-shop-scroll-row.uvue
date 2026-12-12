@@ -1,0 +1,182 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<view v-if="showMask && maskPosition == 'left'" :class="maskClass" :style="[maskStyle]" @tap="onMaskClick">
+			<slot name="mask">
+				<text class="cu-shop-scroll-row__mask-text">{{ maskText }}</text>
+				<view class="cu-shop-scroll-row__arrow cu-shop-scroll-row__arrow--left"></view>
+			</slot>
+		</view>
+		<scroll-view class="cu-shop-scroll-row__scroll" :style="scrollStyle" scroll-x="true" :show-scrollbar="false"
+			@scroll="onScroll" @scrolltolower="onScrollLower">
+			<view class="cu-shop-scroll-row__content">
+				<slot></slot>
+			</view>
+		</scroll-view>
+		<view v-if="showMask && maskPosition == 'right'" :class="maskClass" :style="[maskStyle]" @tap="onMaskClick">
+			<slot name="mask">
+				<text class="cu-shop-scroll-row__mask-text">{{ maskText }}</text>
+				<view class="cu-shop-scroll-row__arrow cu-shop-scroll-row__arrow--right"></view>
+			</slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-scroll-row —— 横向滚动（R1-2，参考 HorizontalScrolling，`_ref_api.md#cu-shop-scroll-row`）。
+	// 默认插槽放子元素（无 children prop）；横向滚动用原生 scroll-view scroll-x，不写受控 :scroll-left。
+	// 遮罩用纯色块 + border 三角（禁 background-image）；maskContent 改具名插槽 mask；iconProps 不消费（无图标字体）。
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		showMask: { type: Boolean, default: true },
+		maskPosition: { type: String, default: 'right' },
+		maskShadowType: { type: String, default: 'triangle' },
+		maskWidth: { type: String, default: '100px' },
+		maskDistance: { type: String, default: '0px' },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['clickMask', 'scrollRight', 'scrollChange'])
+
+	const maskText = computed((): string => cuShopT('shop.common.more'))
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-scroll-row'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	const maskClass = computed((): string => {
+		let cls = 'cu-shop-scroll-row__mask'
+		cls += props.maskPosition == 'left' ? ' cu-shop-scroll-row__mask--left' : ' cu-shop-scroll-row__mask--right'
+		if (props.maskShadowType == 'triangle') {
+			cls += ' cu-shop-scroll-row__mask--triangle'
+		} else if (props.maskShadowType == 'shadow') {
+			cls += ' cu-shop-scroll-row__mask--shadow'
+		} else if (props.maskShadowType == 'transparent') {
+			cls += ' cu-shop-scroll-row__mask--transparent'
+		} else {
+			cls += ' cu-shop-scroll-row__mask--none'
+		}
+		return cls
+	})
+
+	const maskStyle = computed((): UTSJSONObject => {
+		return { width: props.maskWidth } as UTSJSONObject
+	})
+
+	const scrollStyle = computed((): UTSJSONObject => {
+		if (!props.showMask) {
+			return {} as UTSJSONObject
+		}
+		const gap = props.maskDistance != '0px' && props.maskDistance != '0' ? props.maskDistance : props.maskWidth
+		if (props.maskPosition == 'left') {
+			return { paddingLeft: gap } as UTSJSONObject
+		}
+		return { paddingRight: gap } as UTSJSONObject
+	})
+
+	function onMaskClick(): void {
+		emit('clickMask')
+	}
+
+	function onScroll(e: UniScrollEvent): void {
+		emit('scrollChange', e.detail.scrollLeft)
+	}
+
+	function onScrollLower(): void {
+		emit('scrollRight')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-scroll-row {
+		display: flex;
+		flex-direction: row;
+		position: relative;
+		width: 100%;
+	}
+
+	.cu-shop-scroll-row__scroll {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+	}
+
+	.cu-shop-scroll-row__content {
+		display: flex;
+		flex-direction: row;
+		width: 100%;
+	}
+
+	.cu-shop-scroll-row__mask {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		z-index: $shop-z-bar;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-scroll-row__mask--left {
+		left: 0;
+	}
+
+	.cu-shop-scroll-row__mask--right {
+		right: 0;
+	}
+
+	.cu-shop-scroll-row__mask--none {
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-scroll-row__mask--transparent {
+		background-color: $shop-bg-page;
+	}
+
+	.cu-shop-scroll-row__mask--shadow {
+		background-color: $shop-bg-surface;
+		box-shadow: 0 0 12rpx var(--cu-border-base, #dddddd);
+	}
+
+	.cu-shop-scroll-row__mask-text {
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-scroll-row__arrow {
+		width: 0;
+		height: 0;
+		margin-top: $shop-space-xs;
+		border-top-width: 12rpx;
+		border-top-style: solid;
+		border-top-color: transparent;
+		border-bottom-width: 12rpx;
+		border-bottom-style: solid;
+		border-bottom-color: transparent;
+	}
+
+	.cu-shop-scroll-row__arrow--right {
+		margin-left: $shop-space-xs;
+		border-left-width: 18rpx;
+		border-left-style: solid;
+		border-left-color: $shop-text-secondary;
+	}
+
+	.cu-shop-scroll-row__arrow--left {
+		margin-right: $shop-space-xs;
+		border-right-width: 18rpx;
+		border-right-style: solid;
+		border-right-color: $shop-text-secondary;
+	}
+</style>

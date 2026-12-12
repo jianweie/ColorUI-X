@@ -1,0 +1,114 @@
+<template>
+	<scroll-view class="shop-demo" direction="vertical">
+		<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">默认</text>
+			<cu-shop-ecard :dataList="listDefault" :cardAmountMin="1000" :cardAmountMax="500000" :placeholder="'请输入面值（分）'" @change="onChange" @changeInput="onChangeInput" @changeStep="onChangeStep" @inputChange="onInputChange" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">空态</text>
+			<cu-shop-ecard :dataList="listEmpty" :cardAmountMin="0" :cardAmountMax="0" @change="onChange" @changeStep="onChangeStep" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">长文本与边界值</text>
+			<cu-shop-ecard :dataList="listBoundary" :cardAmountMin="1000" :cardAmountMax="500000" :rowNum="1" :placeholder="'请输入 1000 到 500000 之间的整数（单位：分）'" @change="onChange" @changeInput="onChangeInput" @changeStep="onChangeStep" @inputChange="onInputChange" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">错误（本件无 error prop，以零值数据代替）</text>
+			<cu-shop-ecard :dataList="listError" :cardAmountMin="0" :cardAmountMax="0" @change="onChange" @changeStep="onChangeStep" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">加载（本件无 loading prop，跳过）</text>
+			<cu-shop-ecard :dataList="listDefault" :cardAmountMin="1000" :cardAmountMax="500000" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">暗黑</text>
+			<view class="cu-theme-dark"><cu-shop-ecard :dataList="listDefault" :cardAmountMin="1000" :cardAmountMax="500000" @change="onChange" @changeStep="onChangeStep" /></view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">品牌色</text>
+			<view class="cu-brand-pink"><cu-shop-ecard :dataList="listDefault" :cardAmountMin="1000" :cardAmountMax="500000" @change="onChange" @changeStep="onChangeStep" /></view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// R1-2 演示页：ecard（主数据 mockEcard()，面值列表取 denominationFen 的 1/2/5 倍；金额单位=分）。
+	import CuShopEcard from '@/pages/shop/components/cu-shop-ecard/cu-shop-ecard.uvue'
+	import { mockEcard, mockEcardEmpty, mockEcardBoundary, mockEcardError } from '@/common/shop/examples/mock/index.uts'
+
+	function buildList(base: UTSJSONObject): Array<any> {
+		const unit = base.getNumber('denominationFen', 0)
+		const seed = unit > 0 ? unit : 10000
+		const out: Array<any> = []
+		const item1: UTSJSONObject = { priceFen: seed }
+		const item2: UTSJSONObject = { priceFen: seed * 2 }
+		const item3: UTSJSONObject = { priceFen: seed * 5 }
+		out.push(item1)
+		out.push(item2)
+		out.push(item3)
+		return out
+	}
+
+	const eDefault = mockEcard()
+	const eEmpty = mockEcardEmpty()
+	const eBoundary = mockEcardBoundary()
+	const eError = mockEcardError()
+	const listDefault = ref(buildList(eDefault))
+	const listEmpty = ref(buildList(eEmpty))
+	const listBoundary = ref(buildList(eBoundary))
+	const listError = ref(buildList(eError))
+	const echoText = ref<string>('—')
+
+	function onChange(p: UTSJSONObject): void {
+		echoText.value = 'change ' + JSON.stringify(p)
+	}
+
+	function onChangeInput(p: UTSJSONObject): void {
+		echoText.value = 'changeInput ' + JSON.stringify(p)
+	}
+
+	function onChangeStep(p: UTSJSONObject): void {
+		echoText.value = 'changeStep ' + JSON.stringify(p)
+	}
+
+	function onInputChange(p: UTSJSONObject): void {
+		echoText.value = 'inputChange ' + JSON.stringify(p)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-demo {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+</style>

@@ -1,0 +1,355 @@
+<template>
+	<view class="cu-bingo-marquee" :class="rootClass" :style="rootStyle">
+		<view v-for="slotIndex in slotOrder" :key="slotIndex" class="cu-bingo-marquee__cell">
+			<view
+				v-if="slotIndex == 8"
+				class="cu-bingo-marquee__center"
+				:hover-class="centerHoverClass"
+				@tap="onCenterTap"
+			>
+				<slot name="start">
+					<text v-for="(line, lineIndex) in startLines" :key="lineIndex" class="cu-bingo-marquee__center-t">{{ line }}</text>
+				</slot>
+			</view>
+			<view v-else class="cu-bingo-marquee__item" :class="itemClass(slotIndex)" :style="itemStyle(slotIndex)">
+				<image v-if="prizeImageAt(slotIndex) != ''" class="cu-bingo-marquee__img" :src="prizeImageAt(slotIndex)" mode="aspectFit"></image>
+				<view v-else-if="slotIndex < prizes.length" class="cu-bingo-marquee__dot" :style="dotStyle(slotIndex)"></view>
+				<text v-if="prizeNameAt(slotIndex) != ''" class="cu-bingo-marquee__name" :class="nameClass(slotIndex)">{{ prizeNameAt(slotIndex) }}</text>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-bingo-marquee —— 跑马灯抽奖（R2-1，方案 §7.4）。
+	// 8 格顺时针：0 左上 → 1 上 → 2 右上 → 3 右 → 4 右下 → 5 下 → 6 左下 → 7 左；
+	// 本件是 12 件中唯一使用 setTimeout 链的例外（步进间隔每步都变），其余件走 ticker。
+	import { strOf } from '../../types.uts'
+	import { randomInt } from '../../utils/random.uts'
+
+	const props = defineProps({
+		prizeList: { type: Array, default: (): UTSJSONObject[] => [] },
+		prizeIndex: { type: Number, default: -1 },
+		speed: { type: Number, default: 150 },
+		circle: { type: Number, default: 30 },
+		turnsNumber: { type: Number, default: 2 },
+		width: { type: String, default: '300px' },
+		height: { type: String, default: '300px' },
+		startText: { type: String, default: '开始\n抽奖' },
+		bgColor: { type: String, default: '' },
+		itemColor: { type: String, default: '' },
+		activeColor: { type: String, default: '' },
+		disabled: { type: Boolean, default: false }
+	})
+
+	const emit = defineEmits(['start', 'end'])
+
+	const CELL_COUNT = 8
+	// DOM 顺序：第 5 个位置是中心按钮；索引按顺时针摆放
+	const slotOrder: number[] = [0, 1, 2, 7, 8, 3, 6, 5, 4]
+
+	const phase = ref<string>('idle')
+	const activeIndex = ref(-1)
+	const stepIndex = ref(0)
+	const totalSteps = ref(0)
+	const targetIndex = ref(-1)
+
+	// props.prizeList 元素静态类型是 Any?，直接当 UTSJSONObject 用会被 kotlin 拒（BLK-22，口径同 cu-bingo-hiteggs.uvue:77-85）
+	const prizes = computed((): UTSJSONObject[] => {
+		const out: UTSJSONObject[] = []
+		for (const it of props.prizeList) { out.push(it as UTSJSONObject) }
+		return out
+	})
+
+	const startLines = computed((): string[] => {
+		const out: string[] = []
+		const raw = props.startText
+		let current = ''
+		for (let i = 0; i < raw.length; i++) {
+			const ch = raw.charAt(i)
+			if (ch == '\n') {
+				out.push(current)
+				current = ''
+			} else {
+				current = current + ch
+			}
+		}
+		out.push(current)
+		return out
+	})
+
+	const rootClass = computed((): string => {
+		let c = 'cu-bingo-marquee'
+		if (props.disabled) { c = c + ' cu-bingo-marquee--disabled' }
+		return c
+	})
+
+	const rootStyle = computed((): string => {
+		let s = 'width:' + props.width + ';height:' + props.height + ';'
+		if (props.bgColor != '') { s = s + 'background-color:' + props.bgColor + ';' }
+		return s
+	})
+
+	const centerHoverClass = computed((): string => {
+		if (props.disabled) { return '' }
+		return 'cu-bingo-marquee__center--hover'
+	})
+
+	function isActive(index: number): boolean {
+		return activeIndex.value == index
+	}
+
+	function prizeAt(index: number): UTSJSONObject | null {
+		const list = prizes.value
+		if (index < 0 || index >= list.length) { return null }
+		return list[index]
+	}
+
+	function prizeNameAt(index: number): string {
+		const p = prizeAt(index)
+		if (p == null) { return '' }
+		return strOf(p, 'name')
+	}
+
+	function prizeImageAt(index: number): string {
+		const p = prizeAt(index)
+		if (p == null) { return '' }
+		return strOf(p, 'image')
+	}
+
+	function prizeColorAt(index: number): string {
+		const p = prizeAt(index)
+		if (p == null) { return '' }
+		return strOf(p, 'color')
+	}
+
+	function itemClass(index: number): string {
+		let c = 'cu-bingo-marquee__item'
+		if (index >= prizes.value.length) { c = c + ' cu-bingo-marquee__item--empty' }
+		if (isActive(index)) { c = c + ' cu-bingo-marquee__item--active' }
+		return c
+	}
+
+	function nameClass(index: number): string {
+		if (isActive(index)) { return 'cu-bingo-marquee__name--active' }
+		return ''
+	}
+
+	function itemStyle(index: number): string {
+		if (isActive(index) && props.activeColor != '') {
+			return 'background-color:' + props.activeColor + ';'
+		}
+		if (!isActive(index) && props.itemColor != '') {
+			return 'background-color:' + props.itemColor + ';'
+		}
+		return ''
+	}
+
+	function dotStyle(index: number): string {
+		const color = prizeColorAt(index)
+		if (color == '') { return '' }
+		return 'background-color:' + color + ';'
+	}
+
+	let timerId: number = 0
+
+	function clearTimer(): void {
+		if (timerId != 0) {
+			clearTimeout(timerId)
+			timerId = 0
+		}
+	}
+
+	function intervalFor(index: number): number {
+		const circle = props.circle > 0 ? Math.floor(props.circle) : 0
+		let value = 0
+		if (index < circle) {
+			value = props.speed - 4 * index
+		} else {
+			let base = props.speed
+			if (circle > 0) { base = props.speed - 4 * (circle - 1) }
+			value = base + 20 * (index - circle + 1)
+		}
+		if (value < 40) { return 40 }
+		if (value > 400) { return 400 }
+		return value
+	}
+
+	function finish(): void {
+		clearTimer()
+		phase.value = 'result'
+		activeIndex.value = targetIndex.value
+		const payload: UTSJSONObject = { index: targetIndex.value, prize: prizeAt(targetIndex.value) }
+		emit('end', payload)
+	}
+
+	function schedule(): void {
+		if (phase.value != 'running') { return }
+		const delay = intervalFor(stepIndex.value)
+		timerId = setTimeout((): void => {
+			timerId = 0
+			if (phase.value != 'running') { return }
+			stepIndex.value = stepIndex.value + 1
+			activeIndex.value = (activeIndex.value + 1) % CELL_COUNT
+			if (stepIndex.value >= totalSteps.value) {
+				finish()
+			} else {
+				schedule()
+			}
+		}, delay)
+	}
+
+	// 必须返回 boolean：App 端带参 void 暴露方法会被编译成 `callKotlinFunction(...) as Unit`，反射返回 null 抛 NPE
+	function start(index: number = -1): boolean {
+		if (props.disabled) { return false }
+		if (phase.value == 'running') { return false }
+		clearTimer()
+		let target = Math.floor(index)
+		if (target < 0 || target >= CELL_COUNT) {
+			target = randomInt(0, CELL_COUNT - 1)
+		}
+		const circle = props.circle > 0 ? Math.floor(props.circle) : 0
+		const turns = props.turnsNumber > 0 ? Math.floor(props.turnsNumber) : 0
+		const current = activeIndex.value >= 0 ? activeIndex.value : 0
+		const delta = (target - current + CELL_COUNT) % CELL_COUNT
+		targetIndex.value = target
+		stepIndex.value = 0
+		totalSteps.value = circle + turns * CELL_COUNT + delta
+		activeIndex.value = current
+		phase.value = 'running'
+		const payload: UTSJSONObject = { index: target }
+		emit('start', payload)
+		if (totalSteps.value <= 0) {
+			finish()
+			return true
+		}
+		schedule()
+		return true
+	}
+
+	function reset(): void {
+		clearTimer()
+		phase.value = 'idle'
+		activeIndex.value = -1
+		stepIndex.value = 0
+		totalSteps.value = 0
+		targetIndex.value = -1
+	}
+
+	function onCenterTap(): void {
+		if (props.disabled) { return }
+		if (phase.value == 'running') { return }
+		start(props.prizeIndex)
+	}
+
+	onUnmounted(() => {
+		clearTimer()
+	})
+
+	defineExpose({ start, reset })
+</script>
+
+<style lang="scss" scoped>
+	@import '../../theme/bingo-token.scss';
+
+	.cu-bingo-marquee {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		box-sizing: border-box;
+		background-color: var(--cu-bingo-cream, #fef2ce);
+		border-radius: $cu-bingo-radius;
+		overflow: hidden;
+	}
+
+	.cu-bingo-marquee--disabled {
+		opacity: 0.6;
+	}
+
+	.cu-bingo-marquee__cell {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 33.3333%;
+		height: 33.3333%;
+		padding: 6rpx;
+		box-sizing: border-box;
+	}
+
+	.cu-bingo-marquee__item {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		height: 100%;
+		box-sizing: border-box;
+		padding: 8rpx;
+		background-color: var(--cu-bingo-cream, #fef2ce);
+		border-width: 2rpx;
+		border-style: solid;
+		border-color: var(--cu-bingo-gold, #fbbd08);
+		border-radius: $cu-radius-md;
+		overflow: hidden;
+	}
+
+	.cu-bingo-marquee__item--empty {
+		background-color: var(--cu-bingo-card, #ffffff);
+		border-color: var(--cu-bingo-line, #dddddd);
+	}
+
+	.cu-bingo-marquee__item--active {
+		background-color: var(--cu-bingo-accent, #e54d42);
+		border-color: var(--cu-bingo-accent-2, #f37b1d);
+	}
+
+	.cu-bingo-marquee__img {
+		width: 56rpx;
+		height: 56rpx;
+	}
+
+	.cu-bingo-marquee__dot {
+		width: 40rpx;
+		height: 40rpx;
+		border-radius: 20rpx;
+		background-color: var(--cu-bingo-gold, #fbbd08);
+	}
+
+	.cu-bingo-marquee__name {
+		margin-top: 4rpx;
+		width: 100%;
+		text-align: center;
+		font-size: 22rpx;
+		color: var(--cu-bingo-ink, #333333);
+	}
+
+	.cu-bingo-marquee__name--active {
+		color: var(--cu-bingo-accent-ink, #fef2ce);
+	}
+
+	.cu-bingo-marquee__center {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		height: 100%;
+		box-sizing: border-box;
+		background-color: var(--cu-bingo-accent, #e54d42);
+		border-width: 2rpx;
+		border-style: solid;
+		border-color: var(--cu-bingo-accent-2, #f37b1d);
+		border-radius: $cu-radius-md;
+	}
+
+	.cu-bingo-marquee__center--hover {
+		opacity: 0.85;
+	}
+
+	.cu-bingo-marquee__center-t {
+		text-align: center;
+		font-size: 28rpx;
+		color: var(--cu-bingo-accent-ink, #fef2ce);
+	}
+</style>

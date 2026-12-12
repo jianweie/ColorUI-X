@@ -1,0 +1,209 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" scroll-y="true">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">标签栏</text>
+				<text class="demo__sub">底部固定导航栏</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-tabbar</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">随流</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-tabbar :value="cur" :fixed="false" :safeAreaInsetBottom="false" @change="onChange">
+						<cu-tabbar-item name="home" icon="cuIcon-home" text="首页" :parentValue="cur" @click="onItem"></cu-tabbar-item>
+						<cu-tabbar-item name="msg" icon="cuIcon-question" text="消息" :parentValue="cur" @click="onItem"></cu-tabbar-item>
+						<cu-tabbar-item name="map" icon="cuIcon-location" text="地图" :parentValue="cur" @click="onItem"></cu-tabbar-item>
+						<cu-tabbar-item name="tel" icon="cuIcon-phone" text="电话" :parentValue="cur" @click="onItem"></cu-tabbar-item>
+					</cu-tabbar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">不固定、带边框、不留底部安全区，三项一起关掉。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">边界</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-tabbar :value="cur2" :fixed="false" :border="false" :safeAreaInsetBottom="false">
+						<cu-tabbar-item name="a" icon="cuIcon-home" text="这是一个非常非常长的底部栏文案" :parentValue="cur2" @click="onItem2"></cu-tabbar-item>
+						<cu-tabbar-item name="b" icon="cuIcon-question" text="" :parentValue="cur2" @click="onItem2"></cu-tabbar-item>
+						<cu-tabbar-item name="" icon="cuIcon-location" text="无名项" :parentValue="cur2" @click="onItem2"></cu-tabbar-item>
+					</cu-tabbar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">无边框、超长文案、只有图标、名称为空永不激活四种。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">插槽</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-tabbar :value="cur3" :fixed="false" :safeAreaInsetBottom="false">
+						<cu-tabbar-item name="s" icon="" text="槽位项" :parentValue="cur3" @click="onItem3">
+							<template v-slot:active-icon>
+								<text class="demo__slot-on">★</text>
+							</template>
+							<template v-slot:inactive-icon>
+								<text class="demo__slot-off">☆</text>
+							</template>
+						</cu-tabbar-item>
+						<cu-tabbar-item name="t" icon="" :parentValue="cur3" @click="onItem3">
+							<template v-slot:text>
+								<text class="demo__slot-off">文字槽</text>
+							</template>
+						</cu-tabbar-item>
+					</cu-tabbar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">active-icon、inactive-icon、text 三个位；图标置空时回退到插槽。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">角标</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-tabbar :value="cur" :fixed="false" :safeAreaInsetBottom="false">
+						<cu-tabbar-item name="home" icon="cuIcon-home" text="带 dot" :dot="true" :parentValue="cur" @click="onItem"></cu-tabbar-item>
+						<cu-tabbar-item name="msg" icon="cuIcon-question" text="带 badge" badge="8" :parentValue="cur" @click="onItem"></cu-tabbar-item>
+					</cu-tabbar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">dot 与 badge 传入后本批不渲染，仅验声明不报错。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-tabbar :value="cur">
+						<cu-tabbar-item name="home" icon="cuIcon-home" text="首页" :parentValue="cur" @click="onItem"></cu-tabbar-item>
+						<cu-tabbar-item name="msg" icon="cuIcon-question" text="消息" :parentValue="cur" @click="onItem"></cu-tabbar-item>
+					</cu-tabbar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">固定、占位、留安全区三项都开；App 端吸底与安全区属真机待验项。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">层级</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-tabbar :value="cur" :fixed="false" :zIndex="1200" :safeAreaInsetBottom="false">
+						<cu-tabbar-item name="home" icon="cuIcon-home" text="首页" :parentValue="cur" @click="onItem"></cu-tabbar-item>
+						<cu-tabbar-item name="msg" icon="cuIcon-question" text="消息" :parentValue="cur" @click="onItem"></cu-tabbar-item>
+					</cu-tabbar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">zIndex 默认 1，显式传 1200 只验不报错，属渲染未核实族。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">激活态由页面显式下发 parentValue 到每个 item；change 事件由容器 provide 通道承接子件点击后上抛（只在与 value 不同的项上发，载荷 name，2026-10-27 台账 37 结案）；颜色 prop 不传值，落 item 内置激活类；⚠ 组件根的 @touchmove.stop.prevent 在 App 端阻断不了页面滚动（限制 34）；要锁滚动请在页面侧关根 scroll-view 的 scroll-y</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-tabbar demo 页（T2-D2，波次 2）——覆盖：默认 / border / fixed / placeholder / safeAreaInsetBottom / 超长文本 / 空值边界 / 槽位 / 事件回流
+	const cur = ref('home')
+	const cur2 = ref('a')
+	const cur3 = ref('s')
+	const changeEcho = ref('change 尚未触发（点非激活项应翻成 change=<name>）')
+
+	function onItem(name: string) {
+		cur.value = name
+	}
+
+	// 台账 37 的运行期判据：点非激活项后本行应翻成 change=<name>；点当前项不回显（参考实现不发）
+	function onChange(name: string) {
+		changeEcho.value = 'change=' + name
+	}
+
+	function onItem2(name: string) {
+		cur2.value = name
+	}
+
+	function onItem3(name: string) {
+		cur3.value = name
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+
+	.demo__slot-on {
+		font-size: $cu-font-size-lg;
+		color: $cu-color-blue;
+	}
+
+	.demo__slot-off {
+		font-size: $cu-font-size-lg;
+		color: $cu-text-placeholder;
+	}
+</style>

@@ -1,0 +1,252 @@
+<template>
+	<view class="cu-promo-floor-tab" :class="rootClass" :style="customStyle">
+		<slot>
+			<scroll-view v-if="isScroll" class="cu-promo-floor-tab__scroll" scroll-x="true">
+				<view class="cu-promo-floor-tab__scroll-content">
+					<view v-for="(item, index) in listItems" :key="index" class="cu-promo-floor-tab__item"
+						:class="itemClass(index)" @tap="onTap(item, index)" hover-class="cu-promo-floor-tab__item--hover">
+						<slot name="icon">
+							<image v-if="iconOf(item) != ''" :src="iconOf(item)" mode="aspectFit"
+								class="cu-promo-floor-tab__icon"></image>
+						</slot>
+						<view class="cu-promo-floor-tab__texts">
+							<text class="cu-promo-floor-tab__name">{{ nameOf(item) }}</text>
+							<text v-if="type == 'complex' && descOf(item) != ''"
+								class="cu-promo-floor-tab__desc">{{ descOf(item) }}</text>
+						</view>
+						<view v-if="showLine && type != 'complex' && index < listItems.length - 1"
+							class="cu-promo-floor-tab__line"></view>
+						<view v-if="type == 'base' && index == activeIndex" class="cu-promo-floor-tab__underline"></view>
+					</view>
+				</view>
+			</scroll-view>
+			<view v-else class="cu-promo-floor-tab__row">
+				<view v-for="(item, index) in listItems" :key="index" class="cu-promo-floor-tab__item"
+					:class="itemClass(index)" @tap="onTap(item, index)" hover-class="cu-promo-floor-tab__item--hover">
+					<slot name="icon">
+						<image v-if="iconOf(item) != ''" :src="iconOf(item)" mode="aspectFit"
+							class="cu-promo-floor-tab__icon"></image>
+					</slot>
+					<view class="cu-promo-floor-tab__texts">
+						<text class="cu-promo-floor-tab__name">{{ nameOf(item) }}</text>
+						<text v-if="type == 'complex' && descOf(item) != ''"
+							class="cu-promo-floor-tab__desc">{{ descOf(item) }}</text>
+					</view>
+					<view v-if="showLine && type != 'complex' && index < listItems.length - 1"
+						class="cu-promo-floor-tab__line"></view>
+					<view v-if="type == 'base' && index == activeIndex" class="cu-promo-floor-tab__underline"></view>
+				</view>
+			</view>
+		</slot>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-promo-floor-tab —— 楼层切换条（R3-2）。2 档 base / complex，不受 B-09 阻塞。
+	// 参考源码 src/packages/tab/index.vue 在本机不可用（目录缺失），以推卡片面模板与语义为准。
+	// 媒体统一用原生 <image>（同 R3-1：cu-image 内联宽高会覆盖 class 尺寸）。
+	import { promoField, promoText } from '../../utils/field.uts'
+	import { cuWarn } from '@/uni_modules/colorui-x/utils/logger.uts'
+	import type { PromoClickPayload, PromoChangePayload } from '../../types.uts'
+
+	const ALLOWED_TYPES: string[] = ['base', 'complex']
+
+	const props = defineProps({
+		items: { type: Array, default: (): UTSJSONObject[] => [] },
+		fieldMapping: { type: Object, default: (): UTSJSONObject => ({}) },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' },
+		type: { type: String, default: 'base' },
+		active: { type: Number, default: 0 },
+		scroll: { type: Boolean, default: false },
+		showLine: { type: Boolean, default: true }
+	})
+
+	const emit = defineEmits(['click', 'change'])
+
+	const overrides = computed((): UTSJSONObject => props.fieldMapping as UTSJSONObject)
+
+	function variant(): string {
+		if (ALLOWED_TYPES.indexOf(props.type) >= 0) { return props.type }
+		return 'base'
+	}
+
+	function nameOf(item: UTSJSONObject): string {
+		return promoText(promoField(item, overrides.value, 'name', ['name', 'cName', 'title']), '')
+	}
+
+	function descOf(item: UTSJSONObject): string {
+		return promoText(promoField(item, overrides.value, 'desc', ['desc', 'cDesc', 'subtitle']), '')
+	}
+
+	function iconOf(item: UTSJSONObject): string {
+		return promoText(promoField(item, overrides.value, 'icon', ['icon', 'cImage', 'img']), '')
+	}
+
+	// 空 name 的项不进渲染列表（卡面：v-for 内不渲染，非先渲染再隐藏）；过滤后下标即事件下标。
+	const listItems = computed((): UTSJSONObject[] => {
+		const out: UTSJSONObject[] = []
+		for (const it of props.items) {
+			const o: UTSJSONObject = it as UTSJSONObject
+			if (nameOf(o) != '') { out.push(o) }
+		}
+		return out
+	})
+
+	function normalizeActive(n: number): number {
+		const v: number = Math.floor(n)
+		if (v < 0 || v >= listItems.value.length) { return 0 }
+		return v
+	}
+
+	const activeIndex = ref(normalizeActive(props.active))
+
+	watch((): number => props.active, (v: number) => {
+		activeIndex.value = normalizeActive(v)
+	})
+
+	// 列表缩短后原激活下标可能越界：按同一口径回 0，避免下划线消失。
+	watch((): number => listItems.value.length, (len: number) => {
+		if (activeIndex.value >= len) { activeIndex.value = 0 }
+	})
+
+	const isScroll = computed((): boolean => props.scroll || listItems.value.length > 5)
+
+	function itemClass(index: number): string {
+		if (index != activeIndex.value) { return '' }
+		return 'cu-promo-floor-tab__item--active'
+	}
+
+	// 先更新内部激活，再按 click → change 顺序上抛；新下标与旧值相同则不发 change。
+	function onTap(item: UTSJSONObject, index: number) {
+		const changed: boolean = index != activeIndex.value
+		activeIndex.value = index
+		const clickPayload: PromoClickPayload = { item: item, index: index }
+		emit('click', clickPayload)
+		if (changed) {
+			const changePayload: PromoChangePayload = { value: nameOf(item), index: index }
+			emit('change', changePayload)
+		}
+	}
+
+	const rootClass = computed((): string => {
+		let c = ''
+		if (variant() == 'complex') { c = 'cu-promo-floor-tab--complex' }
+		if (props.customClass != '') { c = c == '' ? props.customClass : c + ' ' + props.customClass }
+		return c
+	})
+
+	onMounted(() => {
+		if (ALLOWED_TYPES.indexOf(props.type) < 0) {
+			cuWarn('[cu-promo-floor-tab] 未实现的 type=' + props.type + '，已落 base')
+		}
+	})
+</script>
+
+<style lang="scss" scoped>
+	@import '../../theme/promo-token.scss';
+
+	.cu-promo-floor-tab {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
+
+	/* 横向 scroll-view 自带 flex-direction: column（H5 会一路 inherit 到内容层），
+	   内容层再写 row 也只会被压成可视宽；必须在这里把行向下发给内部的滚动体。 */
+	.cu-promo-floor-tab__scroll {
+		display: flex;
+		flex-direction: row;
+		width: 100%;
+	}
+
+	/* 横滑内容层：row + 显式 flex-shrink: 0（cu-scroll-list 同口径），否则会被压成可视宽。 */
+	.cu-promo-floor-tab__scroll-content {
+		display: flex;
+		flex-direction: row;
+		flex-shrink: 0;
+	}
+
+	.cu-promo-floor-tab__row {
+		display: flex;
+		flex-direction: row;
+		width: 100%;
+	}
+
+	.cu-promo-floor-tab__item {
+		position: relative;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding: 16rpx 24rpx 20rpx 24rpx;
+	}
+
+	/* 非横滑时均分整行；横滑时按内容宽度、不收缩。 */
+	.cu-promo-floor-tab__row .cu-promo-floor-tab__item {
+		flex: 1;
+	}
+
+	.cu-promo-floor-tab__scroll-content .cu-promo-floor-tab__item {
+		flex-shrink: 0;
+	}
+
+	.cu-promo-floor-tab__item--hover {
+		opacity: 0.92;
+	}
+
+	.cu-promo-floor-tab__icon {
+		width: 40rpx;
+		height: 40rpx;
+		margin-right: 8rpx;
+		flex-shrink: 0;
+	}
+
+	.cu-promo-floor-tab__texts {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.cu-promo-floor-tab__name {
+		font-size: 28rpx;
+		color: $promo-text-main;
+	}
+
+	/* 卡面 R3-2 §实现语义 5：base 激活色走品牌主色，complex 激活名同色。
+	   与档位对照表 `_variants/README.md:48-49`（红字 / 红色圆角块）冲突，见台账 220。 */
+	.cu-promo-floor-tab__item--active .cu-promo-floor-tab__name {
+		color: var(--cu-color-blue, #0081ff);
+		font-weight: bold;
+	}
+
+	.cu-promo-floor-tab__desc {
+		margin-top: 4rpx;
+		font-size: 24rpx;
+		color: var(--cu-text-secondary, #888888);
+	}
+
+	/* 分隔线：相邻项之间 1rpx，绝对定位在右缘（complex 档不画）。 */
+	.cu-promo-floor-tab__line {
+		position: absolute;
+		right: 0;
+		top: 24rpx;
+		bottom: 28rpx;
+		width: 1rpx;
+		background-color: $promo-border;
+	}
+
+	/* 激活下划线：固定宽 40rpx、高 4rpx，项底居中（不量文字宽度）。 */
+	.cu-promo-floor-tab__underline {
+		position: absolute;
+		left: 50%;
+		bottom: 0;
+		margin-left: -20rpx;
+		width: 40rpx;
+		height: 4rpx;
+		border-radius: 2rpx;
+		background-color: var(--cu-color-blue, #0081ff);
+	}
+</style>

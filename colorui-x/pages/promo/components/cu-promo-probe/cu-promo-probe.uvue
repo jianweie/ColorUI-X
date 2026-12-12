@@ -1,0 +1,120 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]" @tap="onClick">
+		<cu-image :src="cover" :width="120" :height="120" :radius="12"></cu-image>
+		<view class="cu-promo-probe__body">
+			<text class="cu-promo-probe__title">{{ title }}</text>
+			<text class="cu-promo-probe__nested">a.b = {{ nested }} · list[0] = {{ firstOfList }} · price = {{ price }}</text>
+			<slot>
+				<text class="cu-promo-probe__slot">默认插槽兜底</text>
+			</slot>
+			<slot name="tag">
+				<text class="cu-promo-probe__tag">标签</text>
+			</slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-promo-probe —— R0 临时探针件（不进 26 件清单，R1 起用真实件复验）。
+	// 只验三件事：单件包目录层级下 ../../types.uts、../../utils/field.uts、../../../colorui-x/components 三类路径可编译；
+	// fieldMapping 覆盖生效；click 载荷能带 item / index。
+	import CuImage from '@/uni_modules/colorui-x/components/cu-image/cu-image.uvue'
+	import type { PromoClickPayload } from '../../types.uts'
+	import { promoField, promoNumber, promoPick, promoText } from '../../utils/field.uts'
+
+	const props = defineProps({
+		items: { type: Array, default: (): UTSJSONObject[] => [] },
+		fieldMapping: { type: Object, default: (): UTSJSONObject => ({}) },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['click'])
+
+	const firstItem = computed((): UTSJSONObject => {
+		if (props.items.length == 0) { return {} }
+		return props.items[0] as UTSJSONObject
+	})
+
+	const overrides = computed((): UTSJSONObject => {
+		return props.fieldMapping as UTSJSONObject
+	})
+
+	const rootClass = computed((): string => {
+		let c = 'cu-promo-probe'
+		if (props.customClass != '') { c = c + ' ' + props.customClass }
+		return c
+	})
+
+	const title = computed((): string => {
+		return promoText(promoField(firstItem.value, overrides.value, 'name', ['name', 'title', 'goodsName']), '未命名')
+	})
+
+	const cover = computed((): string => {
+		return promoText(promoField(firstItem.value, overrides.value, 'img', ['img', 'image', 'pic']), '')
+	})
+
+	const nested = computed((): string => {
+		return promoText(promoPick(firstItem.value, 'a.b'), '空')
+	})
+
+	const firstOfList = computed((): string => {
+		return promoText(promoPick(firstItem.value, 'list[0]'), '空')
+	})
+
+	const price = computed((): number => {
+		return promoNumber(promoField(firstItem.value, overrides.value, 'price', ['price', 'pPrice', 'salePrice']), 0)
+	})
+
+	function onClick(): void {
+		const payload: PromoClickPayload = { item: firstItem.value, index: 0 }
+		emit('click', payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../theme/promo-token.scss';
+
+	.cu-promo-probe {
+		display: flex;
+		flex-direction: row;
+		padding: $promo-gap;
+		background-color: $promo-card-bg;
+		border-radius: $promo-radius;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $promo-border;
+	}
+
+	.cu-promo-probe__body {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $promo-gap;
+	}
+
+	.cu-promo-probe__title {
+		font-size: $promo-name-size;
+		color: $promo-text-main;
+	}
+
+	.cu-promo-probe__nested {
+		margin-top: 8rpx;
+		font-size: $promo-desc-size;
+		color: $promo-text-sub;
+	}
+
+	.cu-promo-probe__slot {
+		margin-top: 8rpx;
+		font-size: $promo-desc-size;
+		color: $promo-text-main;
+	}
+
+	.cu-promo-probe__tag {
+		margin-top: 8rpx;
+		font-size: $promo-desc-size;
+		color: $promo-tag-red;
+	}
+</style>

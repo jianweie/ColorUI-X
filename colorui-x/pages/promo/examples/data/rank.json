@@ -1,0 +1,32 @@
+[
+  {
+    "id": "r-001",
+    "rank": 1,
+    "image": "https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo",
+    "name": "无线蓝牙耳机",
+    "desc": "主动降噪，续航 30 小时",
+    "price": 299,
+    "linePrice": 499,
+    "tag": "热销榜首"
+  },
+  {
+    "id": "r-002",
+    "rank": 2,
+    "image": "https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo",
+    "name": "便携保温杯",
+    "desc": "316 不锈钢，12 小时保温",
+    "price": 89,
+    "linePrice": 129,
+    "tag": "口碑好物"
+  },
+  {
+    "id": "r-003",
+    "rank": 3,
+    "image": "https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo",
+    "name": "护眼台灯",
+    "desc": "无频闪，三档色温",
+    "price": 159,
+    "linePrice": 219,
+    "tag": "回购推荐"
+  }
+]

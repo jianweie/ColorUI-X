@@ -1,0 +1,312 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（未选满）</text></view>
+					<view class="shop-demo__btn" @tap="applyPicked"><text class="shop-demo__btn-t">已选满（可提交）</text></view>
+					<view class="shop-demo__btn" @tap="applyReschedule"><text class="shop-demo__btn-t">改约文案</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空数据</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（长地址 / 长备注）</text></view>
+					<view class="shop-demo__btn" @tap="applyError"><text class="shop-demo__btn-t">错误（零值数据）</text></view>
+					<view class="shop-demo__btn" @tap="applySubmitting"><text class="shop-demo__btn-t">提交中</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+					<view class="shop-demo__btn" @tap="applySlots"><text class="shop-demo__btn-t">header + footer 插槽</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">日期与时段取 mockDeliveryDates()（3 天 × 3 时段，含「已约满」与整日禁用）；地址 / 联系人 / 备注取 mockInstallAppointment()，边界档取 mockInstallAppointmentBoundary()。本件无 loading prop，提交中用 submitting=true 作加载档。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">点日期 / 时段发 change { field, value }；点地址发 change（field=address）；联系人 / 备注失焦发 change；未选满时提交禁用，选满后 submit 只发 { data, valid, errors }；appointmentId 非空时按钮为「确认改约」，点 × 或遮罩先出内联二次确认，确认后才发 update:show(false) + cancel。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-install-appointment :show="show" :dates="dates" :value="value" :address="address"
+						:contact="contact" :remark="remark" :appointmentId="appointmentId" :submitting="submitting"
+						@update:show="onUpdateShow" @change="onChange" @submit="onSubmit" @cancel="onCancel">
+						<template #header>
+							<view v-if="slotsOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">header 插槽：安装前 30 分钟电话联系</text>
+							</view>
+						</template>
+						<template #footer>
+							<view v-if="slotsOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">footer 插槽：改约需在安装前 4 小时操作</text>
+							</view>
+						</template>
+					</cu-shop-install-appointment>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R7-2 演示页：install-appointment（未选满 / 已选满 / 改约 / 空 / 边界 / 错误 / 提交中 / 暗黑 / 品牌色 / 两个插槽）。
+	import CuShopInstallAppointment from '@/pages/shop/components/cu-shop-install-appointment/cu-shop-install-appointment.uvue'
+	import { mockInstallAppointment, mockInstallAppointmentEmpty, mockInstallAppointmentBoundary } from '@/common/shop/examples/mock/index.uts'
+	import { mockDeliveryDates } from '@/common/shop/examples/mock/nested.uts'
+
+	const baseAppt = mockInstallAppointment()
+	const emptyAppt = mockInstallAppointmentEmpty()
+	const boundaryAppt = mockInstallAppointmentBoundary()
+	const baseDates = mockDeliveryDates()
+	const emptyDates: Array<any> = []
+	const pickedValue: UTSJSONObject = { dateId: '2026-11-02', slotId: 'slot-1102-1400' }
+	const boundaryValue: UTSJSONObject = { dateId: '2026-11-02', slotId: 'slot-1102-1900' }
+	const emptyValue: UTSJSONObject = {}
+	const emptyAddress: UTSJSONObject = {}
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function addressOf(obj: UTSJSONObject): UTSJSONObject {
+		return toObj(obj.getJSON('address'))
+	}
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const show = ref<boolean>(false)
+	const dates = ref<Array<any>>(baseDates)
+	const value = ref<UTSJSONObject>(emptyValue)
+	const address = ref<UTSJSONObject>(addressOf(baseAppt))
+	const contact = ref<string>(baseAppt.getString('contactName', ''))
+	const remark = ref<string>(baseAppt.getString('remark', ''))
+	const appointmentId = ref<string>('')
+	const submitting = ref<boolean>(false)
+	const slotsOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		dates.value = baseDates
+		value.value = emptyValue
+		address.value = addressOf(baseAppt)
+		contact.value = baseAppt.getString('contactName', '')
+		remark.value = baseAppt.getString('remark', '')
+		appointmentId.value = ''
+		submitting.value = false
+		slotsOn.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		show.value = true
+		echoText.value = '档位：默认（未选满，提交禁用）'
+	}
+
+	function applyPicked(): void {
+		resetAll()
+		value.value = pickedValue
+		show.value = true
+		echoText.value = '档位：已选满（可提交）'
+	}
+
+	function applyReschedule(): void {
+		resetAll()
+		value.value = pickedValue
+		appointmentId.value = 'install-9001'
+		show.value = true
+		echoText.value = '档位：改约（按钮「确认改约」，取消需二次确认）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		dates.value = emptyDates
+		show.value = true
+		echoText.value = '档位：空数据（dates=[]）'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		address.value = addressOf(boundaryAppt)
+		contact.value = boundaryAppt.getString('contactName', '')
+		remark.value = boundaryAppt.getString('remark', '')
+		value.value = boundaryValue
+		show.value = true
+		echoText.value = '档位：边界（长地址 / 长备注；切到 11-03 可见整日禁用）'
+	}
+
+	function applyError(): void {
+		resetAll()
+		dates.value = emptyDates
+		address.value = emptyAddress
+		contact.value = ''
+		remark.value = ''
+		show.value = true
+		echoText.value = '档位：错误（零值数据，本件无 error prop）'
+	}
+
+	function applySubmitting(): void {
+		resetAll()
+		value.value = pickedValue
+		submitting.value = true
+		show.value = true
+		echoText.value = '档位：提交中（按钮 loading）'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		show.value = true
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		show.value = true
+		echoText.value = '档位：品牌色'
+	}
+
+	function applySlots(): void {
+		resetAll()
+		slotsOn.value = true
+		show.value = true
+		echoText.value = '档位：header + footer 插槽'
+	}
+
+	function onUpdateShow(val: boolean): void {
+		show.value = val
+		echoText.value = 'update:show（' + (val ? 'true' : 'false') + '）'
+	}
+
+	function onChange(payload: UTSJSONObject): void {
+		const field = payload.getString('field', '')
+		if (field == 'address') {
+			const addr = toObj(payload.getJSON('value'))
+			echoText.value = 'change（field=address, id=' + addr.getString('id', '') + '）'
+			return
+		}
+		const text = payload.getString('value', '')
+		echoText.value = 'change（field=' + field + ', value=' + text + '）'
+		if (field == 'dateId' || field == 'slotId') {
+			const cur = value.value
+			const next: UTSJSONObject = { dateId: cur.getString('dateId', ''), slotId: cur.getString('slotId', '') }
+			next.set(field, text)
+			value.value = next
+		}
+		if (field == 'contact') {
+			contact.value = text
+		}
+		if (field == 'remark') {
+			remark.value = text
+		}
+	}
+
+	function onSubmit(payload: UTSJSONObject): void {
+		const data = toObj(payload.getJSON('data'))
+		const errors = payload.getArray('errors')
+		const errCount = errors == null ? 0 : (errors as Array<any>).length
+		echoText.value = 'submit（valid=' + (payload.getBoolean('valid', false) ? 'true' : 'false') + ', dateId=' + data.getString('dateId', '') + ', slotId=' + data.getString('slotId', '') + ', errors=' + errCount + '）'
+	}
+
+	function onCancel(): void {
+		echoText.value = 'cancel（本次预约已取消）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

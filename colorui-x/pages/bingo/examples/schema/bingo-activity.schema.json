@@ -1,0 +1,85 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "BingoActivity",
+	"description": "活动实体。type 取 12 件组件之一的 slug；时间一律 ISO 8601 带时区。",
+	"type": "object",
+	"required": ["id", "title", "type", "startAt", "endAt", "dailyLimit", "totalLimit", "prizes", "rules"],
+	"additionalProperties": false,
+	"properties": {
+		"id": {
+			"type": "string",
+			"minLength": 1
+		},
+		"title": {
+			"type": "string",
+			"minLength": 1
+		},
+		"type": {
+			"type": "string",
+			"enum": [
+				"turntable",
+				"marquee",
+				"square-nine",
+				"scratch-card",
+				"gift-box",
+				"lotto-roll",
+				"hiteggs",
+				"gift-rain",
+				"luck-shake",
+				"doll-machine",
+				"shake-dice",
+				"guess-gift"
+			]
+		},
+		"startAt": {
+			"type": "string",
+			"format": "date-time"
+		},
+		"endAt": {
+			"type": "string",
+			"format": "date-time"
+		},
+		"dailyLimit": {
+			"type": "integer",
+			"minimum": 0
+		},
+		"totalLimit": {
+			"type": "integer",
+			"minimum": 0
+		},
+		"prizes": {
+			"type": "array",
+			"minItems": 1,
+			"items": {
+				"$ref": "#/$defs/prize"
+			}
+		},
+		"rules": {
+			"type": "string"
+		}
+	},
+	"$defs": {
+		"prize": {
+			"type": "object",
+			"required": ["id", "name", "image", "color"],
+			"additionalProperties": false,
+			"properties": {
+				"id": {
+					"type": "string",
+					"minLength": 1
+				},
+				"name": {
+					"type": "string",
+					"minLength": 1
+				},
+				"image": {
+					"type": "string"
+				},
+				"color": {
+					"type": "string",
+					"pattern": "^#[0-9a-fA-F]{6}$"
+				}
+			}
+		}
+	}
+}

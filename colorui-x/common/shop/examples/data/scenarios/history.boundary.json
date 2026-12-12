@@ -1,0 +1,21 @@
+{
+	"id": "history-9001-boundary",
+	"groups": [
+		{
+			"date": "2027-12-31",
+			"label": "今天",
+			"items": [
+				{ "id": "history-item-1-boundary", "goodsId": "goods-88001-boundary", "title": "南山田舍有机山茶油低温冷榨一级压榨野生木本油料高烟点家庭装 500ml 礼盒装（附赠油茶籽皂一块）Organic Cold-Pressed Camellia Oil Premium Gift Edition 🌾", "imageUrl": "https://picsum.photos/seed/history-9001-boundary/200/200", "priceFen": 999999999, "visitedAt": "2027-12-31T23:59:59+08:00" }
+			]
+		},
+		{
+			"date": "2026-01-01",
+			"label": "更早",
+			"items": [
+				{ "id": "history-item-2-boundary", "goodsId": "goods-88002-boundary", "title": "高山云雾绿茶明前嫩芽手工炒制罐装 250g", "imageUrl": "https://picsum.photos/seed/history-9001-boundary-2/200/200", "priceFen": 0, "visitedAt": "2026-01-01T00:00:00+08:00" }
+			]
+		}
+	],
+	"total": 999999,
+	"isEditing": true
+}

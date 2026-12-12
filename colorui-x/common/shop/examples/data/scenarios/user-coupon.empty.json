@@ -1,0 +1,23 @@
+{
+	"id": "",
+	"coupon": {
+		"id": "",
+		"title": "",
+		"type": "",
+		"status": "",
+		"amountFen": 0,
+		"thresholdFen": 0,
+		"tagText": "",
+		"validFrom": "",
+		"validTo": "",
+		"description": "",
+		"isReceived": false
+	},
+	"status": "",
+	"isUsable": false,
+	"reason": "",
+	"isBest": false,
+	"isSelected": false,
+	"discountFen": 0,
+	"expiresAt": ""
+}

@@ -1,0 +1,180 @@
+{
+	"openapi": "3.1.0",
+	"info": {
+		"title": "Bingo 抽奖接口（示例）",
+		"version": "0.1.0",
+		"description": "仅供组件接入演示与对接参考，不是可上线的服务；示例中的 userId 与幂等键均为占位符。"
+	},
+	"servers": [
+		{
+			"url": "https://example.invalid"
+		}
+	],
+	"paths": {
+		"/api/bingo/draw": {
+			"post": {
+				"summary": "抽一次奖",
+				"description": "结果只由后端决定；前端拿到 prizeIndex 后只负责演动画。",
+				"operationId": "drawBingoPrize",
+				"security": [
+					{
+						"bearerAuth": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "Idempotency-Key",
+						"in": "header",
+						"required": true,
+						"description": "幂等键，重试必须复用",
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/BingoDrawRequest"
+							},
+							"example": {
+								"activityId": "act_001",
+								"userId": "u_001",
+								"idempotencyKey": "3f2c8a0e-0000-4000-8000-000000000000",
+								"clientTime": "2026-10-30T12:00:00+08:00"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "业务结果；code 为 0 成功，其余见错误码表",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/BingoDrawResponse"
+								},
+								"example": {
+									"code": 0,
+									"message": "ok",
+									"requestId": "req_001",
+									"prizeId": "p_coupon",
+									"prizeIndex": 2,
+									"prize": {
+										"id": "p_coupon",
+										"name": "满 200 减 50 券",
+										"image": "",
+										"color": "#fbbd08"
+									},
+									"remainingChances": 2
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "参数错误"
+					},
+					"401": {
+						"description": "未鉴权"
+					}
+				}
+			}
+		}
+	},
+	"components": {
+		"securitySchemes": {
+			"bearerAuth": {
+				"type": "http",
+				"scheme": "bearer"
+			}
+		},
+		"schemas": {
+			"BingoPrize": {
+				"type": "object",
+				"required": ["id", "name", "image", "color"],
+				"additionalProperties": false,
+				"properties": {
+					"id": {
+						"type": "string",
+						"minLength": 1
+					},
+					"name": {
+						"type": "string",
+						"minLength": 1
+					},
+					"image": {
+						"type": "string"
+					},
+					"color": {
+						"type": "string",
+						"pattern": "^#[0-9a-fA-F]{6}$"
+					}
+				}
+			},
+			"BingoDrawRequest": {
+				"type": "object",
+				"required": ["activityId", "userId", "idempotencyKey", "clientTime"],
+				"additionalProperties": false,
+				"properties": {
+					"activityId": {
+						"type": "string",
+						"minLength": 1
+					},
+					"userId": {
+						"type": "string",
+						"minLength": 1
+					},
+					"idempotencyKey": {
+						"type": "string",
+						"minLength": 1
+					},
+					"clientTime": {
+						"type": "string",
+						"format": "date-time"
+					}
+				}
+			},
+			"BingoDrawResponse": {
+				"type": "object",
+				"required": ["code", "message", "requestId", "prizeId", "prizeIndex", "prize", "remainingChances"],
+				"additionalProperties": false,
+				"properties": {
+					"code": {
+						"type": "integer",
+						"enum": [0, 1001, 1002, 1003, 1004, 1005, 1006, 5000]
+					},
+					"message": {
+						"type": "string"
+					},
+					"requestId": {
+						"type": "string",
+						"minLength": 1
+					},
+					"prizeId": {
+						"type": "string"
+					},
+					"prizeIndex": {
+						"type": "integer",
+						"minimum": -1
+					},
+					"prize": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/BingoPrize"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"remainingChances": {
+						"type": "integer",
+						"minimum": 0
+					}
+				}
+			}
+		}
+	}
+}

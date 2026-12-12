@@ -1,0 +1,549 @@
+<template>
+	<view class="cu-shop-invoice-detail" :class="rootClass" :style="[customStyle]">
+		<view class="cu-shop-invoice-detail__header"><slot name="header"></slot></view>
+
+		<view v-if="loading" class="cu-shop-invoice-detail__loading">
+			<cu-loading-icon :show="true" mode="circle" :text="loadingText"></cu-loading-icon>
+		</view>
+		<view v-else-if="isEmpty" class="cu-shop-invoice-detail__empty">
+			<text class="cu-shop-invoice-detail__empty-t">{{ emptyText }}</text>
+		</view>
+		<view v-else class="cu-shop-invoice-detail__body">
+			<view class="cu-shop-invoice-detail__hero">
+				<view class="cu-shop-invoice-detail__hero-head">
+					<text class="cu-shop-invoice-detail__title">{{ titleText }}</text>
+					<view class="cu-shop-invoice-detail__status">
+						<text :class="statusTextClass">{{ statusText }}</text>
+					</view>
+				</view>
+				<view class="cu-shop-invoice-detail__amount-row">
+					<text class="cu-shop-invoice-detail__amount-label">{{ amountLabel }}</text>
+					<text class="cu-shop-invoice-detail__amount">{{ amountText }}</text>
+				</view>
+			</view>
+
+			<view class="cu-shop-invoice-detail__rows">
+				<view class="cu-shop-invoice-detail__row">
+					<text class="cu-shop-invoice-detail__label">{{ typeLabel }}</text>
+					<text class="cu-shop-invoice-detail__value">{{ typeText }}</text>
+				</view>
+				<view class="cu-shop-invoice-detail__row">
+					<text class="cu-shop-invoice-detail__label">{{ titleTypeLabel }}</text>
+					<text class="cu-shop-invoice-detail__value">{{ titleTypeText }}</text>
+				</view>
+				<view class="cu-shop-invoice-detail__row">
+					<text class="cu-shop-invoice-detail__label">{{ titleLabel }}</text>
+					<text class="cu-shop-invoice-detail__value">{{ titleText }}</text>
+				</view>
+				<view class="cu-shop-invoice-detail__row">
+					<text class="cu-shop-invoice-detail__label">{{ taxNoLabel }}</text>
+					<view class="cu-shop-invoice-detail__value-row">
+						<text class="cu-shop-invoice-detail__value">{{ taxNoText }}</text>
+						<view v-if="taxNoRaw != ''" class="cu-shop-invoice-detail__copy">
+							<cu-button type="info" plain size="small" :text="copyText" @click="onCopyTaxNo"></cu-button>
+						</view>
+					</view>
+				</view>
+				<view class="cu-shop-invoice-detail__row">
+					<text class="cu-shop-invoice-detail__label">{{ orderIdLabel }}</text>
+					<view class="cu-shop-invoice-detail__value-row">
+						<text class="cu-shop-invoice-detail__value">{{ orderIdText }}</text>
+						<view v-if="orderIdRaw != ''" class="cu-shop-invoice-detail__copy">
+							<cu-button type="info" plain size="small" :text="copyText" @click="onCopyOrderId"></cu-button>
+						</view>
+					</view>
+				</view>
+				<view class="cu-shop-invoice-detail__row">
+					<text class="cu-shop-invoice-detail__label">{{ invoiceNoLabel }}</text>
+					<view class="cu-shop-invoice-detail__value-row">
+						<text class="cu-shop-invoice-detail__value">{{ invoiceNoText }}</text>
+						<view v-if="invoiceNoRaw != ''" class="cu-shop-invoice-detail__copy">
+							<cu-button type="info" plain size="small" :text="copyText" @click="onCopyInvoiceNo"></cu-button>
+						</view>
+					</view>
+				</view>
+				<view class="cu-shop-invoice-detail__row">
+					<text class="cu-shop-invoice-detail__label">{{ invoiceCodeLabel }}</text>
+					<view class="cu-shop-invoice-detail__value-row">
+						<text class="cu-shop-invoice-detail__value">{{ invoiceCodeText }}</text>
+						<view v-if="invoiceCodeRaw != ''" class="cu-shop-invoice-detail__copy">
+							<cu-button type="info" plain size="small" :text="copyText" @click="onCopyInvoiceCode"></cu-button>
+						</view>
+					</view>
+				</view>
+				<view class="cu-shop-invoice-detail__row">
+					<text class="cu-shop-invoice-detail__label">{{ issuedAtLabel }}</text>
+					<text class="cu-shop-invoice-detail__value">{{ issuedAtText }}</text>
+				</view>
+				<view class="cu-shop-invoice-detail__row">
+					<text class="cu-shop-invoice-detail__label">{{ emailLabel }}</text>
+					<text class="cu-shop-invoice-detail__value">{{ emailText }}</text>
+				</view>
+			</view>
+
+			<view v-if="showReject" class="cu-shop-invoice-detail__reject">
+				<text class="cu-shop-invoice-detail__reject-label">{{ rejectLabel }}</text>
+				<text class="cu-shop-invoice-detail__reject-t">{{ rejectText }}</text>
+			</view>
+
+			<view v-if="showActions" class="cu-shop-invoice-detail__actions">
+				<view class="cu-shop-invoice-detail__action">
+					<cu-button type="primary" plain size="small" :text="resendText" :disabled="canResend == false"
+						@click="onResend"></cu-button>
+				</view>
+				<view class="cu-shop-invoice-detail__action">
+					<cu-button type="primary" size="small" :text="downloadText" :disabled="canDownload == false"
+						@click="onDownload"></cu-button>
+				</view>
+			</view>
+		</view>
+
+		<view class="cu-shop-invoice-detail__footer"><slot name="footer"></slot></view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-invoice-detail —— 发票详情（R10-2 自研）。
+	// 契约：3 条数据 props（invoice / showActions / loading）+ 4 条 mixin；事件 resend{email} / download{url} / copy{text,field}；
+	//       插槽 header / footer。
+	// 规则：发票号码 / 发票代码 / 订单号等纯数字每 4 位从右分组显示（复制取原文）；金额只走 utils/price.uts；
+	//       状态徽标 pending 待开 / issued 已开 / rejected 已驳回；驳回显示原因；下载只 emit URL，不调下载 API。
+	// 不请求接口、不持久化、不弹 toast、不写剪贴板。
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import CuLoadingIcon from '@/uni_modules/colorui-x/components/cu-loading-icon/cu-loading-icon.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+
+	const props = defineProps({
+		invoice: { type: Object, required: true },
+		showActions: { type: Boolean, default: true },
+		loading: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['resend', 'download', 'copy'])
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function rawOf(key: string): string {
+		return toObj(props.invoice).getString(key, '')
+	}
+
+	function isAllDigits(text: string): boolean {
+		if (text.length == 0) {
+			return false
+		}
+		for (let i = 0; i < text.length; i++) {
+			if ('0123456789'.indexOf(text.substring(i, i + 1)) < 0) {
+				return false
+			}
+		}
+		return true
+	}
+
+	// 纯数字长串每 4 位分组（从右往左数）；非纯数字与非长串原样返回。
+	function groupDigits(text: string): string {
+		if (text == '' || text.length <= 4 || !isAllDigits(text)) {
+			return text
+		}
+		let out = ''
+		let count = 0
+		for (let i = text.length - 1; i >= 0; i--) {
+			out = text.substring(i, i + 1) + out
+			count = count + 1
+			if (count % 4 == 0 && i > 0) {
+				out = ' ' + out
+			}
+		}
+		return out
+	}
+
+	function displayText(text: string): string {
+		return text == '' ? '-' : text
+	}
+
+	const idRaw = computed((): string => rawOf('id'))
+
+	const titleRaw = computed((): string => rawOf('title'))
+
+	const statusRaw = computed((): string => rawOf('status'))
+
+	const typeRaw = computed((): string => rawOf('type'))
+
+	const titleTypeRaw = computed((): string => rawOf('titleType'))
+
+	const taxNoRaw = computed((): string => rawOf('taxNo'))
+
+	const orderIdRaw = computed((): string => rawOf('orderId'))
+
+	const invoiceNoRaw = computed((): string => rawOf('invoiceNo'))
+
+	const invoiceCodeRaw = computed((): string => rawOf('invoiceCode'))
+
+	const emailRaw = computed((): string => rawOf('email'))
+
+	const downloadUrlRaw = computed((): string => rawOf('downloadUrl'))
+
+	const rejectReasonRaw = computed((): string => rawOf('rejectReason'))
+
+	const issuedAtRaw = computed((): string => rawOf('issuedAt'))
+
+	const amountFen = computed((): number => toObj(props.invoice).getNumber('amountFen', 0))
+
+	const isEmpty = computed((): boolean => idRaw.value == '' && titleRaw.value == '' && invoiceNoRaw.value == '')
+
+	const titleText = computed((): string => displayText(titleRaw.value))
+
+	const taxNoText = computed((): string => displayText(groupDigits(taxNoRaw.value)))
+
+	const orderIdText = computed((): string => displayText(groupDigits(orderIdRaw.value)))
+
+	const invoiceNoText = computed((): string => displayText(groupDigits(invoiceNoRaw.value)))
+
+	const invoiceCodeText = computed((): string => displayText(groupDigits(invoiceCodeRaw.value)))
+
+	const emailText = computed((): string => displayText(emailRaw.value))
+
+	const rejectText = computed((): string => rejectReasonRaw.value)
+
+	const issuedAtText = computed((): string => {
+		const raw = issuedAtRaw.value
+		if (raw == '') {
+			return '-'
+		}
+		if (raw.length < 16) {
+			return raw
+		}
+		return raw.substring(0, 10) + ' ' + raw.substring(11, 16)
+	})
+
+	const amountText = computed((): string => formatFen(amountFen.value, true, shopCurrencySymbol.value))
+
+	const statusText = computed((): string => {
+		if (statusRaw.value == 'pending') {
+			return cuShopT('shop.invoiceDetail.statusPending')
+		}
+		if (statusRaw.value == 'rejected') {
+			return cuShopT('shop.invoiceDetail.statusRejected')
+		}
+		if (statusRaw.value == 'issued') {
+			return cuShopT('shop.invoiceDetail.statusIssued')
+		}
+		return '-'
+	})
+
+	const statusTextClass = computed((): string => {
+		let cls = 'cu-shop-invoice-detail__status-t'
+		if (statusRaw.value == 'pending') {
+			cls += ' cu-shop-invoice-detail__status-t--pending'
+		} else if (statusRaw.value == 'rejected') {
+			cls += ' cu-shop-invoice-detail__status-t--rejected'
+		} else if (statusRaw.value == 'issued') {
+			cls += ' cu-shop-invoice-detail__status-t--issued'
+		}
+		return cls
+	})
+
+	const typeText = computed((): string => {
+		if (typeRaw.value == 'normal') {
+			return cuShopT('shop.invoiceDetail.typeNormal')
+		}
+		if (typeRaw.value == 'special') {
+			return cuShopT('shop.invoiceDetail.typeSpecial')
+		}
+		return '-'
+	})
+
+	const titleTypeText = computed((): string => {
+		if (titleTypeRaw.value == 'personal') {
+			return cuShopT('shop.invoiceDetail.titleTypePersonal')
+		}
+		if (titleTypeRaw.value == 'company') {
+			return cuShopT('shop.invoiceDetail.titleTypeCompany')
+		}
+		return '-'
+	})
+
+	const showReject = computed((): boolean => statusRaw.value == 'rejected' && rejectReasonRaw.value != '')
+
+	const canResend = computed((): boolean => emailRaw.value != '')
+
+	const canDownload = computed((): boolean => downloadUrlRaw.value != '')
+
+	const amountLabel = computed((): string => cuShopT('shop.invoiceDetail.amountLabel'))
+
+	const typeLabel = computed((): string => cuShopT('shop.invoiceDetail.typeLabel'))
+
+	const titleTypeLabel = computed((): string => cuShopT('shop.invoiceDetail.titleTypeLabel'))
+
+	const titleLabel = computed((): string => cuShopT('shop.invoiceDetail.titleLabel'))
+
+	const taxNoLabel = computed((): string => cuShopT('shop.invoiceDetail.taxNoLabel'))
+
+	const orderIdLabel = computed((): string => cuShopT('shop.invoiceDetail.orderIdLabel'))
+
+	const invoiceNoLabel = computed((): string => cuShopT('shop.invoiceDetail.invoiceNoLabel'))
+
+	const invoiceCodeLabel = computed((): string => cuShopT('shop.invoiceDetail.invoiceCodeLabel'))
+
+	const issuedAtLabel = computed((): string => cuShopT('shop.invoiceDetail.issuedAtLabel'))
+
+	const emailLabel = computed((): string => cuShopT('shop.invoiceDetail.emailLabel'))
+
+	const rejectLabel = computed((): string => cuShopT('shop.invoiceDetail.rejectLabel'))
+
+	const copyText = computed((): string => cuShopT('shop.invoiceDetail.copyText'))
+
+	const resendText = computed((): string => cuShopT('shop.invoiceDetail.resendText'))
+
+	const downloadText = computed((): string => cuShopT('shop.invoiceDetail.downloadText'))
+
+	const emptyText = computed((): string => cuShopT('shop.invoiceDetail.emptyText'))
+
+	const loadingText = computed((): string => cuShopT('shop.invoiceDetail.loadingText'))
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-invoice-detail'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function emitCopy(text: string, field: string): void {
+		if (text == '') {
+			return
+		}
+		const payload: UTSJSONObject = { text: text, field: field }
+		emit('copy', payload)
+	}
+
+	function onCopyTaxNo(): void {
+		emitCopy(taxNoRaw.value, 'taxNo')
+	}
+
+	function onCopyOrderId(): void {
+		emitCopy(orderIdRaw.value, 'orderId')
+	}
+
+	function onCopyInvoiceNo(): void {
+		emitCopy(invoiceNoRaw.value, 'invoiceNo')
+	}
+
+	function onCopyInvoiceCode(): void {
+		emitCopy(invoiceCodeRaw.value, 'invoiceCode')
+	}
+
+	function onResend(): void {
+		if (!canResend.value) {
+			return
+		}
+		const payload: UTSJSONObject = { email: emailRaw.value }
+		emit('resend', payload)
+	}
+
+	function onDownload(): void {
+		if (!canDownload.value) {
+			return
+		}
+		const payload: UTSJSONObject = { url: downloadUrlRaw.value }
+		emit('download', payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-invoice-detail {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-sm;
+		background-color: $shop-bg-surface;
+		border-radius: $shop-radius-md;
+	}
+
+	.cu-shop-invoice-detail__loading {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-xl;
+		padding-bottom: $shop-space-xl;
+	}
+
+	.cu-shop-invoice-detail__empty {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-xl;
+		padding-bottom: $shop-space-xl;
+	}
+
+	.cu-shop-invoice-detail__empty-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-invoice-detail__body {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-invoice-detail__hero {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-sm;
+		background-color: $shop-bg-muted;
+		border-radius: $shop-radius-base;
+	}
+
+	.cu-shop-invoice-detail__hero-head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.cu-shop-invoice-detail__title {
+		flex: 1;
+		font-size: $shop-font-md;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-invoice-detail__status {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-left: $shop-space-xs;
+		padding-top: 2rpx;
+		padding-bottom: 2rpx;
+		padding-left: 12rpx;
+		padding-right: 12rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-invoice-detail__status-t {
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-invoice-detail__status-t--pending {
+		color: $shop-color-warning;
+	}
+
+	.cu-shop-invoice-detail__status-t--issued {
+		color: $shop-color-success;
+	}
+
+	.cu-shop-invoice-detail__status-t--rejected {
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-invoice-detail__amount-row {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-end;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-invoice-detail__amount-label {
+		margin-right: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-invoice-detail__amount {
+		font-size: $shop-font-xl;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-invoice-detail__rows {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-invoice-detail__row {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		justify-content: space-between;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+		border-bottom-style: solid;
+		border-bottom-width: 1rpx;
+		border-bottom-color: $shop-border-light;
+	}
+
+	.cu-shop-invoice-detail__label {
+		width: 160rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+		flex-shrink: 0;
+	}
+
+	.cu-shop-invoice-detail__value-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex: 1;
+		justify-content: flex-end;
+	}
+
+	.cu-shop-invoice-detail__value {
+		flex: 1;
+		font-size: $shop-font-sm;
+		color: $shop-text-main;
+		text-align: right;
+	}
+
+	.cu-shop-invoice-detail__copy {
+		margin-left: $shop-space-xs;
+		flex-shrink: 0;
+	}
+
+	.cu-shop-invoice-detail__reject {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+		padding: $shop-space-sm;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-invoice-detail__reject-label {
+		font-size: $shop-font-xs;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-invoice-detail__reject-t {
+		margin-top: 6rpx;
+		font-size: $shop-font-sm;
+		line-height: $shop-line-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-invoice-detail__actions {
+		display: flex;
+		flex-direction: row;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-invoice-detail__action {
+		margin-right: $shop-space-xs;
+	}
+</style>

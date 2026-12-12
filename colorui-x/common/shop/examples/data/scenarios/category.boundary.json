@@ -1,0 +1,16 @@
+[
+	{ "id": "cate-2001", "name": "粮油米面 · 五谷杂粮 · 山茶油 · 菜籽油 · 花生油 · 芝麻油 全品类", "iconUrl": "https://picsum.photos/seed/cate-2001/80/80", "imageUrl": "https://picsum.photos/seed/cate-2001/200/200", "level": 1, "parentId": "", "sort": 10, "goodsCount": 1280 },
+	{ "id": "cate-2002", "name": "山珍干货", "iconUrl": "https://picsum.photos/seed/cate-2002/80/80", "imageUrl": "https://picsum.photos/seed/cate-2002/200/200", "level": 1, "parentId": "", "sort": 20, "goodsCount": 860 },
+	{ "id": "cate-2003", "name": "茶叶饮品", "iconUrl": "", "imageUrl": "https://picsum.photos/seed/cate-2003/200/200", "level": 1, "parentId": "", "sort": 30, "goodsCount": 640 },
+	{ "id": "cate-2004", "name": "腊味熟食 🥓", "iconUrl": "", "imageUrl": "", "level": 1, "parentId": "", "sort": 40, "goodsCount": 520 },
+	{ "id": "cate-2005", "name": "Seasonal Fruits & Forest Berries 时令水果", "iconUrl": "", "imageUrl": "", "level": 1, "parentId": "", "sort": 50, "goodsCount": 310 },
+	{ "id": "cate-2101", "name": "食用油（冷榨 / 热榨 / 初榨 全工艺）", "iconUrl": "", "imageUrl": "https://picsum.photos/seed/cate-2101/200/200", "level": 2, "parentId": "cate-2001", "sort": 11, "goodsCount": 480 },
+	{ "id": "cate-2102", "name": "大米杂粮", "iconUrl": "", "imageUrl": "", "level": 2, "parentId": "cate-2001", "sort": 12, "goodsCount": 800 },
+	{ "id": "cate-2201", "name": "野生菌", "iconUrl": "", "imageUrl": "https://picsum.photos/seed/cate-2201/200/200", "level": 2, "parentId": "cate-2002", "sort": 21, "goodsCount": 360 },
+	{ "id": "cate-2202", "name": "蜂蜜", "iconUrl": "", "imageUrl": "", "level": 2, "parentId": "cate-2002", "sort": 22, "goodsCount": 280 },
+	{ "id": "cate-2301", "name": "绿茶", "iconUrl": "", "imageUrl": "", "level": 2, "parentId": "cate-2003", "sort": 31, "goodsCount": 190 },
+	{ "id": "cate-21101", "name": "山茶油", "iconUrl": "", "imageUrl": "", "level": 3, "parentId": "cate-2101", "sort": 111, "goodsCount": 240 },
+	{ "id": "cate-21102", "name": "菜籽油", "iconUrl": "", "imageUrl": "", "level": 3, "parentId": "cate-2101", "sort": 112, "goodsCount": 240 },
+	{ "id": "cate-22101", "name": "松茸（鲜品 / 冻干 / 礼盒）", "iconUrl": "", "imageUrl": "", "level": 3, "parentId": "cate-2201", "sort": 211, "goodsCount": 96 },
+	{ "id": "cate-22102", "name": "牛肝菌", "iconUrl": "", "imageUrl": "", "level": 3, "parentId": "cate-2201", "sort": 212, "goodsCount": 120 }
+]

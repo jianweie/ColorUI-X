@@ -1,0 +1,275 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（3 条）</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空数据</text></view>
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（8 条 / 0m–100km）</text></view>
+					<view class="shop-demo__btn" @tap="applyError"><text class="shop-demo__btn-t">错误（零值数据）</text></view>
+					<view class="shop-demo__btn" @tap="applyLoading"><text class="shop-demo__btn-t">加载中</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+					<view class="shop-demo__btn" @tap="applySelected"><text class="shop-demo__btn-t">选中第 2 条</text></view>
+					<view class="shop-demo__btn" @tap="applyNoDistance"><text class="shop-demo__btn-t">隐藏距离</text></view>
+					<view class="shop-demo__btn" @tap="applyNoPhone"><text class="shop-demo__btn-t">隐藏电话</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applySlots"><text class="shop-demo__btn-t">item + empty 插槽</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">默认取 mockPickupPoints()（3 条，distance 800 / 1200 / 3500 米）；空档取 mockPickupPointsEmpty()；边界档取 mockPickupPointsBoundary()（0 / 350 / 800 / 1200 / 2500 / 5000 / 20000 / 100000 米）；错误档取零值对象（本件无 error prop）。距离文案一律走 formatDistanceMeters。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">点门店发 select { point }；点「联系门店」发 call { phone }（不调 uni.makePhoneCall）；点「导航」发 navigate { latitude, longitude, name }（不调 uni.openLocation）；空态点「重新加载」发 retry。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-pickup-point :points="points" :selectedId="selectedId" :showDistance="showDistance"
+						:showPhone="showPhone" :loading="loading" @select="onSelect" @call="onCall"
+						@navigate="onNavigate" @retry="onRetry"></cu-shop-pickup-point>
+				</view>
+			</view>
+
+			<view v-if="slotsOn" class="shop-demo__sec"><text class="shop-demo__h">item + empty 插槽实例</text>
+				<view :class="themeClass">
+					<cu-shop-pickup-point :points="slotPoints" :selectedId="''">
+						<template #item="{ point, index }">
+							<view class="shop-demo__slot">
+								<text class="shop-demo__slot-t">自定义门店 {{ index }}：{{ pointName(point) }}</text>
+							</view>
+						</template>
+					</cu-shop-pickup-point>
+					<cu-shop-pickup-point :points="noPoints">
+						<template #empty>
+							<view class="shop-demo__slot">
+								<text class="shop-demo__slot-t">自定义空态：暂无自提点</text>
+							</view>
+						</template>
+					</cu-shop-pickup-point>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R7-1 演示页：pickup-point（默认 / 空 / 边界 / 错误 / 加载 / 暗黑 / 品牌色 / 选中 / 隐藏距离 / 隐藏电话 / 插槽）。
+	import CuShopPickupPoint from '@/pages/shop/components/cu-shop-pickup-point/cu-shop-pickup-point.uvue'
+	import { mockPickupPoints, mockPickupPointsEmpty, mockPickupPointsBoundary } from '@/common/shop/examples/mock/nested.uts'
+
+	const basePoints = mockPickupPoints()
+	const emptyPoints = mockPickupPointsEmpty()
+	const boundaryPoints = mockPickupPointsBoundary()
+	const errorPoint: UTSJSONObject = {}
+	const errorPoints: Array<any> = [errorPoint]
+	const noPoints: Array<any> = []
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const points = ref<Array<any>>(basePoints)
+	const slotPoints = ref<Array<any>>(basePoints)
+	const selectedId = ref<string>('')
+	const showDistance = ref<boolean>(true)
+	const showPhone = ref<boolean>(true)
+	const loading = ref<boolean>(false)
+	const slotsOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		points.value = basePoints
+		slotPoints.value = basePoints
+		selectedId.value = ''
+		showDistance.value = true
+		showPhone.value = true
+		loading.value = false
+		slotsOn.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认（3 条）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		points.value = emptyPoints
+		echoText.value = '档位：空数据（暂无自提点 + 重新加载）'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		points.value = boundaryPoints
+		echoText.value = '档位：边界（8 条；距离 0m / 350m / 800m / 1.2km / 2.5km / 5.0km / 20.0km / 100.0km）'
+	}
+
+	function applyError(): void {
+		resetAll()
+		points.value = errorPoints
+		echoText.value = '档位：错误（零值数据，本件无 error prop）'
+	}
+
+	function applyLoading(): void {
+		resetAll()
+		loading.value = true
+		echoText.value = '档位：加载中'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function applySelected(): void {
+		resetAll()
+		selectedId.value = 'pickup-9002'
+		echoText.value = '档位：selectedId=pickup-9002（第 2 条高亮 + 「已选」）'
+	}
+
+	function applyNoDistance(): void {
+		resetAll()
+		showDistance.value = false
+		echoText.value = '档位：showDistance=false'
+	}
+
+	function applyNoPhone(): void {
+		resetAll()
+		showPhone.value = false
+		echoText.value = '档位：showPhone=false（只剩导航）'
+	}
+
+	function applySlots(): void {
+		resetAll()
+		slotsOn.value = true
+		echoText.value = '档位：item + empty 插槽（下方第二实例）'
+	}
+
+	function pointName(point: any | null): string {
+		if (point == null) {
+			return ''
+		}
+		return (point as UTSJSONObject).getString('name', '')
+	}
+
+	function onSelect(payload: UTSJSONObject): void {
+		const point = payload.getJSON('point')
+		echoText.value = 'select（' + (point != null ? point.getString('name', '') : '') + '）'
+	}
+
+	function onCall(payload: UTSJSONObject): void {
+		echoText.value = 'call（' + payload.getString('phone', '') + '）'
+	}
+
+	function onNavigate(payload: UTSJSONObject): void {
+		echoText.value = 'navigate（' + payload.getString('name', '') + ' · ' + payload.getNumber('latitude', 0).toString()
+			+ ', ' + payload.getNumber('longitude', 0).toString() + '）'
+	}
+
+	function onRetry(): void {
+		echoText.value = 'retry'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__slot {
+		display: flex;
+		flex-direction: row;
+		padding: 8rpx 0;
+	}
+
+	.shop-demo__slot-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

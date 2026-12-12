@@ -1,0 +1,13 @@
+{
+	"id": "coupon-8001",
+	"title": "满 99 减 10 全场通用店铺券 粮油调味 南北干货 节庆礼盒 均可叠加 会员专享 每月限领三张 新老用户同享福利",
+	"type": "small",
+	"status": "received",
+	"amountFen": 1000,
+	"thresholdFen": 9900,
+	"tagText": "店铺券🎁",
+	"validFrom": "2026-10-01T00:00:00+08:00",
+	"validTo": "2026-11-30T23:59:59+08:00",
+	"description": "Valid for all grain and oil products in this store, one coupon per order",
+	"isReceived": true
+}

@@ -1,0 +1,181 @@
+<template>
+	<scroll-view :class="'pf ' + themeClass" direction="vertical" style="flex: 1">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 08 · customClass 样式穿透</text>
+				<cu-tag text="已取证" type="success" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：宿主包一层与类下发的 G0 对照</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：三种通道各自是否命中可直接看</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/波次2-集成记录.md · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<text class="pf__t">台账 5 前置取证（第三版）。被测的两件事：
+		① 页面 scoped 样式里的类经 customClass 这条 prop 下发到组件根以后，页面的那条规则作用不用得上（决定 37 处 customClass 用法在 App 端是不是全部空写）；
+		② 组件根的 style 位经 customStyle（Object prop，cu-list.uvue:41）能不能给出定高（决定 13 处 demo 页空写的定高有没有可用改法）。
+		【前两版为什么作废】首拍与第二拍（_shots/w2j/class-fallthrough-v1voided--s1.png、--s1.png）里 cu-list 直挂页面根 scroll-view 时整块塌成 0 高：控件树 cf-s1.xml 里 P2 到 P6 五个标题节点之间只有 35px 的标题上边距，容器与其槽内文本一个节点都没出，底色判据与高度判据同时不可读。
+		本版两处改法：每格外面先包一层普通 view（复刻 pages/base/cu-list.uvue 的 .demo__section 宿主结构），槽内仍放裸 text（自身无底色，容器底色直接可量）；
+		判据同时读两路 —— 像素带（每格一个独立色值）与控件树里相邻标题节点的间距（容器高 = 下一标题 y1 减上一标题 y2，35px 是标题自身 margin-top 的基线）。
+		G0 是结构对照：它不带任何类与样式，只证明「包一层 view 之后容器确实能渲出内容高」；G0 若也塌，本版的定高判据作废，只能改在 pages/base/cu-list.uvue 上取证。
+		色值分派：A/B/H FEF2CE / C 无底色（只给几何） / D D2F1F0 / E D2E9FA / F E5D2FA / G EBD4EF / I D2F1F0 / K FADBD9；带高判据 300rpx ≈ 525 设备像素（1rpx ≈ 1.749px，HONOR PGT-AN10 1312 宽）。</text>
+
+		<text class="pf__h">G0 结构对照：宿主 view 包一层，cu-list 不带任何类与样式（判据：槽内深色字形墨带出现、容器高 ≈ 内容高）</text>
+		<view class="pf__host"><cu-list><text class="pf__slot">G0 槽内裸 text。这里能看到字形并且容器非 0 高，本版的判据才成立。</text></cu-list></view>
+
+		<text class="pf__h">G1 反证：cu-list 直挂页面根 scroll-view，同样不带类与样式（判据：预期仍塌成 0，与 G0 只差宿主层）</text>
+		<cu-list><text class="pf__slot">G1 槽内裸 text。若这里能渲出来而 G0 也渲出来，说明前两版全塌是槽内容类型的锅，不是宿主层。</text></cu-list>
+
+		<text class="pf__h">A 阳性对照：页面自己的 view 挂页面类 pf__box（预期 FEF2CE、高 ≈ 525px）</text>
+		<view class="pf__box"><text class="pf__slot">A 裸 view 装着页面类，证明本页 scoped 规则与取色器都工作。</text></view>
+
+		<text class="pf__h">B 已知结论复现：宿主内 cu-list 的 class 挂 pf__box（预期不出第二段 FEF2CE，也不出 525px 高）</text>
+		<view class="pf__host"><cu-list class="pf__box"><text class="pf__slot">B 槽内裸 text：容器标签上的页面 class 若真能透传，这里会出现 FEF2CE。</text></cu-list></view>
+
+		<text class="pf__h">C 主判据甲：宿主内 cu-list 的 customClass 写 pf__h300（页面类，只给 height 300rpx，不给色）</text>
+		<view class="pf__host"><cu-list customClass="pf__h300"><text class="pf__slot">C 槽内裸 text：标题间距变 525px ⇒ 页面 scoped 类名经 customClass 下发后规则仍作用得到。</text></cu-list></view>
+
+		<text class="pf__h">D 主判据乙：宿主内 cu-list 的 customClass 写 bg-cyan-light（全局主题类，底色 D2F1F0）</text>
+		<view class="pf__host"><cu-list customClass="bg-cyan-light"><text class="pf__slot">D 槽内裸 text：出现 D2F1F0 ⇒ customClass 通道能把类名落到组件根。</text></cu-list></view>
+
+		<text class="pf__h">E 主判据丙：宿主内 cu-list 的 customStyle 只给底色 D2E9FA（不碰几何，单独验 style 通道）</text>
+		<view class="pf__host"><cu-list :customStyle="eStyle"><text class="pf__slot">E 槽内裸 text：出现 D2E9FA ⇒ 内联 style 通道落到组件根。</text></cu-list></view>
+
+		<text class="pf__h">F 主判据丁：宿主内 cu-list 的 customStyle 给 height 300rpx + 底色 E5D2FA（定高能否赢过组件根的 flex: 1）</text>
+		<view class="pf__host"><cu-list :customStyle="fStyle"><text class="pf__slot">F 槽内裸 text：E5D2FA 带高 ≈ 525px ⇒ 定高可用；只有内容高 ⇒ 被 flex 语义改写。</text></cu-list></view>
+
+		<text class="pf__h">G 阳性对照：页面自己的 view 用同一对象绑法给 height 300rpx + 底色 EBD4EF</text>
+		<view :style="gStyle"><text class="pf__slot">G 裸 view：EBD4EF 高 ≈ 525px ⇒ 对象绑法与内联定高在普通节点上成立，可排除「绑法本身不被接受」这个他因。</text></view>
+
+		<!-- 第四版追加三格（G0～G 已在 _shots/w2j/class-fallthrough--s1/s2.png 与 --b2.png 判完，结论见下方文案末段）：
+		     C 格用 height 当读数，而 height 在本组件根上注定被 flex: 1 吃掉（B、F、G 三格已证），所以 C 无论 customClass 通不通都读不出来 —— 作废；
+		     D 格用全局主题类当读数，但「全局类在 app-uvue 页面子树里作用不对」这个他因没被排除，所以 D 也读不出 customClass 的结论。
+		     H 格改拿「页面类 + 底色」读数（底色不受 flex 语义影响），才能单独验 customClass 这条通道；
+		     I 格反过来验「全局类落到组件根后规则跟不跟得上」，与 H 互为对照；
+		     K 格验定高的可用改法：同一 style 对象里把 flex 三值改回 grow 0 / shrink 0 / basis auto，看 300rpx 是否终于生效。 -->
+		<text class="pf__h">H 第四版主判据：宿主内 cu-list 的 customClass 写页面类 pf__box（底色 FEF2CE，读数不看几何）</text>
+		<view class="pf__host"><cu-list customClass="pf__box"><text class="pf__slot">H 槽内裸 text：出现 FEF2CE 第二段 ⇒ customClass 能把类名落到组件根且页面规则跟得上。</text></cu-list></view>
+
+		<text class="pf__h">I 第四版对照：宿主内 cu-list 的 class 写全局主题类 bg-cyan-light（底色 D2F1F0）</text>
+		<view class="pf__host"><cu-list class="bg-cyan-light"><text class="pf__slot">I 槽内裸 text：出现 D2F1F0 ⇒ 全局类经 class 属性落到组件根后规则生效，D 格的阴性就得改判成 customClass 通道不通。</text></cu-list></view>
+
+		<text class="pf__h">K 第四版改法验证：customStyle 给 height 300rpx + flex 三值改回 auto/0 + 底色 FADBD9</text>
+		<view class="pf__host"><cu-list :customStyle="kStyle"><text class="pf__slot">K 槽内裸 text：FADBD9 带高 ≈ 525px ⇒ 定高可用，13 处空写有救；仍只有内容高 ⇒ 定高在此根上无路，只能改页面结构。</text></cu-list></view>
+
+		<!-- 第五版追加两格，用来把 D/H 的阴性归因钉死（D/H 只能证「customClass 里的那个类名没作用」，分不清是「类名没落到节点上」还是「运行期字符串类名根本匹配不上样式规则」）：
+		     L 格在页面自己的普通 view 上用变量绑一个「本页 scoped 类名」，M 格同样用变量绑一个「App.uvue 全局类名」，两格都不经过组件；
+		     若 L 有色 ⇒ 运行期字符串能匹配 scoped 规则，则 D/H 只能怪 customClass 这条 prop 到组件根的路；若 L 无色而 M 有色 ⇒ scoped 类名必须编译期字面量，组件里传页面类天生空写，但传全局类应当可用，D 的阴性就要另找成因。
+		     M 格预期带一条 view 上挂字色的运行期告警（bg-pink-light 自带一句 color，属已登记的 限制说明.md 第 24 条）。 -->
+		<text class="pf__h">L 第五版归因：页面自己的 view 用变量绑本页 scoped 类名 pf__dyn（底色 E8F4D9，不给几何）</text>
+		<view class="pf__host"><view :class="lCls"><text class="pf__slot">L 内层裸 text：出现 E8F4D9 ⇒ 运行期字符串类名能匹配本页 scoped 规则。</text></view></view>
+
+		<text class="pf__h">M 第五版归因：页面自己的 view 用变量绑全局类名 bg-pink-light（底色 F9D7EA）</text>
+		<view class="pf__host"><view :class="mCls"><text class="pf__slot">M 内层裸 text：出现 F9D7EA ⇒ 运行期字符串能匹配 App.uvue 的全局类规则，与 scoped 与否无关。</text></view></view>
+
+		<text class="pf__n">读法：① 像素 —— 逐格在其标题文本带内做一次横向扫描（轴 h）取该格色值最长连续段，再用纵向扫描（轴 v）在同一列复核带高；
+		② 控件树 —— 把同帧所有带文案节点的 bounds 按 y 排序，相邻标题的间距扣掉 35px 基线就是容器高。两路结论必须一致才写进台账。
+		预期 D 格带一条运行期告警（bg-cyan-light 自带一句 color，挂在 scroll-view 上被拒收 —— 属已登记的 限制说明.md 第 24 条，不是本页缺陷）。
+		【第三版已判部分】G0 槽内 154px 有节点、G1 同位置零节点（cf-b2.xml：G1 标题底 971 到 A 标题顶 1006 只差 35）⇒ 组件根声明 flex: 1 时直挂页面根 scroll-view 塌成 0 高，包一层普通 view 即恢复；
+		A 带 1069..1593 = 525 像素、G 带 1859..2382 = 524 像素、B 带 1790..1943 = 154 像素（等于槽内文本高）、F 带 1572..1725 = 154 像素
+		⇒ B 格第二段 FEF2CE 证明页面类经 class 属性确实落到了组件根（推翻首版「零像素 ⇒ 无透传」的读法，当时的零像素是被塌成 0 高遮蔽的），
+		但同一条 300rpx 定高在普通 view 上生效、在 flex: 1 的组件根上（class 通道与 style 通道都试了）不生效。
+		【第四版已判部分】H 格（customClass 指页面类 pf__box）与 D 格（customClass 指全局类 bg-cyan-light）两格底色零命中（--s2/--s3 的 v60 与 v1250 两列各扫一次都是「无」）、
+		而 I 格（class 属性直接指全局类 bg-cyan-light）出现 D2F1F0 带 921..1151 = 231 像素、K 格出现 FADBD9 带 1383..1907 = 525 像素
+		⇒ 全局类与页面类都能经 class 属性落到组件根、customStyle 也落得到且把 flex 三值改回后定高可用；只有 customClass 这条 prop 两格全阴，L/M 两格就是为它留的归因对照。
+		C 格判据作废：它拿 height 当读数，而读数通道在第三版已被 B/F/G 判死（flex: 1 的根不接显式高度），无论 customClass 通不通都读不出东西。
+		【第五版已判部分】L 格 E8F4D9 带 1530..1683 = 154 像素、M 格 F9D7EA 带 1915..2145 = 231 像素（--s3 与 --s4 的 v60/v1250 两列各读一次同值）
+		⇒ 运行期字符串类名既能匹配本页 scoped 规则、也能匹配 App.uvue 全局规则，且编译产物 unpackage/cache/.app-android/src/pages/probe/class-fallthrough.kt:152 显示 scoped 类名登记时不改名（"pf__box" 原样成键）
+		⇒ D/H 的阴性不是「动态类名匹配不上规则」这种通用限制，而是 customClass 这条路：同一条组件根上，页面 class 属性（B/I）与 customStyle（E/F/K）都落得到，prop 里的类名落不到。
+		两条成因都有编译产物为证：组件文件的样式登记表只含本文件类名（unpackage/cache/.app-android/src/uni_modules/colorui-x/components/cu-list/cu-list.kt:81 只有 cu-list 与 cu-list__inner 两键），
+		所以传进来的页面类与全局类在组件根上查不到规则；同处 .cu-list 编译成 flexGrow 1 / flexShrink 1 / flexBasis 0%，flex-basis 0% 正是显式 height 被吞的机位。
+		使用者要下发样式就用 class 属性或 customStyle，customClass 在 App 端按无效果对待（登记为 docs/01-交付与接入/限制说明.md 第 25 条）。</text>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// 台账 5 前置探针页（第三版）：customClass / customStyle 两条组件自有通道能否落到组件根，以及内联定高能否压过组件根的 flex: 1
+	// 真源：`uni_modules/colorui-x/components/cu-list/cu-list.uvue:2`（根的动态类位与 style 位）、`:41-42`（customStyle 是 Object、customClass 是 String）、`:73-77`（根声明 flex: 1）
+	//       `docs/03-规则与台账/待处理问题.md` 台账 5（13 处空写的影响面：pages/base/cu-list.uvue 8 处、pages/base/cu-list-item.uvue 5 处）
+	// 前两版缺陷（留档 _shots/w2j/class-fallthrough-v1voided--s1.png 与 --s1.png）：cu-list 直挂页面根 scroll-view 时整块塌成 0 高，底色带与容器高两路判据同时不可读
+	// 文案写法注：本页可见文字里不得出现尖括号包裹的标签名 —— 模板解析器与配对闸会把它当真标签（docs/04-测试与验收/实测记录/_wave2_tpl_balance.mjs 逐处报错）
+	// 判据矩阵：G0 塌 ⇒ 本版作废改到 pages/base/cu-list.uvue 取证；D 有色而 C 无高 ⇒ 通道通、页面 scoped 规则跟不上；E 有色而 F 无高 ⇒ style 通道通、height 被 flex 语义吃掉
+	const eStyle: UTSJSONObject = { 'background-color': '#d2e9fa' }
+	const fStyle: UTSJSONObject = { 'height': '300rpx', 'background-color': '#e5d2fa' }
+	const gStyle: UTSJSONObject = { 'height': '300rpx', 'background-color': '#ebd4ef' }
+	// K 格：把组件根 .cu-list 的 flex: 1（= grow 1 / shrink 1 / basis 0%）逐值改回，看显式 height 是否终于被读
+	const kStyle: UTSJSONObject = { 'height': '300rpx', 'flex-grow': '0', 'flex-shrink': '0', 'flex-basis': 'auto', 'background-color': '#fadbd9' }
+	// 第五版 L/M 格：类名一律走运行期字符串，与页面里写死的字面量做对照（lCls 指本页 scoped 类，mCls 指 App.uvue 全局类）
+	const lCls: string = 'pf__dyn'
+	const mCls: string = 'bg-pink-light'
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.pf {
+		padding: $cu-space-sm;
+		background-color: $cu-bg-page;
+	}
+
+	.pf__t {
+		font-size: $cu-font-size-xs;
+		line-height: 36rpx;
+		color: $cu-text-placeholder;
+	}
+
+	.pf__h {
+		margin-top: $cu-space-sm;
+		font-size: $cu-font-size-xs;
+		line-height: 36rpx;
+		color: $cu-text-main;
+	}
+
+	.pf__n {
+		margin-top: $cu-space-base;
+		font-size: $cu-font-size-xs;
+		line-height: 36rpx;
+		color: $cu-text-placeholder;
+	}
+
+	/* 宿主层：复刻 pages/base/cu-list.uvue 的 .demo__section 用法（普通 view 当父级），白底用来把容器自己的底色带和页面底色分开 */
+	.pf__host {
+		padding-top: $cu-space-sm;
+		padding-bottom: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	/* 阳性对照类：与 pages/base/cu-list.uvue 的 .demo__box 同值同色，便于与历史取证（底色零像素）直接比对 */
+	.pf__box {
+		height: 300rpx;
+		flex-shrink: 0;
+		background-color: $cu-bg-yellow-light;
+	}
+
+	/* 只给定高、不给颜色：这样「类名到了根」这件事由几何读数判定，不与底色可见性纠缠 */
+	.pf__h300 {
+		height: 300rpx;
+	}
+
+	/* 第五版 L 格专用：只给底色，类名由运行期变量传（判 scoped 类名是否必须编译期字面量） */
+	.pf__dyn {
+		background-color: $cu-bg-olive-light;
+	}
+
+	/* 槽内裸 text：两行高、自身无底色，容器的底色直接可量 */
+	.pf__slot {
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+		font-size: $cu-font-size-md;
+		line-height: 44rpx;
+		color: $cu-text-main;
+	}
+</style>

@@ -1,0 +1,48 @@
+{
+	"id": "logi-7001",
+	"orderId": "1927364500123456789",
+	"carrierCode": "SF",
+	"carrierName": "顺丰速运",
+	"trackingNo": "SF1234567890123",
+	"status": "delivering",
+	"phone": "95338",
+	"latestText": "快递员正在派送，请保持电话畅通",
+	"latestAt": "2026-10-31T09:10:00+08:00",
+	"nodes": [
+		{
+			"id": "node-7001-5",
+			"status": "delivering",
+			"text": "快递员正在派送，请保持电话畅通",
+			"address": "怀化市鹤城区",
+			"createdAt": "2026-10-31T09:10:00+08:00"
+		},
+		{
+			"id": "node-7001-4",
+			"status": "in-transit",
+			"text": "快件已到达怀化鹤城营业点",
+			"address": "怀化市鹤城区",
+			"createdAt": "2026-10-31T07:40:00+08:00"
+		},
+		{
+			"id": "node-7001-3",
+			"status": "exception",
+			"text": "因大雾天气高速临时管制，运输时效预计顺延 2 小时",
+			"address": "沪昆高速怀化段",
+			"createdAt": "2026-10-30T20:15:00+08:00"
+		},
+		{
+			"id": "node-7001-2",
+			"status": "in-transit",
+			"text": "快件已到达怀化转运中心",
+			"address": "怀化市鹤城区",
+			"createdAt": "2026-10-30T18:00:00+08:00"
+		},
+		{
+			"id": "node-7001-1",
+			"status": "pending",
+			"text": "商家已发货，等待揽收",
+			"address": "",
+			"createdAt": "2026-10-29T09:00:00+08:00"
+		}
+	]
+}

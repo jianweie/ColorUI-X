@@ -1,0 +1,481 @@
+<template>
+	<view class="cu-shop-points-center" :class="rootClass" :style="[customStyle]">
+		<view class="cu-shop-points-center__header">
+			<slot name="header">
+				<text class="cu-shop-points-center__title">{{ titleText }}</text>
+			</slot>
+		</view>
+
+		<view class="cu-shop-points-center__balance">
+			<text class="cu-shop-points-center__balance-label">{{ balanceLabel }}</text>
+			<text class="cu-shop-points-center__balance-num">{{ balanceText }}</text>
+		</view>
+
+		<view v-if="props.expiring > 0" class="cu-shop-points-center__expiring">
+			<cu-tag type="warning" size="mini" :text="expiringTag"></cu-tag>
+			<text class="cu-shop-points-center__expiring-t">{{ expiringTipText }}</text>
+			<text v-if="expiringDate != ''" class="cu-shop-points-center__expiring-date">{{ expiringDate }}</text>
+		</view>
+
+		<view class="cu-shop-points-center__tabs">
+			<view v-for="(tab, index) in tabs" :key="index" :class="tabClass(tab)"
+				hover-class="cu-shop-points-center__tab--hover" @tap="onChangeType(tab)">
+				<text :class="tabTextClass(tab)">{{ tabLabel(tab) }}</text>
+			</view>
+		</view>
+
+		<view v-if="props.loading" class="cu-shop-points-center__loading">
+			<cu-loading-icon :show="true" mode="circle" :size="26" :vertical="true" :text="loadingText"></cu-loading-icon>
+		</view>
+
+		<view v-else-if="visibleRecords.length == 0" class="cu-shop-points-center__empty">
+			<slot name="empty">
+				<cu-empty :text="emptyText" :marginTop="20"></cu-empty>
+				<view class="cu-shop-points-center__retry" hover-class="cu-shop-points-center__retry--hover" @tap="onRetry">
+					<text class="cu-shop-points-center__retry-t">{{ retryText }}</text>
+				</view>
+			</slot>
+		</view>
+
+		<view v-else class="cu-shop-points-center__list">
+			<view v-for="(record, index) in visibleRecords" :key="index" class="cu-shop-points-center__record"
+				hover-class="cu-shop-points-center__record--hover" @tap="onRecord(record)">
+				<view class="cu-shop-points-center__record-main">
+					<text class="cu-shop-points-center__record-t">{{ titleOf(record) }}</text>
+					<text class="cu-shop-points-center__record-time">{{ createdAtOf(record) }}</text>
+				</view>
+				<text :class="pointsClass(record)">{{ pointsTextOf(record) }}</text>
+			</view>
+		</view>
+
+		<view v-if="!props.loading && props.hasMore" class="cu-shop-points-center__more">
+			<cu-button type="info" size="small" plain :text="loadMoreText" @click="onLoadMore"></cu-button>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-points-center —— 积分中心（R11-1，方案 §6.9）。
+	// 契约：7 条数据 props（balance / expiring / expiringAt / records / activeType / hasMore / loading）+ 4 条 mixin；
+	//       事件 change-type{ type } / load-more / click-record{ record } / retry；插槽 header、empty。
+	// 换算：records 元素按 B11 附录的 ShopPointsRecord 读 id / type / title / points / createdAt（方案 §6.9 正文写 text，
+	//       与附录 title 不同名 ⇒ 取附录，理由同 user-header：字典是字段名唯一真源）；
+	//       activeType 是受控值（组件不自存档位），宿主接 change-type 回写才会切栏；
+	//       符号与颜色同时表达：earn 走「+N」绿、spend / expire 走「−N」红；过期提示条只在 expiring>0 时渲染，
+	//       expiringAt 只取 ISO 日期段单独一行显示（空串不渲染）；
+	//       空态走 cu-empty + 重试行（先例 cu-shop-coupon-picker.uvue:23-31），重试只 emit。
+	// 排序：记录按 createdAt 倒序；ISO 串只取 YYYY-MM-DD 段拆年月日换毫秒比较（本仓无 `new Date(字符串)` 与 Array.sort 先例）。
+	// 不请求接口、不持久化、不弹 toast；加载更多 / 重试只 emit。
+	import CuTag from '@/uni_modules/colorui-x/components/cu-tag/cu-tag.uvue'
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import CuEmpty from '@/uni_modules/colorui-x/components/cu-empty/cu-empty.uvue'
+	import CuLoadingIcon from '@/uni_modules/colorui-x/components/cu-loading-icon/cu-loading-icon.uvue'
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+	import { formatMoney } from '@/uni_modules/colorui-x/utils/number.uts'
+
+	const props = defineProps({
+		balance: { type: Number, default: 0 },
+		expiring: { type: Number, default: 0 },
+		expiringAt: { type: String, default: '' },
+		records: { type: Array, default: (): Array<any> => [] },
+		activeType: { type: String, default: '' },
+		hasMore: { type: Boolean, default: false },
+		loading: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['change-type', 'load-more', 'click-record', 'retry'])
+
+	const titleText = computed((): string => cuShopT('shop.pointsCenter.title'))
+
+	const balanceLabel = computed((): string => cuShopT('shop.pointsCenter.balanceLabel'))
+
+	const expiringTag = computed((): string => cuShopT('shop.pointsCenter.expiringTag'))
+
+	const tabAllText = computed((): string => cuShopT('shop.pointsCenter.tabAll'))
+
+	const tabEarnText = computed((): string => cuShopT('shop.pointsCenter.tabEarn'))
+
+	const tabSpendText = computed((): string => cuShopT('shop.pointsCenter.tabSpend'))
+
+	const tabExpireText = computed((): string => cuShopT('shop.pointsCenter.tabExpire'))
+
+	const emptyText = computed((): string => cuShopT('shop.pointsCenter.emptyText'))
+
+	const retryText = computed((): string => cuShopT('shop.pointsCenter.retryText'))
+
+	const loadingText = computed((): string => cuShopT('shop.pointsCenter.loadingText'))
+
+	const loadMoreText = computed((): string => cuShopT('shop.pointsCenter.loadMoreText'))
+
+	// UTS 不做前向引用：取数与比较函数一律排在消费它们的 computed 之前。
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function intText(value: number): string {
+		return formatMoney(value, 0, false)
+	}
+
+	function typeOf(record: any | null): string {
+		return toObj(record).getString('type', '')
+	}
+
+	function titleOf(record: any | null): string {
+		return toObj(record).getString('title', '')
+	}
+
+	function createdAtOf(record: any | null): string {
+		const raw = toObj(record).getString('createdAt', '')
+		return raw.length >= 10 ? raw.substring(0, 10) : raw
+	}
+
+	function pointsOf(record: any | null): number {
+		return toObj(record).getNumber('points', 0)
+	}
+
+	// points 只按正值显示量级，符号由 type 决定：earn 为 +N，spend / expire 为 −N（方案 §6.9 用的是 U+2212 减号）。
+	function pointsTextOf(record: any | null): string {
+		const body = intText(Math.abs(pointsOf(record)))
+		if (typeOf(record) == 'earn') {
+			return '+' + body
+		}
+		return '−' + body
+	}
+
+	function pointsClass(record: any | null): string {
+		let cls = 'cu-shop-points-center__record-points'
+		if (typeOf(record) == 'earn') {
+			cls += ' cu-shop-points-center__record-points--earn'
+		} else {
+			cls += ' cu-shop-points-center__record-points--spend'
+		}
+		return cls
+	}
+
+	// 只取 ISO 的日期段换毫秒：无 `new Date(字符串)` 先例，照 cu-calendar.uvue:331 的数字构造写法。
+	function dateMs(iso: string): number {
+		if (iso.length < 10) {
+			return 0
+		}
+		const y = parseInt(iso.substring(0, 4))
+		const mo = parseInt(iso.substring(5, 7))
+		const d = parseInt(iso.substring(8, 10))
+		if (isNaN(y) || isNaN(mo) || isNaN(d)) {
+			return 0
+		}
+		return new Date(y, mo - 1, d, 0, 0, 0, 0).getTime()
+	}
+
+	// 过期提示条要格式化数值，必须排在 intText 之后（UTS 不做前向引用）。
+	const expiringTipText = computed((): string => cuShopTf('shop.pointsCenter.expiringTip', 'n', intText(props.expiring)))
+
+	const expiringDate = computed((): string => {
+		const raw = props.expiringAt
+		return raw.length >= 10 ? raw.substring(0, 10) : ''
+	})
+
+	const tabs = computed((): Array<string> => ['', 'earn', 'spend', 'expire'])
+
+	function tabLabel(tab: string): string {
+		if (tab == 'earn') {
+			return tabEarnText.value
+		}
+		if (tab == 'spend') {
+			return tabSpendText.value
+		}
+		if (tab == 'expire') {
+			return tabExpireText.value
+		}
+		return tabAllText.value
+	}
+
+	function tabClass(tab: string): string {
+		let cls = 'cu-shop-points-center__tab'
+		if (tab == props.activeType) {
+			cls += ' cu-shop-points-center__tab--on'
+		}
+		return cls
+	}
+
+	function tabTextClass(tab: string): string {
+		let cls = 'cu-shop-points-center__tab-t'
+		if (tab == props.activeType) {
+			cls += ' cu-shop-points-center__tab-t--on'
+		}
+		return cls
+	}
+
+	// 先按档位过滤，再按 createdAt 倒序；空档（''）表示全部。
+	const visibleRecords = computed((): Array<any> => {
+		const pool: Array<any> = []
+		const list = props.records
+		for (let i = 0; i < list.length; i++) {
+			const item = list[i]
+			// props.records 是 type: Array ⇒ 元素为 Any?；push 形参要非空，先收窄
+			if (item == null) {
+				continue
+			}
+			if (props.activeType != '' && typeOf(item) != props.activeType) {
+				continue
+			}
+			pool.push(item)
+		}
+		const out: Array<any> = []
+		const used: boolean[] = []
+		for (let i = 0; i < pool.length; i++) {
+			used.push(false)
+		}
+		for (let k = 0; k < pool.length; k++) {
+			let pick = -1
+			for (let i = 0; i < pool.length; i++) {
+				if (used[i]) {
+					continue
+				}
+				if (pick < 0 || dateMs(createdAtOf(pool[i])) > dateMs(createdAtOf(pool[pick]))) {
+					pick = i
+				}
+			}
+			if (pick < 0) {
+				break
+			}
+			used[pick] = true
+			out.push(pool[pick])
+		}
+		return out
+	})
+
+	const balanceText = computed((): string => intText(props.balance))
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-points-center'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function onChangeType(tab: string): void {
+		const payload: UTSJSONObject = { type: tab }
+		emit('change-type', payload)
+	}
+
+	function onRecord(record: any | null): void {
+		const payload: UTSJSONObject = { record: toObj(record) }
+		emit('click-record', payload)
+	}
+
+	function onLoadMore(): void {
+		emit('load-more')
+	}
+
+	function onRetry(): void {
+		emit('retry')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-points-center {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+		border-radius: $shop-radius-lg;
+	}
+
+	.cu-shop-points-center__header {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-points-center__title {
+		font-size: $shop-font-md;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-points-center__balance {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-end;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-points-center__balance-label {
+		margin-right: $shop-space-xs;
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-points-center__balance-num {
+		font-size: 52rpx;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-color-warning;
+	}
+
+	.cu-shop-points-center__expiring {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $shop-space-sm;
+		padding: $shop-space-xs $shop-space-sm;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-points-center__expiring-t {
+		margin-left: $shop-space-xs;
+		flex: 1;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-points-center__expiring-date {
+		margin-left: $shop-space-xs;
+		flex-shrink: 0;
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-points-center__tabs {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-points-center__tab {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $shop-space-xs;
+		padding: 8rpx $shop-space-sm;
+		border-radius: $shop-radius-round;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-points-center__tab--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-points-center__tab--on {
+		background-color: $shop-color-warning;
+	}
+
+	.cu-shop-points-center__tab-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-points-center__tab-t--on {
+		color: $shop-bg-surface;
+	}
+
+	.cu-shop-points-center__loading {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-lg;
+		padding-bottom: $shop-space-lg;
+	}
+
+	.cu-shop-points-center__empty {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.cu-shop-points-center__retry {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-top: $shop-space-xs;
+		padding: 8rpx $shop-space-base;
+		border-radius: $shop-radius-round;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-points-center__retry--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-points-center__retry-t {
+		font-size: $shop-font-sm;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-points-center__list {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-points-center__record {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+		border-bottom-width: 1px;
+		border-bottom-style: solid;
+		border-bottom-color: $shop-border-light;
+	}
+
+	.cu-shop-points-center__record--hover {
+		opacity: 0.85;
+	}
+
+	.cu-shop-points-center__record-main {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-right: $shop-space-xs;
+	}
+
+	.cu-shop-points-center__record-t {
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-points-center__record-time {
+		margin-top: 4rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-points-center__record-points {
+		flex-shrink: 0;
+		font-size: $shop-font-md;
+		font-weight: $shop-font-weight-bold;
+	}
+
+	.cu-shop-points-center__record-points--earn {
+		color: $shop-color-success;
+	}
+
+	.cu-shop-points-center__record-points--spend {
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-points-center__more {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-top: $shop-space-sm;
+	}
+</style>

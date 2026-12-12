@@ -1,0 +1,54 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass" direction="vertical" style="flex: 1">
+		<text class="probe__t">台账 6 补证页：本仓已核实 App-Android 的 uiautomator 不暴露页面文本（集成记录 §5-m），demo 页的「点按钮开层」在真机自动化里做不到 ⇒ 本页把触发条件写死为已触发态，让弹层本体出现在初始截图里。判读三问：①本体是否出现且几何正确；②遮罩是否把页面内容压暗；③面板内文案是否被裁。</text>
+		<text class="lp__body">修复复验页（台账 6 新缺陷 2）：cu-notify 的 text 节点由 flex-shrink:1 改 flex:1。判据——首版本页文案只有 24 字，修复前实测单行完整（白字墨 x=73..1245，橙带 0..1311，右余 32px），**并不构成「被裁」的证据**，故把文案加长到单行必然放不下：若改后条带变两行且墨止于内容区（x=35..1277）内 ⇒ flex:1 让宽度由容器决定、折行成立；若仍单行且墨越过 x=1277 ⇒ flex:1 也没救，得另找写法。</text>
+		<cu-notify :show="true" type="warning" message="warning 档 notify：这条文案刻意加长到单行放不下，用来验 App-uvue 下行 flex 容器里的 text 节点能否折行、折行后条带是否变高、文字会不会越出屏幕右缘被裁。" :duration="600000"></cu-notify>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+		// 台账 6 探针页：layer-notify —— 组件本体在初始态即挂载（触发 prop 写死生效值）
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.probe__t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.lp__panel {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-sm;
+	}
+
+	.lp__title {
+		font-size: $cu-font-size-lg;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.lp__body {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+</style>

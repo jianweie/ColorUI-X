@@ -1,0 +1,117 @@
+<template>
+	<scroll-view class="shop-demo" direction="vertical">
+		<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">默认</text>
+			<view class="shop-demo__stage">
+				<cu-shop-category :category="cDefault" :showSecondLevelQuickNav="true" :showPullUp="true"
+					@change="onChange" @panelNavClick="onPanelNavClick" @panelThirdClick="onPanelThirdClick" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">空态</text>
+			<view class="shop-demo__stage">
+				<cu-shop-category :category="cEmpty" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">长文本（14 项三级层级）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-category :category="cBoundary" :showSecondLevelQuickNav="true" :showPullUp="true"
+					@change="onChange" @panelNavClick="onPanelNavClick" @panelThirdClick="onPanelThirdClick" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">错误（本件无 error prop，以零值数据代替）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-category :category="cError" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">加载（本件无 loading prop，跳过）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-category :category="cDefault" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">暗黑</text>
+			<view class="cu-theme-dark shop-demo__stage">
+				<cu-shop-category :category="cDefault" :showSecondLevelQuickNav="true"
+					@change="onChange" @panelNavClick="onPanelNavClick" @panelThirdClick="onPanelThirdClick" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">品牌色</text>
+			<view class="cu-brand-pink shop-demo__stage">
+				<cu-shop-category :category="cDefault" :showSecondLevelQuickNav="true"
+					@change="onChange" @panelNavClick="onPanelNavClick" @panelThirdClick="onPanelThirdClick" />
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// R2-1 演示页：category（主数据 mockCategory()；本件无 loading / error prop，加载档跳过、错误档以零值数据代替）。
+	import CuShopCategory from '@/pages/shop/components/cu-shop-category/cu-shop-category.uvue'
+	import { mockCategory, mockCategoryEmpty, mockCategoryBoundary, mockCategoryError } from '@/common/shop/examples/mock/index.uts'
+
+	const cDefault = ref(mockCategory())
+	const cEmpty = ref(mockCategoryEmpty())
+	const cBoundary = ref(mockCategoryBoundary())
+	const cError = ref(mockCategoryError())
+	const echoText = ref<string>('—')
+
+	function onChange(p: UTSJSONObject): void {
+		echoText.value = 'change ' + JSON.stringify(p)
+	}
+
+	function onPanelNavClick(p: UTSJSONObject): void {
+		echoText.value = 'panelNavClick ' + JSON.stringify(p)
+	}
+
+	function onPanelThirdClick(p: UTSJSONObject): void {
+		echoText.value = 'panelThirdClick ' + JSON.stringify(p)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-demo {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__stage {
+		display: flex;
+		flex-direction: column;
+		height: 460px;
+	}
+</style>

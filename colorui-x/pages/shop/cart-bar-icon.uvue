@@ -1,0 +1,99 @@
+<template>
+	<scroll-view class="shop-demo" direction="vertical">
+		<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">默认（字符图标 + 角标 3）</text>
+			<cu-shop-cart-bar-icon :text="'购物车'" :icon="'车'" :badge="3" :badgeMax="99"
+				@click="onClick" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">空态（text / icon 为空，badge=0）</text>
+			<cu-shop-cart-bar-icon :text="''" :icon="''" :badge="0" @click="onClick" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">边界数据（角标 120 > badgeMax 99，显示 99+）</text>
+			<cu-shop-cart-bar-icon :text="'待结算商品数量非常多的购物车入口'" :icon="'车'" :badge="120"
+				:badgeMax="99" @click="onClick" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">错误（本件无 error prop，以负角标零值代替）</text>
+			<cu-shop-cart-bar-icon :text="'购物车'" :icon="'车'" :badge="-1" @click="onClick" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">加载（本件无 loading prop，跳过）</text>
+			<text class="shop-demo__skip">本件无 loading prop，跳过加载档</text>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">图片图标（mockCart() 首条 imageUrl）</text>
+			<cu-shop-cart-bar-icon :text="'商品'" :icon="imageUrl" :badge="1" @click="onClick" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">暗黑</text>
+			<view class="cu-theme-dark">
+				<cu-shop-cart-bar-icon :text="'购物车'" :icon="'车'" :badge="3" @click="onClick" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">品牌色</text>
+			<view class="cu-brand-pink">
+				<cu-shop-cart-bar-icon :text="'购物车'" :icon="'车'" :badge="3" @click="onClick" />
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// R4-1 演示页：cart-bar-icon（图片模式取 mockCart() 首条 imageUrl）。
+	import CuShopCartBarIcon from '@/pages/shop/components/cu-shop-cart-bar-icon/cu-shop-cart-bar-icon.uvue'
+	import { mockCart } from '@/common/shop/examples/mock/index.uts'
+
+	const cart = mockCart()
+	const first = cart.getArray('items')![0] as UTSJSONObject
+	const imageUrl = first.getString('imageUrl', '')
+	const echoText = ref<string>('—')
+
+	function onClick(): void {
+		echoText.value = 'click'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-demo {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__skip {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+</style>

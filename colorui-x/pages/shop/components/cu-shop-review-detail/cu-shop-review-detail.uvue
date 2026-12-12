@@ -1,0 +1,657 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<view v-if="loading" class="cu-shop-review-detail__skeleton">
+			<view class="cu-shop-review-detail__sk-line"></view>
+			<view class="cu-shop-review-detail__sk-line cu-shop-review-detail__sk-line--short"></view>
+			<view class="cu-shop-review-detail__sk-block"></view>
+		</view>
+		<view v-else class="cu-shop-review-detail__main">
+			<view class="cu-shop-review-detail__head">
+				<image v-if="avatarUrl != ''" class="cu-shop-review-detail__avatar" :src="avatarUrl"
+					mode="aspectFill"></image>
+				<view v-else class="cu-shop-review-detail__avatar-empty">
+					<text class="cu-shop-review-detail__avatar-t">{{ avatarInitial }}</text>
+				</view>
+				<view class="cu-shop-review-detail__head-main">
+					<view class="cu-shop-review-detail__name-row">
+						<text class="cu-shop-review-detail__name">{{ userName }}</text>
+						<text class="cu-shop-review-detail__stars">{{ starText }}</text>
+					</view>
+					<text v-if="createdText != ''" class="cu-shop-review-detail__time">{{ createdText }}</text>
+				</view>
+			</view>
+			<view v-if="content != ''" class="cu-shop-review-detail__content-box">
+				<text :class="contentClass">{{ content }}</text>
+				<view v-if="foldable" class="cu-shop-review-detail__fold" @tap="onToggleContent">
+					<text class="cu-shop-review-detail__fold-t">{{ foldText }}</text>
+				</view>
+			</view>
+			<view v-if="visibleImages.length > 0" class="cu-shop-review-detail__grid">
+				<view v-for="(item, index) in visibleImages" :key="index" class="cu-shop-review-detail__cell"
+					hover-class="cu-shop-review-detail__cell--hover" @tap="onImageTap(index)">
+					<image class="cu-shop-review-detail__img" :src="item" mode="aspectFill"
+						:lazy-load="true"></image>
+					<view v-if="index == 8 && overflowCount > 0" class="cu-shop-review-detail__mask"></view>
+					<view v-if="index == 8 && overflowCount > 0" class="cu-shop-review-detail__mask-box">
+						<text class="cu-shop-review-detail__mask-t">{{ overflowText }}</text>
+					</view>
+				</view>
+			</view>
+			<view v-if="hasAppend" class="cu-shop-review-detail__append">
+				<view class="cu-shop-review-detail__append-head">
+					<text class="cu-shop-review-detail__append-label">{{ appendLabel }}</text>
+					<text v-if="appendAtText != ''" class="cu-shop-review-detail__append-time">{{ appendAtText }}</text>
+				</view>
+				<text v-if="appendContent != ''" class="cu-shop-review-detail__append-text">{{ appendContent }}</text>
+				<view v-if="appendImages.length > 0" class="cu-shop-review-detail__append-grid">
+					<view v-for="(item, index) in appendImages" :key="index"
+						class="cu-shop-review-detail__cell cu-shop-review-detail__cell--append">
+						<image class="cu-shop-review-detail__img" :src="item" mode="aspectFill"
+							:lazy-load="true"></image>
+					</view>
+				</view>
+			</view>
+			<view v-if="showReply && replyText != ''" class="cu-shop-review-detail__reply"
+				hover-class="cu-shop-review-detail__reply--hover" @tap="onToggleReply">
+				<view class="cu-shop-review-detail__reply-head">
+					<text class="cu-shop-review-detail__reply-label">{{ replyLabel }}</text>
+					<text v-if="replyFoldable" class="cu-shop-review-detail__reply-fold">{{ replyFoldText }}</text>
+				</view>
+				<text :class="replyClass">{{ replyText }}</text>
+			</view>
+			<view v-if="showGoods && (skuText != '' || goodsId != '')" class="cu-shop-review-detail__goods"
+				hover-class="cu-shop-review-detail__goods--hover" @tap="onGoodsTap">
+				<text class="cu-shop-review-detail__goods-t">{{ skuText }}</text>
+				<text v-if="goodsId != ''" class="cu-shop-review-detail__goods-id">{{ goodsIdText }}</text>
+			</view>
+			<view class="cu-shop-review-detail__bar">
+				<view class="cu-shop-review-detail__act" @tap="onLikeTap">
+					<text :class="likeClass">{{ likeGlyph }}</text>
+					<text class="cu-shop-review-detail__act-t">{{ likeCountText }}</text>
+				</view>
+				<view class="cu-shop-review-detail__act" hover-class="cu-shop-review-detail__act--hover"
+					@tap="onReplyTap">
+					<text class="cu-shop-review-detail__act-t">{{ replyActionText }}</text>
+				</view>
+			</view>
+			<view class="cu-shop-review-detail__extra">
+				<slot name="extra"></slot>
+			</view>
+			<view class="cu-shop-review-detail__footer">
+				<slot name="footer"></slot>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-review-detail —— 评价详情（R3-1，自研，方案 §6.2）。
+	// 契约：6 props + 4 条 mixin；事件 clickImage { index }、like { review }、reply、clickGoods；插槽 extra、footer。
+	// 规则：图片九宫格最多 9 张，超出时第 9 张遮罩「+N」；正文超 6 行折叠 + 「展开」（按字数启发式，见 R3-1 报告偏差）；
+	// 追评单独区块并标注时间；商家回复灰底、可折叠；liked 受控，组件不自行翻转；不引图标字体、不请求、不持久化、不弹 toast。
+	// 时间显示直接切 ISO 串前 16 位，不做时区换算（沿 shop-date.uts 口径）。
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+
+	const CONTENT_FOLD_LENGTH = 120
+	const REPLY_FOLD_LENGTH = 60
+
+	const props = defineProps({
+		review: { type: Object, default: (): UTSJSONObject => ({}) },
+		showGoods: { type: Boolean, default: true },
+		showReply: { type: Boolean, default: true },
+		likeable: { type: Boolean, default: true },
+		liked: { type: Boolean, default: false },
+		loading: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['clickImage', 'like', 'reply', 'clickGoods'])
+
+	// type: Object 的 prop 在 UTS 里推断为 Any，直接取字段编不过（getString/getJSON 找不到名称）。
+	// 统一经此函数转 UTSJSONObject 再取值。
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	const contentExpanded = ref<boolean>(false)
+	const replyExpanded = ref<boolean>(false)
+
+	function formatIso(value: string): string {
+		if (value.length < 16) {
+			return value
+		}
+		return value.substring(0, 10) + ' ' + value.substring(11, 16)
+	}
+
+	function imageListOf(key: string): string[] {
+		const out: string[] = []
+		const list = toObj(props.review).getArray(key)
+		if (list == null) {
+			return out
+		}
+		for (let i = 0; i < list.length; i++) {
+			const item = list[i]
+			if (item == null) {
+				continue
+			}
+			out.push(item as string)
+		}
+		return out
+	}
+
+	const userName = computed((): string => toObj(props.review).getString('userName', ''))
+
+	const avatarUrl = computed((): string => toObj(props.review).getString('avatar', ''))
+
+	const avatarInitial = computed((): string => {
+		const name = userName.value
+		if (name == '') {
+			return ''
+		}
+		return name.substring(0, 1)
+	})
+
+	const starText = computed((): string => {
+		const raw = toObj(props.review).getNumber('score', 0)
+		let filled = Math.floor(raw + 0.5)
+		if (filled < 0) {
+			filled = 0
+		}
+		if (filled > 5) {
+			filled = 5
+		}
+		let out = ''
+		for (let i = 0; i < 5; i++) {
+			out += i < filled ? '★' : '☆'
+		}
+		return out
+	})
+
+	const createdText = computed((): string => formatIso(toObj(props.review).getString('createdAt', '')))
+
+	const content = computed((): string => toObj(props.review).getString('content', ''))
+
+	const foldable = computed((): boolean => content.value.length > CONTENT_FOLD_LENGTH)
+
+	const contentClass = computed((): string => {
+		let cls = 'cu-shop-review-detail__content'
+		if (foldable.value && !contentExpanded.value) {
+			cls += ' cu-shop-review-detail__content--folded'
+		}
+		return cls
+	})
+
+	const foldText = computed((): string => {
+		if (contentExpanded.value) {
+			return cuShopT('shop.reviewDetail.collapse')
+		}
+		return cuShopT('shop.reviewDetail.expand')
+	})
+
+	const allImages = computed((): string[] => imageListOf('images'))
+
+	const visibleImages = computed((): string[] => {
+		const out: string[] = []
+		const all = allImages.value
+		const cap = all.length > 9 ? 9 : all.length
+		for (let i = 0; i < cap; i++) {
+			out.push(all[i])
+		}
+		return out
+	})
+
+	const overflowCount = computed((): number => {
+		const rest = allImages.value.length - 9
+		return rest > 0 ? rest : 0
+	})
+
+	const overflowText = computed((): string => '+' + overflowCount.value.toString())
+
+	const appendContent = computed((): string => toObj(props.review).getString('appendContent', ''))
+
+	const appendImages = computed((): string[] => imageListOf('appendImages'))
+
+	const appendAtText = computed((): string => formatIso(toObj(props.review).getString('appendAt', '')))
+
+	const hasAppend = computed((): boolean => appendContent.value != '' || appendImages.value.length > 0)
+
+	const appendLabel = computed((): string => cuShopT('shop.reviewDetail.append'))
+
+	const replyText = computed((): string => toObj(props.review).getString('reply', ''))
+
+	const replyLabel = computed((): string => cuShopT('shop.reviewDetail.reply'))
+
+	const replyFoldable = computed((): boolean => replyText.value.length > REPLY_FOLD_LENGTH)
+
+	const replyClass = computed((): string => {
+		let cls = 'cu-shop-review-detail__reply-text'
+		if (replyFoldable.value && !replyExpanded.value) {
+			cls += ' cu-shop-review-detail__reply-text--folded'
+		}
+		return cls
+	})
+
+	const replyFoldText = computed((): string => {
+		if (replyExpanded.value) {
+			return cuShopT('shop.reviewDetail.collapse')
+		}
+		return cuShopT('shop.reviewDetail.expand')
+	})
+
+	const skuText = computed((): string => toObj(props.review).getString('skuText', ''))
+
+	const goodsId = computed((): string => toObj(props.review).getString('goodsId', ''))
+
+	const goodsIdText = computed((): string => cuShopTf('shop.reviewDetail.goodsId', 'n', goodsId.value))
+
+	const likeGlyph = computed((): string => (props.liked ? '♥' : '♡'))
+
+	const likeCountText = computed((): string => toObj(props.review).getNumber('likeCount', 0).toString())
+
+	const likeClass = computed((): string => {
+		let cls = 'cu-shop-review-detail__like'
+		if (props.liked) {
+			cls += ' cu-shop-review-detail__like--on'
+		}
+		return cls
+	})
+
+	const replyActionText = computed((): string => cuShopT('shop.reviewDetail.replyAction'))
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-review-detail'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function onToggleContent(): void {
+		if (!foldable.value) {
+			return
+		}
+		contentExpanded.value = !contentExpanded.value
+	}
+
+	function onToggleReply(): void {
+		if (!replyFoldable.value) {
+			return
+		}
+		replyExpanded.value = !replyExpanded.value
+	}
+
+	function onImageTap(index: number): void {
+		const payload: UTSJSONObject = { index: index }
+		emit('clickImage', payload)
+	}
+
+	function onLikeTap(): void {
+		if (!props.likeable) {
+			return
+		}
+		const payload: UTSJSONObject = { review: props.review }
+		emit('like', payload)
+	}
+
+	function onReplyTap(): void {
+		emit('reply')
+	}
+
+	function onGoodsTap(): void {
+		emit('clickGoods')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-review-detail {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		padding: $shop-space-sm;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-review-detail__main {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-review-detail__head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-review-detail__avatar {
+		width: 72rpx;
+		height: 72rpx;
+		border-radius: $shop-radius-circle;
+	}
+
+	.cu-shop-review-detail__avatar-empty {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 72rpx;
+		height: 72rpx;
+		border-radius: $shop-radius-circle;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-review-detail__avatar-t {
+		font-size: $shop-font-md;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-review-detail__head-main {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $shop-space-xs;
+	}
+
+	.cu-shop-review-detail__name-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.cu-shop-review-detail__name {
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-review-detail__stars {
+		font-size: $shop-font-sm;
+		color: $shop-color-warning;
+	}
+
+	.cu-shop-review-detail__time {
+		margin-top: 6rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-review-detail__content-box {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-review-detail__content {
+		font-size: $shop-font-base;
+		line-height: $shop-line-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-review-detail__content--folded {
+		max-height: 240rpx;
+		overflow: hidden;
+	}
+
+	.cu-shop-review-detail__fold {
+		display: flex;
+		flex-direction: row;
+		padding-top: 8rpx;
+	}
+
+	.cu-shop-review-detail__fold-t {
+		font-size: $shop-font-sm;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-review-detail__grid {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-review-detail__cell {
+		position: relative;
+		width: 220rpx;
+		height: 220rpx;
+		margin-right: 15rpx;
+		margin-bottom: 15rpx;
+		border-radius: $shop-radius-base;
+		overflow: hidden;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-review-detail__cell--append {
+		width: 150rpx;
+		height: 150rpx;
+		margin-right: $shop-space-xs;
+		margin-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-review-detail__cell--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-review-detail__img {
+		width: 100%;
+		height: 100%;
+	}
+
+	.cu-shop-review-detail__mask {
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		background-color: $shop-text-main;
+		opacity: 0.55;
+	}
+
+	.cu-shop-review-detail__mask-box {
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.cu-shop-review-detail__mask-t {
+		font-size: $shop-font-lg;
+		font-weight: $shop-font-weight-bold;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-review-detail__append {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+		padding: 16rpx;
+		border-radius: $shop-radius-md;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-review-detail__append-head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.cu-shop-review-detail__append-label {
+		font-size: $shop-font-sm;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-review-detail__append-time {
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-review-detail__append-text {
+		margin-top: 8rpx;
+		font-size: $shop-font-sm;
+		line-height: $shop-line-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-review-detail__append-grid {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-review-detail__reply {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+		padding: 16rpx;
+		border-radius: $shop-radius-md;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-review-detail__reply--hover {
+		opacity: 0.9;
+	}
+
+	.cu-shop-review-detail__reply-head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.cu-shop-review-detail__reply-label {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-review-detail__reply-fold {
+		font-size: $shop-font-xs;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-review-detail__reply-text {
+		margin-top: 6rpx;
+		font-size: $shop-font-sm;
+		line-height: $shop-line-base;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-review-detail__reply-text--folded {
+		max-height: 76rpx;
+		overflow: hidden;
+	}
+
+	.cu-shop-review-detail__goods {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $shop-space-sm;
+		padding: 12rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-review-detail__goods--hover {
+		opacity: 0.9;
+	}
+
+	.cu-shop-review-detail__goods-t {
+		flex: 1;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.cu-shop-review-detail__goods-id {
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-review-detail__bar {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-review-detail__act {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-right: $shop-space-lg;
+		padding-top: 6rpx;
+		padding-bottom: 6rpx;
+	}
+
+	.cu-shop-review-detail__act--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-review-detail__like {
+		margin-right: 6rpx;
+		font-size: $shop-font-md;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-review-detail__like--on {
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-review-detail__act-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-review-detail__extra {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-review-detail__footer {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-review-detail__skeleton {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-review-detail__sk-line {
+		width: 60%;
+		height: 28rpx;
+		margin-bottom: $shop-space-xs;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-review-detail__sk-line--short {
+		width: 35%;
+	}
+
+	.cu-shop-review-detail__sk-block {
+		width: 100%;
+		height: 160rpx;
+		margin-top: $shop-space-sm;
+		border-radius: $shop-radius-md;
+		background-color: $shop-bg-muted;
+	}
+</style>

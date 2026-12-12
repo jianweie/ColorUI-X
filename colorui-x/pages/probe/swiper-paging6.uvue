@@ -1,0 +1,149 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass" direction="vertical" style="flex: 1">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 42 · Y1 绝对定位修复</text>
+				<cu-tag text="待补结论" type="warning" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：图片绝对定位铺满 item</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：分页与宽度同时可量</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/_shots/w2r/swiper-paging6.png · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<text class="probe__t">承 5 页：Y1「absolute + 四边 0」只修好了分页，宽度没修好——真机量得图片盒只有 952px 宽（= 455px 高 × logo.png 固有长宽比 2.09），
+			右侧 1004..1259 露出 #f5f5f5 底（_shots/w2r/cu-swiper.png 与 swiper-paging5.png Y1 同一现象；5 页当时只判分页、未量宽）。
+			本页判的是「绝对定位的图片要不要显式写宽高」。判读两问：①一格只见一张 = 分页正常；②绿色是否铺到内容右缘 = 宽度正常。</text>
+
+		<text class="probe__h">P1 absolute + left/top + width:100% + height:100%（不写 right/bottom）</text>
+		<swiper class="probe__sw">
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<view class="probe__box">
+					<image class="probe__p1" :src="imgs[n]" mode="aspectFill"></image>
+				</view>
+			</swiper-item>
+		</swiper>
+
+		<text class="probe__h">P2 absolute + left/top + width:100%（高度走内联，同组件 boxStyle 那条路）</text>
+		<swiper class="probe__sw">
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<view class="probe__box">
+					<image class="probe__p2" style="height: 160rpx" :src="imgs[n]" mode="aspectFill"></image>
+				</view>
+			</swiper-item>
+		</swiper>
+
+		<text class="probe__h">P3 absolute + 四边 0 + width:100%（只补宽，高度仍靠上下边距撑）</text>
+		<swiper class="probe__sw">
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<view class="probe__box">
+					<image class="probe__p3" :src="imgs[n]" mode="aspectFill"></image>
+				</view>
+			</swiper-item>
+		</swiper>
+
+		<text class="probe__h">P4 absolute + 四边 0 + width:100% + height:100%（过约束，看引擎取哪一侧）</text>
+		<swiper class="probe__sw">
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<view class="probe__box">
+					<image class="probe__p4" :src="imgs[n]" mode="aspectFill"></image>
+				</view>
+			</swiper-item>
+		</swiper>
+
+		<text class="probe__h">P5 对照：图片走文档流 + width:100% + height:100%（3 页 W2 已证不分页，此处验证「套进定高 relative 盒」是否改变结论）</text>
+		<swiper class="probe__sw">
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<view class="probe__box">
+					<image class="probe__p5" :src="imgs[n]" mode="aspectFill"></image>
+				</view>
+			</swiper-item>
+		</swiper>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// swiper 分页语义探针第六页：绝对定位图片要不要显式写宽高
+	const idxs: number[] = [0, 1, 2]
+	const imgs: string[] = ['/static/logo.png', '/static/logo.png', '/static/logo.png']
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.probe__t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.probe__h {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-main;
+	}
+
+	.probe__sw {
+		height: 160rpx;
+	}
+
+	.probe__box {
+		position: relative;
+		width: 100%;
+		height: 160rpx;
+	}
+
+	.probe__p1 {
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: 100%;
+		height: 100%;
+	}
+
+	.probe__p2 {
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: 100%;
+	}
+
+	.probe__p3 {
+		position: absolute;
+		left: 0;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		width: 100%;
+	}
+
+	.probe__p4 {
+		position: absolute;
+		left: 0;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		width: 100%;
+		height: 100%;
+	}
+
+	.probe__p5 {
+		width: 100%;
+		height: 100%;
+	}
+</style>

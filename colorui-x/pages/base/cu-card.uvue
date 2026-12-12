@@ -1,0 +1,234 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">卡片</text>
+				<text class="demo__sub">带标题、副标题与脚注的内容卡</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-card</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-card>
+						<view class="demo__body">
+							<text class="demo__text">卡片内容</text>
+						</view>
+					</cu-card>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">mode=normal 是默认态：白底、圆角 10rpx、外距 30rpx，三项都对齐参考实现原值。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">无卡态</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-card :noCard="true">
+						<view class="demo__body">
+							<text class="demo__text">贴边通栏的卡片内容</text>
+						</view>
+					</cu-card>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">noCard 为真时外距与圆角归零，内容贴边通栏。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">标题属性</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-card mode="article" title="文章标题">
+						<view class="demo__desc">
+							<text class="demo__text">article 态的内容行。</text>
+						</view>
+					</cu-card>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">只有 article 态才渲染 title prop；标题字号 30upx、行高 100upx，字重与行高需真机验证。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">标题插槽</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-card mode="article">
+						<template #title>
+							<text class="demo__slot-title">插槽标题</text>
+						</template>
+						<view class="demo__desc">
+							<text class="demo__text">article 态的内容行。</text>
+						</view>
+					</cu-card>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">title 插槽优先于 title prop：这里没传 prop，仍渲染插槽里的文字。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">动态态</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-card mode="dynamic">
+						<view class="demo__body">
+							<text class="demo__text">dynamic 态的卡片内容</text>
+						</view>
+					</cu-card>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">mode=dynamic 的条目层与默认态没有差异，只重复了白底与溢出处理；其内部文字截断与配图规则属使用方的全局类，组件不吸收。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">案例态</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-card mode="case">
+						<view class="demo__body">
+							<text class="demo__text">case 态的卡片内容</text>
+						</view>
+					</cu-card>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">mode=case 的规则全是图片内绝对定位角标，绝对定位属渲染未核实项，本仓未实现。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">超长标题</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-card mode="article" title="超长标题超长标题超长标题超长标题超长标题超长标题超长标题">
+						<view class="demo__desc">
+							<text class="demo__text">article 态的内容行。</text>
+						</view>
+					</cu-card>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">超长标题在 100rpx 行高容器内的换行表现需真机验证；参考实现按单行设计。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">标题不生效</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-card mode="normal" title="这个标题不该出现">
+						<view class="demo__body">
+							<text class="demo__text">本卡上方不应出现标题行。</text>
+						</view>
+					</cu-card>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">title 只服务 article 态；mode=normal 下即使传了 title 也不渲染标题行。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">取值与事件</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">契约真源是 ColorUI main.css 的 2181 到 2312 行（参考实现实测没有对应的独立组件）。mode 四档 normal / case / dynamic / article，noCard 与 mode 正交；阴影未做，参考实现靠伪元素加滤镜实现，本仓禁用。</text>
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-card demo 页 —— 波次 2 F1 批；路由由主控登记（本报告 §路由行原文）
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+	/* 插槽内容样式由页面侧承担（组件 scoped 样式管不到 slot 内容，这是 ColorUI 参考实现「页面给 .cu-item 内部类」的同构形态） */
+	.demo__body {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-base;
+	}
+
+	.demo__desc {
+		display: flex;
+		flex-direction: column;
+		padding-top: 10rpx;
+		padding-bottom: 10rpx;
+	}
+
+	.demo__text {
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+	}
+
+	.demo__slot-title {
+		font-size: $cu-font-size-md;
+		color: $cu-color-blue;
+	}
+</style>

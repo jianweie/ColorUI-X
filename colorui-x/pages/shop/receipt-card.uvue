@@ -1,0 +1,258 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（待收货）</text></view>
+					<view class="shop-demo__btn" @tap="applySigned"><text class="shop-demo__btn-t">已签收</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空数据</text></view>
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（长地址）</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyError"><text class="shop-demo__btn-t">错误（零值数据）</text></view>
+					<view class="shop-demo__btn" @tap="applyLoadingSkip"><text class="shop-demo__btn-t">加载档（跳过说明）</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applySlots"><text class="shop-demo__btn-t">extra + footer 插槽</text></view>
+					<view class="shop-demo__btn" @tap="applyNoConfirm"><text class="shop-demo__btn-t">showConfirm=false</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">默认取 mockReceipt()；空 / 错误档取 mockReceiptEmpty() / mockReceiptError()（零值）；边界档取 mockReceiptBoundary()。预计送达由 ISO 字符串截成 MM-DD HH:mm。本件无 loading prop，加载档按固定块跳过并保留本说明。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">点「确认收货」先弹本件内部的 cu-modal（文案「请确认已收到商品」），确认后发 confirm（组件不改状态，本页也不改）；点地址发 clickAddress { address }；点「查看物流」发 clickLogistics；signed 档按钮为「已完成」且禁用。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-receipt-card :receiver="receiver" :phone="phone" :address="address" :expectTime="expectTime"
+						:status="status" :showConfirm="showConfirm" @confirm="onConfirm" @clickAddress="onClickAddress"
+						@clickLogistics="onClickLogistics">
+						<template #extra>
+							<view v-if="slotsOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">extra 插槽：贵重商品建议当面验货</text>
+							</view>
+						</template>
+						<template #footer>
+							<view v-if="slotsOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">footer 插槽：确认后可在订单页申请售后</text>
+							</view>
+						</template>
+					</cu-shop-receipt-card>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R7-2 演示页：receipt-card（待收货 / 已签收 / 空 / 边界 / 错误 / 暗黑 / 品牌色 / 两个插槽 / 隐藏确认按钮）。
+	import CuShopReceiptCard from '@/pages/shop/components/cu-shop-receipt-card/cu-shop-receipt-card.uvue'
+	import { mockReceipt, mockReceiptEmpty, mockReceiptBoundary, mockReceiptError } from '@/common/shop/examples/mock/index.uts'
+
+	const baseReceipt = mockReceipt()
+	const emptyReceipt = mockReceiptEmpty()
+	const boundaryReceipt = mockReceiptBoundary()
+	const errorReceipt = mockReceiptError()
+
+	function timeOf(iso: string): string {
+		if (iso.length < 16) {
+			return iso
+		}
+		return iso.substring(5, 10) + ' ' + iso.substring(11, 16)
+	}
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const receiver = ref<string>(baseReceipt.getString('receiverName', ''))
+	const phone = ref<string>(baseReceipt.getString('receiverPhone', ''))
+	const address = ref<string>(baseReceipt.getString('addressText', ''))
+	const expectTime = ref<string>(timeOf(baseReceipt.getString('estimatedAt', '')))
+	const status = ref<string>('pending')
+	const showConfirm = ref<boolean>(true)
+	const slotsOn = ref<boolean>(false)
+
+	function applyFrom(obj: UTSJSONObject): void {
+		receiver.value = obj.getString('receiverName', '')
+		phone.value = obj.getString('receiverPhone', '')
+		address.value = obj.getString('addressText', '')
+		expectTime.value = timeOf(obj.getString('estimatedAt', ''))
+		status.value = obj.getString('status', 'pending')
+		showConfirm.value = true
+	}
+
+	function resetAll(): void {
+		themeClass.value = ''
+		applyFrom(baseReceipt)
+		status.value = 'pending'
+		slotsOn.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认（待收货）'
+	}
+
+	function applySigned(): void {
+		resetAll()
+		status.value = 'signed'
+		echoText.value = '档位：已签收（按钮「已完成」并禁用）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		applyFrom(emptyReceipt)
+		echoText.value = '档位：空数据（receiver / phone / address / expectTime 均为空）'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		applyFrom(boundaryReceipt)
+		status.value = 'pending'
+		echoText.value = '档位：边界（长收货人 / 中英长地址，两行截断）'
+	}
+
+	function applyError(): void {
+		resetAll()
+		applyFrom(errorReceipt)
+		echoText.value = '档位：错误（零值数据，本件无 error prop）'
+	}
+
+	function applyLoadingSkip(): void {
+		resetAll()
+		echoText.value = '档位：加载档跳过（本件无 loading prop）'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function applySlots(): void {
+		resetAll()
+		slotsOn.value = true
+		echoText.value = '档位：extra + footer 插槽'
+	}
+
+	function applyNoConfirm(): void {
+		resetAll()
+		showConfirm.value = false
+		echoText.value = '档位：showConfirm=false（不渲染确认按钮）'
+	}
+
+	function onConfirm(): void {
+		echoText.value = 'confirm（组件只发事件；本页不改 status）'
+	}
+
+	function onClickAddress(payload: UTSJSONObject): void {
+		echoText.value = 'clickAddress（' + payload.getString('address', '') + '）'
+	}
+
+	function onClickLogistics(payload: UTSJSONObject): void {
+		echoText.value = 'clickLogistics（status=' + payload.getString('status', '') + '）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

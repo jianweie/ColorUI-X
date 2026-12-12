@@ -1,0 +1,344 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyAvailable"><text class="shop-demo__btn-t">可使用（默认）</text></view>
+					<view class="shop-demo__btn" @tap="applyUsed"><text class="shop-demo__btn-t">已使用</text></view>
+					<view class="shop-demo__btn" @tap="applyExpired"><text class="shop-demo__btn-t">已过期</text></view>
+					<view class="shop-demo__btn" @tap="applyLocked"><text class="shop-demo__btn-t">混入 locked</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（长标题+大额）</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空</text></view>
+					<view class="shop-demo__btn" @tap="applyError"><text class="shop-demo__btn-t">错误零值</text></view>
+					<view class="shop-demo__btn" @tap="applyLoading"><text class="shop-demo__btn-t">加载中</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyHasMore"><text class="shop-demo__btn-t">加载更多</text></view>
+					<view class="shop-demo__btn" @tap="applySlot"><text class="shop-demo__btn-t">empty / footer 插槽</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">每张券都取 mockUserCoupon() 的深拷贝再改字段（外层 ShopUserCoupon 改 id / status / expiresAt / reason / isUsable，内层 coupon 改 title / amountFen / thresholdFen / tagText）；默认 5 张：3 张 available、1 张 used、1 张 expired，counts 给 { available:3, used:1, expired:1 }。临期档用 2026-11-02 到期（距今 ≤3 天出「即将过期」标）。空 / 错误零值两页内构造（台账 219：点号扁平 key 在 H5 与微信取不到）。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">点分栏发 change-status { status }，本页回写 activeStatus（受控值）；available 的券走「去使用」发 use { coupon }，其余三档走「查看详情」发 click { coupon }；点券面正文同样发 click；「加载更多」发 load-more；空态重试行发 retry。available 分栏按 expiresAt 升序（最早到期的排最前），其余分栏保持传入顺序；thresholdFen=0 显示「无门槛」而不是「满 ¥0 可用」。组件不请求接口、不写存储、不弹 toast。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-coupon-wallet v-if="!slotsOn" :coupons="coupons" :activeStatus="activeStatus" :counts="counts"
+						:hasMore="hasMore" :loading="loading" @change-status="onChangeStatus" @use="onUse" @click="onClick"
+						@load-more="onLoadMore" @retry="onRetry" />
+					<cu-shop-coupon-wallet v-else :coupons="emptyCoupons" :activeStatus="activeStatus" :counts="emptyCounts"
+						:hasMore="false" :loading="false" @change-status="onChangeStatus" @use="onUse" @click="onClick"
+						@load-more="onLoadMore" @retry="onRetry">
+						<template #empty>
+							<view class="shop-demo__slot" @tap="onSlotRetry">
+								<text class="shop-demo__slot-t">empty 插槽：点这里走 retry（自绘空态）</text>
+							</view>
+						</template>
+						<template #footer>
+							<view class="shop-demo__slot" @tap="onSlotFooter">
+								<text class="shop-demo__slot-t">footer 插槽：更多券请到活动中心领取</text>
+							</view>
+						</template>
+					</cu-shop-coupon-wallet>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R11-1 演示页：coupon-wallet（可使用 / 已使用 / 已过期 / 混入 locked / 边界 / 空 / 错误零值 / 加载中 / 加载更多 / 插槽 / 暗黑 / 品牌色）。
+	// 三态由每条券自身的 status 决定（available / locked / used / expired 四档，字典 user-coupon.status），不是由当前分栏决定；
+	// activeStatus 是受控值，change-status 回写后才切栏。
+	import CuShopCouponWallet from '@/pages/shop-order/components/cu-shop-coupon-wallet/cu-shop-coupon-wallet.uvue'
+	import { mockUserCoupon } from '@/common/shop/examples/mock/index.uts'
+
+	const baseUserCoupon = mockUserCoupon()
+	const emptyCoupons: Array<any> = []
+
+	function mkCounts(available: number, used: number, expired: number): UTSJSONObject {
+		const out: UTSJSONObject = {}
+		out.set('available', available)
+		out.set('used', used)
+		out.set('expired', expired)
+		return out
+	}
+
+	function mkCoupon(id: string, status: string, title: string, amountFen: number, thresholdFen: number, tagText: string,
+		expiresAt: string, reason: string): UTSJSONObject {
+		const item = JSON.parseObject(JSON.stringify(baseUserCoupon))!
+		item.set('id', id)
+		item.set('status', status)
+		item.set('expiresAt', expiresAt)
+		item.set('reason', reason)
+		item.set('isUsable', status == 'available')
+		item.set('isBest', false)
+		item.set('isSelected', false)
+		item.set('discountFen', amountFen)
+		const inner = item.getJSON('coupon')!
+		inner.set('title', title)
+		inner.set('amountFen', amountFen)
+		inner.set('thresholdFen', thresholdFen)
+		inner.set('tagText', tagText)
+		item.set('coupon', inner)
+		return item
+	}
+
+	function mkDefault(): Array<any> {
+		const out: Array<any> = []
+		out.push(mkCoupon('uc-8001', 'available', '满 99 减 10', 1000, 9900, '店铺券', '2026-11-30T23:59:59+08:00', ''))
+		out.push(mkCoupon('uc-8002', 'available', '无门槛 5 元券', 500, 0, '平台券', '2026-11-02T23:59:59+08:00', ''))
+		out.push(mkCoupon('uc-8003', 'available', '满 199 减 30', 3000, 19900, '品类券', '2026-12-20T23:59:59+08:00', ''))
+		out.push(mkCoupon('uc-8004', 'used', '满 99 减 10', 1000, 9900, '店铺券', '2026-10-15T23:59:59+08:00', ''))
+		out.push(mkCoupon('uc-8005', 'expired', '新人立减 20', 2000, 0, '新人券', '2026-09-30T23:59:59+08:00', ''))
+		return out
+	}
+
+	const defaultCoupons = mkDefault()
+	const defaultCounts = mkCounts(3, 1, 1)
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const coupons = ref<Array<any>>(defaultCoupons)
+	const activeStatus = ref<string>('available')
+	const counts = ref<UTSJSONObject>(defaultCounts)
+	const hasMore = ref<boolean>(false)
+	const loading = ref<boolean>(false)
+	const slotsOn = ref<boolean>(false)
+
+	const emptyCounts: UTSJSONObject = mkCounts(0, 0, 0)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		coupons.value = defaultCoupons
+		activeStatus.value = 'available'
+		counts.value = defaultCounts
+		hasMore.value = false
+		loading.value = false
+		slotsOn.value = false
+	}
+
+	function applyAvailable(): void {
+		resetAll()
+		echoText.value = '档位：可使用（3 张按到期升序，uc-8002 带临期标）'
+	}
+
+	function applyUsed(): void {
+		resetAll()
+		activeStatus.value = 'used'
+		echoText.value = '档位：已使用（置灰 + 查看详情）'
+	}
+
+	function applyExpired(): void {
+		resetAll()
+		activeStatus.value = 'expired'
+		echoText.value = '档位：已过期（置灰 + 查看详情）'
+	}
+
+	function applyLocked(): void {
+		resetAll()
+		const list: Array<any> = []
+		list.push(mkCoupon('uc-8006', 'locked', '满 299 减 50（订单占用中）', 5000, 29900, '大促券', '2026-11-11T23:59:59+08:00',
+			'已在订单 2086110200 中锁定，取消订单后自动退回'))
+		list.push(mkCoupon('uc-8001', 'available', '满 99 减 10', 1000, 9900, '店铺券', '2026-11-30T23:59:59+08:00', ''))
+		coupons.value = list
+		counts.value = mkCounts(1, 0, 0)
+		echoText.value = '档位：混入 locked（同栏内置灰，按钮改查看详情并显示 reason）'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		const list: Array<any> = []
+		list.push(mkCoupon('uc-8101', 'available', '双十一预售满 999999 减 999999（含平台补贴与店铺加码，超长标题截断测试）',
+			99999999, 99999900, '平台券＋店铺券叠加', '2026-11-11T23:59:59+08:00', ''))
+		list.push(mkCoupon('uc-8102', 'available', '无门槛', 1, 0, '', '2026-11-01T23:59:59+08:00', ''))
+		coupons.value = list
+		counts.value = mkCounts(2, 0, 0)
+		echoText.value = '档位：边界（¥999,999.99 / 满 ¥999,999.00 可用 / 今天到期）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		coupons.value = emptyCoupons
+		counts.value = emptyCounts
+		echoText.value = '档位：空（cu-empty + 重试行，文案随分栏切换）'
+	}
+
+	function applyError(): void {
+		resetAll()
+		const list: Array<any> = []
+		list.push(mkCoupon('', '', '', 0, 0, '', '', ''))
+		coupons.value = list
+		counts.value = emptyCounts
+		echoText.value = '档位：错误零值（status 非 available，走查看详情）'
+	}
+
+	function applyLoading(): void {
+		resetAll()
+		loading.value = true
+		echoText.value = '档位：加载中'
+	}
+
+	function applyHasMore(): void {
+		resetAll()
+		hasMore.value = true
+		echoText.value = '档位：加载更多（底部出按钮）'
+	}
+
+	function applySlot(): void {
+		resetAll()
+		slotsOn.value = true
+		echoText.value = '档位：empty / footer 插槽（空列表走自绘空态）'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function onSlotRetry(): void {
+		echoText.value = 'empty 插槽：本页不重试'
+	}
+
+	function onSlotFooter(): void {
+		echoText.value = 'footer 插槽：本页不跳活动中心'
+	}
+
+	function onChangeStatus(payload: UTSJSONObject): void {
+		const status = payload.getString('status', '')
+		activeStatus.value = status
+		echoText.value = 'change-status（' + status + '）→ 已回写 active-status'
+	}
+
+	function idOf(payload: UTSJSONObject): string {
+		const coupon = payload.getJSON('coupon')
+		if (coupon == null) {
+			return '无载荷'
+		}
+		return coupon.getString('id', '')
+	}
+
+	function onUse(payload: UTSJSONObject): void {
+		echoText.value = 'use（' + idOf(payload) + '）'
+	}
+
+	function onClick(payload: UTSJSONObject): void {
+		echoText.value = 'click（' + idOf(payload) + '）'
+	}
+
+	function onLoadMore(): void {
+		echoText.value = 'load-more'
+	}
+
+	function onRetry(): void {
+		echoText.value = 'retry'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__slot {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__slot-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

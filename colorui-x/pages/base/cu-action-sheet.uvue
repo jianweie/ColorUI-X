@@ -1,0 +1,406 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" scroll-y="true">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">动作面板</text>
+				<text class="demo__sub">底部滑出的操作列表，带标题与取消项</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-action-sheet</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开默认菜单" type="primary" @click="openDefault"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">无标题、无描述、无取消按钮，只有选项列表。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">标题</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-button text="带标题" size="small" @click="openWithTitle"></cu-button>
+						<cu-button text="标题 + 描述" size="small" type="info" @click="openWithDesc"></cu-button>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<text class="demo__p">参考实现 quirk 复现：title 与 description 同时存在时描述的上外距归 0；只有 description 时保留一档间距。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">标题行决定关闭图标是否出现；点关闭图标即 close。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">取消按钮</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="带取消按钮" size="small" type="warning" @click="openWithCancel"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">有 cancelText 时出现隔段与取消行。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">选项</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开全档选项" size="small" type="success" @click="openFullActions"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<text class="demo__p">disabled 与 loading 项点击既不触发 select 也不关闭（参考实现 selectHandler 同语义）；loading 项本仓渲染空盒（cu-loading-icon 属他批）。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">普通、带 subname、自定义 color、自定义 fontSize、disabled、loading 六种选项形态。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">边界</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开空列表" size="mini" @click="openEmptyActions"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<cu-button text="打开超长文本" size="mini" type="error" @click="openLongText"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">actions 为空数组、超长文本项、name 为空串三种情况。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">选中即关</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-button text="选后不关" size="mini" type="info" @click="openKeepOpen"></cu-button>
+						<cu-button text="遮罩不可关" size="mini" type="info" @click="openNoOverlay"></cu-button>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">closeOnClickAction 为假时选完不关，需自行关闭；另附 closeOnClickOverlay=false 对照。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">圆角 / 安全区</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-button text="round=20" size="mini" type="primary" @click="openRound"></cu-button>
+						<cu-button text="不处理安全区" size="mini" type="primary" @click="openNoSafeArea"></cu-button>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">round 是传给 cu-popup 的圆角字符串；safeAreaInsetBottom 为假时不留底部安全区。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">插槽</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="自定义内容" size="small" type="purple" @click="openSlot"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">默认插槽包住兜底列表，给了内容即整段替换。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">事件</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<text class="demo__p">select 次数：{{ selectCount }}　close 次数：{{ closeCount }}</text>
+					<view class="cux-sec__gap"></view>
+					<text class="demo__p">最近一次 select 载荷：{{ lastPayload }}</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">选中、取消、关闭三类事件各计一次，用来核对载荷。</text>
+			</view>
+		</view>
+
+		<cu-action-sheet
+			:show="show"
+			:title="title"
+			:description="description"
+			:actions="actions"
+			:cancelText="cancelText"
+			:closeOnClickAction="closeOnClickAction"
+			:closeOnClickOverlay="closeOnClickOverlay"
+			:safeAreaInsetBottom="safeAreaInsetBottom"
+			:round="round"
+			@select="onSelect"
+			@close="onClose"
+		>
+			<view v-if="useSlot" class="demo__slot">
+				<text class="demo__slot__text">这段来自默认 slot，用于替换内置选项列表。</text>
+				<cu-button text="slot 内自关闭" size="mini" type="error" @click="onClose"></cu-button>
+			</view>
+		</cu-action-sheet>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的动作面板：actions 为对象数组、title 与 cancelText 为字符串、closeOnClickAction 与 closeOnClickOverlay 为布尔、round 为圆角串；事件为 select / cancel / close。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-action-sheet demo（波次 2 批次 B2a，T2-B7）
+	// 根 scroll-view 必须给 flex:1（波次 1 真机结论：不给整页不能滚）；easycom 直写标签不 import。
+	// ⚠ UTSJSONObject[] 数组字面量、:actions 传数组、@select 载荷读回 三条在本仓为「编译级待核实」（同 D1 批 cu-tabs 的 list 口径）。
+
+	const show = ref(false)
+	const title = ref('')
+	const description = ref('')
+	const cancelText = ref('')
+	const closeOnClickAction = ref(true)
+	const closeOnClickOverlay = ref(true)
+	const safeAreaInsetBottom = ref(true)
+	const round = ref('0')
+	const useSlot = ref(false)
+	const actions = ref<UTSJSONObject[]>([])
+	const selectCount = ref(0)
+	const closeCount = ref(0)
+	const lastPayload = ref('无')
+
+	function simpleActions(): UTSJSONObject[] {
+		return [{ name: '选项一' }, { name: '选项二' }]
+	}
+
+	function reset() {
+		title.value = ''
+		description.value = ''
+		cancelText.value = ''
+		closeOnClickAction.value = true
+		closeOnClickOverlay.value = true
+		safeAreaInsetBottom.value = true
+		round.value = '0'
+		useSlot.value = false
+	}
+
+	function openDefault() {
+		reset()
+		actions.value = simpleActions()
+		show.value = true
+	}
+
+	function openWithTitle() {
+		reset()
+		title.value = '请选择操作'
+		actions.value = simpleActions()
+		show.value = true
+	}
+
+	function openWithDesc() {
+		reset()
+		title.value = '请选择操作'
+		description.value = '这是一条选项上方的描述信息'
+		actions.value = simpleActions()
+		show.value = true
+	}
+
+	function openWithCancel() {
+		reset()
+		title.value = '带取消按钮'
+		cancelText.value = '取消'
+		actions.value = simpleActions()
+		show.value = true
+	}
+
+	function openFullActions() {
+		reset()
+		title.value = 'actions 全档'
+		cancelText.value = '取消'
+		actions.value = [
+			{ name: '普通项' },
+			{ name: '带副标题项', subname: '副标题说明文字' },
+			{ name: '自定义颜色项', color: '#e54d42' },
+			{ name: '自定义字号项', fontSize: '24rpx' },
+			{ name: '禁用项', disabled: true },
+			{ name: '加载中项', loading: true }
+		]
+		show.value = true
+	}
+
+	function openEmptyActions() {
+		reset()
+		title.value = '空列表'
+		cancelText.value = '取消'
+		actions.value = []
+		show.value = true
+	}
+
+	function openLongText() {
+		reset()
+		title.value = '超长文本与空 name 边界'
+		description.value = '超长描述：一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十'
+		cancelText.value = '取消'
+		actions.value = [
+			{ name: '超长选项文案：一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十' },
+			{ name: '' }
+		]
+		show.value = true
+	}
+
+	function openKeepOpen() {
+		reset()
+		title.value = 'closeOnClickAction=false'
+		actions.value = simpleActions()
+		closeOnClickAction.value = false
+		show.value = true
+	}
+
+	function openNoOverlay() {
+		reset()
+		title.value = 'closeOnClickOverlay=false'
+		cancelText.value = '取消'
+		actions.value = simpleActions()
+		closeOnClickOverlay.value = false
+		show.value = true
+	}
+
+	function openRound() {
+		reset()
+		title.value = 'round=20'
+		actions.value = simpleActions()
+		round.value = '20'
+		show.value = true
+	}
+
+	function openNoSafeArea() {
+		reset()
+		title.value = 'safeAreaInsetBottom=false'
+		actions.value = simpleActions()
+		safeAreaInsetBottom.value = false
+		show.value = true
+	}
+
+	function openSlot() {
+		reset()
+		title.value = '默认 slot 覆写'
+		useSlot.value = true
+		show.value = true
+	}
+
+	function onSelect(item: UTSJSONObject) {
+		selectCount.value = selectCount.value + 1
+		const name = item['name']
+		if (name == null) {
+			lastPayload.value = '无 name 键'
+		} else {
+			lastPayload.value = '' + name
+		}
+	}
+
+	function onClose() {
+		closeCount.value = closeCount.value + 1
+		show.value = false
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.demo__p {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+	}
+
+	.demo__slot {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding: $cu-space-xl $cu-space-base;
+	}
+
+	.demo__slot__text {
+		margin-bottom: $cu-space-sm;
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+		text-align: center;
+	}
+</style>

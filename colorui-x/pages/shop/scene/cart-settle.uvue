@@ -1,0 +1,372 @@
+<template>
+	<scroll-view :class="'shop-scene ' + themeClass" scroll-y direction="vertical">
+		<view class="shop-scene__head">
+			<text class="shop-scene__title">购物车与结算</text>
+			<text class="shop-scene__sub">商品行 → 底部栏 → 结算条 → 券包 → 积分 → 配送提示 → 订单商品预览：购物车到结算台的七件动线。</text>
+			<view class="shop-scene__switch">
+				<text class="shop-scene__switch-k">切换数据</text>
+				<view v-for="(t, ti) in modeLabels" :key="ti" :class="modeClass(ti)" @tap="pickMode(ti)">
+					<text :class="modeTextClass(ti)">{{ t }}</text>
+				</view>
+			</view>
+			<view class="shop-scene__switch">
+				<text class="shop-scene__switch-k">外观</text>
+				<view v-for="(t, ti) in themeLabels" :key="ti" :class="themeBtnClass(ti)" @tap="pickTheme(ti)">
+					<text :class="themeTextClass(ti)">{{ t }}</text>
+				</view>
+			</view>
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">购物车商品行</text>
+			<cu-shop-cart-item :item="cartItem" :checked="cartChecked" @click="onItemClick" @clickSku="onItemClickSku" @delete="onItemDelete" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">购物车底部栏（三实例）</text>
+			<text class="shop-scene__note">三实例分别演示占位、吸底、含促销位三种排布；栏体本身不带业务数据，槽内文字取 mock 文案。</text>
+			<cu-shop-cart-bar :placeholder="true" :safeAreaInsetBottom="false">
+				<view class="shop-scene__slot"><text class="shop-scene__slot-t">占位档 · {{ shopText }}</text></view>
+			</cu-shop-cart-bar>
+			<cu-shop-cart-bar :placeholder="false" :safeAreaInsetBottom="true">
+				<view class="shop-scene__slot"><text class="shop-scene__slot-t">吸底档 · 合计 {{ checkedText }}</text></view>
+			</cu-shop-cart-bar>
+			<cu-shop-cart-bar :placeholder="false" :safeAreaInsetBottom="false">
+				<view class="shop-scene__slot"><text class="shop-scene__slot-t">普通档 · 已选 {{ settleCount }} 件</text></view>
+			</cu-shop-cart-bar>
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">结算条</text>
+			<cu-shop-settle-bar :totalFen="totalFen" :settleCount="settleCount" :isCheckedAll="isCheckedAll" @clickButton="onSettleClick" @selectAll="onSelectAll" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">优惠券选择</text>
+			<text class="shop-scene__note">弹层件默认不展开，点按钮开合。</text>
+			<view class="shop-scene__btn" @tap="showCoupon = !showCoupon">
+				<text class="shop-scene__btn-t">{{ showCoupon ? '收起券包' : '展开券包' }}</text>
+			</view>
+			<cu-shop-coupon-picker :show="showCoupon" :coupons="couponList" :onlyUsable="true" @select="onCouponSelect" @confirm="onCouponConfirm" @retry="onCouponRetry" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">积分行</text>
+			<cu-shop-points-row :availablePoints="pointsAvailable" :points="pointsUsed" :maxPoints="pointsAvailable" :deductFen="deductFen" :showDetail="true" @clickDetail="onPointsDetail" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">配送提示</text>
+			<!-- 文案标题由宿主传：mock 只有 type/feeFen/estimatedAt，标题走组件默认（见台账 230） -->
+			<cu-shop-delivery-tip :type="tipType" :feeFen="tipFeeFen" :estimateAt="tipEstimateAt" :clickable="true" @click="onTipClick" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">订单商品预览</text>
+			<cu-shop-order-goods-preview :items="previewItems" :totalCount="previewCount" :totalFen="previewFen" :maxVisible="1" :expandable="true" @clickItem="onPreviewItem" @clickMore="onPreviewMore" @expand="onPreviewExpand" />
+		</view>
+
+		<view class="shop-scene__echo">
+			<text class="shop-scene__echo-t">{{ echoText }}</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import CuShopCartItem from '@/pages/shop/components/cu-shop-cart-item/cu-shop-cart-item.uvue'
+	import CuShopCartBar from '@/pages/shop/components/cu-shop-cart-bar/cu-shop-cart-bar.uvue'
+	import CuShopSettleBar from '@/pages/shop/components/cu-shop-settle-bar/cu-shop-settle-bar.uvue'
+	import CuShopCouponPicker from '@/pages/shop/components/cu-shop-coupon-picker/cu-shop-coupon-picker.uvue'
+	import CuShopPointsRow from '@/pages/shop/components/cu-shop-points-row/cu-shop-points-row.uvue'
+	import CuShopDeliveryTip from '@/pages/shop/components/cu-shop-delivery-tip/cu-shop-delivery-tip.uvue'
+	import CuShopOrderGoodsPreview from '@/pages/shop/components/cu-shop-order-goods-preview/cu-shop-order-goods-preview.uvue'
+	// R12-1 场景页：购物车与结算七件组合（cart-item / cart-bar ×3 / settle-bar / coupon-picker / points-row / delivery-tip / order-goods-preview）。
+	// 组件标签走 easycom，不 import 兄弟组件；数据只取 examples/mock 的现成函数，页内不构造业务数据。
+	import { mockCart, mockCartEmpty, mockCartError, mockCheckout, mockCheckoutEmpty, mockCheckoutError, mockUserCouponList, mockUserCouponError } from '@/common/shop/examples/mock/index.uts'
+
+	import { cuThemeRootClass, cuThemeMode, setThemeMode, applyThemeNavigationBar } from '../../../uni_modules/colorui-x/store/theme.uts'
+
+	// 三档外观的顺序是契约（与 store/theme.uts 的 cuThemeModeList 一致）
+	const themeLabels: string[] = ['浅色', '深色', '跟随系统']
+	const themeKeys: string[] = ['light', 'dark', 'auto']
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	const modeLabels: string[] = ['正常', '空', '异常']
+	const mode = ref<number>(0)
+	const showCoupon = ref<boolean>(false)
+	const echoText = ref<string>('—')
+
+	const cartData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockCartEmpty() }
+		if (mode.value == 2) { return mockCartError() }
+		return mockCart()
+	})
+
+	const cartItems = computed((): Array<any> => {
+		const out: Array<any> = []
+		const raw = cartData.value.getArray('items')
+		if (raw == null) { return out }
+		for (let i = 0; i < raw.length; i++) {
+			out.push(raw[i] as any)
+		}
+		return out
+	})
+
+	const cartItem = computed((): UTSJSONObject => {
+		const empty: UTSJSONObject = {}
+		const list = cartItems.value
+		if (list.length == 0) { return empty }
+		const first = list[0]
+		return first == null ? empty : (first as UTSJSONObject)
+	})
+	const cartChecked = computed((): boolean => cartItem.value.getBoolean('isChecked', false))
+	const shopText = computed((): string => cartItem.value.getString('shopName', ''))
+
+	const totalFen = computed((): number => cartData.value.getNumber('checkedFen', 0))
+	const settleCount = computed((): number => cartData.value.getNumber('checkedCount', 0))
+	const isCheckedAll = computed((): boolean => cartData.value.getBoolean('allChecked', false))
+	const checkedText = computed((): string => (totalFen.value / 100).toString())
+
+	const couponList = computed((): Array<any> => {
+		// 异常档无 mockUserCouponListError()：单张失效券包成一行，与演示页同口径
+		if (mode.value == 1) { return mockUserCouponList(0) }
+		if (mode.value == 2) { return [mockUserCouponError()] }
+		return mockUserCouponList(6)
+	})
+
+	const checkoutData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockCheckoutEmpty() }
+		if (mode.value == 2) { return mockCheckoutError() }
+		return mockCheckout()
+	})
+	const pointsAvailable = computed((): number => checkoutData.value.getNumber('pointsAvailable', 0))
+	const pointsUsed = computed((): number => checkoutData.value.getNumber('pointsUsed', 0))
+	const deductFen = computed((): number => checkoutData.value.getNumber('deductFen', 0))
+
+	const tipData = computed((): UTSJSONObject => {
+		const empty: UTSJSONObject = {}
+		const raw = checkoutData.value.getJSON('delivery')
+		return raw == null ? empty : raw
+	})
+	const tipType = computed((): string => tipData.value.getString('type', 'express'))
+	const tipFeeFen = computed((): number => tipData.value.getNumber('feeFen', 0))
+	const tipEstimateAt = computed((): string => tipData.value.getString('estimatedAt', ''))
+
+	const previewItems = computed((): Array<any> => {
+		const out: Array<any> = []
+		const raw = checkoutData.value.getArray('items')
+		if (raw == null) { return out }
+		for (let i = 0; i < raw.length; i++) {
+			out.push(raw[i] as any)
+		}
+		return out
+	})
+	const previewCount = computed((): number => previewItems.value.length)
+	const previewFen = computed((): number => {
+		const empty: UTSJSONObject = {}
+		const raw = checkoutData.value.getJSON('amounts')
+		const amounts = raw == null ? empty : raw
+		return amounts.getNumber('goodsFen', 0)
+	})
+
+	function pickMode(i: number) {
+		mode.value = i
+		echoText.value = '数据档位 = ' + modeLabels[i]
+	}
+
+	function modeClass(i: number): string {
+		return mode.value == i ? 'shop-scene__btn shop-scene__btn--on' : 'shop-scene__btn'
+	}
+
+	function modeTextClass(i: number): string {
+		return mode.value == i ? 'shop-scene__btn-t shop-scene__btn-t--on' : 'shop-scene__btn-t'
+	}
+	function themeIndex(): number {
+		const k = cuThemeMode.value
+		for (let i = 0; i < themeKeys.length; i++) {
+			if (themeKeys[i] == k) { return i }
+		}
+		return 2
+	}
+
+	function pickTheme(i: number) {
+		setThemeMode(themeKeys[i])
+		applyThemeNavigationBar()
+		echoText.value = '外观 = ' + themeLabels[i]
+	}
+
+	function themeBtnClass(i: number): string {
+		return themeIndex() == i ? 'shop-scene__btn shop-scene__btn--on' : 'shop-scene__btn'
+	}
+
+	function themeTextClass(i: number): string {
+		return themeIndex() == i ? 'shop-scene__btn-t shop-scene__btn-t--on' : 'shop-scene__btn-t'
+	}
+
+
+	function onItemClick(payload: UTSJSONObject) {
+		echoText.value = 'cart-item.click ' + JSON.stringify(payload)
+	}
+
+	function onItemClickSku(payload: UTSJSONObject) {
+		echoText.value = 'cart-item.clickSku ' + JSON.stringify(payload)
+	}
+
+	function onItemDelete(payload: UTSJSONObject) {
+		echoText.value = 'cart-item.delete ' + JSON.stringify(payload)
+	}
+
+	function onSettleClick() {
+		echoText.value = 'settle-bar.clickButton'
+	}
+
+	function onSelectAll(checked: boolean) {
+		echoText.value = 'settle-bar.selectAll ' + checked.toString()
+	}
+
+	function onCouponSelect(payload: UTSJSONObject) {
+		echoText.value = 'coupon-picker.select ' + JSON.stringify(payload)
+	}
+
+	function onCouponConfirm(payload: UTSJSONObject) {
+		showCoupon.value = false
+		echoText.value = 'coupon-picker.confirm ' + JSON.stringify(payload)
+	}
+
+	function onCouponRetry() {
+		echoText.value = 'coupon-picker.retry'
+	}
+
+	function onPointsDetail() {
+		echoText.value = 'points-row.clickDetail'
+	}
+
+	function onTipClick() {
+		echoText.value = 'delivery-tip.click'
+	}
+
+	function onPreviewItem(payload: UTSJSONObject) {
+		echoText.value = 'order-goods-preview.clickItem ' + JSON.stringify(payload)
+	}
+
+	function onPreviewMore() {
+		echoText.value = 'order-goods-preview.clickMore'
+	}
+
+	function onPreviewExpand() {
+		echoText.value = 'order-goods-preview.expand'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-scene {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-scene__head {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-base;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-scene__title {
+		font-size: $cu-font-size-xl;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__sub {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-scene__switch {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+		margin-top: $cu-space-sm;
+	}
+
+	.shop-scene__switch-k {
+		margin-right: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: $cu-space-xs $cu-space-sm;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-scene__btn--on {
+		background-color: $cu-color-blue;
+	}
+
+	.shop-scene__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__btn-t--on {
+		color: $cu-color-white;
+	}
+
+	.shop-scene__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-scene__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__note {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-scene__slot {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: $cu-space-xs $cu-space-sm;
+	}
+
+	.shop-scene__slot-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__echo {
+		display: flex;
+		flex-direction: row;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-skeleton;
+	}
+
+	.shop-scene__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+</style>

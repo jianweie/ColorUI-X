@@ -1,0 +1,166 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 52 · canvas dpr 与 ctx.scale</text>
+				<cu-tag text="已取证" type="success" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：高 dpr 下 canvas 缓冲区尺寸与 ctx.scale 后的绘制精度</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：缓冲区读回 = CSS×dpr 且 ctx.scale(dpr,dpr) 后按 CSS 坐标画出正圆、文字不虚</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/Bingo-2026-10-30/README.md（P0-5 明细） · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<text class="probe__title">探针 P0-5：canvas dpr 与 ctx.scale</text>
+
+		<text class="probe__read">系统 dpr：{{ dprText }}</text>
+		<text class="probe__read">左（scale 组）缓冲区：{{ leftBufText }}</text>
+		<text class="probe__read">右（未 scale 组）缓冲区：{{ rightBufText }}</text>
+		<text class="probe__read">绘制结果：{{ drawText }}</text>
+
+		<view class="probe__btn" hover-class="probe__btn--on" @tap="draw">
+			<text class="probe__btn-text">绘制两组</text>
+		</view>
+
+		<text class="probe__label">左：ctx.scale(dpr, dpr) 后按 CSS 坐标画</text>
+		<canvas id="cvScale" class="probe__cv"></canvas>
+
+		<text class="probe__label">右：不 scale，直接按同样的 CSS 坐标画</text>
+		<canvas id="cvRaw" class="probe__cv"></canvas>
+
+		<text class="probe__note">判据：左组圆/扇区边缘清晰、非椭圆、文字不虚，且与 CSS 坐标一致；右组（不乘 dpr）图形按 1/dpr 缩小并挤在左上角。页面打印 dpr 与两块缓冲区尺寸。ctx.scale 不可用 → 改手工乘 dpr 绘制；再不可用 → 固定 1x 并登记「轻微模糊」。</text>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	const themeClass = computed((): string => cuThemeRootClass())
+	const dprText = ref('尚未读取')
+	const leftBufText = ref('尚未读取')
+	const rightBufText = ref('尚未读取')
+	const drawText = ref('尚未绘制')
+
+	const cssW = 300
+	const cssH = 200
+	let dpr: number = 1
+
+	onShow(() => {
+		applyThemeNavigationBar()
+		const info = uni.getSystemInfoSync()
+		dpr = info.pixelRatio
+		dprText.value = dpr.toString() + '（CSS ' + cssW.toString() + '×' + cssH.toString() + '，预期缓冲区 ' + Math.round(cssW * dpr).toString() + '×' + Math.round(cssH * dpr).toString() + '）'
+	})
+
+	function drawShapes(ctx: CanvasRenderingContext2D): void {
+		ctx.fillStyle = '#ffffff'
+		ctx.fillRect(0, 0, cssW, cssH)
+
+		ctx.fillStyle = '#e54d42'
+		ctx.beginPath()
+		ctx.arc(80, 80, 55, 0, Math.PI * 2, false)
+		ctx.fill()
+
+		ctx.fillStyle = '#0081ff'
+		ctx.beginPath()
+		ctx.moveTo(220, 80)
+		ctx.arc(220, 80, 55, 0, Math.PI * 1.5, false)
+		ctx.closePath()
+		ctx.fill()
+
+		ctx.fillStyle = '#333333'
+		ctx.font = '20px sans-serif'
+		ctx.fillText('Bingo 扇区 A', 30, 175)
+	}
+
+	function draw(): void {
+		const elL = uni.getElementById('cvScale')
+		const elR = uni.getElementById('cvRaw')
+		if (elL == null || elR == null) {
+			drawText.value = '元素=null（左=' + (elL == null ? 'null' : 'ok') + '，右=' + (elR == null ? 'null' : 'ok') + '）'
+			return
+		}
+		const cvL = elL as UniCanvasElement
+		const cvR = elR as UniCanvasElement
+		leftBufText.value = cvL.width.toString() + '×' + cvL.height.toString()
+		rightBufText.value = cvR.width.toString() + '×' + cvR.height.toString()
+
+		const ctxL = cvL.getContext('2d')
+		const ctxR = cvR.getContext('2d')
+		if (ctxL == null || ctxR == null) {
+			drawText.value = '上下文=null（左=' + (ctxL == null ? 'null' : 'ok') + '，右=' + (ctxR == null ? 'null' : 'ok') + '）'
+			return
+		}
+
+		ctxL.save()
+		ctxL.scale(dpr, dpr)
+		drawShapes(ctxL)
+		ctxL.restore()
+
+		drawShapes(ctxR)
+
+		drawText.value = '已绘制：左 ctx.scale(' + dpr.toString() + ') 后按 CSS 坐标；右未 scale 按同一坐标'
+		console.log('probe-dpr dpr=' + dpr.toString() + ' leftBuf=' + leftBufText.value + ' rightBuf=' + rightBufText.value)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		flex: 1;
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+	.probe__title {
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+		margin: 20rpx 24rpx 10rpx 24rpx;
+	}
+
+	.probe__read {
+		font-size: 26rpx;
+		color: $cu-text-main;
+		margin: 8rpx 24rpx 0 24rpx;
+	}
+
+	.probe__label {
+		font-size: 24rpx;
+		color: $cu-text-placeholder;
+		margin: 20rpx 24rpx 6rpx 24rpx;
+	}
+
+	.probe__btn {
+		height: 88rpx;
+		margin: 16rpx 24rpx 0 24rpx;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		background-color: #0081ff;
+		border-radius: 12rpx;
+	}
+
+	.probe__btn--on {
+		opacity: 0.7;
+	}
+
+	.probe__btn-text {
+		font-size: 30rpx;
+		color: #ffffff;
+	}
+
+	.probe__cv {
+		width: 300px;
+		height: 200px;
+		margin: 0 24rpx 0 24rpx;
+		background-color: #ffffff;
+	}
+
+	.probe__note {
+		font-size: 24rpx;
+		color: $cu-text-placeholder;
+		margin: 20rpx 24rpx 0 24rpx;
+	}
+</style>

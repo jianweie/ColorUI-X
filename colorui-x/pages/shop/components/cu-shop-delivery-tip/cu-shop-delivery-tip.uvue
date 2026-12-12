@@ -1,0 +1,187 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<view :class="rowClass" hover-class="cu-shop-delivery-tip__row--hover" @tap="onTap">
+			<view class="cu-shop-delivery-tip__left">
+				<view class="cu-shop-delivery-tip__type">
+					<text class="cu-shop-delivery-tip__type-t">{{ typeLabel }}</text>
+				</view>
+				<text class="cu-shop-delivery-tip__title">{{ titleText }}</text>
+			</view>
+			<view class="cu-shop-delivery-tip__right">
+				<text class="cu-shop-delivery-tip__detail">{{ detailText }}</text>
+				<text v-if="props.clickable" class="cu-shop-delivery-tip__arrow">&gt;</text>
+			</view>
+		</view>
+		<view class="cu-shop-delivery-tip__extra">
+			<slot name="extra"></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-delivery-tip —— 配送提示条（R4-2，方案 §6.3）。
+	// 契约：6 条数据 props + 4 条 mixin；事件 click；插槽 extra。
+	// 单行两段布局：左标题右说明；feeFen=0 显示「免运费」；estimateAt 经 utils/shop-date.uts 取月日生成「预计 10月30日送达」；
+	// type 三档 express / pickup / local-delivery 对应「快递 / 自提 / 同城」；
+	// 点击只 emit，配送选择面板由宿主接；不请求接口、不持久化、不弹 toast。
+	import { cuLocale } from '@/uni_modules/colorui-x/store/locale.uts'
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+	import { formatMonthDay } from '@/common/shop/utils/shop-date.uts'
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+
+	const props = defineProps({
+		type: { type: String, default: 'express' },
+		title: { type: String, default: '' },
+		detail: { type: String, default: '' },
+		feeFen: { type: Number, default: 0 },
+		estimateAt: { type: String, default: '' },
+		clickable: { type: Boolean, default: true },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['click'])
+
+	const typeLabel = computed((): string => {
+		if (props.type == 'pickup') {
+			return cuShopT('shop.deliveryTip.pickup')
+		}
+		if (props.type == 'local-delivery') {
+			return cuShopT('shop.deliveryTip.local')
+		}
+		return cuShopT('shop.deliveryTip.express')
+	})
+
+	const titleText = computed((): string => props.title != '' ? props.title : typeLabel.value)
+
+	const feeText = computed((): string => {
+		if (props.feeFen <= 0) {
+			return cuShopT('shop.deliveryTip.free')
+		}
+		return cuShopTf('shop.deliveryTip.fee', 'n', formatFen(props.feeFen, true, shopCurrencySymbol.value))
+	})
+
+	const estimateText = computed((): string => {
+		const shown = formatMonthDay(props.estimateAt, cuLocale.value == 'en')
+		if (shown == '') {
+			return ''
+		}
+		return cuShopTf('shop.deliveryTip.estimate', 'n', shown)
+	})
+
+	const detailText = computed((): string => {
+		if (props.detail != '') {
+			return props.detail
+		}
+		if (estimateText.value == '') {
+			return feeText.value
+		}
+		return feeText.value + ' · ' + estimateText.value
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-delivery-tip'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	const rowClass = computed((): string => {
+		let cls = 'cu-shop-delivery-tip__row'
+		if (!props.clickable) {
+			cls += ' cu-shop-delivery-tip__row--static'
+		}
+		return cls
+	})
+
+	function onTap(): void {
+		if (!props.clickable) {
+			return
+		}
+		emit('click')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-delivery-tip {
+		display: flex;
+		flex-direction: column;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-delivery-tip__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding: $shop-space-sm;
+	}
+
+	.cu-shop-delivery-tip__row--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-delivery-tip__row--static {
+		opacity: 1;
+	}
+
+	.cu-shop-delivery-tip__left {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-delivery-tip__type {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-left: 8rpx;
+		padding-right: 8rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-delivery-tip__type-t {
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-delivery-tip__title {
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-delivery-tip__right {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex: 1;
+		justify-content: flex-end;
+		margin-left: $shop-space-sm;
+	}
+
+	.cu-shop-delivery-tip__detail {
+		flex: 1;
+		text-align: right;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-delivery-tip__arrow {
+		margin-left: 8rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-delivery-tip__extra {
+		display: flex;
+		flex-direction: column;
+	}
+</style>

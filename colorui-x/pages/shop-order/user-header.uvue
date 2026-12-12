@@ -1,0 +1,299 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyLoggedIn"><text class="shop-demo__btn-t">已登录（默认）</text></view>
+					<view class="shop-demo__btn" @tap="applyLoggedOut"><text class="shop-demo__btn-t">未登录</text></view>
+					<view class="shop-demo__btn" @tap="applyNoPhone"><text class="shop-demo__btn-t">无手机号</text></view>
+					<view class="shop-demo__btn" @tap="applyNoMember"><text class="shop-demo__btn-t">隐藏会员标识</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（长昵称+大数量）</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空</text></view>
+					<view class="shop-demo__btn" @tap="applyError"><text class="shop-demo__btn-t">错误零值</text></view>
+					<view class="shop-demo__btn" @tap="applyLoading"><text class="shop-demo__btn-t">加载中</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applySlot"><text class="shop-demo__btn-t">background / extra 插槽</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">默认取 mockUser()（昵称「山田舍客」/ 手机 13800138866 / 黄金会员 / 5 条订单入口）；订单入口直接读该对象的 entries；未登录档只把 loggedIn 置 false；无手机号档清空 phone；边界档换超长昵称并把角标改成 1234；空档传零值对象 + 空入口数组；错误零值档保留 id、其余清空（值同 `data/scenarios/user.*.json`，页内构造，原因见台账 219）。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">未登录时昵称位显示「登录 / 注册」按钮，点它发 click-login；点头像发 click-avatar；点会员徽标发 click-member；点右上角设置发 click-setting；点宫格入口发 click-order { entry }，点「全部订单」行同样发 click-order（entry 为 code=all 的那条）。手机号一律脱敏为 138****8866；未登录不渲染任何角标数字。组件不请求接口、不写存储、不弹 toast。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-user-header v-if="!slotsOn" :user="user" :loggedIn="loggedIn" :orderEntries="orderEntries"
+						:showMember="showMember" :loading="loading" @click-login="onClickLogin" @click-avatar="onClickAvatar"
+						@click-order="onClickOrder" @click-member="onClickMember" @click-setting="onClickSetting" />
+					<cu-shop-user-header v-else :user="user" :loggedIn="loggedIn" :orderEntries="orderEntries"
+						:showMember="showMember" :loading="loading" @click-login="onClickLogin" @click-avatar="onClickAvatar"
+						@click-order="onClickOrder" @click-member="onClickMember" @click-setting="onClickSetting">
+						<template #background>
+							<view class="shop-demo__slot-bg">
+								<text class="shop-demo__slot-t">background 插槽：头图位（组件不写 CSS 背景）</text>
+							</view>
+						</template>
+						<template #extra>
+							<view class="shop-demo__slot" @tap="onSlotExtra">
+								<text class="shop-demo__slot-t">extra 插槽：客服入口</text>
+							</view>
+						</template>
+					</cu-shop-user-header>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R11-1 演示页：user-header（已登录 / 未登录 / 无手机号 / 隐藏会员 / 边界 / 空 / 错误零值 / 加载中 / 插槽 / 暗黑 / 品牌色）。
+	// 订单入口直接取 mockUser().entries（字典 ShopOrderEntry：code / title / iconUrl / count）；
+	// 边界与空档在 mockUser() 的副本上改字段，不改原对象；空 / 错误零值页内构造（台账 219：点号扁平 key 在 H5 与微信取不到）。
+	import CuShopUserHeader from '@/pages/shop-order/components/cu-shop-user-header/cu-shop-user-header.uvue'
+	import { mockUser } from '@/common/shop/examples/mock/index.uts'
+
+	const emptyUser: UTSJSONObject = {}
+	const emptyEntries: Array<any> = []
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const user = ref<UTSJSONObject>(mockUser())
+	const loggedIn = ref<boolean>(true)
+	const orderEntries = ref<Array<any>>(mockUser().getArray('entries')! as Array<any>)
+	const showMember = ref<boolean>(true)
+	const loading = ref<boolean>(false)
+	const slotsOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		user.value = mockUser()
+		loggedIn.value = true
+		orderEntries.value = mockUser().getArray('entries')! as Array<any>
+		showMember.value = true
+		loading.value = false
+		slotsOn.value = false
+	}
+
+	function applyLoggedIn(): void {
+		resetAll()
+		echoText.value = '档位：已登录（默认，脱敏 138****8866）'
+	}
+
+	function applyLoggedOut(): void {
+		resetAll()
+		loggedIn.value = false
+		echoText.value = '档位：未登录（昵称位换成登录按钮，角标全部隐藏）'
+	}
+
+	function applyNoPhone(): void {
+		resetAll()
+		const item = mockUser()
+		item.set('phone', '')
+		user.value = item
+		echoText.value = '档位：无手机号（副标题改登录引导）'
+	}
+
+	function applyNoMember(): void {
+		resetAll()
+		showMember.value = false
+		echoText.value = '档位：隐藏会员标识（show-member=false）'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		const item = mockUser()
+		item.set('nickname', '怀化南山田舍科技有限公司国际陆港经济开发区农产品精深加工体验官')
+		item.set('memberName', '钻石会员（成长值已达标）')
+		const entries = item.getArray('entries')! as Array<any>
+		for (let i = 0; i < entries.length; i++) {
+			const row = entries[i] as UTSJSONObject
+			row.set('count', 1234)
+		}
+		user.value = item
+		orderEntries.value = entries
+		echoText.value = '档位：边界（超长昵称 + 角标 1234）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		user.value = emptyUser
+		orderEntries.value = emptyEntries
+		echoText.value = '档位：空（零值对象 + 空入口列表）'
+	}
+
+	function applyError(): void {
+		resetAll()
+		const item = mockUser()
+		item.set('nickname', '')
+		item.set('avatar', '')
+		item.set('phone', '')
+		item.set('memberName', '')
+		user.value = item
+		orderEntries.value = emptyEntries
+		echoText.value = '档位：错误零值（只剩 id，入口列表清空）'
+	}
+
+	function applyLoading(): void {
+		resetAll()
+		loading.value = true
+		echoText.value = '档位：加载中'
+	}
+
+	function applySlot(): void {
+		resetAll()
+		slotsOn.value = true
+		echoText.value = '档位：background / extra 插槽'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function onSlotExtra(): void {
+		echoText.value = 'extra 插槽：本页只占位，不跳客服'
+	}
+
+	function onClickLogin(): void {
+		echoText.value = 'click-login'
+	}
+
+	function onClickAvatar(): void {
+		echoText.value = 'click-avatar'
+	}
+
+	function onClickMember(): void {
+		echoText.value = 'click-member'
+	}
+
+	function onClickSetting(): void {
+		echoText.value = 'click-setting'
+	}
+
+	function onClickOrder(payload: UTSJSONObject): void {
+		const entry = payload.getJSON('entry')
+		if (entry == null) {
+			echoText.value = 'click-order（无载荷）'
+			return
+		}
+		echoText.value = 'click-order（' + entry.getString('code', '') + ' · ' + entry.getString('title', '')
+			+ ' · ' + entry.getNumber('count', 0).toString() + '）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__slot {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__slot-bg {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		height: 220rpx;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__slot-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

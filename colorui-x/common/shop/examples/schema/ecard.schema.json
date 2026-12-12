@@ -1,0 +1,33 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/ecard.schema.json",
+	"title": "ShopEcard",
+	"type": "object",
+	"required": [
+		"id",
+		"title",
+		"coverUrl",
+		"denominationFen",
+		"customFen",
+		"minFen",
+		"maxFen",
+		"stepFen",
+		"quantity",
+		"totalFen",
+		"description"
+	],
+	"additionalProperties": false,
+	"properties": {
+		"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+		"title": { "type": "string", "maxLength": 120 },
+		"coverUrl": { "type": "string" },
+		"denominationFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"customFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"minFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"maxFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"stepFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"quantity": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"totalFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"description": { "type": "string", "maxLength": 200 }
+	}
+}

@@ -1,0 +1,179 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">链接</text>
+				<text class="demo__sub">文本链接，可带颜色与下划线</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-link</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-link text="ColorUI-X 超链接"></cu-link>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">color 空串走类给品牌主色，fontSize 15 渲染 30rpx，无下划线。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">下划线</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-link :underLine="true" text="underLine=true 应有下划线"></cu-link>
+					<view class="cux-sec__gap"></view>
+					<cu-link :underLine="false" text="underLine=false 应无下划线"></cu-link>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">underLine 两档对比。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">颜色</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-link color="#39b54a" text="color 传绿色"></cu-link>
+					<view class="cux-sec__gap"></view>
+					<cu-link color="" text="color 传空串 → 落回类档品牌蓝"></cu-link>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">color 传空串走类档，传值走内联样式。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">字号</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-link :fontSize="12" text="fontSize=12 → 24rpx"></cu-link>
+					<view class="cux-sec__gap"></view>
+					<cu-link :fontSize="20" text="fontSize=20 → 40rpx，行高随之为 44rpx"></cu-link>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">fontSize 两档；行高 = 字号 + 4rpx，等价参考实现的字号加 2px。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">超长文本</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-link text="这是一段用来观察 cu-link 在容器宽度不足时是否按 flex-wrap 换行的超长链接文本，理论上它应该折成两行显示且下划线跟随每行文字"></cu-link>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">根节点可换行，超长文本应折行而不是截断。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">边界</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-link text=""></cu-link>
+					<view class="cux-sec__gap"></view>
+					<cu-link customClass="lk-demo__custom" text="customClass 挂在根节点"></cu-link>
+					<view class="cux-sec__gap"></view>
+					<cu-link :customStyle="blockStyle" text="customStyle 传对象" @click="onEcho"></cu-link>
+					<view class="cux-sec__gap"></view>
+					<cu-link href="https://example.com" mpTips="复制提示" lineColor="#e54d42" text="href/mpTips/lineColor 三条声明未消费"></cu-link>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">空串、customClass、customStyle、href，以及三个未消费项的对照。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的文本链接：color 为空串时取主题色，fontSize 为数字（px 语义 ×2），underLine 为布尔；href 与另外三项未消费。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-link demo：7 条自声明 props 全档 + mixin 4 条
+	const blockStyle: UTSJSONObject = { 'margin-bottom': '20rpx' }
+	const echo = ref('click 未触发')
+
+	function onEcho() {
+		echo.value = '收到 click（无载荷，同参考实现 u-link.vue:65）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.lk-demo__note {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.lk-demo__echo {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-color-blue;
+	}
+
+	.lk-demo__custom {
+		margin-top: $cu-space-xs;
+	}
+</style>

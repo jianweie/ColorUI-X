@@ -1,0 +1,115 @@
+{
+	"id": "delivery-9002",
+	"orderId": "1927364500123456789",
+	"type": "local-delivery",
+	"feeFen": 1500,
+	"estimatedAt": "2026-11-02T12:00:00+08:00",
+	"addressId": "addr-2001",
+	"dates": [
+		{
+			"date": "2026-11-02",
+			"label": "后天",
+			"week": "周一",
+			"isDisabled": false,
+			"slots": [
+				{
+					"id": "slot-1102-0900",
+					"text": "09:00–11:00",
+					"startAt": "2026-11-02T09:00:00+08:00",
+					"endAt": "2026-11-02T11:00:00+08:00",
+					"feeFen": 0,
+					"isAvailable": false,
+					"disabledReason": "该时段运力已约满，请选择其他时段；节假日配送压力较大，如需加急请直接联系门店协调。No capacity left for this window, please choose another slot 🎁"
+				},
+				{
+					"id": "slot-1102-1400",
+					"text": "14:00–16:00",
+					"startAt": "2026-11-02T14:00:00+08:00",
+					"endAt": "2026-11-02T16:00:00+08:00",
+					"feeFen": 0,
+					"isAvailable": true,
+					"disabledReason": ""
+				},
+				{
+					"id": "slot-1102-1900",
+					"text": "19:00–21:00",
+					"startAt": "2026-11-02T19:00:00+08:00",
+					"endAt": "2026-11-02T21:00:00+08:00",
+					"feeFen": 500,
+					"isAvailable": true,
+					"disabledReason": ""
+				}
+			]
+		},
+		{
+			"date": "2026-11-03",
+			"label": "11月3日",
+			"week": "周二",
+			"isDisabled": false,
+			"slots": [
+				{
+					"id": "slot-1103-0900",
+					"text": "09:00–11:00",
+					"startAt": "2026-11-03T09:00:00+08:00",
+					"endAt": "2026-11-03T11:00:00+08:00",
+					"feeFen": 0,
+					"isAvailable": true,
+					"disabledReason": ""
+				},
+				{
+					"id": "slot-1103-1400",
+					"text": "14:00–16:00",
+					"startAt": "2026-11-03T14:00:00+08:00",
+					"endAt": "2026-11-03T16:00:00+08:00",
+					"feeFen": 0,
+					"isAvailable": true,
+					"disabledReason": ""
+				},
+				{
+					"id": "slot-1103-1900",
+					"text": "19:00–21:00",
+					"startAt": "2026-11-03T19:00:00+08:00",
+					"endAt": "2026-11-03T21:00:00+08:00",
+					"feeFen": 500,
+					"isAvailable": true,
+					"disabledReason": ""
+				}
+			]
+		},
+		{
+			"date": "2026-11-04",
+			"label": "11月4日",
+			"week": "周三",
+			"isDisabled": false,
+			"slots": [
+				{
+					"id": "slot-1104-0900",
+					"text": "09:00–11:00",
+					"startAt": "2026-11-04T09:00:00+08:00",
+					"endAt": "2026-11-04T11:00:00+08:00",
+					"feeFen": 0,
+					"isAvailable": true,
+					"disabledReason": ""
+				},
+				{
+					"id": "slot-1104-1400",
+					"text": "14:00–16:00",
+					"startAt": "2026-11-04T14:00:00+08:00",
+					"endAt": "2026-11-04T16:00:00+08:00",
+					"feeFen": 0,
+					"isAvailable": true,
+					"disabledReason": ""
+				},
+				{
+					"id": "slot-1104-1900",
+					"text": "19:00–21:00",
+					"startAt": "2026-11-04T19:00:00+08:00",
+					"endAt": "2026-11-04T21:00:00+08:00",
+					"feeFen": 500,
+					"isAvailable": true,
+					"disabledReason": ""
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,527 @@
+<template>
+	<view v-if="visible" :class="rootClass" :style="[customStyle]">
+		<view class="cu-shop-goods-filter__mask" @tap="onClose"></view>
+		<view class="cu-shop-goods-filter__panel">
+			<scroll-view class="cu-shop-goods-filter__body" :scroll-y="true" :show-scrollbar="false">
+				<view class="cu-shop-goods-filter__address" @tap="onClickAddress">
+					<text class="cu-shop-goods-filter__label">{{ addressTitleText }}</text>
+					<text :class="addressValueClass">{{ addressValueText }}</text>
+					<text class="cu-shop-goods-filter__arrow">›</text>
+				</view>
+				<view class="cu-shop-goods-filter__divider"></view>
+
+				<view v-if="priceRanges.length > 0" class="cu-shop-goods-filter__block">
+					<text class="cu-shop-goods-filter__label">{{ priceRangeTitleText }}</text>
+					<view class="cu-shop-goods-filter__chips">
+						<view v-for="(group, gIndex) in priceRanges" :key="gIndex" class="cu-shop-goods-filter__group">
+							<view v-for="(opt, oIndex) in optionsOf(group)" :key="oIndex"
+								:class="chipClass(isSelected(group, valueAt(group, oIndex)))"
+								@tap="onPriceTap(group, oIndex)">
+								<text :class="chipTextClass(isSelected(group, valueAt(group, oIndex)))">{{ optionTextAt(group, oIndex) }}</text>
+							</view>
+						</view>
+					</view>
+				</view>
+
+				<view v-for="(group, gIndex) in filterAttrs" :key="gIndex" class="cu-shop-goods-filter__block">
+					<text class="cu-shop-goods-filter__label">{{ titleOf(group) }}</text>
+					<view class="cu-shop-goods-filter__chips">
+						<view v-for="(opt, oIndex) in optionsOf(group)" :key="oIndex"
+							:class="chipClass(isSelected(group, valueAt(group, oIndex)))"
+							@tap="onFilterAttrTap(group, oIndex)">
+							<text :class="chipTextClass(isSelected(group, valueAt(group, oIndex)))">{{ optionTextAt(group, oIndex) }}</text>
+						</view>
+					</view>
+				</view>
+
+				<view v-for="(group, gIndex) in goodsAttrs" :key="gIndex" class="cu-shop-goods-filter__block">
+					<view class="cu-shop-goods-filter__attr-head">
+						<text class="cu-shop-goods-filter__label">{{ titleOf(group) }}</text>
+						<text v-if="selectedSpecShow && selectedSummaryOf(group) != ''"
+							class="cu-shop-goods-filter__selected">{{ selectedSummaryOf(group) }}</text>
+					</view>
+					<view class="cu-shop-goods-filter__chips">
+						<view v-for="(opt, oIndex) in visibleOptionsOf(group)" :key="oIndex"
+							:class="chipClass(isSelected(group, valueAt(group, oIndex)))"
+							@tap="onGoodsAttrTap(group, oIndex)">
+							<text :class="chipTextClass(isSelected(group, valueAt(group, oIndex)))">{{ optionTextAt(group, oIndex) }}</text>
+						</view>
+					</view>
+					<view v-if="canExpand(group)" class="cu-shop-goods-filter__expand" @tap="toggleExpand(group)">
+						<text :class="expandIconClass(group)">{{ icon }}</text>
+					</view>
+				</view>
+			</scroll-view>
+			<view class="cu-shop-goods-filter__divider"></view>
+			<slot name="bottom">
+				<view class="cu-shop-goods-filter__bottom">
+					<view class="cu-shop-goods-filter__btn">
+						<cu-button :type="'info'" :plain="true" :disabled="resetDisable" :text="resetTextValue"
+							@click="onReset"></cu-button>
+					</view>
+					<view class="cu-shop-goods-filter__btn">
+						<cu-button :type="'primary'" :text="confirmTextValue" @click="onConfirm"></cu-button>
+					</view>
+				</view>
+			</slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-goods-filter —— 商品筛选（R2-1，参考 GoodsFilter，`_ref_api.md#cu-shop-goods-filter`）。
+	// 强制差异：specStyle 并入 customStyle；展开图标改字符 ⌄；onBeforeSelected(done) 与 onSelectedGoodsAttr 合并为 select，
+	// 一律「先 emit，宿主改 props」；bottom 走具名插槽。selectData（参考内部选中态）删除，选中真源为各组的 selected。
+	// 数据入参为 ShopFilterGroup 实体（id / title / type / options / values / selected / isMultiple / isExpanded / minFen / maxFen / isCustomPrice）。
+	// 只 emit，不请求接口、不持久化。
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		visible: { type: Boolean, default: false },
+		confirmText: { type: String, default: '' },
+		resetText: { type: String, default: '' },
+		priceRangeTitle: { type: String, default: '' },
+		addressTitle: { type: String, default: '' },
+		selectedAddress: { type: String, default: '' },
+		resetDisable: { type: Boolean, default: false },
+		priceRanges: { type: Array, default: (): Array<any> => [] },
+		filterAttrs: { type: Array, default: (): Array<any> => [] },
+		goodsAttrs: { type: Array, default: (): Array<any> => [] },
+		selectedSpecShow: { type: Boolean, default: true },
+		maxLine: { type: Number, default: 2 },
+		icon: { type: String, default: '⌄' },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['close', 'reset', 'confirm', 'clickAddress', 'selectedAttrs', 'selectedPrice', 'select'])
+
+	const expandedIds = ref<Array<string>>([])
+	const collapsedIds = ref<Array<string>>([])
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function titleOf(value: any | null): string {
+		return toObj(value).getString('title', '')
+	}
+
+	function idOf(value: any | null): string {
+		return toObj(value).getString('id', '')
+	}
+
+	function optionsOf(value: any | null): Array<any> {
+		const list = toObj(value).getArray('options')
+		if (list == null) {
+			const empty: Array<any> = []
+			return empty
+		}
+return list as Array<any>
+t
+	}
+
+	function valuesOf(value: any | null): Array<any> {
+		const list = toObj(value).getArray('values')
+		if (list == null) {
+			const empty: Array<any> = []
+			return empty
+		}
+return list as Array<any>
+t
+	}
+
+	function textAt(list: Array<any>, index: number): string {
+		if (index < 0 || index >= list.length) {
+			return ''
+		}
+		const raw = list[index]
+		if (raw == null) {
+			return ''
+		}
+		return raw.toString()
+	}
+
+	function optionTextAt(group: any | null, index: number): string {
+		return textAt(optionsOf(group), index)
+	}
+
+	function valueAt(group: any | null, index: number): string {
+		return textAt(valuesOf(group), index)
+	}
+
+	function isSelected(group: any | null, value: string): boolean {
+		const list = toObj(group).getArray('selected')
+		if (list == null || value == '') {
+			return false
+		}
+		for (let i = 0; i < list.length; i++) {
+			const raw = list[i]
+			if (raw != null && raw.toString() == value) {
+				return true
+			}
+		}
+		return false
+	}
+
+	function selectedSummaryOf(group: any | null): string {
+		const values = valuesOf(group)
+		const options = optionsOf(group)
+		const summary: string = ''
+		let text = summary
+		for (let i = 0; i < values.length; i++) {
+			if (!isSelected(group, textAt(values, i))) {
+				continue
+			}
+			if (text != '') {
+				text = text + ' / '
+			}
+			text = text + textAt(options, i)
+		}
+		return text
+	}
+
+	function contains(list: Array<string>, id: string): boolean {
+		for (let i = 0; i < list.length; i++) {
+			if (list[i] == id) {
+				return true
+			}
+		}
+		return false
+	}
+
+	function isExpandedOf(group: any | null): boolean {
+		const id = idOf(group)
+		if (contains(collapsedIds.value, id)) {
+			return false
+		}
+		if (contains(expandedIds.value, id)) {
+			return true
+		}
+		return toObj(group).getBoolean('isExpanded', false)
+	}
+
+	function collapseLimit(): number {
+		const lines = props.maxLine > 0 ? props.maxLine : 1
+		return lines * 3
+	}
+
+	function canExpand(group: any | null): boolean {
+		return optionsOf(group).length > collapseLimit()
+	}
+
+	function visibleOptionsOf(group: any | null): Array<any> {
+		const options = optionsOf(group)
+		if (isExpandedOf(group) || options.length <= collapseLimit()) {
+			return options
+		}
+		const out: Array<any> = []
+		const limit = collapseLimit()
+		for (let i = 0; i < limit && i < options.length; i++) {
+			out.push(options[i])
+		}
+		return out
+	}
+
+	function removeFrom(list: Array<string>, id: string): void {
+		for (let i = list.length - 1; i >= 0; i--) {
+			if (list[i] == id) {
+				list.splice(i, 1)
+			}
+		}
+	}
+
+	function toggleExpand(group: any | null): void {
+		const id = idOf(group)
+		if (id == '') {
+			return
+		}
+		if (isExpandedOf(group)) {
+			collapsedIds.value.push(id)
+			removeFrom(expandedIds.value, id)
+		} else {
+			expandedIds.value.push(id)
+			removeFrom(collapsedIds.value, id)
+		}
+	}
+
+
+	function effectiveText(value: string, key: string): string {
+		if (value != '') {
+			return value
+		}
+		return cuShopT(key)
+	}
+
+	const confirmTextValue = computed((): string => effectiveText(props.confirmText, 'shop.common.confirm'))
+	const resetTextValue = computed((): string => effectiveText(props.resetText, 'shop.goodsFilter.resetText'))
+	const priceRangeTitleText = computed((): string => effectiveText(props.priceRangeTitle, 'shop.goodsFilter.priceRangeTitle'))
+	const addressTitleText = computed((): string => effectiveText(props.addressTitle, 'shop.goodsFilter.addressTitle'))
+	const noAddressText = computed((): string => cuShopT('shop.goodsFilter.noAddress'))
+
+	const addressValueText = computed((): string => {
+		if (props.selectedAddress != '') {
+			return props.selectedAddress
+		}
+		return noAddressText.value
+	})
+
+	const addressValueClass = computed((): string => {
+		if (props.selectedAddress != '') {
+			return 'cu-shop-goods-filter__address-text'
+		}
+		return 'cu-shop-goods-filter__address-text cu-shop-goods-filter__address-text--empty'
+	})
+
+	const rootClass = computed((): string => {
+		if (props.customClass == '') {
+			return 'cu-shop-goods-filter'
+		}
+		return 'cu-shop-goods-filter ' + props.customClass
+	})
+
+	function chipClass(active: boolean): string {
+		if (active) {
+			return 'cu-shop-goods-filter__chip cu-shop-goods-filter__chip--active'
+		}
+		return 'cu-shop-goods-filter__chip'
+	}
+
+	function chipTextClass(active: boolean): string {
+		if (active) {
+			return 'cu-shop-goods-filter__chip-t cu-shop-goods-filter__chip-t--active'
+		}
+		return 'cu-shop-goods-filter__chip-t'
+	}
+
+	function expandIconClass(group: any | null): string {
+		if (isExpandedOf(group)) {
+			return 'cu-shop-goods-filter__expand-t cu-shop-goods-filter__expand-t--open'
+		}
+		return 'cu-shop-goods-filter__expand-t'
+	}
+
+	function onClose(): void {
+		emit('close')
+	}
+
+	function onClickAddress(): void {
+		emit('clickAddress')
+	}
+
+	function onReset(): void {
+		emit('reset')
+	}
+
+	function onConfirm(): void {
+		const payload: UTSJSONObject = {
+			priceRanges: props.priceRanges,
+			filterAttrs: props.filterAttrs,
+			goodsAttrs: props.goodsAttrs
+		}
+		emit('confirm', payload)
+	}
+
+	function onPriceTap(group: any | null, index: number): void {
+		const value = valueAt(group, index)
+		const payload: UTSJSONObject = { group: group, value: value }
+		emit('selectedPrice', payload)
+	}
+
+	function onFilterAttrTap(group: any | null, index: number): void {
+		const value = valueAt(group, index)
+		const selected = !isSelected(group, value)
+		const payload: UTSJSONObject = { group: group, value: value, selected: selected }
+		emit('selectedAttrs', payload)
+	}
+
+	function onGoodsAttrTap(group: any | null, index: number): void {
+		const value = valueAt(group, index)
+		const selected = !isSelected(group, value)
+		const payload: UTSJSONObject = { group: group, value: value, selected: selected }
+		emit('select', payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-goods-filter {
+		position: fixed;
+		top: 0;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		z-index: $shop-z-mask;
+	}
+
+	.cu-shop-goods-filter__mask {
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		background-color: $shop-text-main;
+		opacity: 0.45;
+	}
+
+	.cu-shop-goods-filter__panel {
+		position: absolute;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		display: flex;
+		flex-direction: column;
+		width: 620rpx;
+		background-color: $shop-bg-surface;
+		z-index: $shop-z-raised;
+	}
+
+	.cu-shop-goods-filter__body {
+		flex: 1;
+		padding-left: $shop-space-base;
+		padding-right: $shop-space-base;
+		padding-top: $shop-space-sm;
+	}
+
+	.cu-shop-goods-filter__address {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+	}
+
+	.cu-shop-goods-filter__label {
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-goods-filter__address-text {
+		flex: 1;
+		margin-left: $shop-space-sm;
+		margin-right: $shop-space-sm;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	.cu-shop-goods-filter__address-text--empty {
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-goods-filter__arrow {
+		font-size: $shop-font-lg;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-goods-filter__divider {
+		height: 1px;
+		background-color: $shop-border-light;
+	}
+
+	.cu-shop-goods-filter__block {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-base;
+	}
+
+	.cu-shop-goods-filter__group {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+	}
+
+	.cu-shop-goods-filter__chips {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-goods-filter__chip {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $shop-space-sm;
+		margin-bottom: $shop-space-sm;
+		padding-left: $shop-space-sm;
+		padding-right: $shop-space-sm;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-goods-filter__chip--active {
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-goods-filter__chip-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-goods-filter__chip-t--active {
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-goods-filter__attr-head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+	}
+
+	.cu-shop-goods-filter__selected {
+		margin-left: $shop-space-sm;
+		font-size: $shop-font-xs;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-goods-filter__expand {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: flex-end;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-goods-filter__expand-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-goods-filter__expand-t--open {
+		transform: rotate(180deg);
+	}
+
+	.cu-shop-goods-filter__bottom {
+		display: flex;
+		flex-direction: row;
+		padding-left: $shop-space-base;
+		padding-right: $shop-space-base;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+	}
+
+	.cu-shop-goods-filter__btn {
+		display: flex;
+		flex-direction: row;
+		flex: 1;
+		margin-left: $shop-space-xs;
+		margin-right: $shop-space-xs;
+	}
+</style>

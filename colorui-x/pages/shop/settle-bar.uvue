@@ -1,0 +1,359 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位（底栏固定贴底，单实例切换；页面底部用 padding 预留空间）</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空态（0 件）</text></view>
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（11044.00 / 87 件）</text></view>
+					<view class="shop-demo__btn" @tap="applyLeft"><text class="shop-demo__btn-t">合计左对齐</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDisabled"><text class="shop-demo__btn-t">错误（disabled）</text></view>
+					<view class="shop-demo__btn" @tap="applyLoading"><text class="shop-demo__btn-t">加载（loading）</text></view>
+					<view class="shop-demo__btn" @tap="applySlots"><text class="shop-demo__btn-t">六个插槽</text></view>
+					<view class="shop-demo__btn" @tap="applyNoSafeArea"><text class="shop-demo__btn-t">无安全区</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyNoCount"><text class="shop-demo__btn-t">不显示件数</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">默认档取 mockCart() 的 checkedFen / checkedCount；空态取 mockCartEmpty()；边界取 mockCartBoundary()（checkedFen=1104400、checkedCount=87）。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">错误 / 加载</text>
+				<text class="shop-demo__p">本件无 error prop，错误档以 disabled 代替；加载档把按钮文案切成「结算中…」并拦截点击。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">插槽</text>
+				<text class="shop-demo__p">「六个插槽」档同时提供 tip / prefix / total / extra / button / footer，替换内置全选、合计与结算按钮；其余档位走内置兜底。</text>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+
+		<view :class="themeClass">
+			<cu-shop-settle-bar v-if="!slotsOn" :totalFen="totalFen" :totalAlign="totalAlign"
+				:settleButtonText="settleButtonText" :disabled="disabled" :loading="loading"
+				:safeAreaInsetBottom="safeArea" :placeholder="false" :settleCount="settleCount"
+				:showZero="showZero" :noCount="noCount" :isCheckedAll="isCheckedAll"
+				@clickButton="onClickButton" @selectAll="onSelectAll" />
+			<cu-shop-settle-bar v-else :totalFen="totalFen" :totalAlign="totalAlign" :disabled="disabled"
+				:loading="loading" :safeAreaInsetBottom="safeArea" :placeholder="false"
+				:settleCount="settleCount" :isCheckedAll="isCheckedAll" @clickButton="onClickButton"
+				@selectAll="onSelectAll">
+				<template #tip>
+					<view class="shop-demo__slot-tip"><text class="shop-demo__slot-tip-t">tip 插槽：满 199 元减 30 元</text></view>
+				</template>
+				<template #prefix>
+					<view class="shop-demo__slot-chip" @tap="onSlotPrefix"><text class="shop-demo__slot-chip-t">prefix 插槽（全选）</text></view>
+				</template>
+				<template #total>
+					<view class="shop-demo__slot-total"><text class="shop-demo__slot-total-t">total 插槽：合计 {{ totalShown }}</text></view>
+				</template>
+				<template #extra>
+					<view class="shop-demo__slot-extra"><text class="shop-demo__slot-extra-t">extra 插槽：已减 30 元</text></view>
+				</template>
+				<template #button>
+					<view class="shop-demo__slot-btn" @tap="onSlotButton"><text class="shop-demo__slot-btn-t">button 插槽</text></view>
+				</template>
+				<template #footer>
+					<view class="shop-demo__slot-footer"><text class="shop-demo__slot-footer-t">footer 插槽：价格以结算页为准</text></view>
+				</template>
+			</cu-shop-settle-bar>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R4-1 演示页：settle-bar（默认 / 空态 / 边界 / 左对齐 / 错误 disabled / 加载 loading / 六槽 / 无安全区 / 不显示件数 / 暗黑 / 品牌色）。
+	// 金额与件数只读 mockCart*()，不修改 mock 对象；插槽档用 v-if 切到第二个实例，避免插槽覆盖内置兜底。
+	import CuShopSettleBar from '@/pages/shop/components/cu-shop-settle-bar/cu-shop-settle-bar.uvue'
+	import { mockCart, mockCartEmpty, mockCartBoundary } from '@/common/shop/examples/mock/index.uts'
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+
+	const cart = mockCart()
+	const emptyCart = mockCartEmpty()
+	const boundaryCart = mockCartBoundary()
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const totalFen = ref<number>(cart.getNumber('checkedFen', 0))
+	const settleCount = ref<number>(cart.getNumber('checkedCount', 0))
+	const totalAlign = ref<string>('right')
+	const settleButtonText = ref<string>('去结算')
+	const disabled = ref<boolean>(false)
+	const loading = ref<boolean>(false)
+	const safeArea = ref<boolean>(true)
+	const showZero = ref<boolean>(true)
+	const noCount = ref<boolean>(false)
+	const isCheckedAll = ref<boolean>(cart.getBoolean('allChecked', false))
+	const slotsOn = ref<boolean>(false)
+
+	const totalShown = computed((): string => formatFen(totalFen.value, true, shopCurrencySymbol.value))
+
+	function resetAll(): void {
+		themeClass.value = ''
+		totalFen.value = cart.getNumber('checkedFen', 0)
+		settleCount.value = cart.getNumber('checkedCount', 0)
+		totalAlign.value = 'right'
+		settleButtonText.value = '去结算'
+		disabled.value = false
+		loading.value = false
+		safeArea.value = true
+		showZero.value = true
+		noCount.value = false
+		isCheckedAll.value = cart.getBoolean('allChecked', false)
+		slotsOn.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		totalFen.value = emptyCart.getNumber('checkedFen', 0)
+		settleCount.value = emptyCart.getNumber('checkedCount', 0)
+		isCheckedAll.value = emptyCart.getBoolean('allChecked', false)
+		echoText.value = '档位：空态（0 件，按钮显示「去结算（0）」）'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		totalFen.value = boundaryCart.getNumber('checkedFen', 0)
+		settleCount.value = boundaryCart.getNumber('checkedCount', 0)
+		isCheckedAll.value = boundaryCart.getBoolean('allChecked', false)
+		echoText.value = '档位：边界（11044.00 元 / 87 件）'
+	}
+
+	function applyLeft(): void {
+		resetAll()
+		totalAlign.value = 'left'
+		echoText.value = '档位：合计左对齐'
+	}
+
+	function applyDisabled(): void {
+		resetAll()
+		disabled.value = true
+		echoText.value = '档位：错误（disabled，点击不发 clickButton）'
+	}
+
+	function applyLoading(): void {
+		resetAll()
+		loading.value = true
+		echoText.value = '档位：加载（loading，点击不发 clickButton）'
+	}
+
+	function applySlots(): void {
+		resetAll()
+		slotsOn.value = true
+		echoText.value = '档位：六个插槽'
+	}
+
+	function applyNoSafeArea(): void {
+		resetAll()
+		safeArea.value = false
+		echoText.value = '档位：无安全区'
+	}
+
+	function applyNoCount(): void {
+		resetAll()
+		noCount.value = true
+		echoText.value = '档位：不显示件数（noCount）'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function onClickButton(): void {
+		echoText.value = 'clickButton'
+	}
+
+	function onSelectAll(checked: boolean): void {
+		isCheckedAll.value = checked
+		echoText.value = 'selectAll（' + checked.toString() + '）'
+	}
+
+	function onSlotPrefix(): void {
+		isCheckedAll.value = !isCheckedAll.value
+		echoText.value = 'prefix 插槽点击（isCheckedAll=' + isCheckedAll.value.toString() + '）'
+	}
+
+	function onSlotButton(): void {
+		echoText.value = 'button 插槽点击（自定义按钮不受 disabled 控制）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__slot-tip {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-xs $cu-space-sm;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__slot-tip-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__slot-chip {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: 8rpx 16rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__slot-chip-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__slot-total {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: flex-end;
+	}
+
+	.shop-demo__slot-total-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__slot-extra {
+		display: flex;
+		flex-direction: row;
+		justify-content: flex-end;
+		margin-top: 4rpx;
+	}
+
+	.shop-demo__slot-extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__slot-btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		min-width: 220rpx;
+		height: 80rpx;
+		margin-left: $cu-space-sm;
+		padding-left: $cu-space-sm;
+		padding-right: $cu-space-sm;
+		border-radius: 40rpx;
+		background-color: $cu-color-blue;
+	}
+
+	.shop-demo__slot-btn-t {
+		font-size: $cu-font-size-base;
+		color: $cu-color-white;
+	}
+
+	.shop-demo__slot-footer {
+		display: flex;
+		flex-direction: row;
+		padding: 8rpx $cu-space-sm;
+	}
+
+	.shop-demo__slot-footer-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 260rpx;
+	}
+</style>

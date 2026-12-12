@@ -1,0 +1,28 @@
+<!-- cu-shop-shop-card · 样例数据已内联为片段内字面量，不依赖全量库示例数据，图片已本地化（片段不联网）；复制片段前请把本包 examples/assets/images/ 整个目录拷到宿主项目 static/cu-shop-images/ 下，片段内图片引用形如 /static/cu-shop-images/xxx.jpg；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref(JSON.parseObject(`
+{
+	"id": "shop-1001",
+	"name": "南山田舍旗舰店",
+	"logoUrl": "/static/cu-shop-images/shop-1001_80x80.jpg",
+	"coverUrl": "/static/cu-shop-images/shop-1001_750x300.jpg",
+	"description": "湖南怀化山货直供，山茶油、野生菌与当季新米产地直发",
+	"rating": 4.9,
+	"followers": 12800,
+	"goodsCount": 128,
+	"status": "open",
+	"followed": false
+}
+`)!)
+
+function onClick() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-shop-card :shop="data" @click="onClick" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

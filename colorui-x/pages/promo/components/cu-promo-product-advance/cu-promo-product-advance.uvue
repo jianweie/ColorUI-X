@@ -1,0 +1,295 @@
+<template>
+	<view class="cu-promo-product-advance" :class="rootClass" :style="customStyle">
+		<slot>
+			<view class="cu-promo-card__row">
+				<view v-for="(item, index) in listItems" :key="index"
+					class="cu-promo-card cu-promo-product__card cu-promo-product-advance__card"
+					:class="cardClass(item)" :style="cardStyle" @tap="onCardTap(item, index)">
+					<view v-if="imageOf(item) != ''" class="cu-promo-card__image-wrap" :style="imageWrapStyle">
+						<slot name="image">
+							<image class="cu-promo-card__image" :src="imageOf(item)" mode="aspectFill"></image>
+						</slot>
+						<view v-if="showTag && tagOf(item) != ''" class="cu-promo-card__tag">
+							<slot name="tag">
+								<text class="cu-promo-tag cu-promo-tag--red cu-promo-tag--small">
+									<text class="cu-promo-tag__text">{{ tagOf(item) }}</text>
+								</text>
+							</slot>
+						</view>
+					</view>
+					<view class="cu-promo-card__body">
+						<text v-if="nameOf(item) != ''" class="cu-promo-card__name">{{ nameOf(item) }}</text>
+						<text v-if="descOf(item) != ''" class="cu-promo-card__desc">{{ descOf(item) }}</text>
+						<view v-if="showPrice" class="cu-promo-card__price">
+							<slot name="price">
+								<view class="cu-promo-price cu-promo-price--small">
+									<text class="cu-promo-price__symbol">¥</text>
+									<text class="cu-promo-price__int">{{ priceInt(item) }}</text>
+									<text v-if="hasDec(item)" class="cu-promo-price__dec">.{{ priceDec(item) }}</text>
+									<view v-if="showLinePrice && linePriceOf(item) > 0" class="cu-promo-price__line">
+										<text class="cu-promo-price__line-text">¥{{ lineText(item) }}</text>
+										<view class="cu-promo-price__strike"></view>
+									</view>
+								</view>
+							</slot>
+						</view>
+						<text v-if="soldOf(item) != ''" class="cu-promo-card__meta">{{ soldOf(item) }}</text>
+						<view class="cu-promo-product-advance__footer">
+							<text v-if="showDeposit()" class="cu-promo-product-advance__deposit">定金 ¥{{ depositText() }}</text>
+							<view v-if="showCountdown()" class="cu-promo-product-advance__deposit">
+								<cu-count-down :time="remainMs" format="HH:mm:ss"></cu-count-down>
+							</view>
+							<view class="cu-promo-product-advance__button" @tap.stop="onButton(item, index)">
+								<slot name="action">
+									<text class="cu-promo-product-advance__button-text">{{ buttonLabel() }}</text>
+								</slot>
+							</view>
+						</view>
+					</view>
+				</view>
+			</view>
+		</slot>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-promo-product-advance —— 预约 / 预售 / 预告三态商品卡（R2-2）。倒计时只展示，不驱动状态。
+	import { promoField, promoText, promoNumber } from '../../utils/field.uts'
+	import { promoMoney, promoPriceParts } from '../../utils/price.uts'
+	import { promoClip } from '../../utils/clip.uts'
+	import { cuWarn } from '@/uni_modules/colorui-x/utils/logger.uts'
+	import type { PromoClickPayload, PromoActionPayload } from '../../types.uts'
+
+	const ALLOWED_STATUS: string[] = ['reserve', 'presale', 'preview']
+
+	const props = defineProps({
+		items: { type: Array, default: (): UTSJSONObject[] => [] },
+		fieldMapping: { type: Object, default: (): UTSJSONObject => ({}) },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' },
+		status: { type: String, default: 'reserve' },
+		deposit: { type: Number, default: 0 },
+		startTime: { type: Number, default: 0 },
+		buttonText: { type: String, default: '' },
+		col: { type: Number, default: 2 },
+		nameRow: { type: Number, default: 2 },
+		descRow: { type: Number, default: 1 },
+		imageWidth: { type: Number, default: 0 },
+		imageHeight: { type: Number, default: 300 },
+		showTag: { type: Boolean, default: true },
+		showPrice: { type: Boolean, default: true },
+		showLinePrice: { type: Boolean, default: true },
+		cardBg: { type: String, default: '' }
+	})
+
+	const emit = defineEmits(['click', 'action'])
+
+	const remainMs = ref(0)
+
+	const listItems = computed((): UTSJSONObject[] => {
+		const out: UTSJSONObject[] = []
+		for (const it of props.items) { out.push(it as UTSJSONObject) }
+		return out
+	})
+
+	const overrides = computed((): UTSJSONObject => props.fieldMapping as UTSJSONObject)
+
+	function statusValue(): string {
+		if (ALLOWED_STATUS.indexOf(props.status) >= 0) { return props.status }
+		return 'reserve'
+	}
+
+	function safeCol(): number {
+		if (props.col == 1 || props.col == 2 || props.col == 3) { return props.col }
+		return 2
+	}
+
+	function imageOf(item: UTSJSONObject): string {
+		return promoText(promoField(item, overrides.value, 'image', ['image', 'pictureUrl', 'img']), '')
+	}
+
+	function nameOf(item: UTSJSONObject): string {
+		const raw: string = promoText(promoField(item, overrides.value, 'name', ['name', 'title']), '')
+		return promoClip(raw, props.nameRow * 14)
+	}
+
+	function descOf(item: UTSJSONObject): string {
+		const raw: string = promoText(promoField(item, overrides.value, 'desc', ['desc', 'subTitle']), '')
+		return promoClip(raw, props.descRow * 14)
+	}
+
+	function tagOf(item: UTSJSONObject): string {
+		return promoText(promoField(item, overrides.value, 'tag', ['tag']), '')
+	}
+
+	function soldOf(item: UTSJSONObject): string {
+		return promoText(promoField(item, overrides.value, 'sold', ['sold']), '')
+	}
+
+	function priceOf(item: UTSJSONObject): number {
+		return promoNumber(promoField(item, overrides.value, 'price', ['price', 'pPrice']), 0)
+	}
+
+	function linePriceOf(item: UTSJSONObject): number {
+		return promoNumber(promoField(item, overrides.value, 'linePrice', ['linePrice']), 0)
+	}
+
+	function priceInt(item: UTSJSONObject): string {
+		return promoPriceParts(priceOf(item), -1, false).int
+	}
+
+	function priceDec(item: UTSJSONObject): string {
+		return promoPriceParts(priceOf(item), -1, false).dec
+	}
+
+	function hasDec(item: UTSJSONObject): boolean {
+		return promoPriceParts(priceOf(item), -1, false).hasDec
+	}
+
+	function lineText(item: UTSJSONObject): string {
+		return promoMoney(linePriceOf(item), -1, false)
+	}
+
+	function showDeposit(): boolean {
+		if (props.deposit <= 0) { return false }
+		return statusValue() != 'preview'
+	}
+
+	function depositText(): string {
+		return promoMoney(props.deposit, -1, false)
+	}
+
+	function showCountdown(): boolean {
+		if (props.startTime <= 0) { return false }
+		return statusValue() != 'preview'
+	}
+
+	function buttonLabel(): string {
+		if (props.buttonText != '') { return props.buttonText }
+		if (statusValue() == 'presale') { return '付定金' }
+		if (statusValue() == 'preview') { return '提醒我' }
+		return '预约'
+	}
+
+	function onCardTap(item: UTSJSONObject, index: number) {
+		const payload: PromoClickPayload = { item: item, index: index }
+		emit('click', payload)
+	}
+
+	function onButton(item: UTSJSONObject, index: number) {
+		const payload: PromoActionPayload = { type: statusValue(), item: item, index: index }
+		emit('action', payload)
+	}
+
+	function cardClass(item: UTSJSONObject): string {
+		let c = 'cu-promo-card--col' + safeCol()
+		if (imageOf(item) == '') { c = c + ' cu-promo-card--no-img' }
+		return c
+	}
+
+	const rootClass = computed((): string => {
+		let c = 'cu-promo-product-advance--' + statusValue()
+		if (props.customClass != '') { c = c + ' ' + props.customClass }
+		return c
+	})
+
+	const cardStyle = computed((): UTSJSONObject => {
+		if (props.cardBg == '') { return {} }
+		const s: UTSJSONObject = { backgroundColor: props.cardBg }
+		return s
+	})
+
+	const imageWrapStyle = computed((): UTSJSONObject => {
+		const s: UTSJSONObject = {
+			height: props.imageHeight.toString() + 'rpx',
+			width: props.imageWidth > 0 ? props.imageWidth.toString() + 'rpx' : '100%'
+		}
+		return s
+	})
+
+	onMounted(() => {
+		if (ALLOWED_STATUS.indexOf(props.status) < 0) {
+			cuWarn('[cu-promo-product-advance] 未知 status=' + props.status + '，已落 reserve')
+		}
+		remainMs.value = Math.max(props.startTime - Date.now(), 0)
+	})
+</script>
+
+<style lang="scss" scoped>
+	@import '../../theme/promo-card.scss';
+	@import '../../theme/promo-price.scss';
+	@import '../../theme/promo-tag.scss';
+
+	.cu-promo-product-advance {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
+
+	.cu-promo-card__row {
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: flex-start;
+	}
+
+	.cu-promo-product__card.cu-promo-card--col1 {
+		width: 100%;
+		margin-left: 0;
+		margin-right: 0;
+	}
+
+	.cu-promo-product__card.cu-promo-card--col2 {
+		width: 49%;
+		margin-left: 0;
+		margin-right: 0;
+	}
+
+	.cu-promo-product__card.cu-promo-card--col3 {
+		width: 32%;
+		margin-left: 0;
+		margin-right: 0;
+	}
+
+	.cu-promo-product__card .cu-promo-card__tag {
+		position: absolute;
+		left: 12rpx;
+		top: 12rpx;
+		margin-top: 0;
+	}
+
+	.cu-promo-card__meta {
+		margin-top: 8rpx;
+		font-size: 22rpx;
+		color: $promo-text-sub;
+	}
+
+	.cu-promo-product-advance__footer {
+		display: flex;
+		flex-direction: column;
+		margin-top: 12rpx;
+	}
+
+	.cu-promo-product-advance__deposit {
+		margin-top: 4rpx;
+		font-size: 22rpx;
+		color: $promo-text-sub;
+	}
+
+	.cu-promo-product-advance__button {
+		margin-top: 12rpx;
+		height: 56rpx;
+		border-radius: 28rpx;
+		background-color: $promo-price;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.cu-promo-product-advance__button-text {
+		font-size: 26rpx;
+		color: $promo-tag-text-light;
+	}
+</style>

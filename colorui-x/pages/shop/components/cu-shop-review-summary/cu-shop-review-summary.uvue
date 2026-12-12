@@ -1,0 +1,363 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<view v-if="loading" class="cu-shop-review-summary__skeleton">
+			<view class="cu-shop-review-summary__sk-line"></view>
+			<view class="cu-shop-review-summary__sk-line cu-shop-review-summary__sk-line--short"></view>
+			<view class="cu-shop-review-summary__sk-block"></view>
+		</view>
+		<view v-else class="cu-shop-review-summary__main">
+			<view class="cu-shop-review-summary__head">
+				<view class="cu-shop-review-summary__score-box">
+					<text class="cu-shop-review-summary__score">{{ scoreText }}</text>
+					<cu-rate :value="starValue" :count="5" :readonly="true" :size="14" :gutter="2"></cu-rate>
+					<text class="cu-shop-review-summary__total">{{ totalText }}</text>
+				</view>
+				<view class="cu-shop-review-summary__good">
+					<text class="cu-shop-review-summary__good-t">{{ goodRateText }}</text>
+				</view>
+			</view>
+			<view v-if="showTags && tags.length > 0" class="cu-shop-review-summary__tags">
+				<view v-for="(tag, index) in visibleTags" :key="index" :class="tagClass(tag)"
+					hover-class="cu-shop-review-summary__tag--hover" @tap="onTagTap(tag)">
+					<text :class="tagTextClass(tag)">{{ tagTextOf(tag) }}</text>
+				</view>
+				<view v-if="hasMoreTags" class="cu-shop-review-summary__all"
+					hover-class="cu-shop-review-summary__all--hover" @tap="onAllTap">
+					<text class="cu-shop-review-summary__all-t">{{ allText }}</text>
+				</view>
+			</view>
+			<view v-if="hasLatest" class="cu-shop-review-summary__latest"
+				hover-class="cu-shop-review-summary__latest--hover" @tap="onLatestTap">
+				<text class="cu-shop-review-summary__latest-t">{{ latestContent }}</text>
+				<text class="cu-shop-review-summary__latest-user">{{ latestUserName }}</text>
+			</view>
+			<view class="cu-shop-review-summary__extra">
+				<slot name="extra"></slot>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-review-summary —— 评价概览（R3-1，自研，方案 §6.2）。
+	// 契约：5 props + 4 条 mixin；事件 clickTag { tag }、clickAll、clickReview { review }；插槽 extra。
+	// 规则：综合评分一位小数、星级用 cu-rate 只读；好评率「98% 好评」；标签最多 8 个、超出显示「更多」；
+	// 首条摘要 2 行截断（summary.latest）；summary.tags 不消费（标签走 tags prop）。
+	// 不请求、不持久化、不弹 toast。
+	import CuRate from '@/uni_modules/colorui-x/components/cu-rate/cu-rate.uvue'
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+
+	const TAG_LIMIT = 8
+
+	const props = defineProps({
+		summary: { type: Object, default: (): UTSJSONObject => ({}) },
+		tags: { type: Array, default: (): Array<any> => [] },
+		activeTag: { type: String, default: '' },
+		showTags: { type: Boolean, default: true },
+		loading: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['clickTag', 'clickAll', 'clickReview'])
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	const score = computed((): number => toObj(props.summary).getNumber('score', 0))
+
+	const scoreText = computed((): string => score.value.toFixed(1))
+
+	const starValue = computed((): number => {
+		const rounded = Math.floor(score.value + 0.5)
+		if (rounded < 0) {
+			return 0
+		}
+		if (rounded > 5) {
+			return 5
+		}
+		return rounded
+	})
+
+	const totalText = computed((): string =>
+		cuShopTf('shop.reviewSummary.total', 'n', toObj(props.summary).getNumber('total', 0).toString()))
+
+	const goodRateText = computed((): string =>
+		cuShopTf('shop.reviewSummary.goodRate', 'n', toObj(props.summary).getNumber('goodRate', 0).toString()))
+
+	const allText = computed((): string => cuShopT('shop.reviewSummary.more'))
+
+	const visibleTags = computed((): Array<any> => {
+		const out: Array<any> = []
+		for (let i = 0; i < props.tags.length; i++) {
+			if (out.length >= TAG_LIMIT) {
+				break
+			}
+			const row = props.tags[i]
+			// props.tags 是 type: Array ⇒ 元素为 Any?；push 形参要非空，先收窄
+			if (row != null) {
+				out.push(row)
+			}
+		}
+		return out
+	})
+
+	const hasMoreTags = computed((): boolean => props.tags.length > TAG_LIMIT)
+
+	const hasLatest = computed((): boolean => {
+		const item = toObj(props.summary).getJSON('latest')
+		if (item == null) {
+			return false
+		}
+		return item.getString('content', '') != ''
+	})
+
+	const latestContent = computed((): string => {
+		const item = toObj(props.summary).getJSON('latest')
+		if (item == null) {
+			return ''
+		}
+		return item.getString('content', '')
+	})
+
+	const latestUserName = computed((): string => {
+		const item = toObj(props.summary).getJSON('latest')
+		if (item == null) {
+			return ''
+		}
+		return item.getString('userName', '')
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-review-summary'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function tagTextOf(value: any | null): string {
+		return toObj(value).getString('text', '')
+	}
+
+	function isActive(value: any | null): boolean {
+		if (props.activeTag == '') {
+			return false
+		}
+		return tagTextOf(value) == props.activeTag
+	}
+
+	function tagClass(value: any | null): string {
+		let cls = 'cu-shop-review-summary__tag'
+		if (isActive(value)) {
+			cls += ' cu-shop-review-summary__tag--active'
+		}
+		return cls
+	}
+
+	function tagTextClass(value: any | null): string {
+		let cls = 'cu-shop-review-summary__tag-t'
+		if (isActive(value)) {
+			cls += ' cu-shop-review-summary__tag-t--active'
+		}
+		return cls
+	}
+
+	function onTagTap(value: any | null): void {
+		const payload: UTSJSONObject = { tag: toObj(value) }
+		emit('clickTag', payload)
+	}
+
+	function onAllTap(): void {
+		emit('clickAll')
+	}
+
+	function onLatestTap(): void {
+		const item = toObj(props.summary).getJSON('latest')
+		if (item == null) {
+			return
+		}
+		const payload: UTSJSONObject = { review: item }
+		emit('clickReview', payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-review-summary {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		padding: $shop-space-sm;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-review-summary__main {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-review-summary__head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.cu-shop-review-summary__score-box {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-review-summary__score {
+		margin-right: $shop-space-xs;
+		font-size: $shop-font-xl;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-review-summary__total {
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-review-summary__good {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-left: $shop-space-xs;
+		padding-right: $shop-space-xs;
+		padding-top: 2rpx;
+		padding-bottom: 2rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-review-summary__good-t {
+		font-size: $shop-font-xs;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-review-summary__tags {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-review-summary__tag {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-right: $shop-space-xs;
+		margin-bottom: 8rpx;
+		padding-left: $shop-space-xs;
+		padding-right: $shop-space-xs;
+		padding-top: 4rpx;
+		padding-bottom: 4rpx;
+		border-radius: $shop-radius-round;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-review-summary__tag--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-review-summary__tag--active {
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-review-summary__tag-t {
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-review-summary__tag-t--active {
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-review-summary__all {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-bottom: 8rpx;
+		padding-left: $shop-space-xs;
+		padding-right: $shop-space-xs;
+		padding-top: 4rpx;
+		padding-bottom: 4rpx;
+	}
+
+	.cu-shop-review-summary__all--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-review-summary__all-t {
+		font-size: $shop-font-xs;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-review-summary__latest {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+		padding: $shop-space-sm;
+		border-radius: $shop-radius-md;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-review-summary__latest--hover {
+		opacity: 0.85;
+	}
+
+	.cu-shop-review-summary__latest-t {
+		max-height: 80rpx;
+		line-height: 40rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-main;
+		overflow: hidden;
+	}
+
+	.cu-shop-review-summary__latest-user {
+		margin-top: 6rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-review-summary__skeleton {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-review-summary__sk-line {
+		height: 32rpx;
+		margin-bottom: $shop-space-xs;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-review-summary__sk-line--short {
+		width: 40%;
+	}
+
+	.cu-shop-review-summary__sk-block {
+		height: 120rpx;
+		border-radius: $shop-radius-md;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-review-summary__extra {
+		display: flex;
+		flex-direction: column;
+	}
+</style>

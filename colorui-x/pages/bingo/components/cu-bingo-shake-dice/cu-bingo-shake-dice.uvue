@@ -1,0 +1,315 @@
+<template>
+	<view class="cu-bingo-shake-dice">
+		<view
+			v-for="(face, i) in shownFaces"
+			:key="i"
+			class="cu-bingo-shake-dice__item"
+			:class="'cu-bingo-shake-dice__item--' + i"
+			:style="dieStyle(i)"
+		>
+			<view
+				v-for="slot in DOTS"
+				:key="slot"
+				class="cu-bingo-shake-dice__dot"
+				:class="'cu-bingo-shake-dice__dot--' + slot + (faceHas(face, slot) ? ' cu-bingo-shake-dice__dot--on' : '')"
+				:style="dotStyle"
+			></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-bingo-shake-dice —— 摇骰子（R1-5，方案 §7.3）。
+	// 1–3 颗 2D 骰子：7 点位上自绘圆点，相位差正弦抖动，最后 settle-duration 线性收敛；
+	// 定格与抖动全部由唯一 ticker 按 elapsed 计算，不做缩放、不用图片骰面。
+	import type { BingoTicker } from '../../utils/ticker.uts'
+	import { startTicker } from '../../utils/ticker.uts'
+	import { randomInt } from '../../utils/random.uts'
+
+	const props = defineProps({
+		diceCount: { type: Number, default: 1 },
+		result: { type: Number, default: -1 },
+		resultList: { type: Array, default: (): number[] => [] },
+		duration: { type: Number, default: 3000 },
+		settleDuration: { type: Number, default: 400 },
+		size: { type: String, default: '72px' },
+		faceColor: { type: String, default: '' },
+		dotColor: { type: String, default: '' },
+		shakeDistance: { type: String, default: '10px' }
+	})
+
+	const emit = defineEmits(['start', 'end'])
+
+	// 7 个点位：0/1 上排，2/3/4 中排，5/6 下排；1–6 点的标准排布
+	const DOTS: number[] = [0, 1, 2, 3, 4, 5, 6]
+	const FACE_DOTS: number[][] = [
+		[3],
+		[0, 6],
+		[0, 3, 6],
+		[0, 1, 5, 6],
+		[0, 1, 3, 5, 6],
+		[0, 1, 2, 4, 5, 6]
+	]
+
+	const count = computed((): number => {
+		let n = props.diceCount
+		if (n < 1) { n = 1 }
+		if (n > 3) { n = 3 }
+		return Math.floor(n)
+	})
+
+	const rolling = ref<number[]>([1, 1, 1])
+	const finalFaces = ref<number[]>([1, 1, 1])
+	const transforms = ref<string[]>(['', '', ''])
+	const phase = ref<string>('idle')
+	const startedAt = ref(0)
+
+	// 上一轮按旧颗数定格后调大 dice-count，rolling 长度可能不足，缺的补 1 点
+	const shownFaces = computed((): number[] => {
+		const n = count.value
+		const src = rolling.value
+		const out: number[] = []
+		for (let i = 0; i < n; i++) {
+			if (i < src.length) {
+				out.push(src[i])
+			} else {
+				out.push(1)
+			}
+		}
+		return out
+	})
+	const faceBg = computed((): string => {
+		if (props.faceColor != '') { return 'background-color:' + props.faceColor + ';' }
+		return ''
+	})
+	const dotStyle = computed((): string => {
+		if (props.dotColor != '') { return 'background-color:' + props.dotColor + ';' }
+		return ''
+	})
+	const distPx = computed((): number => {
+		let s = props.shakeDistance
+		if (s.length > 2 && s.substring(s.length - 2, s.length) == 'px') {
+			s = s.substring(0, s.length - 2)
+		}
+		const n = parseFloat(s)
+		if (n >= 0) { return n }
+		return 10
+	})
+
+	function totalMs(): number {
+		const t = props.duration
+		return t > 0 ? t : 1
+	}
+
+	function settleMs(): number {
+		const s = props.settleDuration
+		const t = totalMs()
+		if (s < 0) { return 0 }
+		if (s > t) { return t }
+		return s
+	}
+
+	function faceHas(face: number, slot: number): boolean {
+		let f = face
+		if (f < 1 || f > 6) { f = 1 }
+		const list = FACE_DOTS[f - 1]
+		for (const s of list) {
+			if (s == slot) { return true }
+		}
+		return false
+	}
+
+	function dieStyle(i: number): string {
+		let style = faceBg.value
+		style = style + 'width:' + props.size + ';height:' + props.size + ';'
+		if (i < transforms.value.length) {
+			const t = transforms.value[i]
+			if (t != '') { style = style + 'transform:' + t + ';' }
+		}
+		return style
+	}
+
+	// 逐颗结果：start(faces) > result-list > result > 随机
+	function buildFinal(override: number[]): number[] {
+		const n = count.value
+		const out: number[] = []
+		for (let i = 0; i < n; i++) {
+			let v = -1
+			if (i < override.length) { v = override[i] }
+			if (v < 1 || v > 6) {
+				if (i < props.resultList.length) {
+					const item = props.resultList[i] as number
+					if (item >= 1 && item <= 6) { v = item }
+				}
+			}
+			if (v < 1 || v > 6) {
+				if (props.result >= 1 && props.result <= 6) { v = props.result }
+			}
+			if (v < 1 || v > 6) { v = randomInt(1, 6) }
+			out.push(v)
+		}
+		return out
+	}
+
+	function applyTransforms(amp: number, elapsed: number): void {
+		const d = distPx.value
+		const next: string[] = []
+		for (let i = 0; i < 3; i++) {
+			if (amp <= 0) { next.push('') } else {
+				const shift = i * 120
+				const x = Math.sin((elapsed + shift) / 90) * d * amp
+				const y = Math.cos((elapsed + shift) / 70) * d * amp
+				const r = Math.sin((elapsed + shift) / 110) * 8 * amp
+				const sx = Math.round(x * 10) / 10
+				const sy = Math.round(y * 10) / 10
+				const sr = Math.round(r * 10) / 10
+				next.push('translate(' + sx + 'px,' + sy + 'px) rotate(' + sr + 'deg)')
+			}
+		}
+		transforms.value = next
+	}
+
+	let ticker: BingoTicker | null = null
+
+	function stopTick(): void {
+		const t = ticker
+		if (t == null) { return }
+		t.cancel()
+	}
+
+	function tick(): void {
+		if (phase.value != 'running') { return }
+		const total = totalMs()
+		const elapsed = Date.now() - startedAt.value
+		const next: number[] = []
+		for (let i = 0; i < 3; i++) {
+			next.push(((Math.floor(elapsed / 90) + i) % 6) + 1)
+		}
+		rolling.value = next
+		const settle = settleMs()
+		let amp = 1
+		if (settle > 0 && elapsed > total - settle) {
+			amp = (total - elapsed) / settle
+		}
+		if (amp < 0) { amp = 0 }
+		applyTransforms(amp, elapsed)
+		if (elapsed < total) { return }
+		stopTick()
+		phase.value = 'result'
+		rolling.value = finalFaces.value
+		applyTransforms(0, total)
+		const outFaces = finalFaces.value.slice(0, count.value)
+		const payload: UTSJSONObject = { index: outFaces[0], prize: null, faces: outFaces }
+		emit('end', payload)
+	}
+
+	ticker = startTicker(tick, 16)
+
+	// 返回值不是 void：带参 expose 方法在 App 端经 callKotlinFunction 代理，
+	// Unit 返回会被反射成 null 再 as Unit 抛 NPE；返回 boolean 可绕开该代理缺陷
+	function start(faces: number[] = []): boolean {
+		if (phase.value == 'running') { return false }
+		finalFaces.value = buildFinal(faces)
+		rolling.value = finalFaces.value.slice(0, 3)
+		transforms.value = ['', '', '']
+		startedAt.value = Date.now()
+		phase.value = 'running'
+		const payload: UTSJSONObject = { index: -1 }
+		emit('start', payload)
+		const t = ticker
+		if (t != null) { t.run() }
+		return true
+	}
+
+	function reset(): void {
+		stopTick()
+		phase.value = 'idle'
+		rolling.value = [1, 1, 1]
+		finalFaces.value = [1, 1, 1]
+		transforms.value = ['', '', '']
+	}
+
+	onUnmounted(() => {
+		stopTick()
+	})
+
+	defineExpose({ start, reset })
+</script>
+
+<style lang="scss" scoped>
+	@import '../../theme/bingo-token.scss';
+
+	.cu-bingo-shake-dice {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: nowrap;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		box-sizing: border-box;
+	}
+
+	.cu-bingo-shake-dice__item {
+		position: relative;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-left: 10rpx;
+		margin-right: 10rpx;
+		background-color: var(--cu-bg-surface, #ffffff);
+		border-width: 1px;
+		border-style: solid;
+		border-color: var(--cu-bingo-line, #dddddd);
+		border-radius: 16rpx;
+	}
+
+	.cu-bingo-shake-dice__dot {
+		position: absolute;
+		width: 14%;
+		height: 14%;
+		border-radius: 50%;
+		background-color: var(--cu-text-main, #333333);
+		transform: translate(-50%, -50%);
+		visibility: hidden;
+	}
+
+	.cu-bingo-shake-dice__dot--on {
+		visibility: visible;
+	}
+
+	.cu-bingo-shake-dice__dot--0 {
+		left: 24%;
+		top: 24%;
+	}
+
+	.cu-bingo-shake-dice__dot--1 {
+		left: 76%;
+		top: 24%;
+	}
+
+	.cu-bingo-shake-dice__dot--2 {
+		left: 24%;
+		top: 50%;
+	}
+
+	.cu-bingo-shake-dice__dot--3 {
+		left: 50%;
+		top: 50%;
+	}
+
+	.cu-bingo-shake-dice__dot--4 {
+		left: 76%;
+		top: 50%;
+	}
+
+	.cu-bingo-shake-dice__dot--5 {
+		left: 24%;
+		top: 76%;
+	}
+
+	.cu-bingo-shake-dice__dot--6 {
+		left: 76%;
+		top: 76%;
+	}
+</style>

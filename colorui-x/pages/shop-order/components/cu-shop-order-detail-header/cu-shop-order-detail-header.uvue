@@ -1,0 +1,253 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<view class="cu-shop-order-detail-header__main">
+			<view class="cu-shop-order-detail-header__icon">
+				<slot name="icon">
+					<view :class="iconClass"></view>
+				</slot>
+			</view>
+			<view class="cu-shop-order-detail-header__body">
+				<text :class="statusClass">{{ statusLabel }}</text>
+				<text v-if="props.subtitle != ''" class="cu-shop-order-detail-header__subtitle"
+					:style="[subtitleStyle]">{{ props.subtitle }}</text>
+				<view v-if="props.countdownMs > 0" class="cu-shop-order-detail-header__countdown">
+					<text class="cu-shop-order-detail-header__countdown-label">{{ countdownLabel }}</text>
+					<cu-count-down :time="props.countdownMs" format="HH:mm:ss"
+						@finish="onCountdownFinish"></cu-count-down>
+				</view>
+			</view>
+			<view v-if="props.showProgress" class="cu-shop-order-detail-header__progress"
+				hover-class="cu-shop-order-detail-header__progress--hover" @tap="onProgressTap">
+				<text class="cu-shop-order-detail-header__progress-t">{{ progressText }}</text>
+				<text class="cu-shop-order-detail-header__progress-arrow">&gt;</text>
+			</view>
+		</view>
+		<view class="cu-shop-order-detail-header__extra">
+			<slot name="extra"></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-order-detail-header —— 订单详情头部（R5-1，方案 §6.4）。
+	// 契约：6 条数据 props + 4 条 mixin；事件 countdownFinish / clickProgress；插槽 icon / extra。
+	// 状态色只从 theme 取；倒计时归零只 emit 一次；副标题 2 行截断；状态图形用几何色块占位，不引图标字体。
+	import CuCountDown from '@/uni_modules/colorui-x/components/cu-count-down/cu-count-down.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		status: { type: String, default: '' },
+		statusText: { type: String, default: '' },
+		subtitle: { type: String, default: '' },
+		countdownMs: { type: Number, default: 0 },
+		theme: { type: String, default: 'primary' },
+		showProgress: { type: Boolean, default: true },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['countdownFinish', 'clickProgress'])
+
+	const finished = ref<boolean>(false)
+
+	watch((): number => props.countdownMs, (val: number) => {
+		if (val > 0) {
+			finished.value = false
+		}
+	})
+
+	const themeName = computed((): string => {
+		const raw = props.theme.toLowerCase()
+		if (raw == 'success' || raw == 'warning' || raw == 'danger' || raw == 'neutral') {
+			return raw
+		}
+		return 'primary'
+	})
+
+	const statusKey = computed((): string => {
+		const raw = props.status.toLowerCase()
+		if (raw == 'pending-payment' || raw == 'pending-shipment' || raw == 'pending-receipt' || raw == 'completed' || raw == 'closed' || raw == 'after-sale') {
+			return raw
+		}
+		return 'unknown'
+	})
+
+	const statusLabel = computed((): string => {
+		if (props.statusText != '') {
+			return props.statusText
+		}
+		return cuShopT('shop.orderDetailHeader.status.' + statusKey.value)
+	})
+
+	const countdownLabel = computed((): string => cuShopT('shop.orderDetailHeader.countdown'))
+
+	const progressText = computed((): string => cuShopT('shop.orderDetailHeader.progress'))
+
+	const subtitleStyle = computed((): UTSJSONObject => {
+		return { maxHeight: '80rpx' } as UTSJSONObject
+	})
+
+	const statusClass = computed((): string => 'cu-shop-order-detail-header__status cu-shop-order-detail-header__status--' + themeName.value)
+
+	const iconClass = computed((): string => 'cu-shop-order-detail-header__icon-block cu-shop-order-detail-header__icon-block--' + themeName.value)
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-order-detail-header'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function onCountdownFinish(): void {
+		if (finished.value) {
+			return
+		}
+		finished.value = true
+		emit('countdownFinish')
+	}
+
+	function onProgressTap(): void {
+		emit('clickProgress')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-order-detail-header {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-order-detail-header__main {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+	}
+
+	.cu-shop-order-detail-header__icon {
+		display: flex;
+		flex-direction: row;
+		width: 80rpx;
+		height: 80rpx;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.cu-shop-order-detail-header__icon-block {
+		width: 56rpx;
+		height: 56rpx;
+		border-radius: $shop-radius-md;
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-order-detail-header__icon-block--primary {
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-order-detail-header__icon-block--success {
+		background-color: $shop-color-success;
+	}
+
+	.cu-shop-order-detail-header__icon-block--warning {
+		background-color: $shop-color-warning;
+	}
+
+	.cu-shop-order-detail-header__icon-block--danger {
+		background-color: $shop-color-danger;
+	}
+
+	.cu-shop-order-detail-header__icon-block--neutral {
+		background-color: $shop-color-info;
+	}
+
+	.cu-shop-order-detail-header__body {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $shop-space-sm;
+	}
+
+	.cu-shop-order-detail-header__status {
+		font-size: $shop-font-lg;
+		font-weight: $shop-font-weight-bold;
+		line-height: $shop-line-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-order-detail-header__status--primary {
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-order-detail-header__status--success {
+		color: $shop-color-success;
+	}
+
+	.cu-shop-order-detail-header__status--warning {
+		color: $shop-color-warning;
+	}
+
+	.cu-shop-order-detail-header__status--danger {
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-order-detail-header__status--neutral {
+		color: $shop-color-info;
+	}
+
+	.cu-shop-order-detail-header__subtitle {
+		margin-top: 8rpx;
+		font-size: $shop-font-sm;
+		line-height: $shop-line-base;
+		color: $shop-text-secondary;
+		overflow: hidden;
+	}
+
+	.cu-shop-order-detail-header__countdown {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: 8rpx;
+	}
+
+	.cu-shop-order-detail-header__countdown-label {
+		margin-right: 8rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-order-detail-header__progress {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-left: $shop-space-sm;
+		padding: 10rpx 16rpx;
+		border-radius: $shop-radius-round;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-order-detail-header__progress--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-order-detail-header__progress-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-order-detail-header__progress-arrow {
+		margin-left: 6rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-order-detail-header__extra {
+		display: flex;
+		flex-direction: column;
+	}
+</style>

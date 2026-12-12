@@ -1,0 +1,81 @@
+@import './promo-token.scss';
+
+// 价格行：符号 / 整数 / 小数 / 划线价。26 件价格位共用，cu-promo-price 是同一套样式的独立出口。
+// App-Android 的 font-size 与 color 只能落在 <text> 上（cu-button.uvue:145 渲染层告警），故字号与颜色
+// 一律写在 __symbol / __int / __dec / __line-text 上，根节点只做排版。
+// 尺寸档位只在根上（--small / --normal / --large），子元素字号用后代选择器按档位改写；
+// 后代选择器在编译层不被拒收（T0-1 第 3 行：语法层 PASS、渲染未实测），R1-3 真机截图复核，失效则改元素级类。
+// 划线不依赖划线样式属性（限制 17 / App 端不渲染），用绝对定位的 1rpx 横线覆盖 __line-text（cu-link.uvue:107-114 同因）。
+// 对齐用 flex-end：App 编译器只收 center / flex-start / flex-end / stretch，`baseline` 直接 ERROR
+//（R1-6 App 编译取证，_logs/R1-6-app.log:178；代价是符号 / 整数 / 小数的底边对齐而非基线对齐）。
+
+.cu-promo-price {
+	display: flex;
+	flex-direction: row;
+	align-items: flex-end;
+	flex-wrap: wrap;
+}
+
+.cu-promo-price__symbol {
+	margin-right: 4rpx;
+	font-size: 24rpx;
+	color: $promo-price;
+}
+
+.cu-promo-price__int {
+	font-size: 40rpx;
+	color: $promo-price;
+}
+
+.cu-promo-price__dec {
+	margin-left: 2rpx;
+	font-size: 28rpx;
+	color: $promo-price;
+}
+
+.cu-promo-price__line {
+	position: relative;
+	margin-left: 8rpx;
+}
+
+.cu-promo-price__line-text {
+	font-size: 22rpx;
+	color: $promo-price-line;
+}
+
+.cu-promo-price__strike {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 50%;
+	height: 1rpx;
+	background-color: $promo-price-line;
+}
+
+.cu-promo-price--small .cu-promo-price__symbol {
+	font-size: 20rpx;
+}
+
+.cu-promo-price--small .cu-promo-price__int {
+	font-size: 32rpx;
+}
+
+.cu-promo-price--small .cu-promo-price__dec {
+	font-size: 24rpx;
+}
+
+.cu-promo-price--large .cu-promo-price__symbol {
+	font-size: 32rpx;
+}
+
+.cu-promo-price--large .cu-promo-price__int {
+	font-size: 56rpx;
+}
+
+.cu-promo-price--large .cu-promo-price__dec {
+	font-size: 36rpx;
+}
+
+.cu-promo-price--bold .cu-promo-price__int {
+	font-weight: bold;
+}

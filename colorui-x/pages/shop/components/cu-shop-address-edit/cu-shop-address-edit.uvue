@@ -1,0 +1,451 @@
+<template>
+	<view class="cu-shop-address-edit" :class="rootClass" :style="[customStyle]">
+		<view class="cu-shop-address-edit__section">
+			<view class="cu-shop-address-edit__field">
+				<text class="cu-shop-address-edit__label">{{ nameLabel }}</text>
+				<view class="cu-shop-address-edit__control">
+					<cu-input :value="nameValue" :placeholder="namePlaceholder" border="none" @input="onNameInput"></cu-input>
+				</view>
+			</view>
+			<view v-if="nameError != ''" class="cu-shop-address-edit__error">
+				<text class="cu-shop-address-edit__error-t">{{ nameError }}</text>
+			</view>
+
+			<view class="cu-shop-address-edit__field">
+				<text class="cu-shop-address-edit__label">{{ telLabel }}</text>
+				<view class="cu-shop-address-edit__control">
+					<cu-input :value="telValue" type="number" :maxlength="11" :placeholder="telPlaceholder" border="none"
+						@input="onTelInput"></cu-input>
+				</view>
+			</view>
+			<view v-if="telError != ''" class="cu-shop-address-edit__error">
+				<text class="cu-shop-address-edit__error-t">{{ telError }}</text>
+			</view>
+
+			<view class="cu-shop-address-edit__field" hover-class="cu-shop-address-edit__field--hover" @tap="openRegionPicker">
+				<text class="cu-shop-address-edit__label">{{ regionLabel }}</text>
+				<view class="cu-shop-address-edit__control cu-shop-address-edit__control--row">
+					<text :class="regionClass">{{ regionDisplayText }}</text>
+					<text class="cu-shop-address-edit__arrow">&gt;</text>
+				</view>
+			</view>
+			<view v-if="regionError != ''" class="cu-shop-address-edit__error">
+				<text class="cu-shop-address-edit__error-t">{{ regionError }}</text>
+			</view>
+
+			<view class="cu-shop-address-edit__field cu-shop-address-edit__field--column">
+				<text class="cu-shop-address-edit__label">{{ detailLabel }}</text>
+				<view class="cu-shop-address-edit__area">
+					<cu-input :value="detailValue" :placeholder="detailPlaceholder" :maxlength="200" border="none"
+						@input="onDetailInput"></cu-input>
+				</view>
+			</view>
+			<view v-if="detailError != ''" class="cu-shop-address-edit__error">
+				<text class="cu-shop-address-edit__error-t">{{ detailError }}</text>
+			</view>
+
+			<slot name="bottom"></slot>
+		</view>
+
+		<view v-if="props.showDefault" class="cu-shop-address-edit__default">
+			<view class="cu-shop-address-edit__default-main">
+				<text class="cu-shop-address-edit__label">{{ defaultLabel }}</text>
+				<text class="cu-shop-address-edit__default-tip">{{ defaultTip }}</text>
+			</view>
+			<cu-switch :value="defaultValue" @change="onDefaultChange"></cu-switch>
+		</view>
+
+		<view v-if="props.showSave" class="cu-shop-address-edit__footer">
+			<cu-button :type="buttonType" :text="saveText" @click="onSave"></cu-button>
+		</view>
+
+		<cu-cascader :show="regionShow" :data="regionData" :modelValue="regionIds" valueKey="id" labelKey="name"
+			childrenKey="children" @confirm="onRegionConfirm" @update:show="onRegionShowChange" @cancel="onRegionCancel"></cu-cascader>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-address-edit —— 收货地址编辑（R6-1，参考 AddressEdit）。
+	// 契约：7 条数据 props（addressInfo / dataMap / showSave / showDefault / buttonProps / addressTitle / regionData）+ 4 条 mixin；
+	//       事件 change{value,tag} / changeAddress{regionIds,regionText} / closeAddress / save{address} / switch{state,data}；插槽 bottom。
+	// 参考的 address / data 双层配置拆为扁平 props，底部自定义输入改具名插槽 bottom；地区选择用 cu-cascader。
+	// 不请求接口、不持久化、不弹 toast。
+	import CuInput from '@/uni_modules/colorui-x/components/cu-input/cu-input.uvue'
+	import CuSwitch from '@/uni_modules/colorui-x/components/cu-switch/cu-switch.uvue'
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import CuCascader from '@/uni_modules/colorui-x/components/cu-cascader/cu-cascader.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+	import { formatAddress, isValidPhone } from '@/common/shop/utils/address.uts'
+
+	const props = defineProps({
+		addressInfo: { type: Object, default: (): UTSJSONObject => ({}) },
+		dataMap: { type: Object, default: (): UTSJSONObject => ({}) },
+		showSave: { type: Boolean, default: true },
+		showDefault: { type: Boolean, default: true },
+		buttonProps: { type: Object, default: (): UTSJSONObject => ({}) },
+		addressTitle: { type: String, default: '' },
+		regionData: { type: Array, default: (): Array<any> => [] },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['change', 'changeAddress', 'closeAddress', 'save', 'switch'])
+
+	const nameValue = ref<string>('')
+	const telValue = ref<string>('')
+	const detailValue = ref<string>('')
+	const defaultValue = ref<boolean>(false)
+	const regionIds = ref<Array<any>>([])
+	const regionShow = ref<boolean>(false)
+	const nameError = ref<string>('')
+	const telError = ref<string>('')
+	const regionError = ref<string>('')
+	const detailError = ref<string>('')
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function keyOf(name: string): string {
+		return toObj(props.dataMap).getString(name, name)
+	}
+
+	function strListOf(value: any | null): Array<any> {
+		const out: Array<any> = []
+		if (value == null) {
+			return out
+		}
+		return value as Array<any>
+	}
+
+	function applyInfo(): void {
+		const info = toObj(props.addressInfo)
+		nameValue.value = info.getString(keyOf('name'), '')
+		telValue.value = info.getString(keyOf('tel'), info.getString('phone', ''))
+		detailValue.value = info.getString(keyOf('address'), info.getString('detail', ''))
+		defaultValue.value = info.getBoolean(keyOf('isDefault'), false)
+		const ids = info.getArray(keyOf('regionIds'))
+		regionIds.value = ids == null ? ([] as Array<any>) : (ids as Array<any>)
+		nameError.value = ''
+		telError.value = ''
+		regionError.value = ''
+		detailError.value = ''
+	}
+
+	applyInfo()
+
+	watch((): string => JSON.stringify(props.addressInfo), (): void => {
+		applyInfo()
+	})
+
+	// 沿 regionData 逐级取节点；找不到即停，不补占位节点。
+	function findNode(rows: Array<any>, id: string): UTSJSONObject | null {
+		for (let i = 0; i < rows.length; i++) {
+			const raw: any | null = rows[i]
+			if (raw == null) {
+				continue
+			}
+			const node = raw as UTSJSONObject
+			if (node.getString('id', '') == id) {
+				return node
+			}
+			const children = node.getArray('children')
+			if (children != null && children.length > 0) {
+				const hit = findNode(children as Array<any>, id)
+				if (hit != null) {
+					return hit
+				}
+			}
+		}
+		return null
+	}
+
+	const regionNames = computed((): string[] => {
+		const out: string[] = []
+		const src = props.regionData
+		for (let i = 0; i < regionIds.value.length; i++) {
+			const id = regionIds.value[i]
+			const node = findNode(src as Array<any>, '' + id)
+			if (node != null) {
+				out.push(node.getString('name', ''))
+			}
+		}
+		return out
+	})
+
+	const regionText = computed((): string => {
+		if (regionNames.value.length > 0) {
+			let text = ''
+			for (let i = 0; i < regionNames.value.length; i++) {
+				text += regionNames.value[i]
+			}
+			return text
+		}
+		return formatAddress(toObj(props.addressInfo))
+	})
+
+	const regionDisplayText = computed((): string => regionText.value != '' ? regionText.value : cuShopT('shop.addressEdit.regionPlaceholder'))
+
+	const regionClass = computed((): string => regionText.value != '' ? 'cu-shop-address-edit__value' : 'cu-shop-address-edit__value cu-shop-address-edit__value--placeholder')
+
+	const nameLabel = computed((): string => cuShopT('shop.addressEdit.nameLabel'))
+
+	const telLabel = computed((): string => cuShopT('shop.addressEdit.telLabel'))
+
+	const regionLabel = computed((): string => props.addressTitle != '' ? props.addressTitle : cuShopT('shop.addressEdit.regionLabel'))
+
+	const detailLabel = computed((): string => cuShopT('shop.addressEdit.detailLabel'))
+
+	const namePlaceholder = computed((): string => cuShopT('shop.addressEdit.namePlaceholder'))
+
+	const telPlaceholder = computed((): string => cuShopT('shop.addressEdit.telPlaceholder'))
+
+	const detailPlaceholder = computed((): string => cuShopT('shop.addressEdit.detailPlaceholder'))
+
+	const defaultLabel = computed((): string => cuShopT('shop.addressEdit.defaultLabel'))
+
+	const defaultTip = computed((): string => cuShopT('shop.addressEdit.defaultTip'))
+
+	const saveText = computed((): string => {
+		const text = toObj(props.buttonProps).getString('text', '')
+		return text != '' ? text : cuShopT('shop.addressEdit.saveText')
+	})
+
+	const buttonType = computed((): string => {
+		const type = toObj(props.buttonProps).getString('type', '')
+		return type != '' ? type : 'primary'
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-address-edit'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function emitChange(value: string, tag: string): void {
+		const payload: UTSJSONObject = { value: value, tag: tag }
+		emit('change', payload)
+	}
+
+	function onNameInput(value: string): void {
+		nameValue.value = value
+		nameError.value = ''
+		emitChange(value, 'name')
+	}
+
+	function onTelInput(value: string): void {
+		telValue.value = value
+		telError.value = ''
+		emitChange(value, 'tel')
+	}
+
+	function onDetailInput(value: string): void {
+		detailValue.value = value
+		detailError.value = ''
+		emitChange(value, 'address')
+	}
+
+	function buildAddress(): UTSJSONObject {
+		const info = toObj(props.addressInfo)
+		const out: UTSJSONObject = {
+			id: info.getString('id', ''),
+			name: nameValue.value,
+			tel: telValue.value,
+			region: regionText.value,
+			regionIds: regionIds.value,
+			address: detailValue.value,
+			isDefault: defaultValue.value,
+			tag: info.getString('tag', 'home')
+		}
+		return out
+	}
+
+	function onDefaultChange(state: boolean): void {
+		defaultValue.value = state
+		const payload: UTSJSONObject = { state: state, data: buildAddress() }
+		emit('switch', payload)
+	}
+
+	function openRegionPicker(): void {
+		regionShow.value = true
+	}
+
+	function onRegionShowChange(show: boolean): void {
+		regionShow.value = show
+	}
+
+	function onRegionCancel(): void {
+		regionShow.value = false
+		emit('closeAddress')
+	}
+
+	function onRegionConfirm(values: Array<any>): void {
+		regionIds.value = values
+		regionError.value = ''
+		regionShow.value = false
+		const payload: UTSJSONObject = { regionIds: values, regionText: regionText.value }
+		emit('changeAddress', payload)
+	}
+
+	// 保存载荷对齐参考 AddressInfo（name / tel / region / regionIds / address / default），
+	// 地区只出 regionText + regionIds，省市区街由宿主持 regionData 反查，组件不拆四段。
+
+	function validate(): boolean {
+		let ok = true
+		if (nameValue.value == '') {
+			nameError.value = cuShopT('shop.addressEdit.validationName')
+			ok = false
+		}
+		if (!isValidPhone(telValue.value)) {
+			telError.value = cuShopT('shop.addressEdit.validationTel')
+			ok = false
+		}
+		if (regionIds.value.length == 0) {
+			regionError.value = cuShopT('shop.addressEdit.validationRegion')
+			ok = false
+		}
+		if (detailValue.value == '') {
+			detailError.value = cuShopT('shop.addressEdit.validationDetail')
+			ok = false
+		}
+		return ok
+	}
+
+	function onSave(): void {
+		if (!validate()) {
+			return
+		}
+		emit('save', buildAddress())
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-address-edit {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-sm;
+		background-color: $shop-bg-page;
+	}
+
+	.cu-shop-address-edit__section {
+		display: flex;
+		flex-direction: column;
+		padding-left: $shop-space-base;
+		padding-right: $shop-space-base;
+		background-color: $shop-bg-surface;
+		border-radius: $shop-radius-md;
+	}
+
+	.cu-shop-address-edit__field {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		min-height: 96rpx;
+		border-bottom-width: 1px;
+		border-bottom-style: solid;
+		border-bottom-color: $shop-border-light;
+	}
+
+	.cu-shop-address-edit__field--column {
+		flex-direction: column;
+		align-items: flex-start;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+	}
+
+	.cu-shop-address-edit__field--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-address-edit__label {
+		width: 150rpx;
+		flex-shrink: 0;
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-address-edit__control {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		min-height: 60rpx;
+		justify-content: center;
+	}
+
+	.cu-shop-address-edit__control--row {
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.cu-shop-address-edit__value {
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-address-edit__value--placeholder {
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-address-edit__arrow {
+		font-size: $shop-font-base;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-address-edit__area {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-address-edit__error {
+		display: flex;
+		flex-direction: row;
+		padding-top: 8rpx;
+		padding-bottom: 8rpx;
+	}
+
+	.cu-shop-address-edit__error-t {
+		font-size: $shop-font-sm;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-address-edit__default {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: $shop-space-sm;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+		border-radius: $shop-radius-md;
+	}
+
+	.cu-shop-address-edit__default-main {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-address-edit__default-tip {
+		margin-top: 4rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-address-edit__footer {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-lg;
+	}
+</style>

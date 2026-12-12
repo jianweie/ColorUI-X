@@ -1,0 +1,28 @@
+[
+	{
+		"id": "filter-brand",
+		"title": "品牌",
+		"type": "",
+		"options": [],
+		"values": [],
+		"selected": [],
+		"isMultiple": false,
+		"isExpanded": false,
+		"minFen": 0,
+		"maxFen": 0,
+		"isCustomPrice": false
+	},
+	{
+		"id": "filter-price",
+		"title": "价格",
+		"type": "",
+		"options": [],
+		"values": [],
+		"selected": [],
+		"isMultiple": false,
+		"isExpanded": false,
+		"minFen": 0,
+		"maxFen": 0,
+		"isCustomPrice": false
+	}
+]

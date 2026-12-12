@@ -1,0 +1,329 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyCustom"><text class="shop-demo__btn-t">默认（四级下钻）</text></view>
+					<view class="shop-demo__btn" @tap="applyExist"><text class="shop-demo__btn-t">已有地址 exist</text></view>
+					<view class="shop-demo__btn" @tap="applyElevator"><text class="shop-demo__btn-t">电梯式 elevator</text></view>
+					<view class="shop-demo__btn" @tap="applyEmptyRegion"><text class="shop-demo__btn-t">空地区</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（selected 四段）</text></view>
+					<view class="shop-demo__btn" @tap="applyLoading"><text class="shop-demo__btn-t">加载中</text></view>
+					<view class="shop-demo__btn" @tap="applyBottomSlot"><text class="shop-demo__btn-t">bottom 插槽</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">existAddress 取 mockAddressList(3)；地区树为演示页字面量（宿主传入的 regionData，四级含街道；组件身内不内置省市区数据）；selected 取 mockAddress() 的 regionIds 四段作边界态。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">点节点发 clickItem { item, level, regionIds }，同时发 change { regionIds, regionNames } 与 tabChecked（层级）；下钻后当前列由 regionData 自动推进（宿主可懒加载后更新 regionData）。exist 点行发 selected { prevExistAdd, item, copyExistAdd }；切换已有 / 自定义发 switchModule { type }；点遮罩发 closeMask { closeWay: 'mask' } 与 close { type }，右上角 × 发 closeMask { closeWay: 'cross' } 与 close。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-address :show="show" :type="type" :selected="selected" :isShowCustomAddress="isShowCustomAddress"
+						:existAddress="existAddress" :loading="loading" :customAddressTitle="customAddressTitle"
+						:existAddressTitle="existAddressTitle" :customAndExistTitle="customAndExistTitle" :height="height"
+						:bottom="bottom" :regionData="regionData" :closeOnClickOverlay="closeOnClickOverlay" @selected="onSelected"
+						@change="onChange" @clickItem="onClickItem" @switchModule="onSwitchModule" @closeMask="onCloseMask"
+						@close="onClose" @tabChecked="onTabChecked">
+						<template #bottom>
+							<view class="shop-demo__extra">
+								<text class="shop-demo__extra-t">bottom 插槽：找不到地址？新增收货地址</text>
+							</view>
+						</template>
+					</cu-shop-address>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R6-1 演示页：address（四级下钻 / 已有地址 / 电梯式 / 空地区 / 边界 / 加载 / 插槽 / 暗黑 / 品牌色）。
+	// 地区树是宿主传入的演示字面量（D4：组件不内置省市区数据）；existAddress 取 mockAddressList(3)。
+	import CuShopAddress from '@/pages/shop/components/cu-shop-address/cu-shop-address.uvue'
+	import { mockAddress, mockAddressList } from '@/common/shop/examples/mock/index.uts'
+
+	const regionTree: Array<any> = [
+		{
+			id: '430000', name: '湖南省', level: 1, parentId: '', hasChildren: true,
+			children: [
+				{
+					id: '431200', name: '怀化市', level: 2, parentId: '430000', hasChildren: true,
+					children: [
+						{
+							id: '431202', name: '鹤城区', level: 3, parentId: '431200', hasChildren: true,
+							children: [
+								{ id: '431202001', name: '迎丰街道', level: 4, parentId: '431202', hasChildren: false, children: [] as Array<any> }
+							]
+						},
+						{ id: '431221', name: '中方县', level: 3, parentId: '431200', hasChildren: false, children: [] as Array<any> }
+					]
+				},
+				{
+					id: '430100', name: '长沙市', level: 2, parentId: '430000', hasChildren: true,
+					children: [
+						{ id: '430102', name: '芙蓉区', level: 3, parentId: '430100', hasChildren: false, children: [] as Array<any> },
+						{ id: '430104', name: '岳麓区', level: 3, parentId: '430100', hasChildren: false, children: [] as Array<any> }
+					]
+				}
+			]
+		},
+		{
+			id: '440000', name: '广东省', level: 1, parentId: '', hasChildren: true,
+			children: [
+				{
+					id: '440100', name: '广州市', level: 2, parentId: '440000', hasChildren: true,
+					children: [
+						{ id: '440103', name: '荔湾区', level: 3, parentId: '440100', hasChildren: false, children: [] as Array<any> },
+						{ id: '440106', name: '天河区', level: 3, parentId: '440100', hasChildren: false, children: [] as Array<any> }
+					]
+				}
+			]
+		}
+	]
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const show = ref<boolean>(false)
+	const type = ref<string>('custom')
+	const selected = ref<Array<any>>([])
+	const isShowCustomAddress = ref<boolean>(true)
+	const existAddress = ref<Array<any>>(mockAddressList(3) as Array<any>)
+	const loading = ref<boolean>(false)
+	const customAddressTitle = ref<string>('')
+	const existAddressTitle = ref<string>('')
+	const customAndExistTitle = ref<string>('')
+	const height = ref<number>(200)
+	const bottom = ref<boolean>(false)
+	const regionData = ref<Array<any>>(regionTree)
+	const closeOnClickOverlay = ref<boolean>(true)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		type.value = 'custom'
+		selected.value = []
+		isShowCustomAddress.value = true
+		existAddress.value = mockAddressList(3)
+		loading.value = false
+		customAddressTitle.value = ''
+		existAddressTitle.value = ''
+		customAndExistTitle.value = ''
+		height.value = 200
+		bottom.value = false
+		regionData.value = regionTree
+		closeOnClickOverlay.value = true
+	}
+
+	function applyCustom(): void {
+		resetAll()
+		show.value = true
+		echoText.value = '档位：默认（custom 四级下钻）'
+	}
+
+	function applyExist(): void {
+		resetAll()
+		type.value = 'exist'
+		show.value = true
+		echoText.value = '档位：已有地址 exist'
+	}
+
+	function applyElevator(): void {
+		resetAll()
+		type.value = 'elevator'
+		show.value = true
+		echoText.value = '档位：电梯式 elevator（四列同屏，height=200px）'
+	}
+
+	function applyEmptyRegion(): void {
+		resetAll()
+		regionData.value = []
+		show.value = true
+		echoText.value = '档位：空地区（regionData=[]）'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		selected.value = mockAddress().getArray('regionIds')! as Array<any>
+		show.value = true
+		echoText.value = '档位：边界（selected 四段 regionIds）'
+	}
+
+	function applyLoading(): void {
+		resetAll()
+		loading.value = true
+		show.value = true
+		echoText.value = '档位：加载中（loading=true）'
+	}
+
+	function applyBottomSlot(): void {
+		resetAll()
+		bottom.value = true
+		show.value = true
+		echoText.value = '档位：bottom 插槽'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		show.value = true
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		show.value = true
+		echoText.value = '档位：品牌色'
+	}
+
+	function onSelected(payload: UTSJSONObject): void {
+		const item = payload.getJSON('item')
+		const name = item == null ? '' : item.getString('name', '')
+		echoText.value = 'selected（' + name + '）'
+	}
+
+	function onChange(payload: UTSJSONObject): void {
+		const ids = payload.getArray('regionIds')
+		const names = payload.getArray('regionNames')
+		let idText = ''
+		let nameText = ''
+		if (ids != null) {
+			for (let i = 0; i < ids.length; i++) {
+				idText += (i == 0 ? '' : ' > ') + ('' + ids[i])
+			}
+		}
+		if (names != null) {
+			for (let i = 0; i < names.length; i++) {
+				nameText += (i == 0 ? '' : ' > ') + ('' + names[i])
+			}
+		}
+		if (ids != null) {
+			selected.value = ids as Array<any>
+		}
+		echoText.value = 'change（' + nameText + '；' + idText + '）'
+	}
+
+	function onClickItem(payload: UTSJSONObject): void {
+		const level = payload.getNumber('level', 0)
+		const item = payload.getJSON('item')
+		const name = item == null ? '' : item.getString('name', '')
+		echoText.value = 'clickItem（level=' + level.toString() + '，' + name + '）'
+	}
+
+	function onSwitchModule(payload: UTSJSONObject): void {
+		echoText.value = 'switchModule（type=' + payload.getString('type', '') + '）'
+	}
+
+	function onCloseMask(payload: UTSJSONObject): void {
+		echoText.value = 'closeMask（closeWay=' + payload.getString('closeWay', '') + '）'
+	}
+
+	function onClose(payload: UTSJSONObject): void {
+		show.value = false
+		echoText.value = 'close（type=' + payload.getString('type', '') + '）'
+	}
+
+	function onTabChecked(level: string): void {
+		echoText.value = 'tabChecked（level=' + level + '）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

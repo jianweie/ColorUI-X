@@ -1,0 +1,40 @@
+{
+	"id": "after-5001",
+	"afterSaleNo": "",
+	"orderId": "",
+	"orderItemIds": [],
+	"type": "",
+	"status": "",
+	"reasonCode": "",
+	"description": "",
+	"evidenceUrls": [],
+	"refundFen": 0,
+	"contactPhone": "",
+	"items": [],
+	"amounts": {
+		"goodsFen": 0,
+		"freightFen": 0,
+		"discountFen": 0,
+		"refundedFen": 0,
+		"refundableFen": 0,
+		"actualFen": 0
+	},
+	"steps": [],
+	"returnLogistics": {
+		"id": "",
+		"afterSaleId": "",
+		"carrier": {
+			"code": "",
+			"name": "",
+			"phone": "",
+			"logoUrl": ""
+		},
+		"trackingNo": "",
+		"shippedAt": "",
+		"evidenceUrls": [],
+		"status": "",
+		"submittedAt": ""
+	},
+	"createdAt": "",
+	"updatedAt": ""
+}

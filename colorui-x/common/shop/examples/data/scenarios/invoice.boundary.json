@@ -1,0 +1,16 @@
+{
+	"id": "invoice-3001",
+	"orderId": "1927364500123456789",
+	"type": "special",
+	"titleType": "company",
+	"title": "怀化南山田舍科技有限公司怀化国际陆港经济开发区农产品精深加工分公司（增值税专用发票抬头）🌾",
+	"taxNo": "91431200MA4L000000",
+	"amountFen": 99999999,
+	"invoiceNo": "",
+	"invoiceCode": "",
+	"status": "rejected",
+	"email": "finance-department@nanshantianshe.example.com",
+	"issuedAt": "",
+	"rejectReason": "企业抬头与税号不一致，请核对营业执照名称后重新提交；如为分支机构开票，请在抬头中注明分公司全称并上传授权书 📄",
+	"downloadUrl": ""
+}

@@ -1,0 +1,327 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<view class="cu-shop-detail-action-bar__line"></view>
+		<view class="cu-shop-detail-action-bar__row">
+			<view class="cu-shop-detail-action-bar__prefix">
+				<slot name="prefix"></slot>
+			</view>
+			<view class="cu-shop-detail-action-bar__acts">
+				<view v-if="showService" class="cu-shop-detail-action-bar__act"
+					hover-class="cu-shop-detail-action-bar__act--hover" @tap="onServiceTap">
+					<text class="cu-shop-detail-action-bar__act-t">{{ serviceText }}</text>
+				</view>
+				<view v-if="showShop" class="cu-shop-detail-action-bar__act"
+					hover-class="cu-shop-detail-action-bar__act--hover" @tap="onShopTap">
+					<text class="cu-shop-detail-action-bar__act-t">{{ shopText }}</text>
+				</view>
+				<view class="cu-shop-detail-action-bar__act"
+					hover-class="cu-shop-detail-action-bar__act--hover" @tap="onFavoriteTap">
+					<text :class="favoriteClass">{{ favoriteText }}</text>
+				</view>
+				<view v-if="showCart" class="cu-shop-detail-action-bar__act"
+					hover-class="cu-shop-detail-action-bar__act--hover" @tap="onCartTap">
+					<text class="cu-shop-detail-action-bar__act-t">{{ cartText }}</text>
+					<view v-if="badgeText != ''" class="cu-shop-detail-action-bar__badge">
+						<text class="cu-shop-detail-action-bar__badge-t">{{ badgeText }}</text>
+					</view>
+				</view>
+			</view>
+			<view class="cu-shop-detail-action-bar__extra">
+				<slot name="extra"></slot>
+			</view>
+			<view class="cu-shop-detail-action-bar__btns">
+				<view v-if="hasSecondary" class="cu-shop-detail-action-bar__btn"
+					:class="secondaryBtnClass" hover-class="cu-shop-detail-action-bar__btn--hover"
+					@tap="onSecondaryTap">
+					<text :class="secondaryTextClass">{{ secondaryTextShown }}</text>
+				</view>
+				<view class="cu-shop-detail-action-bar__btn" :class="primaryBtnClass"
+					hover-class="cu-shop-detail-action-bar__btn--hover" @tap="onPrimaryTap">
+					<text :class="primaryTextClass">{{ primaryTextShown }}</text>
+				</view>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-detail-action-bar —— 商详底栏（R3-2，自研，方案 §6.2）。
+	// 契约：9 props + 4 条 mixin；事件 clickService / clickShop / clickFavorite / clickCart / clickPrimary / clickSecondary；
+	//       插槽 prefix、extra。
+	// 规则：position: fixed 贴底，组件不占文档流，等高占位块由宿主放；safeArea=true 时补 env(safe-area-inset-bottom)；
+	//       购物车角标 >99 显示 99+，0 不显示；两个按钮等分，文案超过 6 字截断加省略号；
+	//       disabled 只拦主/次按钮，其它入口照常发事件；favorited 受控，组件不自行翻转；不引图标字体、不请求、不弹 toast。
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const TEXT_LIMIT = 6
+
+	const props = defineProps({
+		cartCount: { type: Number, default: 0 },
+		favorited: { type: Boolean, default: false },
+		showCart: { type: Boolean, default: true },
+		showService: { type: Boolean, default: true },
+		showShop: { type: Boolean, default: true },
+		primaryText: { type: String, default: '加入购物车' },
+		secondaryText: { type: String, default: '立即购买' },
+		disabled: { type: Boolean, default: false },
+		safeArea: { type: Boolean, default: true },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['clickService', 'clickShop', 'clickFavorite', 'clickCart', 'clickPrimary', 'clickSecondary'])
+
+	function truncate(text: string): string {
+		if (text.length > TEXT_LIMIT) {
+			return text.substring(0, TEXT_LIMIT) + '…'
+		}
+		return text
+	}
+
+	const primaryTextShown = computed((): string => truncate(props.primaryText))
+
+	const secondaryTextShown = computed((): string => truncate(props.secondaryText))
+
+	const hasSecondary = computed((): boolean => props.secondaryText != '')
+
+	const badgeText = computed((): string => {
+		if (props.cartCount <= 0) {
+			return ''
+		}
+		if (props.cartCount > 99) {
+			return '99+'
+		}
+		return props.cartCount.toString()
+	})
+
+	const serviceText = computed((): string => cuShopT('shop.detailActionBar.service'))
+
+	const shopText = computed((): string => cuShopT('shop.detailActionBar.shop'))
+
+	const favoriteText = computed((): string => {
+		if (props.favorited) {
+			return cuShopT('shop.detailActionBar.favorited')
+		}
+		return cuShopT('shop.detailActionBar.favorite')
+	})
+
+	const cartText = computed((): string => cuShopT('shop.detailActionBar.cart'))
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-detail-action-bar'
+		if (props.safeArea) {
+			cls += ' cu-shop-detail-action-bar--safe'
+		}
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	const favoriteClass = computed((): string => {
+		let cls = 'cu-shop-detail-action-bar__act-t'
+		if (props.favorited) {
+			cls += ' cu-shop-detail-action-bar__act-t--on'
+		}
+		return cls
+	})
+
+	const primaryBtnClass = computed((): string => {
+		let cls = 'cu-shop-detail-action-bar__btn cu-shop-detail-action-bar__btn--primary'
+		if (props.disabled) {
+			cls += ' cu-shop-detail-action-bar__btn--disabled'
+		}
+		return cls
+	})
+
+	const secondaryBtnClass = computed((): string => {
+		let cls = 'cu-shop-detail-action-bar__btn cu-shop-detail-action-bar__btn--secondary'
+		if (props.disabled) {
+			cls += ' cu-shop-detail-action-bar__btn--disabled'
+		}
+		return cls
+	})
+
+	const primaryTextClass = computed((): string => {
+		let cls = 'cu-shop-detail-action-bar__btn-t'
+		if (props.disabled) {
+			cls += ' cu-shop-detail-action-bar__btn-t--disabled'
+		} else {
+			cls += ' cu-shop-detail-action-bar__btn-t--primary'
+		}
+		return cls
+	})
+
+	const secondaryTextClass = computed((): string => {
+		let cls = 'cu-shop-detail-action-bar__btn-t'
+		if (props.disabled) {
+			cls += ' cu-shop-detail-action-bar__btn-t--disabled'
+		} else {
+			cls += ' cu-shop-detail-action-bar__btn-t--secondary'
+		}
+		return cls
+	})
+
+	function onServiceTap(): void {
+		emit('clickService')
+	}
+
+	function onShopTap(): void {
+		emit('clickShop')
+	}
+
+	function onFavoriteTap(): void {
+		emit('clickFavorite')
+	}
+
+	function onCartTap(): void {
+		emit('clickCart')
+	}
+
+	function onPrimaryTap(): void {
+		if (props.disabled) {
+			return
+		}
+		emit('clickPrimary')
+	}
+
+	function onSecondaryTap(): void {
+		if (props.disabled) {
+			return
+		}
+		emit('clickSecondary')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-detail-action-bar {
+		position: fixed;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		z-index: $shop-z-bar;
+		display: flex;
+		flex-direction: column;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-detail-action-bar--safe {
+		padding-bottom: env(safe-area-inset-bottom);
+	}
+
+	.cu-shop-detail-action-bar__line {
+		width: 100%;
+		height: 1rpx;
+		background-color: $shop-border-light;
+	}
+
+	.cu-shop-detail-action-bar__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: $shop-space-xs $shop-space-sm;
+	}
+
+	.cu-shop-detail-action-bar__prefix,
+	.cu-shop-detail-action-bar__extra {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-detail-action-bar__acts {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-detail-action-bar__act {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: 6rpx 14rpx;
+	}
+
+	.cu-shop-detail-action-bar__act--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-detail-action-bar__act-t {
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-detail-action-bar__act-t--on {
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-detail-action-bar__badge {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		min-width: 30rpx;
+		height: 30rpx;
+		margin-left: 4rpx;
+		padding-left: 6rpx;
+		padding-right: 6rpx;
+		border-radius: $shop-radius-round;
+		background-color: $shop-color-danger;
+	}
+
+	.cu-shop-detail-action-bar__badge-t {
+		font-size: 18rpx;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-detail-action-bar__btns {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex: 1;
+		margin-left: $shop-space-xs;
+	}
+
+	.cu-shop-detail-action-bar__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		flex: 1;
+		height: 80rpx;
+		margin-left: $shop-space-xs;
+		border-radius: $shop-radius-round;
+	}
+
+	.cu-shop-detail-action-bar__btn--hover {
+		opacity: 0.85;
+	}
+
+	.cu-shop-detail-action-bar__btn--primary {
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-detail-action-bar__btn--secondary {
+		background-color: $shop-color-warning;
+	}
+
+	.cu-shop-detail-action-bar__btn--disabled {
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-detail-action-bar__btn-t {
+		font-size: $shop-font-base;
+	}
+
+	.cu-shop-detail-action-bar__btn-t--primary,
+	.cu-shop-detail-action-bar__btn-t--secondary {
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-detail-action-bar__btn-t--disabled {
+		color: $shop-text-placeholder;
+	}
+</style>

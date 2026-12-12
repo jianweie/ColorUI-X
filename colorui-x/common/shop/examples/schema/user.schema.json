@@ -1,0 +1,29 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/user.schema.json",
+	"title": "ShopUser",
+	"type": "object",
+	"required": [
+		"id",
+		"nickname",
+		"avatar",
+		"phone",
+		"memberLevel",
+		"memberName",
+		"memberGrowth",
+		"memberNextGrowth",
+		"entries"
+	],
+	"additionalProperties": false,
+	"properties": {
+		"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+		"nickname": { "type": "string", "maxLength": 60 },
+		"avatar": { "type": "string" },
+		"phone": { "type": "string", "maxLength": 20 },
+		"memberLevel": { "type": "string", "enum": ["normal", "silver", "gold", "platinum", "diamond"] },
+		"memberName": { "type": "string", "maxLength": 60 },
+		"memberGrowth": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"memberNextGrowth": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"entries": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/ShopOrderEntry" } }
+	}
+}

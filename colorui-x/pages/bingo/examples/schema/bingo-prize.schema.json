@@ -1,0 +1,29 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "BingoPrize",
+	"description": "奖品实体，字段与组件 props 的 prize-list 项一致。",
+	"type": "object",
+	"required": ["id", "name", "image", "color"],
+	"additionalProperties": false,
+	"properties": {
+		"id": {
+			"type": "string",
+			"minLength": 1,
+			"description": "奖品唯一标识"
+		},
+		"name": {
+			"type": "string",
+			"minLength": 1,
+			"description": "展示名称"
+		},
+		"image": {
+			"type": "string",
+			"description": "素材包路径或宿主 CDN 地址；空串时组件走 CSS 兜底"
+		},
+		"color": {
+			"type": "string",
+			"pattern": "^#[0-9a-fA-F]{6}$",
+			"description": "主色，6 位十六进制"
+		}
+	}
+}

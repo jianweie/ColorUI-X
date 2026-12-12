@@ -1,0 +1,167 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" direction="vertical" style="flex: 1">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">时间轴</text>
+				<text class="demo__sub">垂直时间线容器</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-timeline</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-timeline>
+						<cu-timeline-item time="昨天" content="下单成功，等待商家发货"></cu-timeline-item>
+						<cu-timeline-item content="商家已发货，顺丰速运 SF1320001234567"></cu-timeline-item>
+						<cu-timeline-item content="快递员已揽收"></cu-timeline-item>
+					</cu-timeline>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">时间行加默认圆点 cuIcon-radioboxfill，再配内容区。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">图标</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-timeline>
+						<cu-timeline-item icon="cuIcon-check" content="已签收"></cu-timeline-item>
+						<cu-timeline-item icon="cuIcon-warn" content="派送异常，联系快递员"></cu-timeline-item>
+						<cu-timeline-item icon="cuIcon-location" content="到达转运中心"></cu-timeline-item>
+					</cu-timeline>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">传合法图标名替换默认圆点；档 C 期间字形不可见属预期。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">颜色</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-timeline>
+						<cu-timeline-item color="#8799a3" content="color 只作用到字形与 content 文字"></cu-timeline-item>
+						<cu-timeline-item bgColor="#0081ff" content="bgColor 换掉 content 的默认浅灰底"></cu-timeline-item>
+					</cu-timeline>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">color 与 bgColor 两个色值走内联；模板属性引不到 scss 变量，故直接给 token 同值。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">插槽</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-timeline>
+						<cu-timeline-item content="第一段：content prop">
+							<view class="demo__slot">
+								<text class="demo__slot__text">第二段：slot 里的自定义节点</text>
+							</view>
+						</cu-timeline-item>
+					</cu-timeline>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">用默认插槽自定义子项内容块，对应参考实现里多个 content 的用法。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">边界</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-timeline>
+						<cu-timeline-item></cu-timeline-item>
+						<cu-timeline-item time="2026-10-18 03:42" content="超长文本档：本仓 App 端不做省略与截断，与参考实现 .cu-timeline>.cu-item>.content 同样让它自然换行，验收时以此屏为准，观察连线是否随内容高度续到项底、圆点是否始终与首行对齐"></cu-timeline-item>
+					</cu-timeline>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">全空值时只剩圆点与连线；末尾附超长文本。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的时间轴：time 为字符串、icon 为图标全名、color 与 bgColor 为任意 CSS 色值；无事件。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-timeline / cu-timeline-item 的 demo 页（波次 2 F2）
+	// 根节点必须是 <scroll-view class="cu-page" style="flex: 1">：页面根是列向 flex，根 scroll-view 缺 flex: 1 整页不能滚
+	//   （docs/04-测试与验收/实测记录/波次2-派工简报.md §4 第 2 条 + theme/base.css 区块 4 的 .cu-page 定义）。
+	// easycom autoscan 已生效（pages.json:94-100），组件标签直接写、不 import（编码基线 §2 第 5 条的「两边都安全」只约束组件内部）。
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	/* slot 内自定义内容块的第二段样式（示范 slot 通道的表现力，非组件契约的一部分） */
+	.demo__slot {
+		display: flex;
+		flex-direction: row;
+		align-self: flex-start;
+		padding: $cu-space-base;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-grey-light;
+	}
+
+	.demo__slot__text {
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+	}
+</style>

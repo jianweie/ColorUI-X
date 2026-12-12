@@ -1,0 +1,213 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__head">
+			<text class="demo__title">多语言</text>
+			<view class="cux-pill"><text class="cux-pill__t">i18n</text></view>
+			<text class="demo__sub">中英两套词条随应用内置，切换即时生效并记住选择；系统语言只在启动时读一次。下方八件组件的内置文案会跟着切换，页面自身文案不翻译。</text>
+			<text class="lc__state">当前：{{ curLabel() }} · 系统语言（App）：{{ sysRaw }} · 持久化键 cu-locale</text>
+		</view>
+
+		<view class="cux-card">
+			<view class="cux-sec">
+				<view class="cux-sec__bar cux-sec__bar--blue"></view>
+				<text class="cux-sec__t">语言</text>
+			</view>
+			<view class="cux-sec__stage">
+				<cu-subsection :list="langList" :current="langIdx()" @change="onLangIdx"></cu-subsection>
+				<view class="cux-sec__gap"></view>
+				<text class="lc__note">缺词回退链：当前语言 → 简体中文 → key 原文。本页取一个不存在的 key，渲染结果为「{{ missingText }}」，控制台同一条 key 只告警一次。</text>
+				<view class="cux-sec__gap"></view>
+				<view class="lc__reset" @click="onReset">
+					<text class="lc__reset__t">清除语言记忆（下次启动重新跟随系统）</text>
+				</view>
+				<text class="lc__note" v-if="resetHint != ''">{{ resetHint }}</text>
+			</view>
+		</view>
+
+		<view class="cux-card">
+			<view class="cux-sec">
+				<view class="cux-sec__bar cux-sec__bar--orange"></view>
+				<text class="cux-sec__t">弹层（点开看按钮文案）</text>
+			</view>
+			<view class="cux-sec__stage">
+				<cu-cell title="对话框 cu-modal" label="底栏确认 / 取消" :isLink="true" @click="openModal"></cu-cell>
+				<cu-cell title="滚轮选择器 cu-picker" label="工具条取消 / 确定" :isLink="true" @click="openPicker"></cu-cell>
+				<cu-cell title="日历 cu-calendar" label="开始 / 结束 / 确认 + 星期 + 农历" :isLink="true" @click="openCalendar"></cu-cell>
+				<cu-cell title="级联选择器 cu-cascader" label="取消 / 确定 / 请选择" :isLink="true" @click="openCascader"></cu-cell>
+			</view>
+		</view>
+
+		<view class="cux-card">
+			<view class="cux-sec">
+				<view class="cux-sec__bar cux-sec__bar--green"></view>
+				<text class="cux-sec__t">页内（直接可见）</text>
+			</view>
+			<view class="cux-sec__stage">
+				<text class="lc__label">空缺页 cu-empty · mode=search</text>
+				<cu-empty mode="search"></cu-empty>
+				<view class="cux-sec__gap"></view>
+				<text class="lc__label">上传 cu-upload · 失败格显示「重试」</text>
+				<cu-upload :fileList="failedFiles" name="locale-demo" :deletable="true"></cu-upload>
+				<view class="cux-sec__gap"></view>
+				<text class="lc__label">文字提示 cu-tooltip · 长按看「复制」</text>
+				<cu-tooltip text="长按查看气泡按钮"></cu-tooltip>
+				<view class="cux-sec__gap"></view>
+				<text class="lc__label">无网络 cu-no-network · 断网时整屏文案</text>
+				<text class="lc__note">本页常驻挂载，联网时不显示；断开网络后提示语与「重试」按钮同步取当前语言词条。</text>
+			</view>
+		</view>
+
+		<cu-modal :show="modalShow" title="对话框" content="底栏取组件默认文案；切换语言后按钮文字立即变化。" :showCancelButton="true" :closeOnClickOverlay="true" @confirm="closeModal" @cancel="closeModal" @close="closeModal"></cu-modal>
+
+		<cu-picker :show="pickerShow" :columns="fruits" :closeOnClickOverlay="true" @confirm="closePicker" @cancel="closePicker" @close="closePicker"></cu-picker>
+
+		<cu-calendar :show="calShow" mode="range" :maxRange="7" :monthNum="1" :showLunar="true" :closeOnClickOverlay="true" @confirm="closeCalendar" @close="closeCalendar"></cu-calendar>
+
+		<cu-cascader :show="cascaderShow" :data="tree" @confirm="closeCascader" @cancel="closeCascader"></cu-cascader>
+
+		<cu-no-network></cu-no-network>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+	import { cuLocale, cuSetLocale, cuT } from '../../uni_modules/colorui-x/store/locale.uts'
+	import { removeStorage } from '../../uni_modules/colorui-x/utils/storage.uts'
+
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	const langList: string[] = ['中文', 'English']
+	const modalShow = ref(false)
+	const pickerShow = ref(false)
+	const calShow = ref(false)
+	const cascaderShow = ref(false)
+	const resetHint = ref('')
+	const sysRaw = ref('')
+
+	// 系统语言读数：App 走 getAppBaseInfo（uni.getLocale 在 App 端 unixVer 为 x），Web / 小程序走 getLocale
+	// #ifdef APP-ANDROID || APP-IOS
+	function appLanguage(): string {
+		const info = uni.getAppBaseInfo()
+		const lang = info.language
+		if (lang != null) {
+			return lang
+		}
+		return ''
+	}
+	// #endif
+
+	function systemLanguage(): string {
+		let raw = ''
+		// #ifdef APP-ANDROID || APP-IOS
+		raw = appLanguage()
+		// #endif
+		// #ifdef WEB || MP
+		const loc = uni.getLocale()
+		if (loc != null) {
+			raw = loc
+		}
+		// #endif
+		return raw
+	}
+
+	onShow(() => {
+		applyThemeNavigationBar()
+		sysRaw.value = systemLanguage()
+	})
+
+	function fruitList(): Array<any> {
+		const out: Array<any> = []
+		out.push('苹果')
+		out.push('香蕉')
+		out.push('橙子')
+		out.push('葡萄')
+		return out
+	}
+
+	const fruits: Array<any> = fruitList()
+
+	function leaf(v: string, l: string): UTSJSONObject {
+		return { value: v, label: l } as UTSJSONObject
+	}
+
+	function node(v: string, l: string, kids: Array<any>): UTSJSONObject {
+		return { value: v, label: l, children: kids } as UTSJSONObject
+	}
+
+	const tree: Array<any> = [
+		node('zj', '浙江', [leaf('hz', '杭州'), leaf('nb', '宁波')]),
+		node('js', '江苏', [leaf('nj', '南京'), leaf('sz', '苏州')])
+	]
+
+	const failedFiles: Array<any> = [
+		{ url: '/static/logo.png', status: 'failed', message: '' } as UTSJSONObject
+	]
+
+	function curLabel(): string {
+		return cuLocale.value == 'en' ? 'English' : '中文'
+	}
+
+	function langIdx(): number {
+		return cuLocale.value == 'en' ? 1 : 0
+	}
+
+	function onLangIdx(i: number) {
+		cuSetLocale(i == 1 ? 'en' : 'zh-Hans')
+		resetHint.value = ''
+	}
+
+	const missingText = computed((): string => cuT('demo.missing.key'))
+
+	function onReset() {
+		removeStorage('cu-locale')
+		resetHint.value = '已清除语言记忆；强制停止并重新打开应用后，会按系统语言重新初始化。'
+	}
+
+	function openModal() { modalShow.value = true }
+	function closeModal() { modalShow.value = false }
+	function openPicker() { pickerShow.value = true }
+	function closePicker() { pickerShow.value = false }
+	function openCalendar() { calShow.value = true }
+	function closeCalendar() { calShow.value = false }
+	function openCascader() { cascaderShow.value = true }
+	function closeCascader() { cascaderShow.value = false }
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.lc__state {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.lc__note {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.lc__label {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.lc__reset {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $cu-space-sm;
+		padding-bottom: $cu-space-sm;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.lc__reset__t {
+		font-size: $cu-font-size-sm;
+		color: $cu-color-red;
+	}
+</style>

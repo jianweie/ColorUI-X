@@ -1,0 +1,237 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">过渡</text>
+				<text class="demo__sub">进出场动画包裹层</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-transition</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">显示开关</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-button text="切换 show" type="primary" @click="onToggle"></cu-button>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">show=false（默认）时整节点不渲染，show=true 时挂载并播放一次动画。当前 show = {{ flagText }}</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">动画类型</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__grid">
+						<cu-transition :show="show" mode="fade"><view class="demo__box demo__box--a"><text class="demo__box-text">fade</text></view></cu-transition>
+						<cu-transition :show="show" mode="zoom"><view class="demo__box demo__box--b"><text class="demo__box-text">zoom</text></view></cu-transition>
+						<cu-transition :show="show" mode="fade-zoom"><view class="demo__box demo__box--c"><text class="demo__box-text">fade-zoom</text></view></cu-transition>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__grid">
+						<cu-transition :show="show" mode="fade-up"><view class="demo__box demo__box--a"><text class="demo__box-text">fade-up</text></view></cu-transition>
+						<cu-transition :show="show" mode="fade-down"><view class="demo__box demo__box--b"><text class="demo__box-text">fade-down</text></view></cu-transition>
+						<cu-transition :show="show" mode="fade-left"><view class="demo__box demo__box--c"><text class="demo__box-text">fade-left</text></view></cu-transition>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__grid">
+						<cu-transition :show="show" mode="fade-right"><view class="demo__box demo__box--a"><text class="demo__box-text">fade-right</text></view></cu-transition>
+						<cu-transition :show="show" mode="slide-up"><view class="demo__box demo__box--b"><text class="demo__box-text">slide-up</text></view></cu-transition>
+						<cu-transition :show="show" mode="slide-down"><view class="demo__box demo__box--c"><text class="demo__box-text">slide-down</text></view></cu-transition>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__grid">
+						<cu-transition :show="show" mode="slide-left"><view class="demo__box demo__box--a"><text class="demo__box-text">slide-left</text></view></cu-transition>
+						<cu-transition :show="show" mode="slide-right"><view class="demo__box demo__box--b"><text class="demo__box-text">slide-right</text></view></cu-transition>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">11 档 mode 同批渲染，关一次再开一次即可重播动画。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">非法取值</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-transition :show="show" mode="rotate"><view class="demo__box demo__box--c"><text class="demo__box-text">mode=rotate</text></view></cu-transition>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">mode 传非法值落不到任何 animation 类，只出基类态，即直接显示、无动画。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">默认 / 边界</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-transition :show="show"><view class="demo__box demo__box--a"><text class="demo__box-text">默认 mode</text></view></cu-transition>
+					<view class="cux-sec__gap"></view>
+					<cu-transition :show="false" mode="slide-up"><view class="demo__box demo__box--b"><text class="demo__box-text">不该出现</text></view></cu-transition>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">不传 mode 落 fade；show 直接写 false 时整块消失。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">超长内容</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-transition :show="show" mode="fade-down">
+						<view class="demo__long">
+							<text class="demo__long-text">这是一段放进动画容器默认槽里的超长文案，超长文案继续重复以触发换行，用来确认 cu-transition 只做类名切换、不改变内容的盒模型与换行行为；容器本身没有任何尺寸约束，宽高完全由内部内容决定。</text>
+						</view>
+					</cu-transition>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">插槽承载正文，动画容器不应吃掉文本宽度。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">未消费项</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-transition :show="show" mode="fade" :duration="1000" timingFunction="linear"><view class="demo__box demo__box--c"><text class="demo__box-text">duration=1000</text></view></cu-transition>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">duration 与 timingFunction 声明未消费，时间单位不在本仓单位白名单，下面两行传与不传应完全一样。动画根节点点击可触发 @click。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">mode 合法 11 档：fade / zoom / fade-zoom / fade-up / fade-down / fade-left / fade-right / slide-up / slide-down / slide-left / slide-right。本组件引用 animation.css 的顶层类名，theme 尚未移植动画层，移植前所有格子只是直接出现消失而无过渡，不算组件缺陷；仅作 v-if 壳，6 条生命周期事件不触发。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-transition demo：交互只有 show 开关
+	const show = ref(false)
+
+	const flagText = computed((): string => {
+		if (show.value) { return 'true（已挂载，动画应播一次）' }
+		return 'false（整节点未渲染）'
+	})
+
+	function onToggle() {
+		show.value = !show.value
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+
+	.demo__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.demo__grid {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		margin-bottom: 16rpx;
+	}
+
+	.demo__box {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 200rpx;
+		height: 80rpx;
+		margin-right: 16rpx;
+		border-radius: $cu-radius-base;
+	}
+
+	.demo__box--a {
+		background-color: $cu-bg-blue-light;
+	}
+
+	.demo__box--b {
+		background-color: $cu-bg-orange-light;
+	}
+
+	.demo__box--c {
+		background-color: $cu-bg-green-light;
+	}
+
+	.demo__box-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.demo__long {
+		display: flex;
+		flex-direction: column;
+		padding: 16rpx;
+		background-color: $cu-bg-skeleton;
+	}
+
+	.demo__long-text {
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+	}
+</style>

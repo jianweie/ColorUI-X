@@ -1,0 +1,78 @@
+<template>
+	<view class="cu-promo-price" :class="rootClass" :style="customStyle">
+		<slot>
+			<text v-if="symbol != ''" class="cu-promo-price__symbol" :style="colorStyle">{{ symbol }}</text>
+			<text class="cu-promo-price__int" :style="colorStyle">{{ intText }}</text>
+			<text v-if="hasDec" class="cu-promo-price__dec" :style="colorStyle">.{{ decText }}</text>
+			<view v-if="linePrice > 0" class="cu-promo-price__line">
+				<text class="cu-promo-price__line-text">{{ lineText }}</text>
+				<view class="cu-promo-price__strike"></view>
+			</view>
+		</slot>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-promo-price —— 价格独立出口（R1-3）。数据走标量 props，items / fieldMapping 声明不读（§3.2 例外）。
+	// 金额格式化与分段来自 utils/price.uts；划线价用绝对定位横线，不用划线样式属性——App-uvue 的 text 不渲染它（cu-link.uvue:107-114 取证）。
+	import type { PromoPriceParts } from '../../utils/price.uts'
+	import { promoMoney, promoPriceParts } from '../../utils/price.uts'
+
+	const props = defineProps({
+		items: { type: Array, default: (): UTSJSONObject[] => [] },
+		fieldMapping: { type: Object, default: (): UTSJSONObject => ({}) },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' },
+		value: { type: Number, default: 0 },
+		symbol: { type: String, default: '¥' },
+		decimals: { type: Number, default: -1 },
+		thousands: { type: Boolean, default: false },
+		linePrice: { type: Number, default: 0 },
+		size: { type: String, default: 'normal' },
+		color: { type: String, default: '' },
+		bold: { type: Boolean, default: false }
+	})
+
+	// 声明顺序即 UTS 的求值顺序：parts 先于使用它的三个 computed（编码基线 §2.4）
+	const parts = computed((): PromoPriceParts => {
+		const safe: number = props.value > 0 ? props.value : 0
+		return promoPriceParts(safe, props.decimals, props.thousands)
+	})
+
+	const intText = computed((): string => {
+		return parts.value.int
+	})
+
+	const decText = computed((): string => {
+		return parts.value.dec
+	})
+
+	const hasDec = computed((): boolean => {
+		return parts.value.hasDec
+	})
+
+	const lineText = computed((): string => {
+		if (props.linePrice <= 0) { return '' }
+		return promoMoney(props.linePrice, -1, true)
+	})
+
+	const colorStyle = computed((): UTSJSONObject => {
+		if (props.color == '') { return {} }
+		const s: UTSJSONObject = { color: props.color }
+		return s
+	})
+
+	// 动态类只能走 :class 绑定：class 属性里的 {{ }} 在 H5 原样进 DOM（R1-6 截图取证，字面量 cu-promo-price--{{ size }}）。
+	const rootClass = computed((): string => {
+		let c = 'cu-promo-price--' + props.size
+		if (props.bold) { c = c + ' cu-promo-price--bold' }
+		if (props.customClass != '') { c = c + ' ' + props.customClass }
+		return c
+	})
+</script>
+
+<style lang="scss" scoped>
+	@import '../../theme/promo-price.scss';
+</style>

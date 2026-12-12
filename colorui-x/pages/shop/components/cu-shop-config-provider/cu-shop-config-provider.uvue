@@ -1,0 +1,60 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<slot></slot>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-config-provider —— 全局配置注入根（R0-2，方案 §4 第 29 行 / §7.2）。
+	// 参考实现用 React Context 下发；本仓无 Context，改为组件初始化与 props 变化时写 store/shop-config.uts。
+	// 0 事件、1 个默认插槽；root 不设 flex: 1（方案 §5.16 第 5 条，App 端实测布局错乱）。
+	import { cuSetLocale } from '@/uni_modules/colorui-x/store/locale.uts'
+	import { applyShopConfig } from '@/common/shop/store/shop-config.uts'
+
+	const props = defineProps({
+		locale: { type: String, default: '' },
+		currencySymbol: { type: String, default: '¥' },
+		dateFormat: { type: String, default: 'YYYY-MM-DD HH:mm' },
+		defaultImage: { type: String, default: '' },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const rootClass = computed((): string => {
+		return 'cu-shop-config-provider' + (props.customClass == '' ? '' : ' ' + props.customClass)
+	})
+
+	applyShopConfig(props.currencySymbol, props.dateFormat, props.defaultImage)
+	if (props.locale != '') {
+		cuSetLocale(props.locale)
+	}
+
+	watch((): string => props.currencySymbol, (v: string) => {
+		applyShopConfig(v, props.dateFormat, props.defaultImage)
+	})
+
+	watch((): string => props.dateFormat, (v: string) => {
+		applyShopConfig(props.currencySymbol, v, props.defaultImage)
+	})
+
+	watch((): string => props.defaultImage, (v: string) => {
+		applyShopConfig(props.currencySymbol, props.dateFormat, v)
+	})
+
+	watch((): string => props.locale, (v: string) => {
+		if (v != '') {
+			cuSetLocale(v)
+		}
+	})
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-config-provider {
+		display: flex;
+		flex-direction: column;
+	}
+</style>

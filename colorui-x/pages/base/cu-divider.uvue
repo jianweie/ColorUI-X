@@ -1,0 +1,233 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">分割线</text>
+				<text class="demo__sub">水平线与带文字分割线</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-divider</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-divider></cu-divider>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">无 text 也无 dot：左右两条线各占一半，看上去是一条通栏线。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">文字位置</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-divider text="left" textPosition="left"></cu-divider>
+					<view class="cux-sec__gap"></view>
+					<cu-divider text="center"></cu-divider>
+					<view class="cux-sec__gap"></view>
+					<cu-divider text="right" textPosition="right"></cu-divider>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">textPosition 三档：left、center、right。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">圆点</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-divider :dot="true"></cu-divider>
+					<view class="cux-sec__gap"></view>
+					<cu-divider :dot="true" text="这段文字不该出现"></cu-divider>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">dot 以点代字；dot 与 text 同时给时应只显示点。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">字号</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-divider text="小号文字" :textSize="12"></cu-divider>
+					<view class="cux-sec__gap"></view>
+					<cu-divider text="默认字号"></cu-divider>
+					<view class="cux-sec__gap"></view>
+					<cu-divider text="大号文字" :textSize="20"></cu-divider>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">textSize 三档：12、14（默认）、20。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">颜色</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-divider text="只改文字色" textColor="#0081ff"></cu-divider>
+					<view class="cux-sec__gap"></view>
+					<cu-divider text="只改线条色" lineColor="#e54d42"></cu-divider>
+					<view class="cux-sec__gap"></view>
+					<cu-divider text="两个都改" textColor="#39b54a" lineColor="#f37b1d"></cu-divider>
+					<view class="cux-sec__gap"></view>
+					<cu-divider text="两个都传空串" textColor="" lineColor=""></cu-divider>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">两个色值 prop：textColor 与 lineColor；末行两个都传空串，走空值保护。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">线型</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-divider text="实线" :dashed="false"></cu-divider>
+					<view class="cux-sec__gap"></view>
+					<cu-divider text="虚线" :dashed="true"></cu-divider>
+					<view class="cux-sec__gap"></view>
+					<cu-divider text="虚线 + hairline=false" :dashed="true" :hairline="false"></cu-divider>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">dashed 两档加 hairline 对照；hairline 在本仓退化为 1px，四条应两两同粗。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">超长文本</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-divider text="这是一段用于观察分割线文字区是否挤压两侧线段的超长文案，超长文案继续重复直到占满整行剩余宽度看看线还剩多少"></cu-divider>
+					<view class="cux-sec__gap"></view>
+					<cu-divider text="这段超长文案放在左位以便看固定 80rpx 的短线是否被顶开" textPosition="left"></cu-divider>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">text 没有最大宽度也不截断，观察是否把两侧线条挤到只剩一点。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">非法取值</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-divider text="middle（非法）" textPosition="middle"></cu-divider>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">textPosition 传非 left / right 的取值，一律走两侧都 flex 的分支，与第 2 节的 center 应长得一样。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">点击</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-divider text="点我" @click="onClick"></cu-divider>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">点整条分割线任意位置触发 @click，无载荷。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">合法取值：textPosition = left / center / right，dashed 与 dot 为布尔（dot 优先于 text），textSize 为数字（px 语义 ×2），textColor 与 lineColor 为任意 CSS 色值。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-divider demo：唯一交互是 @click 回显（cu-divider 契约只有 click 一条事件，无载荷）
+	const echo = ref('@click 未触发')
+
+	function onClick() {
+		echo.value = '收到 @click'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+
+	.demo__echo {
+		display: flex;
+		margin-top: 16rpx;
+		padding: 16rpx;
+		background-color: $cu-bg-grey-light;
+	}
+
+	.demo__echo-text {
+		font-size: $cu-font-size-base;
+		color: $cu-color-blue;
+	}
+</style>

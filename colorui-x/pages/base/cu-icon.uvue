@@ -1,0 +1,297 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">图标</text>
+				<text class="demo__sub">296 枚自建图标字体，字形按 name 查码点</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-icon</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">名称</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<view class="demo__slot"><cu-icon name="cuIcon-right"></cu-icon><text class="demo__cap">right</text></view>
+						<view class="demo__slot"><cu-icon name="cuIcon-close"></cu-icon><text class="demo__cap">close</text></view>
+						<view class="demo__slot"><cu-icon name="cuIcon-edit"></cu-icon><text class="demo__cap">edit</text></view>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__row">
+						<view class="demo__slot"><cu-icon name="cuIcon-loading"></cu-icon><text class="demo__cap">loading</text></view>
+						<view class="demo__slot"><cu-icon name="cuIcon-appreciate"></cu-icon><text class="demo__cap">appreciate</text></view>
+						<view class="demo__slot"><cu-icon name="cuIcon-check"></cu-icon><text class="demo__cap">check</text></view>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">白名单名称，取被其他组件实际用到的 6 个。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">字号</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<view class="demo__slot"><cu-icon name="cuIcon-location" size="16px"></cu-icon><text class="demo__cap">16px</text></view>
+						<view class="demo__slot"><cu-icon name="cuIcon-location"></cu-icon><text class="demo__cap">默认 28px</text></view>
+						<view class="demo__slot"><cu-icon name="cuIcon-location" size="40px"></cu-icon><text class="demo__cap">40px</text></view>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">size 默认 28px，内联 font-size 直传。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">颜色</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<view class="demo__slot"><cu-icon name="cuIcon-favor" color="#333333"></cu-icon><text class="demo__cap">#333333</text></view>
+						<view class="demo__slot"><cu-icon name="cuIcon-favor" color="#e54d42"></cu-icon><text class="demo__cap">#e54d42</text></view>
+						<view class="demo__slot"><cu-icon name="cuIcon-favorfill" color="#39b54a"></cu-icon><text class="demo__cap">#39b54a</text></view>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">color 默认 #333333，内联 color 直传；字色写在自己的 text 节点上，不依赖底色类继承。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">非法名称</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<view class="demo__slot demo__slot--narrow"><cu-icon name="cuIcon-arrow-right"></cu-icon></view>
+						<text class="demo__body">上行不传合法名：nameValid=false ⇒ v-if 让节点整体不渲染，同时 console.warn 打「不在 296 个图标清单内」。这是 cu-cell 默认 rightIcon 从参考实现 arrow-right 改成本仓 cuIcon-right 的原因。</text>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">非白名单名称的负向对照，预期渲染为空并告警。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">全量网格</text>
+					<text class="cux-sec__n">{{ cellTotal }} 格</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<text class="demo__note">名字与码点由 icons/manifest.tsv 派生，本页在运行时按族分组，补图后无需改页。未出图的名字（manifest 里 status=todo）在 App 端渲为空白、在桌面浏览器渲为豆腐块，两者都表示「该码点无字形」。</text>
+					<view v-for="(g, gi) in iconGroups" :key="gi" class="ig__sec">
+						<view class="ig__head">
+							<text class="ig__t">{{ g.family }}</text>
+							<text class="ig__n">{{ g.count }} 枚</text>
+						</view>
+						<view v-for="(row, ri) in g.rows" :key="ri" class="ig__row">
+							<view v-for="(n, ci) in row" :key="ci" class="ig__cell">
+								<cu-icon :name="n" size="30px"></cu-icon>
+								<text class="ig__cap">{{ bare(n) }}</text>
+							</view>
+						</view>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">全部图标按族分区铺开，用来核对字形是否齐全。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">契约只有 name / size / color，无事件、无插槽；name 取带 cuIcon- 前缀的 296 个全名之一，原样作类名输出并据此查码点，图形为自建字体 cu-icon.ttf。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+	import { cuIconFamilies, cuIconNames } from '../../uni_modules/colorui-x/utils/icon-codepoints.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+
+	// cu-icon 变体矩阵（自 pages/debug/icon.uvue 迁写）
+	// 取证来源：uni_modules/colorui-x/components/cu-icon/cu-icon.uvue（模板单节点 + 三条 props + nameValid 判定）、
+	// theme/icon.css（296 条类名骨架 + 生成的 @font-face 块）、utils/icon-codepoints.uts（构建派生的名字/码点/族三张表）
+
+	type IconGroup = {
+		family: string
+		count: number
+		rows: Array<Array<string>>
+	}
+
+	// 每行格数：可用宽 ÷ 5。可用宽要扣三层，750 − 卡片 margin 30×2 − stage margin 20×2 − stage padding 30×2 = 590rpx，
+	// 590 ÷ 5 = 118rpx 一格。原先写 132rpx 时只扣了「版心内边距」一层，5×132=660rpx 溢出 70rpx，
+	// 真机上第 5 列被容器切断、只剩图标左半与名字前两三个字母（台账 278，2026-11-04 逐列像素统计确认）。
+	// 不用 flex-wrap：App 端只证过语法层可用、渲染未核实，故仍用定宽。
+	const PER_ROW: number = 5
+
+	// 按 cuIconFamilies 的首次出现序分组，组内切成 PER_ROW 一行（切行写法照 cu-album.uvue:71-85 的既有范式）
+	function buildGroups(): IconGroup[] {
+		const titles: string[] = []
+		const bag: Array<Array<string>> = []
+		for (let i: number = 0; i < cuIconNames.length; i++) {
+			const fam = cuIconFamilies[i]
+			const at = titles.indexOf(fam)
+			if (at < 0) {
+				titles.push(fam)
+				const first: Array<string> = []
+				first.push(cuIconNames[i])
+				bag.push(first)
+			} else {
+				bag[at].push(cuIconNames[i])
+			}
+		}
+		const groups: IconGroup[] = []
+		for (let k: number = 0; k < titles.length; k++) {
+			const names = bag[k]
+			const rows: Array<Array<string>> = []
+			let row: Array<string> = []
+			for (let s: number = 0; s < names.length; s++) {
+				row.push(names[s])
+				if (row.length == PER_ROW) {
+					rows.push(row)
+					row = []
+				}
+			}
+			if (row.length > 0) { rows.push(row) }
+			groups.push({ family: titles[k], count: names.length, rows: rows })
+		}
+		return groups
+	}
+
+	const iconGroups: IconGroup[] = buildGroups()
+	const cellTotal: number = cuIconNames.length
+
+	// 格下只写去前缀的名字，全名仍按 cuIcon- 前缀传给组件
+	function bare(name: string): string {
+		return name.replace('cuIcon-', '')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+	/* 图标槽横排：App 端 flex 默认列向，必须显式 row */
+	.demo__row {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		flex-shrink: 0;
+		margin-top: $cu-space-xs;
+	}
+
+	.demo__slot {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		margin-right: $cu-space-base;
+		padding: $cu-space-xs;
+		background-color: $cu-bg-skeleton;
+	}
+
+	.demo__slot--narrow {
+		width: 60rpx;
+	}
+
+	.demo__cap {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.demo__body {
+		flex: 1;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	/* 全量网格：族头 + 定宽六列，窄列的说明文字允许换行 */
+	.ig__sec {
+		margin-top: $cu-space-base;
+	}
+
+	.ig__head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.ig__t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+		font-weight: bold;
+	}
+
+	.ig__n {
+		margin-left: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.ig__row {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+	}
+
+	.ig__cell {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		width: 118rpx;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.ig__cap {
+		width: 114rpx;
+		margin-top: 4rpx;
+		font-size: 18rpx;
+		line-height: 22rpx;
+		color: $cu-text-placeholder;
+		text-align: center;
+	}
+
+</style>

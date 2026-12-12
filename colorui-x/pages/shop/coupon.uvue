@@ -1,0 +1,98 @@
+<template>
+	<scroll-view class="shop-demo" direction="vertical">
+		<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">默认</text>
+			<cu-shop-coupon :couponData="cDefault" @click="onClick" @btnClick="onBtnClick" />
+			<view class="shop-demo__gap">
+				<cu-shop-coupon :couponData="cDefault" :pricePosition="'front'" @click="onClick" @btnClick="onBtnClick" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">空态</text>
+			<cu-shop-coupon :couponData="cEmpty" @click="onClick" @btnClick="onBtnClick" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">长文本（小券型 + 已使用）</text>
+			<cu-shop-coupon :couponData="cBoundary" :type="'small'" :isReceived="true" @click="onClick" @btnClick="onBtnClick" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">错误（本件无 error prop，以零值数据代替）</text>
+			<cu-shop-coupon :couponData="cError" @click="onClick" @btnClick="onBtnClick" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">加载（本件无 loading prop，跳过）</text>
+			<cu-shop-coupon :couponData="cDefault" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">暗黑</text>
+			<view class="cu-theme-dark"><cu-shop-coupon :couponData="cDefault" @click="onClick" @btnClick="onBtnClick" /></view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">品牌色</text>
+			<view class="cu-brand-pink"><cu-shop-coupon :couponData="cDefault" @click="onClick" @btnClick="onBtnClick" /></view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// R1-2 演示页：coupon（主数据 mockCoupon()；错误档无 error prop，以 mockCouponError() 零值数据代替）。
+	import CuShopCoupon from '@/pages/shop/components/cu-shop-coupon/cu-shop-coupon.uvue'
+	import { mockCoupon, mockCouponEmpty, mockCouponBoundary, mockCouponError } from '@/common/shop/examples/mock/index.uts'
+
+	const cDefault = ref(mockCoupon())
+	const cEmpty = ref(mockCouponEmpty())
+	const cBoundary = ref(mockCouponBoundary())
+	const cError = ref(mockCouponError())
+	const echoText = ref<string>('—')
+
+	function onClick(p: UTSJSONObject): void {
+		echoText.value = 'click ' + JSON.stringify(p)
+	}
+
+	function onBtnClick(p: UTSJSONObject): void {
+		echoText.value = 'btnClick ' + JSON.stringify(p)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-demo {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__gap {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+	}
+</style>

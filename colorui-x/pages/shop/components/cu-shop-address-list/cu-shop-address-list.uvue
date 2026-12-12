@@ -1,0 +1,521 @@
+<template>
+	<view class="cu-shop-address-list" :class="rootClass" :style="[customStyle]">
+		<view v-if="rows.length == 0" class="cu-shop-address-list__empty">
+			<cu-empty mode="data" :text="emptyText"></cu-empty>
+		</view>
+
+		<view v-for="(item, index) in rows" :key="index" class="cu-shop-address-list__cell">
+			<cu-swipe-action v-if="props.swipeEdition">
+				<cu-swipe-action-item :name="idOf(item)" :options="swipeOptions" @click="onSwipeClick(item)">
+					<view class="cu-shop-address-list__row" hover-class="cu-shop-address-list__row--hover" @tap="onItemTap(item)"
+						@longpress="onLongPress(item)">
+						<view class="cu-shop-address-list__main">
+							<view class="cu-shop-address-list__line1">
+								<text class="cu-shop-address-list__name">{{ nameOf(item) }}</text>
+								<text class="cu-shop-address-list__tel">{{ telOf(item) }}</text>
+								<view v-if="isDefaultOf(item)" class="cu-shop-address-list__badge">
+									<text class="cu-shop-address-list__badge-t">{{ defaultText }}</text>
+								</view>
+								<view v-if="tagOf(item) != ''" class="cu-shop-address-list__badge cu-shop-address-list__badge--tag">
+									<text class="cu-shop-address-list__badge-t">{{ tagLabelOf(item) }}</text>
+								</view>
+							</view>
+							<text class="cu-shop-address-list__region">{{ regionOf(item) }}</text>
+							<text class="cu-shop-address-list__detail">{{ detailOf(item) }}</text>
+						</view>
+						<view class="cu-shop-address-list__ops">
+							<view class="cu-shop-address-list__op" @tap.stop="onEditTap(item)">
+								<text class="cu-shop-address-list__op-t">{{ editText }}</text>
+							</view>
+							<view class="cu-shop-address-list__op" @tap.stop="onDeleteIconTap(item)">
+								<text class="cu-shop-address-list__op-t cu-shop-address-list__op-t--danger">{{ deleteText }}</text>
+							</view>
+						</view>
+					</view>
+				</cu-swipe-action-item>
+			</cu-swipe-action>
+
+			<view v-else class="cu-shop-address-list__row" hover-class="cu-shop-address-list__row--hover" @tap="onItemTap(item)"
+				@longpress="onLongPress(item)">
+				<view class="cu-shop-address-list__main">
+					<view class="cu-shop-address-list__line1">
+						<text class="cu-shop-address-list__name">{{ nameOf(item) }}</text>
+						<text class="cu-shop-address-list__tel">{{ telOf(item) }}</text>
+						<view v-if="isDefaultOf(item)" class="cu-shop-address-list__badge">
+							<text class="cu-shop-address-list__badge-t">{{ defaultText }}</text>
+						</view>
+						<view v-if="tagOf(item) != ''" class="cu-shop-address-list__badge cu-shop-address-list__badge--tag">
+							<text class="cu-shop-address-list__badge-t">{{ tagLabelOf(item) }}</text>
+						</view>
+					</view>
+					<text class="cu-shop-address-list__region">{{ regionOf(item) }}</text>
+					<text class="cu-shop-address-list__detail">{{ detailOf(item) }}</text>
+				</view>
+				<view class="cu-shop-address-list__ops">
+					<view class="cu-shop-address-list__op" @tap.stop="onEditTap(item)">
+						<text class="cu-shop-address-list__op-t">{{ editText }}</text>
+					</view>
+					<view class="cu-shop-address-list__op" @tap.stop="onDeleteIconTap(item)">
+						<text class="cu-shop-address-list__op-t cu-shop-address-list__op-t--danger">{{ deleteText }}</text>
+					</view>
+				</view>
+			</view>
+		</view>
+
+		<view v-if="props.showBottomButton" class="cu-shop-address-list__add" hover-class="cu-shop-address-list__add--hover"
+			@tap="onAdd">
+			<text class="cu-shop-address-list__add-t">+ {{ addText }}</text>
+		</view>
+
+		<view v-if="menuOpen" class="cu-shop-address-list__mask" @tap="onMenuClose">
+			<view class="cu-shop-address-list__menu" @tap.stop="onNoop">
+				<view class="cu-shop-address-list__menu-item" hover-class="cu-shop-address-list__menu-item--hover"
+					@tap="onMenuCopy">
+					<text class="cu-shop-address-list__menu-t">{{ copyText }}</text>
+				</view>
+				<view class="cu-shop-address-list__menu-item" hover-class="cu-shop-address-list__menu-item--hover"
+					@tap="onMenuSet">
+					<text class="cu-shop-address-list__menu-t">{{ setDefaultText }}</text>
+				</view>
+				<view class="cu-shop-address-list__menu-item" hover-class="cu-shop-address-list__menu-item--hover"
+					@tap="onMenuDelete">
+					<text class="cu-shop-address-list__menu-t cu-shop-address-list__menu-t--danger">{{ deleteText }}</text>
+				</view>
+				<view class="cu-shop-address-list__menu-cancel" hover-class="cu-shop-address-list__menu-item--hover"
+					@tap="onMenuClose">
+					<text class="cu-shop-address-list__menu-t">{{ cancelText }}</text>
+				</view>
+			</view>
+		</view>
+
+		<cu-modal :show="confirmOpen" :title="confirmTitle" :content="confirmContent" :showCancelButton="true"
+			:confirmText="deleteText" :cancelText="cancelText" @confirm="onConfirmDelete" @cancel="onCancelDelete"></cu-modal>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-address-list —— 收货地址列表（R6-1，参考 AddressList）。
+	// 契约：5 条数据 props（dataMapOptions 只支持 id/name/tel/region/detail 五个 key）+ 4 条 mixin；
+	//       事件 add / delIcon / editIcon / itemClick / clickItem / swipeDel / longCopy / longSet / longDel。
+	// 滑动删除复用 cu-swipe-action 并二次确认；长按菜单、默认标识、底部新增照参考读数。不请求接口、不持久化、不弹 toast。
+	import CuEmpty from '@/uni_modules/colorui-x/components/cu-empty/cu-empty.uvue'
+	import CuSwipeAction from '@/uni_modules/colorui-x/components/cu-swipe-action/cu-swipe-action.uvue'
+	import CuSwipeActionItem from '@/uni_modules/colorui-x/components/cu-swipe-action-item/cu-swipe-action-item.uvue'
+	import CuModal from '@/uni_modules/colorui-x/components/cu-modal/cu-modal.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+	import { formatAddress } from '@/common/shop/utils/address.uts'
+
+	const props = defineProps({
+		data: { type: Array, default: (): Array<any> => [] },
+		longPress: { type: Boolean, default: false },
+		swipeEdition: { type: Boolean, default: false },
+		showBottomButton: { type: Boolean, default: true },
+		dataMapOptions: { type: Object, default: (): UTSJSONObject => ({}) },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['add', 'delIcon', 'editIcon', 'itemClick', 'clickItem', 'swipeDel', 'longCopy', 'longSet', 'longDel'])
+
+	const menuOpen = ref<boolean>(false)
+	const confirmOpen = ref<boolean>(false)
+	const pending = ref<UTSJSONObject>({})
+	const pendingKind = ref<string>('')
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function rowsOf(): UTSJSONObject[] {
+		const out: UTSJSONObject[] = []
+		const src = props.data
+		for (let i = 0; i < src.length; i++) {
+			const v: any | null = src[i]
+			if (v != null) {
+				out.push(v as UTSJSONObject)
+			}
+		}
+		return out
+	}
+
+	// dataMapOptions 只认 5 个 key，其余键忽略；缺省回落 ShopAddress 字段名。
+	function keyOf(name: string): string {
+		return toObj(props.dataMapOptions).getString(name, name)
+	}
+
+	function idOf(item: UTSJSONObject): string {
+		return item.getString(keyOf('id'), '')
+	}
+
+	function nameOf(item: UTSJSONObject): string {
+		return item.getString(keyOf('name'), '')
+	}
+
+	function telOf(item: UTSJSONObject): string {
+		return item.getString(keyOf('tel'), item.getString('phone', ''))
+	}
+
+	function regionOf(item: UTSJSONObject): string {
+		const mapped = item.getString(keyOf('region'), '')
+		if (mapped != '') {
+			return mapped
+		}
+		return formatAddress(item)
+	}
+
+	function detailOf(item: UTSJSONObject): string {
+		return item.getString(keyOf('detail'), '')
+	}
+
+	function isDefaultOf(item: UTSJSONObject): boolean {
+		return item.getBoolean('isDefault', false)
+	}
+
+	function tagOf(item: UTSJSONObject): string {
+		return item.getString('tag', '')
+	}
+
+	const rows = computed((): UTSJSONObject[] => rowsOf())
+
+	const swipeOptions = computed((): UTSJSONObject[] => {
+		const style: UTSJSONObject = { backgroundColor: 'var(--cu-color-red)' }
+		const item: UTSJSONObject = { text: cuShopT('shop.addressList.deleteText'), style: style }
+		const out: UTSJSONObject[] = [item]
+		return out
+	})
+
+	const addText = computed((): string => cuShopT('shop.addressList.addText'))
+
+	const defaultText = computed((): string => cuShopT('shop.addressList.defaultText'))
+
+	const editText = computed((): string => cuShopT('shop.addressList.editText'))
+
+	const deleteText = computed((): string => cuShopT('shop.addressList.deleteText'))
+
+	const cancelText = computed((): string => cuShopT('shop.addressList.cancelText'))
+
+	const emptyText = computed((): string => cuShopT('shop.addressList.emptyText'))
+
+	const copyText = computed((): string => cuShopT('shop.addressList.copyText'))
+
+	const setDefaultText = computed((): string => cuShopT('shop.addressList.setDefaultText'))
+
+	const confirmTitle = computed((): string => cuShopT('shop.addressList.deleteTitle'))
+
+	const confirmContent = computed((): string => cuShopT('shop.addressList.deleteContent'))
+
+	function tagLabelOf(item: UTSJSONObject): string {
+		const tag = item.getString('tag', '')
+		if (tag == 'home') {
+			return cuShopT('shop.addressList.tagHome')
+		}
+		if (tag == 'company') {
+			return cuShopT('shop.addressList.tagCompany')
+		}
+		if (tag == 'school') {
+			return cuShopT('shop.addressList.tagSchool')
+		}
+		if (tag == 'other') {
+			return cuShopT('shop.addressList.tagOther')
+		}
+		return ''
+	}
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-address-list'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function onAdd(): void {
+		emit('add')
+	}
+
+	function onItemTap(item: UTSJSONObject): void {
+		if (menuOpen.value) {
+			return
+		}
+		emit('itemClick', item)
+		emit('clickItem', item)
+	}
+
+	function onEditTap(item: UTSJSONObject): void {
+		emit('editIcon', item)
+	}
+
+	function askDelete(item: UTSJSONObject, kind: string): void {
+		pending.value = item
+		pendingKind.value = kind
+		confirmOpen.value = true
+	}
+
+	function onDeleteIconTap(item: UTSJSONObject): void {
+		askDelete(item, 'delIcon')
+	}
+
+	function onSwipeClick(item: UTSJSONObject): void {
+		askDelete(item, 'swipeDel')
+	}
+
+	function onConfirmDelete(): void {
+		const kind = pendingKind.value
+		const item = pending.value
+		confirmOpen.value = false
+		pendingKind.value = ''
+		if (kind == 'swipeDel') {
+			emit('swipeDel', item)
+		} else if (kind == 'longDel') {
+			emit('longDel', item)
+		} else {
+			emit('delIcon', item)
+		}
+	}
+
+	function onCancelDelete(): void {
+		confirmOpen.value = false
+		pendingKind.value = ''
+	}
+
+	function onLongPress(item: UTSJSONObject): void {
+		if (!props.longPress) {
+			return
+		}
+		pending.value = item
+		menuOpen.value = true
+	}
+
+	function onMenuClose(): void {
+		menuOpen.value = false
+	}
+
+	function onMenuCopy(): void {
+		const item = pending.value
+		menuOpen.value = false
+		emit('longCopy', item)
+	}
+
+	function onMenuSet(): void {
+		const item = pending.value
+		menuOpen.value = false
+		emit('longSet', item)
+	}
+
+	function onMenuDelete(): void {
+		const item = pending.value
+		menuOpen.value = false
+		askDelete(item, 'longDel')
+	}
+
+	function onNoop(): void {
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-address-list {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-sm;
+		background-color: $shop-bg-page;
+	}
+
+	.cu-shop-address-list__empty {
+		display: flex;
+		flex-direction: column;
+		padding-top: $shop-space-xl;
+		padding-bottom: $shop-space-xl;
+	}
+
+	.cu-shop-address-list__cell {
+		display: flex;
+		flex-direction: column;
+		margin-bottom: $shop-space-sm;
+		background-color: $shop-bg-surface;
+		border-radius: $shop-radius-md;
+		overflow: hidden;
+	}
+
+	.cu-shop-address-list__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-address-list__row--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-address-list__main {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+	}
+
+	.cu-shop-address-list__line1 {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+	}
+
+	.cu-shop-address-list__name {
+		font-size: $shop-font-md;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+		margin-right: $shop-space-xs;
+	}
+
+	.cu-shop-address-list__tel {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+		margin-right: $shop-space-xs;
+	}
+
+	.cu-shop-address-list__badge {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-right: $shop-space-xs;
+		padding: 2rpx 12rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-address-list__badge--tag {
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-address-list__badge-t {
+		font-size: $shop-font-xs;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-address-list__badge--tag .cu-shop-address-list__badge-t {
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-address-list__region {
+		margin-top: $shop-space-xs;
+		font-size: $shop-font-sm;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-address-list__detail {
+		margin-top: 6rpx;
+		font-size: $shop-font-sm;
+		line-height: $shop-line-base;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-address-list__ops {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-left: $shop-space-sm;
+	}
+
+	.cu-shop-address-list__op {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: 8rpx 12rpx;
+	}
+
+	.cu-shop-address-list__op-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-address-list__op-t--danger {
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-address-list__add {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: 22rpx;
+		padding-bottom: 22rpx;
+		border-radius: $shop-radius-round;
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-address-list__add--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-address-list__add-t {
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-address-list__mask {
+		position: fixed;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		left: 0;
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+		background-color: rgba(0, 0, 0, 0.5);
+		z-index: $shop-z-mask;
+	}
+
+	.cu-shop-address-list__menu {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-sm;
+		background-color: $shop-bg-surface;
+		border-top-left-radius: $shop-radius-lg;
+		border-top-right-radius: $shop-radius-lg;
+	}
+
+	.cu-shop-address-list__menu-item {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: 24rpx;
+		padding-bottom: 24rpx;
+	}
+
+	.cu-shop-address-list__menu-item--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-address-list__menu-t {
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-address-list__menu-t--danger {
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-address-list__menu-cancel {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-top: $shop-space-sm;
+		padding-top: 24rpx;
+		padding-bottom: 24rpx;
+		border-top-width: 1px;
+		border-top-style: solid;
+		border-top-color: $shop-border-light;
+	}
+</style>

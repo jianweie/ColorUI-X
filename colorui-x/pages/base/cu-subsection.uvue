@@ -1,0 +1,274 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">分段器</text>
+				<text class="demo__sub">二到多段的单选切换条</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-subsection</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">受控</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-subsection :list="three" :current="curNow" @change="onChange"></cu-subsection>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">主路径：点分段回传下标，页面把当前项写回，滑块以位移跟随。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">模式</text>
+					<text class="cux-sec__n">5 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-subsection :list="three" :current="1" mode="button"></cu-subsection>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__gap"></view>
+					<view class="cux-sec__gap"></view>
+					<cu-subsection :list="three" :current="1" mode="subsection"></cu-subsection>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__gap"></view>
+					<view class="cux-sec__gap"></view>
+					<cu-subsection :list="three" :current="1" mode="tab"></cu-subsection>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">button 白底滑块、subsection 描边加实心滑块、非法值落 tab。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">当前项</text>
+					<text class="cux-sec__n">7 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-subsection :list="three" :current="0" mode="subsection"></cu-subsection>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__gap"></view>
+					<view class="cux-sec__gap"></view>
+					<cu-subsection :list="three" :current="1" mode="subsection"></cu-subsection>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__gap"></view>
+					<view class="cux-sec__gap"></view>
+					<cu-subsection :list="three" :current="2" mode="subsection"></cu-subsection>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__gap"></view>
+					<view class="cux-sec__gap"></view>
+					<cu-subsection :list="three" :current="9"></cu-subsection>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">0 首位、1 中间、2 末位、9 越界四种。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">字号</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-subsection :list="three" :fontSize="0"></cu-subsection>
+					<view class="cux-sec__gap"></view>
+					<cu-subsection :list="three" :fontSize="10"></cu-subsection>
+					<view class="cux-sec__gap"></view>
+					<cu-subsection :list="three"></cu-subsection>
+					<view class="cux-sec__gap"></view>
+					<cu-subsection :list="three" :fontSize="18"></cu-subsection>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">0 / 10 / 12（默认）/ 18，数字乘 2 落 rpx。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">加粗</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-subsection :list="three" :current="1" :bold="true"></cu-subsection>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__gap"></view>
+					<view class="cux-sec__gap"></view>
+					<cu-subsection :list="three" :current="1" :bold="false"></cu-subsection>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">bold 为真时只加粗激活项。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">颜色</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-subsection :list="three" activeColor="#e54d42" inactiveColor="#39b54a" bgColor="#f37b1d"></cu-subsection>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__gap"></view>
+					<view class="cux-sec__gap"></view>
+					<cu-subsection :list="three" mode="subsection" activeColor="#6739b6" inactiveColor="#ff3030"></cu-subsection>
+					<view class="cux-sec__gap"></view>
+					<cu-subsection :list="three" activeColor="" inactiveColor="" bgColor=""></cu-subsection>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">三个色值都由使用者传入，一律走内联，不经 token。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">项数</text>
+					<text class="cux-sec__n">7 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-subsection :list="one" :current="0"></cu-subsection>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__gap"></view>
+					<view class="cux-sec__gap"></view>
+					<cu-subsection :list="two" :current="1"></cu-subsection>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__gap"></view>
+					<view class="cux-sec__gap"></view>
+					<cu-subsection :list="five" :current="2"></cu-subsection>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__gap"></view>
+					<view class="cux-sec__gap"></view>
+					<cu-subsection :list="empty"></cu-subsection>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">1 / 2 / 5 / 空数组；滑块宽为 100 除以项数。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">超长文案</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-subsection :list="longText" :current="1"></cu-subsection>
+					<view class="cux-sec__gap"></view>
+					<cu-subsection :list="longText" :current="1" mode="subsection"></cu-subsection>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">每项等宽且无截断声明，观察文字是否溢出到相邻项。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">自定义 / 未消费</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-subsection :list="three" :customStyle="blockStyle"></cu-subsection>
+					<view class="cux-sec__gap"></view>
+					<cu-subsection :list="three" customClass="demo__custom-sub" :keyName="labelKey"></cu-subsection>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customStyle 与 customClass 叠加；keyName 声明未消费，传与不传应完全一致。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">合法取值：mode = button（默认）/ subsection、current = 数字下标（0 起，纯受控：点分段只上抛 @change，滑块位置恒等于 current prop）、fontSize = 数字（px 语义 ×2）、bold = 布尔、list = 字符串数组（keyName 声明未消费）；参考实现的分段器 自身无内部激活态（u-subsection.vue:84-108 的 data 只存尺寸、watch 只重测），故受控用法即参考实现示例用法（:70 @example）</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-subsection demo：受控用法需要页面持有 current（组件内部无激活态，与参考实现同构）
+	const three: string[] = ['流沙河', '白信操', '羽尊梦']
+	const two: string[] = ['推荐', '关注']
+	const five: string[] = ['一', '二', '三', '四', '五']
+	const one: string[] = ['只有一项']
+	const empty: string[] = []
+	const longText: string[] = ['这是一段用来观察分段器是否挤压相邻项的超长文案', '第二段超长文案同样不截断看看换行', '短']
+	const labelKey: string = 'label'
+	// customStyle 传对象：同 pages/base/cu-input.uvue:169 的先例（键名按 CSS 原样拼进内联）
+	const blockStyle: UTSJSONObject = { 'margin-bottom': '20rpx' }
+
+	const curNow = ref(0)
+	const echo = ref('@change 未触发')
+
+	function onChange(index: number) {
+		curNow.value = index
+		echo.value = '收到 @change，载荷 = ' + index
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+
+	/* 行间对照用的空隙：组件根是 width:100% 的 flex 行，不加间距会首尾相接看不出边界 */
+	.demo__gap {
+		height: $cu-space-sm;
+		flex-shrink: 0;
+	}
+
+	/* 传给 customClass 的覆写类：与组件同特异性，靠使用者侧写在后覆盖 */
+	.demo__custom-sub {
+		border-radius: $cu-radius-lg;
+	}
+</style>

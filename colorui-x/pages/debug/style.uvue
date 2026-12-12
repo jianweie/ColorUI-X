@@ -1,0 +1,407 @@
+<template>
+	<scroll-view :class="'dbg ' + themeClass" direction="vertical">
+		<view class="dbg__head">
+			<text class="dbg__head__title">工具类层（全局样式）</text>
+			<text class="dbg__head__desc">本页类名全部 grep 自 uni_modules/colorui-x/theme/ 的 base.css（结构层）、layout.css（布局层）、color.scss（色彩层），由 App.uvue 全局 @import 生效。不在这三个文件里的类名一律不存在（第 9 节留了一条 col-6 作负向对照）。</text>
+		</view>
+
+		<view class="dbg__section">
+			<text class="dbg__section__title">1. 文字色 text-*（14 条，含 gray 与 grey 两条同值别名）</text>
+			<view class="st__grid">
+				<text class="st__cell text-red">text-red</text>
+				<text class="st__cell text-orange">text-orange</text>
+				<text class="st__cell text-yellow">text-yellow</text>
+				<text class="st__cell text-olive">text-olive</text>
+				<text class="st__cell text-green">text-green</text>
+				<text class="st__cell text-cyan">text-cyan</text>
+				<text class="st__cell text-blue">text-blue</text>
+				<text class="st__cell text-purple">text-purple</text>
+				<text class="st__cell text-mauve">text-mauve</text>
+				<text class="st__cell text-pink">text-pink</text>
+				<text class="st__cell text-brown">text-brown</text>
+				<text class="st__cell text-grey">text-grey</text>
+				<text class="st__cell text-gray">text-gray</text>
+				<text class="st__cell text-black bg-white">text-black</text>
+			</view>
+		</view>
+
+		<view class="dbg__section">
+			<text class="dbg__section__title">2. 底色 bg-*（12 主色 + white / black / gray / grey；gray 与 grey 不同值，见下）</text>
+			<view class="st__grid">
+				<view class="st__chip bg-red"><text class="st__chip__t">bg-red</text></view>
+				<view class="st__chip bg-orange"><text class="st__chip__t">bg-orange</text></view>
+				<view class="st__chip bg-yellow"><text class="st__chip__t">bg-yellow</text></view>
+				<view class="st__chip bg-olive"><text class="st__chip__t">bg-olive</text></view>
+				<view class="st__chip bg-green"><text class="st__chip__t">bg-green</text></view>
+				<view class="st__chip bg-cyan"><text class="st__chip__t">bg-cyan</text></view>
+				<view class="st__chip bg-blue"><text class="st__chip__t">bg-blue</text></view>
+				<view class="st__chip bg-purple"><text class="st__chip__t">bg-purple</text></view>
+				<view class="st__chip bg-mauve"><text class="st__chip__t">bg-mauve</text></view>
+				<view class="st__chip bg-pink"><text class="st__chip__t">bg-pink</text></view>
+				<view class="st__chip bg-brown"><text class="st__chip__t">bg-brown</text></view>
+				<view class="st__chip bg-grey"><text class="st__chip__t">bg-grey</text></view>
+				<view class="st__chip bg-gray"><text class="st__chip__t st__chip__t--dark">bg-gray</text></view>
+				<view class="st__chip bg-white"><text class="st__chip__t st__chip__t--dark">bg-white</text></view>
+				<view class="st__chip bg-black"><text class="st__chip__t">bg-black</text></view>
+			</view>
+			<text class="dbg__note">bg-grey 走 $cu-color-grey(#8799a3) 并自带白色文字；bg-gray 走 $cu-bg-control(#f0f0f0) 并自带 $cu-text-main 文字 —— 两条不同值照的是参考实现 main.css:3461-3464 与 3466-3469 的差异（登记见 docs/04-测试与验收/实测记录/T1-7-色彩层.md 第 7 节第 1 项，结案见第 11.6 节），不是别名。</text>
+		</view>
+
+		<view class="dbg__section">
+			<text class="dbg__section__title">3. 浅底 bg-*-light（12 条；参考实现只有 12 条复合类，无 white / black / gray 三名）</text>
+			<view class="st__grid">
+				<view class="st__chip bg-red-light"><text class="st__chip__t st__chip__t--dark">red</text></view>
+				<view class="st__chip bg-orange-light"><text class="st__chip__t st__chip__t--dark">orange</text></view>
+				<view class="st__chip bg-yellow-light"><text class="st__chip__t st__chip__t--dark">yellow</text></view>
+				<view class="st__chip bg-olive-light"><text class="st__chip__t st__chip__t--dark">olive</text></view>
+				<view class="st__chip bg-green-light"><text class="st__chip__t st__chip__t--dark">green</text></view>
+				<view class="st__chip bg-cyan-light"><text class="st__chip__t st__chip__t--dark">cyan</text></view>
+				<view class="st__chip bg-blue-light"><text class="st__chip__t st__chip__t--dark">blue</text></view>
+				<view class="st__chip bg-purple-light"><text class="st__chip__t st__chip__t--dark">purple</text></view>
+				<view class="st__chip bg-mauve-light"><text class="st__chip__t st__chip__t--dark">mauve</text></view>
+				<view class="st__chip bg-pink-light"><text class="st__chip__t st__chip__t--dark">pink</text></view>
+				<view class="st__chip bg-brown-light"><text class="st__chip__t st__chip__t--dark">brown</text></view>
+				<view class="st__chip bg-grey-light"><text class="st__chip__t st__chip__t--dark">grey</text></view>
+			</view>
+			<text class="dbg__note">负向对照：挂 bg-gray-light 不生效，本层 12 条 light 只覆盖 grey 一侧（参考实现本就没有 .bg-gray.light 复合类）。</text>
+		</view>
+
+		<view class="dbg__section">
+			<text class="dbg__section__title">4. 渐变 bg-gradual-*（6 条，to top right；自带 white 文字色）</text>
+			<view class="st__grid">
+				<view class="st__chip bg-gradual-red"><text class="st__chip__t">gradual-red</text></view>
+				<view class="st__chip bg-gradual-orange"><text class="st__chip__t">gradual-orange</text></view>
+				<view class="st__chip bg-gradual-green"><text class="st__chip__t">gradual-green</text></view>
+				<view class="st__chip bg-gradual-blue"><text class="st__chip__t">gradual-blue</text></view>
+				<view class="st__chip bg-gradual-purple"><text class="st__chip__t">gradual-purple</text></view>
+				<view class="st__chip bg-gradual-pink"><text class="st__chip__t">gradual-pink</text></view>
+				<view class="st__chip bg-shadeTop"><text class="st__chip__t">bg-shadeTop</text></view>
+				<view class="st__chip bg-shadeBottom"><text class="st__chip__t">bg-shadeBottom</text></view>
+			</view>
+			<text class="dbg__note">降级对照：挂 .cu-gradient-fallback 会把 background-image 置 none（参考实现不支持渐变时的兜底开关）。</text>
+			<view class="st__chip bg-gradual-red cu-gradient-fallback self-start"><text class="st__chip__t st__chip__t--dark">gradual-red + fallback</text></view>
+		</view>
+
+		<view class="dbg__section">
+			<text class="dbg__section__title">5. 描边 .solid* / .dashed* 必须与 .line-* 成对</text>
+			<view class="st__grid">
+				<view class="st__chip solid line-gray"><text class="st__chip__t st__chip__t--dark">solid line-gray</text></view>
+				<view class="st__chip solid line-red"><text class="st__chip__t st__chip__t--dark">solid line-red</text></view>
+				<view class="st__chip solid-top line-blue"><text class="st__chip__t st__chip__t--dark">solid-top line-blue</text></view>
+				<view class="st__chip solid-right line-green"><text class="st__chip__t st__chip__t--dark">solid-right</text></view>
+				<view class="st__chip solid-bottom line-orange"><text class="st__chip__t st__chip__t--dark">solid-bottom</text></view>
+				<view class="st__chip solid-left line-purple"><text class="st__chip__t st__chip__t--dark">solid-left</text></view>
+				<view class="st__chip dashed line-cyan"><text class="st__chip__t st__chip__t--dark">dashed line-cyan</text></view>
+				<view class="st__chip dashed-top line-mauve"><text class="st__chip__t st__chip__t--dark">dashed-top</text></view>
+				<view class="st__chip dashed-bottom line-brown"><text class="st__chip__t st__chip__t--dark">dashed-bottom</text></view>
+				<view class="st__chip solid self-start"><text class="st__chip__t st__chip__t--dark">只 .solid 不 .line-*（缺色）</text></view>
+			</view>
+			<text class="dbg__note">最后一行是负向对照：.solid 只给 width + style 不给 color，Android 原生默认会渲染成黑色实线（与 cu-tag 早期同因）。</text>
+		</view>
+
+		<view class="dbg__section">
+			<text class="dbg__section__title">6. 1px 细线 .cu-hairline-host + 子节点</text>
+			<view class="st__hairline">
+				<view class="cu-hairline cu-hairline-top line-grey"></view>
+				<text class="st__chip__t st__chip__t--dark">cu-hairline-top</text>
+			</view>
+			<view class="st__hairline">
+				<view class="cu-hairline cu-hairline-bottom line-red"></view>
+				<text class="st__chip__t st__chip__t--dark">cu-hairline-bottom</text>
+			</view>
+			<view class="st__hairline">
+				<view class="cu-hairline cu-hairline-left line-blue"></view>
+				<text class="st__chip__t st__chip__t--dark">cu-hairline-left</text>
+			</view>
+			<view class="st__hairline">
+				<view class="cu-hairline cu-hairline-right line-green"></view>
+				<text class="st__chip__t st__chip__t--dark">cu-hairline-right</text>
+			</view>
+			<view class="st__hairline">
+				<view class="cu-hairline line-grey"></view>
+				<text class="st__chip__t st__chip__t--dark">cu-hairline 四边</text>
+			</view>
+			<text class="dbg__note">.cu-hairline-host（position: relative + overflow: hidden）是配套容器位；上方演示块用的是本页自持的定位容器，视觉等价。</text>
+		</view>
+
+		<view class="dbg__section">
+			<text class="dbg__section__title">7. 阴影（成对类名唯一例外）</text>
+			<view class="st__shadow shadow-warp cu-shadow-warp">
+				<view class="cu-shadow-warp__left bg-grey"></view>
+				<view class="cu-shadow-warp__right bg-grey"></view>
+				<text class="st__chip__t st__chip__t--dark">class="shadow-warp cu-shadow-warp"</text>
+			</view>
+			<view class="st__row"><view class="shadow st__layer"><view class="cu-shadow-layer bg-grey-light"></view><text class="st__chip__t st__chip__t--dark">.shadow 容器 + .cu-shadow-layer 覆盖层（仅结构位，无投影）</text></view></view>
+			<text class="dbg__note">参考实现 .shadow-lg 与 .shadow[class*="-red"] 彩色阴影在本层不覆盖（T1-7 §7 第 3 项 / (c) 条），故此处只有 cu-shadow-warp 一条真有 box-shadow。</text>
+		</view>
+
+		<view class="dbg__section">
+			<text class="dbg__section__title">8. 布局 layout.css</text>
+			<view class="flex justify-between align-center bg-grey st__line"><text class="st__chip__t st__chip__t--dark">.flex .justify-between .align-center</text><text class="st__chip__t st__chip__t--dark">右端</text></view>
+			<view class="flex justify-center bg-grey st__line"><text class="st__chip__t st__chip__t--dark">.justify-center</text></view>
+			<view class="flex justify-around bg-grey st__line"><text class="st__chip__t st__chip__t--dark">.justify-around</text><text class="st__chip__t st__chip__t--dark">两项</text></view>
+			<view class="flex st__line bg-grey"><view class="flex-sub bg-blue-light st__pad"><text class="st__chip__t st__chip__t--dark">.flex-sub 1</text></view><view class="flex-twice bg-green-light st__pad"><text class="st__chip__t st__chip__t--dark">.flex-twice 2</text></view><view class="flex-treble bg-orange-light st__pad"><text class="st__chip__t st__chip__t--dark">.flex-treble 3</text></view></view>
+			<view class="flex-direction bg-grey st__tall"><text class="st__chip__t st__chip__t--dark">.flex-direction = column</text><text class="st__chip__t st__chip__t--dark">第二行</text></view>
+			<view class="st__row"><text class="st__half basis-xs bg-blue-light">basis-xs 20%</text><text class="st__half basis-xl bg-green-light">basis-xl 80%</text></view>
+			<view class="st__row"><text class="st__half basis-sm bg-cyan-light">basis-sm 40%</text><text class="st__half basis-lg bg-purple-light">basis-lg 60%</text></view>
+			<view class="st__row"><text class="st__half basis-df bg-mauve-light">basis-df 50%</text><text class="st__half basis-df bg-pink-light">basis-df 50%</text></view>
+			<text class="dbg__note">.fl / .fr 已从浮动改为 align-self: flex-start / flex-end（跨轴），只在父为 column 或子项显式收缩时看得出差异；本页第 4、5 节的负向对照块就是靠 .fl 语义收住宽度。</text>
+		</view>
+
+		<view class="dbg__section">
+			<text class="dbg__section__title">9. 栅格 .grid + .col-n（col 是百分比宽度，父需自带 .grid）</text>
+			<view class="grid bg-grey st__pad">
+				<view class="col-2 st__gap"><text class="st__cell bg-white">col-2 50%</text></view>
+				<view class="col-3 st__gap"><text class="st__cell bg-white">col-3 33.33%</text></view>
+				<view class="col-6 st__gap"><text class="st__cell bg-white">col-6 不存在</text></view>
+			</view>
+			<view class="grid bg-grey st__pad">
+				<view class="col-4"><text class="st__cell bg-white">col-4 25%</text></view>
+				<view class="col-4"><text class="st__cell bg-white">col-4</text></view>
+				<view class="col-4"><text class="st__cell bg-white">col-4</text></view>
+				<view class="col-4"><text class="st__cell bg-white">col-4</text></view>
+			</view>
+			<view class="grid bg-grey st__pad">
+				<view class="col-5"><text class="st__cell bg-white">col-5</text></view>
+				<view class="col-5"><text class="st__cell bg-white">col-5</text></view>
+				<view class="col-5"><text class="st__cell bg-white">col-5</text></view>
+				<view class="col-5"><text class="st__cell bg-white">col-5</text></view>
+				<view class="col-5"><text class="st__cell bg-white">col-5</text></view>
+			</view>
+			<view class="grid grid-square bg-grey st__pad">
+				<view class="col-3 grid-square__cell grid-square__cell--square-3"><view class="grid-square__icon"><text class="st__cell bg-white">col-3</text></view><view class="grid-square__fill bg-blue-light"></view><view class="grid-square__badge bg-red"><text class="st__chip__t">9</text></view></view>
+				<view class="col-3 grid-square__cell grid-square__cell--square-3"><view class="grid-square__fill bg-white"></view><view class="grid-square__icon"><text>col-3</text></view></view>
+				<view class="col-3 grid-square__cell"><text class="st__cell bg-white">无 --square：高度由内容决定</text></view>
+			</view>
+			<view class="grid grid-square bg-grey st__pad">
+				<view class="col-2 grid-square__cell grid-square__cell--square-2"><view class="grid-square__fill bg-white"></view><view class="grid-square__icon"><text>col-2</text></view></view>
+				<view class="col-4 grid-square__cell grid-square__cell--square-4"><view class="grid-square__fill bg-white"></view><view class="grid-square__icon"><text>col-4</text></view></view>
+				<view class="col-5 grid-square__cell grid-square__cell--square-5"><view class="grid-square__fill bg-white"></view><view class="grid-square__icon"><text>col-5</text></view></view>
+			</view>
+			<text class="dbg__note">方格类已按列补齐：--square-N 的 padding-bottom 与本层 .col-N 的 width 取逐字同值（100% / 50% / 33.33% / 25% / 20%）。原因是百分比 padding-bottom 的基数是**包含块**（整条 .grid）宽度而非本格宽度，只有与列宽同值才得到正方格；无后缀的 --square 保留为 col-1 的等价别名。修前实测 _shots/run-debug-style-09-alignself.png 用单条 --square 配 col-3，格高被撑成整行宽（竖长条）。参考实现在 calc 里另扣的 20旧单位 间距（main.css:2940-2975）仍未移植，待 U10 换算比。下面两组的白块就是格子本身（每格垫了一层 .grid-square__fill bg-white），可直接量方。</text>
+			<text class="dbg__note">col-* 只有 1…5 五条（layout.css 逐条 grep 得），col-6 及以上不存在 ⇒ 第一组第三格无宽度约束，按内容自然宽度排布。</text>
+		</view>
+
+		<view class="dbg__section">
+			<text class="dbg__section__title">10. 页面骨架（.fixed 不再是视口固定）</text>
+			<view class="cu-page st__skeleton">
+				<view class="fixed fixed--top bg-grey st__pad"><text class="st__chip__t st__chip__t--dark">.fixed .fixed--top（不滚）</text></view>
+				<view class="cu-page__body bg-white st__pad"><text class="st__cell bg-white">.cu-page__body（唯一滚动位，本页整体已在 scroll-view 内，此处仅演示类名）</text></view>
+				<view class="foot fixed--bottom bg-grey st__pad"><text class="st__chip__t st__chip__t--dark">.foot（底部操作条位）</text></view>
+			</view>
+		</view>
+
+		<view class="dbg__section">
+			<text class="dbg__section__title">11. BEM 展平类（父关系选择器改平铺，需模板自己挂父类）</text>
+			<view class="st__row"><view class="cu-bar__action bg-grey"><text class="st__chip__t st__chip__t--dark">.cu-bar__action</text></view><view class="cu-list__item bg-white"><text class="st__chip__t st__chip__t--dark">.cu-list__item</text></view><view class="cu-list__item--menu-avatar bg-grey-light"><text class="st__chip__t st__chip__t--dark">.cu-list__item--menu-avatar</text></view></view>
+			<view class="st__row"><view class="cu-capsule__tag cu-capsule__tag--first bg-red"><text class="st__chip__t">first</text></view><view class="cu-capsule__tag cu-capsule__tag--last bg-blue"><text class="st__chip__t">last</text></view><view class="cu-item--first bg-grey"><text class="st__chip__t st__chip__t--dark">.cu-item--first</text></view><view class="cu-item--last bg-grey"><text class="st__chip__t st__chip__t--dark">.cu-item--last</text></view></view>
+			<view class="st__row"><view class="cu-avatar__text bg-grey"><text class="st__chip__t st__chip__t--dark">.cu-avatar__text</text></view><view class="cu-avatar-group__avatar bg-grey"><text class="st__chip__t st__chip__t--dark">.cu-avatar-group__avatar</text></view><view class="cu-modal__dialog bg-white"><text class="st__chip__t st__chip__t--dark">.cu-modal__dialog</text></view></view>
+			<view class="st__row"><view class="cu-bar__content bg-grey"><text class="st__chip__t st__chip__t--dark">.cu-bar__content（absolute 铺满）</text></view></view>
+			<view class="st__row"><view class="load-progress__bar bg-red"><text class="st__chip__t">.load-progress__bar 无宽度</text></view></view>
+			<view class="cu-mask bg-grey-light st__masked"><text class="st__chip__t st__chip__t--dark">.cu-mask（absolute 铺满父级）</text></view>
+			<view class="st__row"><text class="st__cell cu-hide bg-grey">.cu-hide ⇒ 本行不可见</text><text class="st__chip__t st__chip__t--dark">上行文字若可见即表示 display: none 未生效</text></view>
+			<view class="st__row"><text class="st__chip__t st__chip__t--dark">其余：.cu-tabbar-height（占位高度待 U10）、.cu-page / .cu-page__body / .fixed--top / .fixed--bottom 见第 10 节</text></view>
+		</view>
+
+		<view class="dbg__section">
+			<text class="dbg__section__title">12. 其余 layout 类</text>
+			<view class="st__col"><text class="block bg-grey st__pad">.block = align-self: stretch（父级须为列向，否则 stretch 作用在纵轴看不出来）</text></view>
+			<view class="st__row"><text class="response bg-grey st__pad">.response = width: 100%</text></view>
+			<view class="cu-relative st__pad st__abs-box bg-white"><view class="cu-abs-center bg-blue-light"><text class="st__chip__t st__chip__t--dark">.cu-abs-center（row 居中）</text></view><text class="st__chip__t st__chip__t--dark">父 .cu-relative，子 absolute 铺满</text></view>
+			<view class="cu-relative st__pad st__abs-box bg-white"><view class="cu-abs-center-column bg-green-light"><text class="st__chip__t st__chip__t--dark">.cu-abs-center-column</text><text class="st__chip__t st__chip__t--dark">第二行</text></view><text class="st__chip__t st__chip__t--dark">column 版</text></view>
+			<view class="st__col">
+				<text class="self-start bg-grey st__pad">.self-start</text>
+				<text class="self-center bg-grey st__pad">.self-center</text>
+				<text class="self-end bg-grey st__pad">.self-end</text>
+				<text class="self-stretch bg-grey st__pad">.self-stretch</text>
+			</view>
+			<view class="flex flex-wrap bg-white st__pad"><view class="col-3"><text class="st__cell bg-grey">.flex-wrap 换行</text></view><view class="col-3"><text class="st__cell bg-grey">col-3</text></view><view class="col-3"><text class="st__cell bg-grey">col-3</text></view></view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// 工具类层变体矩阵调试页（运行期实测阶段）
+	// 类名取证：theme/base.css 51 条、theme/layout.css 44 条、theme/color.scss 66 条，口径 = grep -oE '^\.[a-zA-Z0-9_-]+' | sort -u
+	// 该口径每行只取首枚类名，故 color.scss 的 `.line-X, .lines-X` 分组里 lines-* 别名未计入（实测另有 17 条）
+	// 本页 scoped 样式只提供容器与尺寸，配色与布局一律走全局工具类，便于直接看到工具类自身效果
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.dbg {
+		flex: 1;
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+	.dbg__head {
+		padding-top: $cu-space-lg;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+		padding-bottom: $cu-space-base;
+	}
+
+	.dbg__head__title {
+		font-size: $cu-font-size-xl;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.dbg__head__desc {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		line-height: 40rpx;
+		color: $cu-text-placeholder;
+	}
+
+	.dbg__section {
+		margin-top: $cu-space-base;
+		margin-left: $cu-space-base;
+		margin-right: $cu-space-base;
+		padding: $cu-space-base;
+		background-color: $cu-bg-surface;
+		border-radius: $cu-radius-base;
+	}
+
+	.dbg__section__title {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+		margin-bottom: $cu-space-sm;
+	}
+
+	.dbg__note {
+		margin-top: $cu-space-sm;
+		font-size: $cu-font-size-xs;
+		line-height: 36rpx;
+		color: $cu-text-placeholder;
+	}
+
+	.st__grid {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+	}
+
+	.st__row {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		flex-wrap: wrap;
+		margin-bottom: $cu-space-xs;
+	}
+
+	/* align-self 族与 .block 的演示容器：必须是列向，align-self 才作用在横轴上（.st__row 里它们全被压成同一种外观） */
+	.st__col {
+		display: flex;
+		flex-direction: column;
+		margin-bottom: $cu-space-xs;
+	}
+
+	/* absolute 覆盖层不贡献父级高度，父级需要自带高度才看得出「铺满」与「居中」两件事 */
+	.st__abs-box {
+		height: 160rpx;
+	}
+
+	.st__cell {
+		font-size: $cu-font-size-sm;
+		line-height: 60rpx;
+		padding-left: $cu-space-xs;
+		padding-right: $cu-space-xs;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		text-align: center;
+	}
+
+	.st__chip {
+		padding-top: $cu-space-sm;
+		padding-bottom: $cu-space-sm;
+		padding-left: $cu-space-sm;
+		padding-right: $cu-space-sm;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		border-radius: $cu-radius-base;
+	}
+
+	.st__chip__t {
+		font-size: $cu-font-size-xs;
+		color: $cu-color-white;
+	}
+
+	.st__chip__t--dark {
+		color: $cu-text-main;
+	}
+
+	.st__hairline {
+		position: relative;
+		height: 80rpx;
+		margin-bottom: $cu-space-xs;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-page;
+	}
+
+	.st__shadow {
+		position: relative;
+		margin-bottom: $cu-space-base;
+		padding: $cu-space-base;
+		background-color: $cu-bg-control;
+	}
+
+	.st__layer {
+		position: relative;
+		height: 80rpx;
+		margin-bottom: $cu-space-base;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-control;
+	}
+
+	.st__pad {
+		padding-top: $cu-space-sm;
+		padding-bottom: $cu-space-sm;
+		padding-left: $cu-space-sm;
+		padding-right: $cu-space-sm;
+		margin-bottom: $cu-space-xs;
+	}
+
+	.st__gap {
+		margin-bottom: $cu-space-xs;
+	}
+
+	.st__line {
+		padding: $cu-space-sm;
+		margin-bottom: $cu-space-xs;
+	}
+
+	.st__tall {
+		height: 140rpx;
+		padding: $cu-space-sm;
+		margin-bottom: $cu-space-xs;
+	}
+
+	.st__half {
+		padding: $cu-space-sm;
+		margin-bottom: $cu-space-xs;
+	}
+
+	.st__skeleton {
+		height: 300rpx;
+		background-color: $cu-bg-page;
+	}
+
+	.st__masked {
+		position: relative;
+		height: 100rpx;
+		margin-bottom: $cu-space-xs;
+		padding: $cu-space-sm;
+	}
+</style>

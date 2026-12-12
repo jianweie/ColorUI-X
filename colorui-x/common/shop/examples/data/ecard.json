@@ -1,0 +1,13 @@
+{
+	"id": "ecard-1001",
+	"title": "南山田舍礼品卡",
+	"coverUrl": "https://picsum.photos/seed/ecard-1001/600/360",
+	"denominationFen": 10000,
+	"customFen": 0,
+	"minFen": 1000,
+	"maxFen": 500000,
+	"stepFen": 1000,
+	"quantity": 1,
+	"totalFen": 10000,
+	"description": "有效期 3 年，不支持退换"
+}

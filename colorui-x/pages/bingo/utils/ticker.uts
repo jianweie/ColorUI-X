@@ -1,0 +1,30 @@
+// 单实例 setInterval 封装；run 语义按 BLK-20：cancel 后可重启，运行中空操作。
+// 16ms 默认值取自 R0-2 实测（约 62fps），不承诺任意机型恒定帧率。
+
+export type BingoTicker = {
+	run: () => void
+	cancel: () => void
+}
+
+export function startTicker(cb: () => void, interval: number = 16): BingoTicker {
+	let tid: number = 0
+	let running = false
+	return {
+		run: (): void => {
+			if (running) {
+				return
+			}
+			running = true
+			tid = setInterval((): void => {
+				cb()
+			}, interval)
+		},
+		cancel: (): void => {
+			if (tid != 0) {
+				clearInterval(tid)
+				tid = 0
+			}
+			running = false
+		}
+	}
+}

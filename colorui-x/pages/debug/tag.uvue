@@ -1,0 +1,185 @@
+<template>
+	<scroll-view :class="'dbg ' + themeClass" direction="vertical">
+		<view class="dbg__head">
+			<text class="dbg__title">cu-tag 变体矩阵</text>
+			<text class="dbg__sub">合法枚举：type = info/success/primary/error/warning，size = large/medium/mini，shape = square/circle；plain 与 plainFill 组合出三态</text>
+		</view>
+
+		<view class="dbg__sec">
+			<text class="dbg__h">1. 五个 type（实心）</text>
+			<view class="dbg__row">
+				<cu-tag text="info" type="info"></cu-tag>
+				<cu-tag text="success" type="success"></cu-tag>
+				<cu-tag text="primary" type="primary"></cu-tag>
+			</view>
+			<view class="dbg__row">
+				<cu-tag text="error" type="error"></cu-tag>
+				<cu-tag text="warning" type="warning"></cu-tag>
+			</view>
+		</view>
+
+		<view class="dbg__sec">
+			<text class="dbg__h">2. 五个 type（plain 描边）</text>
+			<view class="dbg__row">
+				<cu-tag text="info" type="info" :plain="true"></cu-tag>
+				<cu-tag text="success" type="success" :plain="true"></cu-tag>
+				<cu-tag text="primary" type="primary" :plain="true"></cu-tag>
+			</view>
+			<view class="dbg__row">
+				<cu-tag text="error" type="error" :plain="true"></cu-tag>
+				<cu-tag text="warning" type="warning" :plain="true"></cu-tag>
+			</view>
+		</view>
+
+		<view class="dbg__sec">
+			<text class="dbg__h">3. 五个 type（plain + plainFill 浅底）</text>
+			<view class="dbg__row">
+				<cu-tag text="info" type="info" :plain="true" :plainFill="true"></cu-tag>
+				<cu-tag text="success" type="success" :plain="true" :plainFill="true"></cu-tag>
+				<cu-tag text="primary" type="primary" :plain="true" :plainFill="true"></cu-tag>
+			</view>
+			<view class="dbg__row">
+				<cu-tag text="error" type="error" :plain="true" :plainFill="true"></cu-tag>
+				<cu-tag text="warning" type="warning" :plain="true" :plainFill="true"></cu-tag>
+			</view>
+		</view>
+
+		<view class="dbg__sec">
+			<text class="dbg__h">4. 三档 size</text>
+			<view class="dbg__row">
+				<cu-tag text="large" size="large" type="primary"></cu-tag>
+				<cu-tag text="medium" size="medium" type="primary"></cu-tag>
+				<cu-tag text="mini" size="mini" type="primary"></cu-tag>
+			</view>
+		</view>
+
+		<view class="dbg__sec">
+			<text class="dbg__h">5. 两档 shape</text>
+			<view class="dbg__row">
+				<cu-tag text="square" shape="square" type="success"></cu-tag>
+				<cu-tag text="circle" shape="circle" type="success"></cu-tag>
+			</view>
+		</view>
+
+		<view class="dbg__sec">
+			<text class="dbg__h">6. closable（点 × 触发 @close，载荷 = name）</text>
+			<view class="dbg__row">
+				<cu-tag text="closable" type="error" :closable="true" name="t-closable" @close="onClose"></cu-tag>
+				<cu-tag text="自定义 closeColor" type="primary" :closable="true" closeColor="#1d7d32"></cu-tag>
+			</view>
+			<view class="dbg__echo">
+				<text class="dbg__echo-text">{{ echo }}</text>
+			</view>
+		</view>
+
+		<view class="dbg__sec">
+			<text class="dbg__h">7. 自定义三色（bgColor / color / borderColor）</text>
+			<view class="dbg__row">
+				<cu-tag text="bgColor" bgColor="#f37b1d"></cu-tag>
+				<cu-tag text="color+border" color="#ffffff" bgColor="#39b54a" borderColor="#1d7d32"></cu-tag>
+			</view>
+		</view>
+
+		<view class="dbg__sec">
+			<text class="dbg__h">8. icon（字体未接线，等 B5 → 预期图标位为空）</text>
+			<view class="dbg__row">
+				<cu-tag text="带 icon" type="primary" icon="cuIcon-edit"></cu-tag>
+			</view>
+		</view>
+
+		<view class="dbg__sec">
+			<text class="dbg__h">9. disabled / show=false（后者应整节点不渲染）</text>
+			<view class="dbg__row">
+				<cu-tag text="disabled" type="warning" :disabled="true"></cu-tag>
+				<cu-tag text="不该出现" type="error" :show="false"></cu-tag>
+			</view>
+		</view>
+
+		<view class="dbg__sec">
+			<text class="dbg__h">10. 非法枚举对照（type 只认 primary/error/warning/success/info；green 无对应类，暴露基类态）</text>
+			<view class="dbg__row">
+				<cu-tag text="type=green" type="green"></cu-tag>
+				<cu-tag text="默认（不传 type）"></cu-tag>
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	const echo = ref('@close 未触发')
+
+	function onClose(name: string) {
+		echo.value = '收到 @close，name = ' + name
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.dbg {
+		flex: 1;
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+	.dbg__head {
+		display: flex;
+		flex-direction: column;
+		padding: 30rpx 24rpx 10rpx 24rpx;
+	}
+
+	.dbg__title {
+		font-size: $cu-font-size-xl;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.dbg__sub {
+		margin-top: 10rpx;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.dbg__sec {
+		display: flex;
+		flex-direction: column;
+		margin: 16rpx 24rpx;
+		padding: 20rpx;
+		background-color: $cu-bg-surface;
+		border-radius: $cu-radius-base;
+	}
+
+	.dbg__h {
+		margin-bottom: 16rpx;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.dbg__row {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		margin-bottom: 16rpx;
+	}
+
+	.dbg__echo {
+		display: flex;
+		padding: 16rpx;
+		background-color: $cu-bg-grey-light;
+	}
+
+	.dbg__echo-text {
+		font-size: $cu-font-size-base;
+		color: $cu-color-blue;
+	}
+</style>

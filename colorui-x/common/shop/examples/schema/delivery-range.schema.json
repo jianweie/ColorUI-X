@@ -1,0 +1,25 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/delivery-range.schema.json",
+	"title": "ShopDeliveryRange",
+	"type": "object",
+	"required": [
+		"id",
+		"address",
+		"status",
+		"feeFen",
+		"estimatedAt",
+		"tip",
+		"queriedAt"
+	],
+	"additionalProperties": false,
+	"properties": {
+		"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+		"address": { "$ref": "common.schema.json#/$defs/ShopAddressRecognized" },
+		"status": { "type": "string", "enum": ["unknown", "available", "unavailable"] },
+		"feeFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"estimatedAt": { "type": "string" },
+		"tip": { "type": "string", "maxLength": 200 },
+		"queriedAt": { "type": "string" }
+	}
+}

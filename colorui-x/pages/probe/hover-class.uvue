@@ -1,0 +1,70 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 03 · 点击态 hover-class</text>
+				<cu-tag text="已取证" type="success" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：按住变黄、松开复原</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：按住时底色变化、松开恢复</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/真机实测-调试台.md · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<text class="probe__title">1. hover-class（参考实现 u-cell.vue:3-4 用它做可点击态，本仓判为不可用）</text>
+		<view class="probe__press" hover-class="probe__press--hover">
+			<text class="probe__t">按住这块：底色变黄即 hover-class 生效</text>
+		</view>
+
+		<text class="probe__note">判读：按住后底色不变 = App 端不消费该属性（与编码基线 §8 第 5 条的「不写」裁定一致，可据此结案）；底色变化 = 该属性可用，cu-cell 的 clickable 与 cu-button 的三个 hover props（编码基线 附 D 第 5、13 条）就能按参考实现原样补齐按下态。本页只测 hover-class 一条：hover-start-time / hover-stay-time 若与它同生同灭，不必单独测。</text>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		flex: 1;
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+	.probe__title {
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+		margin: 20rpx 24rpx 10rpx 24rpx;
+	}
+
+	.probe__note {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+		margin: 10rpx 24rpx 0 24rpx;
+	}
+
+	.probe__press {
+		margin: 10rpx 24rpx 0 24rpx;
+		padding: 30rpx;
+		background-color: $cu-color-grey;
+	}
+
+	.probe__press--hover {
+		background-color: $cu-color-yellow;
+	}
+
+	.probe__t {
+		font-size: $cu-font-size-sm;
+		color: $cu-color-white;
+	}
+</style>

@@ -1,0 +1,280 @@
+<template>
+	<view :class="rootClass" :style="[props.customStyle]">
+		<view v-if="props.loading" class="cu-shop-delivery-range__loading">
+			<cu-loading-icon :show="true" :text="queryingText" vertical :size="20" :textSize="13"></cu-loading-icon>
+		</view>
+		<view v-else-if="!hasAddress" class="cu-shop-delivery-range__idle">
+			<cu-empty :text="idleText" :marginTop="0"></cu-empty>
+			<view class="cu-shop-delivery-range__action">
+				<cu-button type="primary" size="small" :text="chooseText" @click="onChangeAddress"></cu-button>
+			</view>
+		</view>
+		<view v-else-if="props.deliverable" class="cu-shop-delivery-range__reach">
+			<view class="cu-shop-delivery-range__head">
+				<text class="cu-shop-delivery-range__badge">{{ availableText }}</text>
+			</view>
+			<view class="cu-shop-delivery-range__row">
+				<text class="cu-shop-delivery-range__label">{{ feeLabel }}</text>
+				<text class="cu-shop-delivery-range__value">{{ feeText }}</text>
+			</view>
+			<view v-if="estimateText != ''" class="cu-shop-delivery-range__row">
+				<text class="cu-shop-delivery-range__label">{{ estimateLabel }}</text>
+				<text class="cu-shop-delivery-range__value">{{ estimateText }}</text>
+			</view>
+			<view class="cu-shop-delivery-range__address" hover-class="cu-shop-delivery-range__address--hover"
+				@tap="onChangeAddress">
+				<text class="cu-shop-delivery-range__address-t">{{ addressText }}</text>
+				<text class="cu-shop-delivery-range__address-arrow">&gt;</text>
+			</view>
+		</view>
+		<view v-else class="cu-shop-delivery-range__fail">
+			<view class="cu-shop-delivery-range__head">
+				<text class="cu-shop-delivery-range__badge cu-shop-delivery-range__badge--fail">{{ unavailableText }}</text>
+			</view>
+			<view v-if="reasonText != ''" class="cu-shop-delivery-range__reason">
+				<text class="cu-shop-delivery-range__reason-t">{{ reasonText }}</text>
+			</view>
+			<view class="cu-shop-delivery-range__action">
+				<cu-button type="primary" size="small" plain :text="changeText" @click="onChangeAddress"></cu-button>
+				<view class="cu-shop-delivery-range__gap"></view>
+				<cu-button type="info" size="small" plain :text="retryText" @click="onRetry"></cu-button>
+			</view>
+		</view>
+		<view class="cu-shop-delivery-range__extra">
+			<slot name="extra"></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-delivery-range —— 配送范围查询（R6-1，方案 §6.8）。
+	// 契约：6 条数据 props + 4 条 mixin；事件 changeAddress / retry；插槽 extra。
+	// 三态：未查询（地址为空）/ 可达（运费 + 时效）/ 不可达（原因 + 修改地址）；不可达时运费与时效不渲染。
+	// 不画地图、不算距离；可达性与运费时效全部读 props；不请求接口、不持久化、不弹 toast。
+	import CuLoadingIcon from '@/uni_modules/colorui-x/components/cu-loading-icon/cu-loading-icon.uvue'
+	import CuEmpty from '@/uni_modules/colorui-x/components/cu-empty/cu-empty.uvue'
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import { cuLocale } from '@/uni_modules/colorui-x/store/locale.uts'
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+	import { formatAddress } from '@/common/shop/utils/address.uts'
+	import { formatMonthDay } from '@/common/shop/utils/shop-date.uts'
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+
+	const props = defineProps({
+		address: { type: Object, default: (): UTSJSONObject => ({}) },
+		deliverable: { type: Boolean, default: false },
+		feeFen: { type: Number, default: 0 },
+		estimateAt: { type: String, default: '' },
+		reason: { type: String, default: '' },
+		loading: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['changeAddress', 'retry'])
+
+	// type: Object 的 prop 在 UTS 里推断为 Any，取字段/传参前统一转 UTSJSONObject。
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	// props.address 是 type: Object ⇒ Any，formatAddress 形参要 UTSJSONObject，经 toObj 转换
+	const addressText = computed((): string => formatAddress(toObj(props.address)))
+
+	const hasAddress = computed((): boolean => addressText.value != '')
+
+	const idleText = computed((): string => cuShopT('shop.deliveryRange.idle'))
+
+	const chooseText = computed((): string => cuShopT('shop.deliveryRange.choose'))
+
+	const queryingText = computed((): string => cuShopT('shop.deliveryRange.querying'))
+
+	const availableText = computed((): string => cuShopT('shop.deliveryRange.available'))
+
+	const unavailableText = computed((): string => cuShopT('shop.deliveryRange.unavailable'))
+
+	const feeLabel = computed((): string => cuShopT('shop.deliveryRange.feeLabel'))
+
+	const estimateLabel = computed((): string => cuShopT('shop.deliveryRange.estimateLabel'))
+
+	const changeText = computed((): string => cuShopT('shop.deliveryRange.change'))
+
+	const retryText = computed((): string => cuShopT('shop.deliveryRange.retry'))
+
+	const reasonText = computed((): string => props.reason)
+
+	const feeText = computed((): string => {
+		if (props.feeFen <= 0) {
+			return cuShopT('shop.deliveryRange.free')
+		}
+		return formatFen(props.feeFen, true, shopCurrencySymbol.value)
+	})
+
+	const estimateText = computed((): string => {
+		if (props.estimateAt == '') {
+			return ''
+		}
+		const shown = formatMonthDay(props.estimateAt, cuLocale.value == 'en')
+		if (shown == '') {
+			return props.estimateAt
+		}
+		return shown
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-delivery-range'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function onChangeAddress(): void {
+		emit('changeAddress', props.address)
+	}
+
+	function onRetry(): void {
+		emit('retry')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-delivery-range {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-delivery-range__loading {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-lg;
+		padding-bottom: $shop-space-lg;
+	}
+
+	.cu-shop-delivery-range__idle {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.cu-shop-delivery-range__reach {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-delivery-range__fail {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-delivery-range__head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-bottom: $shop-space-sm;
+	}
+
+	.cu-shop-delivery-range__badge {
+		padding-left: 12rpx;
+		padding-right: 12rpx;
+		padding-top: 4rpx;
+		padding-bottom: 4rpx;
+		border-radius: $shop-radius-base;
+		font-size: $shop-font-xs;
+		color: $shop-color-primary;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-delivery-range__badge--fail {
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-delivery-range__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding-top: 8rpx;
+		padding-bottom: 8rpx;
+	}
+
+	.cu-shop-delivery-range__label {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-delivery-range__value {
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-delivery-range__address {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: $shop-space-sm;
+		padding: $shop-space-sm;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-delivery-range__address--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-delivery-range__address-t {
+		flex: 1;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-delivery-range__address-arrow {
+		margin-left: 8rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-delivery-range__reason {
+		display: flex;
+		flex-direction: column;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-delivery-range__reason-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-delivery-range__action {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-top: $shop-space-base;
+	}
+
+	.cu-shop-delivery-range__gap {
+		width: $shop-space-sm;
+	}
+
+	.cu-shop-delivery-range__extra {
+		display: flex;
+		flex-direction: column;
+	}
+</style>

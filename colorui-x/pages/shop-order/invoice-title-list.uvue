@@ -1,0 +1,228 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（3 条）</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空卡片</text></view>
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（长抬头 / 审批中）</text></view>
+					<view class="shop-demo__btn" @tap="applySlot"><text class="shop-demo__btn-t">extra 插槽</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyNoOps"><text class="shop-demo__btn-t">隐藏删除 / 编辑</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">默认取 mockInvoiceTitles() 三条（专票企业 / 普票个人 / 普票企业审批中）；空档为 data={}（信息位全部落「-」）；边界档取 mockInvoiceTitleBoundary()（专票审批中 + 超长抬头）。每张卡片一个 data 对象，type / status / selected / isDefault / isEdit / isDelete 由页面按行传入。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">点卡片主体发 click { data }；点「编辑」发 edit { data }、点「删除」发 delete { data }；状态标仅专票显示（pending 审批中 / issued 已通过 / rejected 已否决）；勾选、默认标、操作按钮均为展示位，不自行改状态。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<view v-for="(item, index) in rows" :key="index" class="shop-demo__card">
+						<cu-shop-invoice-title-list :data="item" :selected="selectedIndex == index" :isEdit="editOn"
+							:isDelete="deleteOn" @click="onClick" @edit="onEdit" @delete="onDelete">
+							<template #extra>
+								<view v-if="slotsOn" class="shop-demo__extra">
+									<text class="shop-demo__extra-t">extra 插槽：设为默认</text>
+								</view>
+							</template>
+						</cu-shop-invoice-title-list>
+					</view>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R10-1 演示页：invoice-title-list（默认 3 条 / 空卡片 / 边界 / extra 插槽 / 隐藏操作 / 暗黑 / 品牌色）。
+	import CuShopInvoiceTitleList from '@/pages/shop-order/components/cu-shop-invoice-title-list/cu-shop-invoice-title-list.uvue'
+	import { mockInvoiceTitleBoundary } from '@/common/shop/examples/mock/index.uts'
+	import { mockInvoiceTitles } from '@/common/shop/examples/mock/nested.uts'
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const rows = ref<Array<any>>(mockInvoiceTitles() as Array<any>)
+	const selectedIndex = ref<number>(0)
+	const editOn = ref<boolean>(true)
+	const deleteOn = ref<boolean>(true)
+	const slotsOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		rows.value = mockInvoiceTitles()
+		selectedIndex.value = 0
+		editOn.value = true
+		deleteOn.value = true
+		slotsOn.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认（3 条）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		const blankObj: UTSJSONObject = {}
+		const blank: Array<any> = [blankObj]
+		rows.value = blank
+		selectedIndex.value = -1
+		echoText.value = '档位：空卡片'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		const boundaryRows: Array<any> = [mockInvoiceTitleBoundary()]
+		rows.value = boundaryRows
+		selectedIndex.value = -1
+		echoText.value = '档位：边界（长抬头 / 审批中）'
+	}
+
+	function applySlot(): void {
+		resetAll()
+		slotsOn.value = true
+		echoText.value = '档位：extra 插槽'
+	}
+
+	function applyNoOps(): void {
+		resetAll()
+		editOn.value = false
+		deleteOn.value = false
+		echoText.value = '档位：隐藏删除 / 编辑'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function titleOf(payload: UTSJSONObject): string {
+		const node = payload.getJSON('data')
+		return node == null ? '' : node.getString('title', '')
+	}
+
+	function onClick(payload: UTSJSONObject): void {
+		echoText.value = 'click（title=' + titleOf(payload) + '）'
+	}
+
+	function onEdit(payload: UTSJSONObject): void {
+		echoText.value = 'edit（title=' + titleOf(payload) + '）'
+	}
+
+	function onDelete(payload: UTSJSONObject): void {
+		echoText.value = 'delete（title=' + titleOf(payload) + '）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__card {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

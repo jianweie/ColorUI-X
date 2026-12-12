@@ -1,0 +1,323 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyAll"><text class="shop-demo__btn-t">默认（全部）</text></view>
+					<view class="shop-demo__btn" @tap="applyEarn"><text class="shop-demo__btn-t">只看获得</text></view>
+					<view class="shop-demo__btn" @tap="applySpend"><text class="shop-demo__btn-t">只看消耗</text></view>
+					<view class="shop-demo__btn" @tap="applyExpire"><text class="shop-demo__btn-t">只看过期</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyNoExpiring"><text class="shop-demo__btn-t">无将过期积分</text></view>
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（长标题+大数值）</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空记录</text></view>
+					<view class="shop-demo__btn" @tap="applyError"><text class="shop-demo__btn-t">错误零值</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyLoading"><text class="shop-demo__btn-t">加载中</text></view>
+					<view class="shop-demo__btn" @tap="applyHasMore"><text class="shop-demo__btn-t">加载更多</text></view>
+					<view class="shop-demo__btn" @tap="applySlot"><text class="shop-demo__btn-t">header / empty 插槽</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">可用积分、将过期数量与日期取 mockPoints()（available 1200 / expiring 80 / 2026-12-31 / hasMore true）；`data/points.json` 里没有 records 字段，六条明细分页内构造（字段按字典 B11 附录的 ShopPointsRecord：id / type / title / points / createdAt）。type 三档都覆盖：earn 两行、spend 两行、expire 一行。空记录档只把列表清空；错误零值档余额、将过期与日期全部归零。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">点分栏发 change-type { type }，本页把它回写 activeType（受控值，不回写不会切栏）；点明细行发 click-record { record }；「加载更多」按钮只在 has-more=true 时出现，点它发 load-more；空态下「重新加载」发 retry。符号与颜色同时表达：获得「+120」绿、消耗与过期「−500 / −80」红；expiring=0 时提示条整行不渲染；记录按 createdAt 倒序。组件不请求接口、不写存储、不弹 toast。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-points-center v-if="!slotsOn" :balance="balance" :expiring="expiring" :expiringAt="expiringAt"
+						:records="records" :activeType="activeType" :hasMore="hasMore" :loading="loading"
+						@change-type="onChangeType" @load-more="onLoadMore" @click-record="onClickRecord" @retry="onRetry" />
+					<cu-shop-points-center v-else :balance="balance" :expiring="expiring" :expiringAt="expiringAt"
+						:records="emptyRecords" :activeType="activeType" :hasMore="false" :loading="false"
+						@change-type="onChangeType" @load-more="onLoadMore" @click-record="onClickRecord" @retry="onRetry">
+						<template #header>
+							<view class="shop-demo__slot">
+								<text class="shop-demo__slot-t">header 插槽：本页用自定义标题替代「积分中心」</text>
+							</view>
+						</template>
+						<template #empty>
+							<view class="shop-demo__slot" @tap="onSlotRetry">
+								<text class="shop-demo__slot-t">empty 插槽：点这里走 retry（自绘空态）</text>
+							</view>
+						</template>
+					</cu-shop-points-center>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R11-1 演示页：points-center（全部 / 获得 / 消耗 / 过期 / 无将过期 / 边界 / 空记录 / 错误零值 / 加载中 / 加载更多 / 插槽 / 暗黑 / 品牌色）。
+	// records 元素按 B11 附录的 ShopPointsRecord 构造：id / type / title / points / createdAt；
+	// activeType 是受控值，change-type 回写后才切栏；空 / 错误零值页内构造（台账 219）。
+	import CuShopPointsCenter from '@/pages/shop-order/components/cu-shop-points-center/cu-shop-points-center.uvue'
+	import { mockPoints } from '@/common/shop/examples/mock/index.uts'
+
+	const emptyRecords: Array<any> = []
+
+	function mkRecord(id: string, type: string, title: string, points: number, createdAt: string): UTSJSONObject {
+		const out: UTSJSONObject = {}
+		out.set('id', id)
+		out.set('type', type)
+		out.set('title', title)
+		out.set('points', points)
+		out.set('createdAt', createdAt)
+		return out
+	}
+
+	// 六条覆盖 earn / spend / expire 三档，日期故意乱序，交给组件按 createdAt 倒排。
+	function mkRecords(): Array<any> {
+		const out: Array<any> = []
+		out.push(mkRecord('pr-1001', 'earn', '下单获得积分', 120, '2026-10-30T10:12:00+08:00'))
+		out.push(mkRecord('pr-1002', 'spend', '积分兑换 5 元券', 500, '2026-10-28T09:00:00+08:00'))
+		out.push(mkRecord('pr-1003', 'expire', '年度积分清零', 80, '2026-10-25T00:00:00+08:00'))
+		out.push(mkRecord('pr-1004', 'earn', '连续签到 7 天', 70, '2026-10-20T20:30:00+08:00'))
+		out.push(mkRecord('pr-1005', 'spend', '兑换运费险', 200, '2026-10-15T14:05:00+08:00'))
+		out.push(mkRecord('pr-1006', 'earn', '晒单评价奖励', 300, '2026-10-10T08:00:00+08:00'))
+		return out
+	}
+
+	const base = mockPoints()
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const balance = ref<number>(base.getNumber('available', 0))
+	const expiring = ref<number>(base.getNumber('expiring', 0))
+	const expiringAt = ref<string>(base.getString('expiringAt', ''))
+	const records = ref<Array<any>>(mkRecords() as Array<any>)
+	const activeType = ref<string>('')
+	const hasMore = ref<boolean>(base.getBoolean('hasMore') == true)
+	const loading = ref<boolean>(false)
+	const slotsOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		const fresh = mockPoints()
+		themeClass.value = ''
+		balance.value = fresh.getNumber('available', 0)
+		expiring.value = fresh.getNumber('expiring', 0)
+		expiringAt.value = fresh.getString('expiringAt', '')
+		records.value = mkRecords()
+		activeType.value = ''
+		hasMore.value = fresh.getBoolean('hasMore') == true
+		loading.value = false
+		slotsOn.value = false
+	}
+
+	function applyAll(): void {
+		resetAll()
+		echoText.value = '档位：默认（全部，6 条按日期倒排）'
+	}
+
+	function applyEarn(): void {
+		resetAll()
+		activeType.value = 'earn'
+		echoText.value = '档位：只看获得（active-type=earn）'
+	}
+
+	function applySpend(): void {
+		resetAll()
+		activeType.value = 'spend'
+		echoText.value = '档位：只看消耗（active-type=spend）'
+	}
+
+	function applyExpire(): void {
+		resetAll()
+		activeType.value = 'expire'
+		echoText.value = '档位：只看过期（active-type=expire，1 条 −80）'
+	}
+
+	function applyNoExpiring(): void {
+		resetAll()
+		expiring.value = 0
+		expiringAt.value = ''
+		echoText.value = '档位：无将过期积分（提示条整行不渲染）'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		expiring.value = 99999999
+		const list: Array<any> = []
+		list.push(mkRecord('pr-2001', 'earn', '双十一预售定金膨胀奖励（含平台补贴与店铺加码，超长标题截断测试）', 99999999, '2026-11-11T00:00:00+08:00'))
+		list.push(mkRecord('pr-2002', 'spend', '兑换一年份洗衣液', 88888888, '2026-11-09T18:00:00+08:00'))
+		list.push(mkRecord('pr-2003', 'expire', '', 1, '2026-11-08T08:00:00+08:00'))
+		records.value = list
+		echoText.value = '档位：边界（+99999999 / −88888888 / 空标题行）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		records.value = emptyRecords
+		hasMore.value = false
+		echoText.value = '档位：空记录（cu-empty + 重试行）'
+	}
+
+	function applyError(): void {
+		resetAll()
+		balance.value = 0
+		expiring.value = 0
+		expiringAt.value = ''
+		records.value = emptyRecords
+		hasMore.value = false
+		echoText.value = '档位：错误零值（余额 0 + 空列表）'
+	}
+
+	function applyLoading(): void {
+		resetAll()
+		loading.value = true
+		echoText.value = '档位：加载中'
+	}
+
+	function applyHasMore(): void {
+		resetAll()
+		hasMore.value = true
+		echoText.value = '档位：加载更多（底部出按钮）'
+	}
+
+	function applySlot(): void {
+		resetAll()
+		slotsOn.value = true
+		echoText.value = '档位：header / empty 插槽（空列表走自绘空态）'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function onSlotRetry(): void {
+		echoText.value = 'empty 插槽：本页不重试'
+	}
+
+	function onChangeType(payload: UTSJSONObject): void {
+		const type = payload.getString('type', '')
+		activeType.value = type
+		echoText.value = 'change-type（' + type + '）→ 已回写 active-type'
+	}
+
+	function onLoadMore(): void {
+		echoText.value = 'load-more'
+	}
+
+	function onRetry(): void {
+		echoText.value = 'retry'
+	}
+
+	function onClickRecord(payload: UTSJSONObject): void {
+		const record = payload.getJSON('record')
+		if (record == null) {
+			echoText.value = 'click-record（无载荷）'
+			return
+		}
+		echoText.value = 'click-record（' + record.getString('id', '') + ' · ' + record.getString('type', '')
+			+ ' · ' + record.getNumber('points', 0).toString() + '）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__slot {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__slot-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

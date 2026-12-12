@@ -1,0 +1,18 @@
+[
+	{
+		"id": "quick-1",
+		"title": "领券中心",
+		"iconUrl": "",
+		"url": "",
+		"badge": "",
+		"groupIndex": 0
+	},
+	{
+		"id": "quick-2",
+		"title": "每日上新",
+		"iconUrl": "",
+		"url": "",
+		"badge": "",
+		"groupIndex": 0
+	}
+]

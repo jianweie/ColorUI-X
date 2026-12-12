@@ -1,0 +1,747 @@
+<template>
+	<cu-popup :show="props.show" mode="bottom" round="24rpx" :closeOnClickOverlay="props.closeOnClickOverlay"
+		:safeAreaInsetBottom="true" @close="onPopupClose" @click="onPopupClick">
+		<view :class="rootClass" :style="[props.customStyle]">
+			<view class="cu-shop-address__header">
+				<view v-if="showBack" class="cu-shop-address__back" hover-class="cu-shop-address__back--hover"
+					@tap="onBackTap">
+					<text class="cu-shop-address__back-t">&lt;</text>
+				</view>
+				<text class="cu-shop-address__title">{{ headerTitle }}</text>
+				<view class="cu-shop-address__close" hover-class="cu-shop-address__close--hover" @tap="onCloseTap">
+					<text class="cu-shop-address__close-t">×</text>
+				</view>
+			</view>
+
+			<view v-if="props.loading" class="cu-shop-address__loading">
+				<text class="cu-shop-address__loading-t">{{ loadingText }}</text>
+			</view>
+
+			<view v-else-if="currentType == 'exist'" class="cu-shop-address__exist">
+				<scroll-view class="cu-shop-address__scroll" scroll-y="true">
+					<view v-for="(item, index) in existRows" :key="index" class="cu-shop-address__exist-row"
+						hover-class="cu-shop-address__exist-row--hover" @tap="onExistTap(item)">
+						<view class="cu-shop-address__exist-main">
+							<view class="cu-shop-address__exist-line">
+								<text class="cu-shop-address__exist-name">{{ nameOf(item) }}</text>
+								<text class="cu-shop-address__exist-tel">{{ telOf(item) }}</text>
+								<view v-if="isDefaultOf(item)" class="cu-shop-address__badge">
+									<text class="cu-shop-address__badge-t">{{ defaultBadge }}</text>
+								</view>
+							</view>
+							<text class="cu-shop-address__exist-region">{{ addressOf(item) }}</text>
+						</view>
+					</view>
+					<view v-if="existRows.length == 0" class="cu-shop-address__empty">
+						<cu-empty :text="emptyText"></cu-empty>
+					</view>
+				</scroll-view>
+				<view v-if="showSwitchCustom" class="cu-shop-address__switch" hover-class="cu-shop-address__switch--hover"
+					@tap="onSwitchToCustom">
+					<text class="cu-shop-address__switch-t">{{ switchCustomText }}</text>
+				</view>
+			</view>
+
+			<view v-else-if="currentType == 'custom'" class="cu-shop-address__custom">
+				<view v-if="regionNames.length > 0" class="cu-shop-address__crumbs">
+					<view v-for="(name, index) in regionNames" :key="index" class="cu-shop-address__crumb"
+						@tap="onCrumbTap(index)">
+						<text class="cu-shop-address__crumb-t">{{ name }}</text>
+						<text class="cu-shop-address__crumb-sep">&gt;</text>
+					</view>
+				</view>
+				<scroll-view class="cu-shop-address__scroll" scroll-y="true">
+					<view v-for="(node, index) in currentRows" :key="index" :class="optionClass(node)"
+						hover-class="cu-shop-address__option--hover" @tap="onNodeTap(node)">
+						<text class="cu-shop-address__option-t">{{ nodeName(node) }}</text>
+						<text v-if="hasChildrenOf(node)" class="cu-shop-address__option-arrow">&gt;</text>
+					</view>
+					<view v-if="currentRows.length == 0" class="cu-shop-address__empty">
+						<cu-empty :text="emptyText"></cu-empty>
+					</view>
+				</scroll-view>
+			</view>
+
+			<view v-else class="cu-shop-address__elevator">
+				<scroll-view class="cu-shop-address__col" :style="[elevatorStyle]" scroll-y="true">
+					<view v-for="(node, index) in colOne" :key="index" :class="levelClass(node, 1)"
+						hover-class="cu-shop-address__col-item--hover" @tap="onLevelTap(node, 1)">
+						<text class="cu-shop-address__col-t">{{ nodeName(node) }}</text>
+					</view>
+				</scroll-view>
+				<scroll-view class="cu-shop-address__col" :style="[elevatorStyle]" scroll-y="true">
+					<view v-for="(node, index) in colTwo" :key="index" :class="levelClass(node, 2)"
+						hover-class="cu-shop-address__col-item--hover" @tap="onLevelTap(node, 2)">
+						<text class="cu-shop-address__col-t">{{ nodeName(node) }}</text>
+					</view>
+				</scroll-view>
+				<scroll-view class="cu-shop-address__col" :style="[elevatorStyle]" scroll-y="true">
+					<view v-for="(node, index) in colThree" :key="index" :class="levelClass(node, 3)"
+						hover-class="cu-shop-address__col-item--hover" @tap="onLevelTap(node, 3)">
+						<text class="cu-shop-address__col-t">{{ nodeName(node) }}</text>
+					</view>
+				</scroll-view>
+				<scroll-view class="cu-shop-address__col" :style="[elevatorStyle]" scroll-y="true">
+					<view v-for="(node, index) in colFour" :key="index" :class="levelClass(node, 4)"
+						hover-class="cu-shop-address__col-item--hover" @tap="onLevelTap(node, 4)">
+						<text class="cu-shop-address__col-t">{{ nodeName(node) }}</text>
+					</view>
+				</scroll-view>
+			</view>
+
+			<view v-if="props.bottom" class="cu-shop-address__bottom">
+				<slot name="bottom"></slot>
+			</view>
+		</view>
+	</cu-popup>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-address —— 地址选择（R6-1，参考 Address）。
+	// 契约：17 条数据 props + 4 条 mixin；事件 selected / close / closeMask{closeWay} / switchModule{type} /
+	//       change{regionIds,regionNames} / clickItem{item,level,regionIds} / tabChecked{level}。
+	// 地区入口只有 regionData（省 / 市 / 区 / 街道四段合并为树）与 regionIds 路径：
+	//   custom 逐级下钻 → 点击节点 emit clickItem → 宿主可懒加载并更新 regionData → 组件自动显示下一级；
+	//   elevator 四列同屏（电梯式），height 控列高；exist 读 existAddress 列表。
+	// defaultIcon / selectedIcon / closeBtnIcon / backBtnIcon 四条属图标名，本仓允许基础件无 cu-icon ⇒ 声明未消费（报告登记）。
+	// 不请求接口、不持久化、不弹 toast。
+	import CuPopup from '@/uni_modules/colorui-x/components/cu-popup/cu-popup.uvue'
+	import CuEmpty from '@/uni_modules/colorui-x/components/cu-empty/cu-empty.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+	import { formatAddress } from '@/common/shop/utils/address.uts'
+
+	const props = defineProps({
+		show: { type: Boolean, default: false },
+		selected: { type: Array, default: (): Array<any> => [] },
+		type: { type: String, default: 'custom' },
+		isShowCustomAddress: { type: Boolean, default: true },
+		existAddress: { type: Array, default: (): Array<any> => [] },
+		loading: { type: Boolean, default: false },
+		customAddressTitle: { type: String, default: '' },
+		existAddressTitle: { type: String, default: '' },
+		customAndExistTitle: { type: String, default: '' },
+		height: { type: Number, default: 200 },
+		defaultIcon: { type: String, default: '' },
+		selectedIcon: { type: String, default: '' },
+		closeBtnIcon: { type: String, default: '' },
+		backBtnIcon: { type: String, default: '' },
+		bottom: { type: Boolean, default: false },
+		regionData: { type: Array, default: (): Array<any> => [] },
+		closeOnClickOverlay: { type: Boolean, default: true },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['selected', 'close', 'closeMask', 'switchModule', 'change', 'clickItem', 'tabChecked'])
+
+	const currentType = ref<string>(props.type)
+	const path = ref<string[]>([])
+	const prevExist = ref<UTSJSONObject>({})
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function rowsOf(value: any | null): Array<any> {
+		const out: Array<any> = []
+		if (value == null) {
+			return out
+		}
+		const list = value as Array<any>
+		for (let i = 0; i < list.length; i++) {
+			const raw: any | null = list[i]
+			if (raw != null) {
+				out.push(raw as UTSJSONObject)
+			}
+		}
+		return out
+	}
+
+	function idOf(node: UTSJSONObject): string {
+		return node.getString('id', '')
+	}
+
+	// 模板里 v-for 的作用域变量取自 Array<any>，推断为 Any 而非 UTSJSONObject，
+	// 直接传给形参声明为 UTSJSONObject 的函数会报「参数类型不匹配」。
+	// 故所有「模板直接调用」的取值函数形参统一 any | null，函数体内再转 UTSJSONObject。
+	function nodeName(raw: any | null): string {
+		if (raw == null) {
+			return ''
+		}
+		return (raw as UTSJSONObject).getString('name', '')
+	}
+
+	function childrenOf(node: UTSJSONObject): Array<any> {
+		return rowsOf(node.getArray('children') as Array<any>)
+	}
+
+	function hasChildrenOf(raw: any | null): boolean {
+		if (raw == null) {
+			return false
+		}
+		const node = raw as UTSJSONObject
+		if (node.getBoolean('hasChildren', false)) {
+			return true
+		}
+		return childrenOf(node).length > 0
+	}
+
+	function findNode(rows: Array<any>, id: string): UTSJSONObject | null {
+		for (let i = 0; i < rows.length; i++) {
+			const node = rows[i] as UTSJSONObject
+			if (idOf(node) == id) {
+				return node
+			}
+			const children = childrenOf(node)
+			if (children.length > 0) {
+				const hit = findNode(children, id)
+				if (hit != null) {
+					return hit
+				}
+			}
+		}
+		return null
+	}
+
+	function normalizedIds(value: any | null): string[] {
+		const out: string[] = []
+		if (value == null) {
+			return out
+		}
+		const list = value as Array<any>
+		for (let i = 0; i < list.length; i++) {
+			const raw: any | null = list[i]
+			if (raw != null) {
+				out.push('' + raw)
+			}
+		}
+		return out
+	}
+
+	// 当前路径上的节点链（path 里找不到的 id 直接跳过，不补占位）。
+	function chainNodes(): UTSJSONObject[] {
+		const out: UTSJSONObject[] = []
+		const roots = rowsOf(props.regionData)
+		for (let i = 0; i < path.value.length; i++) {
+			const node = findNode(roots, path.value[i])
+			if (node == null) {
+				break
+			}
+			out.push(node)
+		}
+		return out
+	}
+
+	function nameListOf(nodes: UTSJSONObject[]): string[] {
+		const out: string[] = []
+		for (let i = 0; i < nodes.length; i++) {
+			out.push(nodeName(nodes[i]))
+		}
+		return out
+	}
+
+	function copyIds(): Array<any> {
+		const out: Array<any> = []
+		for (let i = 0; i < path.value.length; i++) {
+			out.push(path.value[i])
+		}
+		return out
+	}
+
+	const existRows = computed((): Array<any> => rowsOf(props.existAddress))
+
+	const regionNames = computed((): string[] => nameListOf(chainNodes()))
+
+	const currentRows = computed((): Array<any> => {
+		const chain = chainNodes()
+		if (chain.length == 0) {
+			return rowsOf(props.regionData)
+		}
+		return childrenOf(chain[chain.length - 1])
+	})
+
+	const colOne = computed((): Array<any> => rowsOf(props.regionData))
+
+	const colTwo = computed((): Array<any> => {
+		const chain = chainNodes()
+		return chain.length >= 1 ? childrenOf(chain[0]) : [] as Array<any>
+	})
+
+	const colThree = computed((): Array<any> => {
+		const chain = chainNodes()
+		return chain.length >= 2 ? childrenOf(chain[1]) : [] as Array<any>
+	})
+
+	const colFour = computed((): Array<any> => {
+		const chain = chainNodes()
+		return chain.length >= 3 ? childrenOf(chain[2]) : [] as Array<any>
+	})
+
+	const headerTitle = computed((): string => {
+		if (currentType.value == 'exist') {
+			return props.existAddressTitle != '' ? props.existAddressTitle : cuShopT('shop.address.titleExist')
+		}
+		return props.customAddressTitle != '' ? props.customAddressTitle : cuShopT('shop.address.titleCustom')
+	})
+
+	const switchCustomText = computed((): string => props.customAndExistTitle != '' ? props.customAndExistTitle : cuShopT('shop.address.switchCustom'))
+
+	const loadingText = computed((): string => cuShopT('shop.address.loading'))
+
+	const emptyText = computed((): string => cuShopT('shop.address.empty'))
+
+	const defaultBadge = computed((): string => cuShopT('shop.address.defaultBadge'))
+
+	const elevatorStyle = computed((): string => 'height:' + (props.height * 2).toString() + 'rpx;')
+
+	const showBack = computed((): boolean => currentType.value != 'exist' && existRows.value.length > 0)
+
+	const showSwitchCustom = computed((): boolean => currentType.value == 'exist' && props.isShowCustomAddress && existRows.value.length > 0)
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-address'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function nameOf(raw: any | null): string {
+		if (raw == null) {
+			return ''
+		}
+		return (raw as UTSJSONObject).getString('name', '')
+	}
+
+	function telOf(raw: any | null): string {
+		if (raw == null) {
+			return ''
+		}
+		const item = raw as UTSJSONObject
+		return item.getString('phone', item.getString('tel', ''))
+	}
+
+	function addressOf(raw: any | null): string {
+		if (raw == null) {
+			return ''
+		}
+		return formatAddress(raw as UTSJSONObject)
+	}
+
+	function isDefaultOf(raw: any | null): boolean {
+		if (raw == null) {
+			return false
+		}
+		return (raw as UTSJSONObject).getBoolean('isDefault', false)
+	}
+
+	function isSelectedNode(node: UTSJSONObject): boolean {
+		const id = idOf(node)
+		for (let i = 0; i < path.value.length; i++) {
+			if (path.value[i] == id) {
+				return true
+			}
+		}
+		return false
+	}
+
+	function optionClass(raw: any | null): string {
+		let cls = 'cu-shop-address__option'
+		if (raw != null && isSelectedNode(raw as UTSJSONObject)) {
+			cls += ' cu-shop-address__option--active'
+		}
+		return cls
+	}
+
+	function levelClass(raw: any | null, level: number): string {
+		let cls = 'cu-shop-address__col-item'
+		if (raw != null && path.value.length >= level && path.value[level - 1] == idOf(raw as UTSJSONObject)) {
+			cls += ' cu-shop-address__col-item--active'
+		}
+		return cls
+	}
+
+	function emitChange(): void {
+		const payload: UTSJSONObject = { regionIds: copyIds(), regionNames: regionNames.value }
+		emit('change', payload)
+	}
+
+	function onLevelTap(raw: any | null, level: number): void {
+		if (raw == null) {
+			return
+		}
+		const node = raw as UTSJSONObject
+		const id = idOf(node)
+		const next: string[] = []
+		for (let i = 0; i < level - 1 && i < path.value.length; i++) {
+			next.push(path.value[i])
+		}
+		next.push(id)
+		path.value = next
+		const payload: UTSJSONObject = { item: node, level: level, regionIds: copyIds() }
+		emit('clickItem', payload)
+		emit('tabChecked', level.toString())
+		emitChange()
+	}
+
+	function onNodeTap(raw: any | null): void {
+		onLevelTap(raw, path.value.length + 1)
+	}
+
+	function onCrumbTap(index: number): void {
+		const next: string[] = []
+		for (let i = 0; i < index && i < path.value.length; i++) {
+			next.push(path.value[i])
+		}
+		path.value = next
+		emitChange()
+	}
+
+	function onExistTap(raw: any | null): void {
+		if (raw == null) {
+			return
+		}
+		const item = raw as UTSJSONObject
+		const payload: UTSJSONObject = { prevExistAdd: prevExist.value, item: item, copyExistAdd: existRows.value }
+		prevExist.value = item
+		emit('selected', payload)
+	}
+
+	function switchTo(next: string): void {
+		if (currentType.value == next) {
+			return
+		}
+		currentType.value = next
+		const payload: UTSJSONObject = {}
+		payload.set('type', next)
+		emit('switchModule', payload)
+	}
+
+	function onBackTap(): void {
+		switchTo('exist')
+	}
+
+	function onSwitchToCustom(): void {
+		switchTo('custom')
+	}
+
+	function closePayload(): UTSJSONObject {
+		const payload: UTSJSONObject = {}
+		payload.set('type', currentType.value)
+		return payload
+	}
+
+	function onPopupClose(): void {
+		emit('close', closePayload())
+	}
+
+	function onPopupClick(): void {
+		if (props.closeOnClickOverlay) {
+			const payload: UTSJSONObject = { closeWay: 'mask' }
+			emit('closeMask', payload)
+		}
+	}
+
+	function onCloseTap(): void {
+		const payload: UTSJSONObject = { closeWay: 'cross' }
+		emit('closeMask', payload)
+		emit('close', closePayload())
+	}
+
+	watch((): string => props.type, (val: string): void => {
+		currentType.value = val
+	})
+
+	watch((): string => JSON.stringify(props.selected), (): void => {
+		path.value = normalizedIds(props.selected)
+	})
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-address {
+		display: flex;
+		flex-direction: column;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-address__header {
+		position: relative;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-base;
+		padding-bottom: $shop-space-base;
+		padding-left: $shop-space-base;
+		padding-right: $shop-space-base;
+	}
+
+	.cu-shop-address__title {
+		font-size: $shop-font-lg;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-address__back {
+		position: absolute;
+		left: $shop-space-base;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 56rpx;
+		height: 56rpx;
+	}
+
+	.cu-shop-address__back--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-address__back-t {
+		font-size: $shop-font-lg;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-address__close {
+		position: absolute;
+		right: $shop-space-base;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 56rpx;
+		height: 56rpx;
+	}
+
+	.cu-shop-address__close--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-address__close-t {
+		font-size: $shop-font-xl;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-address__loading {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-xl;
+		padding-bottom: $shop-space-xl;
+	}
+
+	.cu-shop-address__loading-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-address__exist {
+		display: flex;
+		flex-direction: column;
+		padding-left: $shop-space-base;
+		padding-right: $shop-space-base;
+		padding-bottom: $shop-space-base;
+	}
+
+	.cu-shop-address__scroll {
+		height: 640rpx;
+	}
+
+	.cu-shop-address__exist-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: $shop-space-sm;
+		margin-bottom: $shop-space-sm;
+		border-radius: $shop-radius-md;
+		background-color: $shop-bg-page;
+	}
+
+	.cu-shop-address__exist-row--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-address__exist-main {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+	}
+
+	.cu-shop-address__exist-line {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-address__exist-name {
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-address__exist-tel {
+		margin-left: $shop-space-sm;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-address__badge {
+		margin-left: $shop-space-sm;
+		padding-left: 10rpx;
+		padding-right: 10rpx;
+		padding-top: 2rpx;
+		padding-bottom: 2rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-address__badge-t {
+		font-size: $shop-font-xs;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-address__exist-region {
+		margin-top: 6rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-address__switch {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-top: $shop-space-sm;
+		padding-top: 20rpx;
+		padding-bottom: 20rpx;
+		border-radius: $shop-radius-round;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-address__switch--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-address__switch-t {
+		font-size: $shop-font-base;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-address__custom {
+		display: flex;
+		flex-direction: column;
+		padding-left: $shop-space-base;
+		padding-right: $shop-space-base;
+		padding-bottom: $shop-space-base;
+	}
+
+	.cu-shop-address__crumbs {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		padding-bottom: $shop-space-sm;
+	}
+
+	.cu-shop-address__crumb {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-address__crumb-t {
+		font-size: $shop-font-sm;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-address__crumb-sep {
+		margin-left: 6rpx;
+		margin-right: 6rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-address__option {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding-top: 20rpx;
+		padding-bottom: 20rpx;
+		padding-left: $shop-space-sm;
+		padding-right: $shop-space-sm;
+		border-radius: $shop-radius-base;
+	}
+
+	.cu-shop-address__option--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-address__option--active {
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-address__option-t {
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-address__option-arrow {
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-address__elevator {
+		display: flex;
+		flex-direction: row;
+		padding-left: $shop-space-base;
+		padding-right: $shop-space-base;
+		padding-bottom: $shop-space-base;
+	}
+
+	.cu-shop-address__col {
+		flex: 1;
+	}
+
+	.cu-shop-address__col-item {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: 20rpx;
+		padding-bottom: 20rpx;
+		padding-left: 6rpx;
+		padding-right: 6rpx;
+	}
+
+	.cu-shop-address__col-item--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-address__col-item--active {
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-address__col-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-address__empty {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-address__bottom {
+		display: flex;
+		flex-direction: column;
+	}
+</style>

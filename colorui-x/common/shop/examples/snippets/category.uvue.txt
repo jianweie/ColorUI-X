@@ -1,0 +1,118 @@
+<!-- cu-shop-category · 样例数据已内联为片段内字面量，不依赖全量库示例数据，图片已本地化（片段不联网）；复制片段前请把本包 examples/assets/images/ 整个目录拷到宿主项目 static/cu-shop-images/ 下，片段内图片引用形如 /static/cu-shop-images/xxx.jpg；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref<Array<any>>(JSON.parseArray(`
+[
+	{
+		"id": "cate-1001",
+		"name": "粮油米面",
+		"iconUrl": "/static/cu-shop-images/cate-1001_80x80.jpg",
+		"imageUrl": "/static/cu-shop-images/cate-1001_200x200.jpg",
+		"level": 1,
+		"parentId": "",
+		"sort": 10,
+		"goodsCount": 128
+	},
+	{
+		"id": "cate-1002",
+		"name": "山珍干货",
+		"iconUrl": "/static/cu-shop-images/cate-1002_80x80.jpg",
+		"imageUrl": "/static/cu-shop-images/cate-1002_200x200.jpg",
+		"level": 1,
+		"parentId": "",
+		"sort": 20,
+		"goodsCount": 86
+	},
+	{
+		"id": "cate-1003",
+		"name": "茶叶饮品",
+		"iconUrl": "/static/cu-shop-images/cate-1003_80x80.jpg",
+		"imageUrl": "",
+		"level": 1,
+		"parentId": "",
+		"sort": 30,
+		"goodsCount": 64
+	},
+	{
+		"id": "cate-1004",
+		"name": "腊味熟食",
+		"iconUrl": "/static/cu-shop-images/cate-1004_80x80.jpg",
+		"imageUrl": "",
+		"level": 1,
+		"parentId": "",
+		"sort": 40,
+		"goodsCount": 52
+	},
+	{
+		"id": "cate-1101",
+		"name": "食用油",
+		"iconUrl": "",
+		"imageUrl": "/static/cu-shop-images/cate-1101_200x200.jpg",
+		"level": 2,
+		"parentId": "cate-1001",
+		"sort": 11,
+		"goodsCount": 48
+	},
+	{
+		"id": "cate-1102",
+		"name": "大米杂粮",
+		"iconUrl": "",
+		"imageUrl": "/static/cu-shop-images/cate-1102_200x200.jpg",
+		"level": 2,
+		"parentId": "cate-1001",
+		"sort": 12,
+		"goodsCount": 80
+	},
+	{
+		"id": "cate-1201",
+		"name": "野生菌",
+		"iconUrl": "",
+		"imageUrl": "/static/cu-shop-images/cate-1201_200x200.jpg",
+		"level": 2,
+		"parentId": "cate-1002",
+		"sort": 21,
+		"goodsCount": 36
+	},
+	{
+		"id": "cate-1202",
+		"name": "蜂蜜",
+		"iconUrl": "",
+		"imageUrl": "",
+		"level": 2,
+		"parentId": "cate-1002",
+		"sort": 22,
+		"goodsCount": 28
+	},
+	{
+		"id": "cate-110101",
+		"name": "山茶油",
+		"iconUrl": "",
+		"imageUrl": "",
+		"level": 3,
+		"parentId": "cate-1101",
+		"sort": 111,
+		"goodsCount": 24
+	},
+	{
+		"id": "cate-110102",
+		"name": "菜籽油",
+		"iconUrl": "",
+		"imageUrl": "",
+		"level": 3,
+		"parentId": "cate-1101",
+		"sort": 112,
+		"goodsCount": 24
+	}
+]
+`)!)
+
+function onChange() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-category :category="data" @change="onChange" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

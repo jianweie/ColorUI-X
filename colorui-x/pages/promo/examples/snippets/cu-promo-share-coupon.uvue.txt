@@ -1,0 +1,1 @@
+<cu-promo-share-coupon :need-count="3" :joined-count="1" status="available" />

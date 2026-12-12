@@ -1,0 +1,86 @@
+<template>
+	<view class="cu-promo-show-more" :class="rootClass" :style="customStyle" @tap="onTap">
+		<slot>
+			<text class="cu-promo-show-more__text">{{ displayText }}</text>
+			<text v-if="arrowText != ''" class="cu-promo-show-more__arrow">{{ arrowText }}</text>
+		</slot>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-promo-show-more —— 「更多 / 收起」入口（R1-5）。无列表件，items / fieldMapping 声明不读（§3.2 例外）。
+	// 箭头用字符不引图标组件（限制 17：字形不可用，方案 §13.4 第 656 行）；loading 与 noMore 只改文案、不发事件。
+	import { cuWarn } from '@/uni_modules/colorui-x/utils/logger.uts'
+
+	const props = defineProps({
+		items: { type: Array, default: (): UTSJSONObject[] => [] },
+		fieldMapping: { type: Object, default: (): UTSJSONObject => ({}) },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' },
+		text: { type: String, default: '查看更多' },
+		mode: { type: String, default: 'more' },
+		loading: { type: Boolean, default: false },
+		noMore: { type: Boolean, default: false }
+	})
+
+	const emit = defineEmits(['action'])
+
+	// 声明顺序即求值顺序：safeMode 先于 arrowText（编码基线 §2.4）
+	const safeMode = computed((): string => {
+		const m: string = props.mode
+		if (m == 'more' || m == 'less') { return m }
+		cuWarn('[cu-promo-show-more] 未知 mode: ' + m)
+		return 'more'
+	})
+
+	const displayText = computed((): string => {
+		if (props.noMore) { return '没有更多了' }
+		return props.text
+	})
+
+	const arrowText = computed((): string => {
+		if (props.noMore) { return '' }
+		if (props.loading) { return '···' }
+		if (safeMode.value == 'less') { return '‹' }
+		return '›'
+	})
+
+	// 动态类只能走 :class 绑定：class 属性里的 {{ }} 在 H5 原样进 DOM（R1-6 截图取证）。
+	const rootClass = computed((): string => {
+		let c = 'cu-promo-show-more--' + safeMode.value
+		if (props.customClass != '') { c = c + ' ' + props.customClass }
+		return c
+	})
+
+	function onTap() {
+		if (props.loading || props.noMore) { return }
+		const empty: UTSJSONObject = {}
+		const payload: UTSJSONObject = { type: safeMode.value, item: empty, index: -1 }
+		emit('action', payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../theme/promo-token.scss';
+
+	.cu-promo-show-more {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding: 16rpx 24rpx;
+	}
+
+	.cu-promo-show-more__text {
+		font-size: 24rpx;
+		color: $promo-text-sub;
+	}
+
+	.cu-promo-show-more__arrow {
+		margin-left: 8rpx;
+		font-size: 28rpx;
+		color: $promo-text-sub;
+	}
+</style>

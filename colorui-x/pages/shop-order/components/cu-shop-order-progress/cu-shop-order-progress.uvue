@@ -1,0 +1,374 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<view class="cu-shop-order-progress__extra">
+			<slot name="extra"></slot>
+		</view>
+		<view v-if="props.nodes.length == 0" class="cu-shop-order-progress__empty">
+			<text class="cu-shop-order-progress__empty-t">{{ emptyText }}</text>
+		</view>
+		<view v-else :class="listClass">
+			<view v-for="(node, index) in props.nodes" :key="index" :class="itemClass"
+				hover-class="cu-shop-order-progress__item--hover" @tap="onNodeTap(node, index)">
+				<view :class="railClass">
+					<view v-if="index > 0" :class="lineClass"></view>
+					<view :class="dotClass(node, index)"></view>
+					<view v-if="index < props.nodes.length - 1" :class="lineClass"></view>
+				</view>
+				<view :class="contentClass">
+					<view class="cu-shop-order-progress__title-row">
+						<text :class="titleClass(node, index)">{{ titleOf(node) }}</text>
+						<text v-if="isException(node, index)"
+							class="cu-shop-order-progress__badge">{{ exceptionText }}</text>
+					</view>
+					<text v-if="textOf(node) != ''" class="cu-shop-order-progress__text">{{ textOf(node) }}</text>
+					<text v-if="props.showTime && timeOf(node) != ''"
+						class="cu-shop-order-progress__time">{{ timeOf(node) }}</text>
+				</view>
+			</view>
+		</view>
+		<view class="cu-shop-order-progress__footer">
+			<slot name="footer"></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-order-progress —— 订单进度（R5-1，方案 §6.4）。
+	// 契约：4 条数据 props + 4 条 mixin；事件 clickNode { node, index }；插槽 extra / footer。
+	// 横向最多 5 个节点，超出强制纵向；异常节点颜色 + 文案同时表达；时间走 shop-date.uts 格式化。
+	// 节点状态优先读可选 status（方案定义），缺省按 current 与下标推导 done / current / pending。
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+	import { formatMonthDay } from '@/common/shop/utils/shop-date.uts'
+
+	const props = defineProps({
+		nodes: { type: Array, default: (): Array<any> => [] },
+		current: { type: Number, default: 0 },
+		vertical: { type: Boolean, default: false },
+		showTime: { type: Boolean, default: true },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['clickNode'])
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	const isVertical = computed((): boolean => props.vertical || props.nodes.length > 5)
+
+	const effectiveCurrent = computed((): number => {
+		const len = props.nodes.length
+		if (len == 0) {
+			return 0
+		}
+		if (props.current >= 0 && props.current < len) {
+			return props.current
+		}
+		for (let i = 0; i < len; i++) {
+			if (toObj(props.nodes[i]).getBoolean('isActive', false)) {
+				return i
+			}
+		}
+		return 0
+	})
+
+	const emptyText = computed((): string => cuShopT('shop.orderProgress.empty'))
+
+	const exceptionText = computed((): string => cuShopT('shop.orderProgress.exception'))
+
+	const listClass = computed((): string => {
+		if (isVertical.value) {
+			return 'cu-shop-order-progress__list cu-shop-order-progress__list--vertical'
+		}
+		return 'cu-shop-order-progress__list'
+	})
+
+	const itemClass = computed((): string => {
+		if (isVertical.value) {
+			return 'cu-shop-order-progress__item cu-shop-order-progress__item--vertical'
+		}
+		return 'cu-shop-order-progress__item'
+	})
+
+	const railClass = computed((): string => {
+		if (isVertical.value) {
+			return 'cu-shop-order-progress__rail cu-shop-order-progress__rail--vertical'
+		}
+		return 'cu-shop-order-progress__rail'
+	})
+
+	const contentClass = computed((): string => {
+		if (isVertical.value) {
+			return 'cu-shop-order-progress__content cu-shop-order-progress__content--vertical'
+		}
+		return 'cu-shop-order-progress__content'
+	})
+
+	const lineClass = computed((): string => {
+		if (isVertical.value) {
+			return 'cu-shop-order-progress__line cu-shop-order-progress__line--vertical'
+		}
+		return 'cu-shop-order-progress__line'
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-order-progress'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function statusOf(node: any | null, index: number): string {
+		const obj = toObj(node)
+		const explicit = obj.getString('status', '')
+		if (explicit == 'done' || explicit == 'current' || explicit == 'pending' || explicit == 'exception') {
+			return explicit
+		}
+		const cur = effectiveCurrent.value
+		if (index < cur) {
+			return 'done'
+		}
+		if (index == cur) {
+			return 'current'
+		}
+		return 'pending'
+	}
+
+	function isException(node: any | null, index: number): boolean {
+		return statusOf(node, index) == 'exception'
+	}
+
+	function titleOf(node: any | null): string {
+		const obj = toObj(node)
+		const title = obj.getString('title', '')
+		if (title != '') {
+			return title
+		}
+		const text = obj.getString('text', '')
+		if (text != '') {
+			return text
+		}
+		return '—'
+	}
+
+	function textOf(node: any | null): string {
+		const obj = toObj(node)
+		if (obj.getString('title', '') == '') {
+			return ''
+		}
+		return obj.getString('text', '')
+	}
+
+	function timeOf(node: any | null): string {
+		const createdAt = toObj(node).getString('createdAt', '')
+		if (createdAt == '') {
+			return ''
+		}
+		return formatMonthDay(createdAt)
+	}
+
+	function dotClass(node: any | null, index: number): string {
+		return 'cu-shop-order-progress__dot cu-shop-order-progress__dot--' + statusOf(node, index)
+	}
+
+	function titleClass(node: any | null, index: number): string {
+		return 'cu-shop-order-progress__title cu-shop-order-progress__title--' + statusOf(node, index)
+	}
+
+	function onNodeTap(node: any | null, index: number): void {
+		const payload: UTSJSONObject = { node: toObj(node), index: index }
+		emit('clickNode', payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-order-progress {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-order-progress__extra {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-order-progress__empty {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-lg;
+		padding-bottom: $shop-space-lg;
+	}
+
+	.cu-shop-order-progress__empty-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-order-progress__list {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+	}
+
+	.cu-shop-order-progress__list--vertical {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-order-progress__item {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		flex: 1;
+	}
+
+	.cu-shop-order-progress__item--vertical {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		flex: none;
+	}
+
+	.cu-shop-order-progress__item--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-order-progress__rail {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		width: 100%;
+	}
+
+	.cu-shop-order-progress__rail--vertical {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		width: 40rpx;
+	}
+
+	.cu-shop-order-progress__line {
+		display: flex;
+		flex-direction: row;
+		flex: 1;
+		height: 2rpx;
+		background-color: $shop-border-base;
+	}
+
+	.cu-shop-order-progress__line--vertical {
+		display: flex;
+		flex-direction: column;
+		flex: none;
+		width: 2rpx;
+		height: 40rpx;
+		background-color: $shop-border-base;
+	}
+
+	.cu-shop-order-progress__dot {
+		display: flex;
+		flex-direction: row;
+		width: 20rpx;
+		height: 20rpx;
+		border-radius: $shop-radius-circle;
+		background-color: $shop-border-base;
+	}
+
+	.cu-shop-order-progress__dot--done {
+		background-color: $shop-color-success;
+	}
+
+	.cu-shop-order-progress__dot--current {
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-order-progress__dot--pending {
+		background-color: $shop-border-base;
+	}
+
+	.cu-shop-order-progress__dot--exception {
+		background-color: $shop-color-danger;
+	}
+
+	.cu-shop-order-progress__content {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		margin-top: 10rpx;
+	}
+
+	.cu-shop-order-progress__content--vertical {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		flex: 1;
+		margin-top: 0;
+		margin-left: $shop-space-sm;
+		padding-bottom: $shop-space-base;
+	}
+
+	.cu-shop-order-progress__title-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-order-progress__title {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-order-progress__title--done {
+		color: $shop-text-main;
+	}
+
+	.cu-shop-order-progress__title--current {
+		color: $shop-color-primary;
+		font-weight: $shop-font-weight-bold;
+	}
+
+	.cu-shop-order-progress__title--exception {
+		color: $shop-color-danger;
+		font-weight: $shop-font-weight-bold;
+	}
+
+	.cu-shop-order-progress__badge {
+		margin-left: 8rpx;
+		padding: 2rpx 10rpx;
+		border-radius: $shop-radius-base;
+		font-size: $shop-font-xs;
+		color: $shop-color-danger;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-order-progress__text {
+		margin-top: 6rpx;
+		font-size: $shop-font-xs;
+		line-height: $shop-line-base;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-order-progress__time {
+		margin-top: 6rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-order-progress__footer {
+		display: flex;
+		flex-direction: column;
+	}
+</style>

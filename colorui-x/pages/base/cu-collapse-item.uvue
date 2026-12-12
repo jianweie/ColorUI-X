@@ -1,0 +1,319 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" scroll-y="true" style="flex: 1">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">折叠项</text>
+				<text class="demo__sub">折叠面板里的单个可展开条目</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-collapse-item</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">文本</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-collapse :border="false">
+						<cu-collapse-item title="只有 title" :expanded="t1" @change="toggle('t1')"></cu-collapse-item>
+						<cu-collapse-item title="title + label" label="label 在 title 下方" :expanded="t2" @change="toggle('t2')">
+							<text class="demo__body-text">内容区。</text>
+						</cu-collapse-item>
+						<cu-collapse-item title="title + value" value="副值" :expanded="t3" @change="toggle('t3')"></cu-collapse-item>
+						<cu-collapse-item icon="cuIcon-homefill" title="左图标 cuIcon-homefill" :expanded="t4" @change="toggle('t4')"></cu-collapse-item>
+						<cu-collapse-item icon="cuIcon-phone" title="左图标 + label + value" label="三条同现" value="138****8888" :expanded="t5" @change="toggle('t5')"></cu-collapse-item>
+						<cu-collapse-item title="标题超长（负向对照：参考实现无 max-width 与省略号）" label="整段标题用来观察换行与右侧箭头区被挤压的表现，这里继续加长内容以逼近一行放不下" value="副值也很长" :expanded="t6" @change="toggle('t6')"></cu-collapse-item>
+						<cu-collapse-item :expanded="t7" @change="toggle('t7')">
+							<text class="demo__body-text">全空的边界：title / label / value / icon 都不传，只剩箭头与两条线。</text>
+						</cu-collapse-item>
+					</cu-collapse>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">title、label、value、icon 四条文本的同屏对照。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">箭头</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-collapse :border="false">
+						<cu-collapse-item title="isLink=true（默认），展开时箭头朝上" :expanded="l1" @change="toggle('l1')"></cu-collapse-item>
+						<cu-collapse-item title="isLink=false ⇒ 右侧箭头整块不渲染" :isLink="false" :expanded="l2" @change="toggle('l2')"></cu-collapse-item>
+					</cu-collapse>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">箭头方向由 expanded 决定，isLink 控制是否显示。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">禁用 / 动效</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-collapse :border="false">
+						<cu-collapse-item title="disabled=true ⇒ 不 emit、三段文字变灰" :disabled="true" :expanded="d1" @change="toggle('d1')"></cu-collapse-item>
+						<cu-collapse-item title="duration=0（无过渡窗口，可连点）" :duration="0" :expanded="d2" @change="toggle('d2')"></cu-collapse-item>
+						<cu-collapse-item title="duration=1000（一秒内二次点击被吞）" :duration="1000" :expanded="d3" @change="toggle('d3')"></cu-collapse-item>
+					</cu-collapse>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">disabled 不响应点击；duration 控制展开耗时。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">描边</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-collapse :border="false">
+						<cu-collapse-item title="border=true（默认）收起态：只有末尾线" :expanded="r1" @change="toggle('r1')"></cu-collapse-item>
+						<cu-collapse-item title="border=true 展开态：标题下线 + 末尾线" :expanded="true"></cu-collapse-item>
+						<cu-collapse-item title="border=false：两条线都没有" :border="false" :expanded="r3" @change="toggle('r3')"></cu-collapse-item>
+					</cu-collapse>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">父件外框与子件内框两条线的显隐。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">插槽</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-collapse :border="false">
+						<cu-collapse-item :expanded="s1" @change="toggle('s1')">
+							<template #icon>
+								<text class="demo__slot-text">槽 icon</text>
+							</template>
+							<template #title>
+								<text class="demo__slot-text">槽 title（覆盖 title prop）</text>
+							</template>
+							<template #value>
+								<text class="demo__slot-text">槽 value</text>
+							</template>
+							<template #right-icon>
+								<text class="demo__slot-text">槽 right-icon</text>
+							</template>
+							<text class="demo__body-text">默认 slot 的面板内容。</text>
+						</cu-collapse-item>
+						<cu-collapse-item title="只覆盖 title 槽，其余走 prop" icon="cuIcon-phone" value="副值">
+							<template #title>
+								<text class="demo__slot-text">只有标题被换成槽内容</text>
+							</template>
+							<text class="demo__body-text">label 没有槽位（参考实现也只透传 title / icon / value / right-icon 四个，:17-28）。</text>
+						</cu-collapse-item>
+					</cu-collapse>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">默认加 title、icon、value、right-icon 五个位。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">事件载荷</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">change 携带 name 与展开状态。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">未消费项</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-collapse :border="false">
+						<cu-collapse-item title="align=center 与 left 无差别" align="center" :expanded="u1" @change="toggle('u1')"></cu-collapse-item>
+						<cu-collapse-item title="clickable=false 与 true 无差别" :clickable="false" :expanded="u2" @change="toggle('u2')"></cu-collapse-item>
+						<cu-collapse-item title="url / linkType 不跳转" url="/pages/debug/icon" linkType="navigateTo" :expanded="u3" @change="toggle('u3')"></cu-collapse-item>
+						<cu-collapse-item title="expanded 由父件下发，本件不改它" :expanded="true" :duration="200"></cu-collapse-item>
+					</cu-collapse>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">照参考实现保留声明但不接线。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">自定义样式</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-collapse :border="false">
+						<cu-collapse-item title="customStyle 落根节点" :customStyle="itemStyle" :expanded="c1" @change="toggle('c1')"></cu-collapse-item>
+						<cu-collapse-item title="customClass 落根节点动态类唯一位" customClass="demo__custom-item" :expanded="c2" @change="toggle('c2')"></cu-collapse-item>
+					</cu-collapse>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customStyle 与 customClass 叠加生效。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的折叠项：title 与 label 与 value 为字符串、icon 为图标全名、disabled 与 isLink 与 border 为布尔、duration 为数字；change 携带 name 与展开态。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-collapse-item demo（波次 2 批次 E1）
+	// 取证：components/cu-collapse-item/cu-collapse-item.uvue:45-61（16 条 props）、:64（1 条 emit）、:6-33（模板消费点与五个 slot）、:104-118（onClick）
+
+	const echo = ref('尚未收到 change')
+
+	const t1 = ref(false)
+	const t2 = ref(false)
+	const t3 = ref(false)
+	const t4 = ref(false)
+	const t5 = ref(false)
+	const t6 = ref(false)
+	const t7 = ref(false)
+	const l1 = ref(false)
+	const l2 = ref(false)
+	const d1 = ref(false)
+	const d2 = ref(false)
+	const d3 = ref(false)
+	const r1 = ref(false)
+	const r3 = ref(false)
+	const s1 = ref(false)
+	const n1 = ref(false)
+	const n2 = ref(false)
+	const u1 = ref(false)
+	const u2 = ref(false)
+	const u3 = ref(false)
+	const c1 = ref(false)
+	const c2 = ref(false)
+
+	const itemStyle: UTSJSONObject = { 'padding-left': '20rpx', 'background-color': '#f5f5f5' }
+
+	function toggle(k: string) {
+		if (k == 't1') { t1.value = !t1.value }
+		if (k == 't2') { t2.value = !t2.value }
+		if (k == 't3') { t3.value = !t3.value }
+		if (k == 't4') { t4.value = !t4.value }
+		if (k == 't5') { t5.value = !t5.value }
+		if (k == 't6') { t6.value = !t6.value }
+		if (k == 't7') { t7.value = !t7.value }
+		if (k == 'l1') { l1.value = !l1.value }
+		if (k == 'l2') { l2.value = !l2.value }
+		if (k == 'd1') { d1.value = !d1.value }
+		if (k == 'd2') { d2.value = !d2.value }
+		if (k == 'd3') { d3.value = !d3.value }
+		if (k == 'r1') { r1.value = !r1.value }
+		if (k == 'r3') { r3.value = !r3.value }
+		if (k == 's1') { s1.value = !s1.value }
+		if (k == 'u1') { u1.value = !u1.value }
+		if (k == 'u2') { u2.value = !u2.value }
+		if (k == 'u3') { u3.value = !u3.value }
+		if (k == 'c1') { c1.value = !c1.value }
+		if (k == 'c2') { c2.value = !c2.value }
+	}
+
+	function onNamed(p: UTSJSONObject) {
+		const n = p.getString('name')
+		if (n == 'panel-a') {
+			n1.value = !n1.value
+		} else {
+			n2.value = !n2.value
+		}
+		echo.value = 'name=「' + n + '」 status=「' + p.getString('status') + '」'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.demo__echo {
+		margin-left: $cu-space-base;
+		margin-right: $cu-space-base;
+		margin-bottom: $cu-space-sm;
+		padding: $cu-space-sm;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+		background-color: $cu-bg-skeleton;
+		border-radius: $cu-radius-base;
+	}
+
+	.demo__body-text {
+		font-size: $cu-font-size-base;
+		line-height: 40rpx;
+		color: $cu-text-main;
+		flex-shrink: 1;
+	}
+
+	.demo__slot-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-color-red;
+		flex-shrink: 0;
+	}
+
+
+	.demo__custom-item {
+		background-color: $cu-bg-skeleton;
+	}
+</style>

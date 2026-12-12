@@ -1,0 +1,30 @@
+<!-- cu-shop-invoice-title-edit · 样例数据已内联为片段内字面量，不依赖全量库示例数据；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref(JSON.parseObject(`
+{
+	"id": "title-3001",
+	"title": "怀化南山田舍科技有限公司",
+	"titleType": "company",
+	"type": "special",
+	"taxNo": "91431200MA4L000000",
+	"bankName": "中国建设银行怀化鹤城支行",
+	"bankAccount": "4300128800001234567",
+	"companyAddress": "湖南省怀化市鹤城区迎丰中路 88 号",
+	"companyPhone": "0745-8888888",
+	"status": "issued",
+	"isDefault": true,
+	"createdAt": "2026-10-01T09:00:00+08:00"
+}
+`)!)
+
+function onInput() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-invoice-title-edit :data="data" @input="onInput" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

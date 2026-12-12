@@ -1,0 +1,51 @@
+// 支付纯计算（R4-C，方案 §6.3 pay-method-picker / result-page）：只读入参，不调支付 SDK、不写 store、不返回中文文案；提示文案由组件用 cuShopT 映射。
+
+export function normalizePayMethod(code: string): string {
+	const lower = code.toLowerCase()
+	if (lower == 'wechat') {
+		return 'wechat'
+	}
+	if (lower == 'alipay') {
+		return 'alipay'
+	}
+	if (lower == 'balance') {
+		return 'balance'
+	}
+	if (lower == 'unionpay') {
+		return 'unionpay'
+	}
+	return 'unknown'
+}
+
+export function nextPayStatus(current: string, event: string): string {
+	if (current == 'idle' && event == 'submit') {
+		return 'pending'
+	}
+	if (current == 'pending') {
+		if (event == 'success') {
+			return 'paid'
+		}
+		if (event == 'fail') {
+			return 'failed'
+		}
+		if (event == 'cancel') {
+			return 'cancelled'
+		}
+	}
+	return current
+}
+
+export function isFinalPayStatus(status: string): boolean {
+	return status == 'paid' || status == 'failed' || status == 'cancelled'
+}
+
+export function validatePayAmount(amountFen: number, balanceFen: number): UTSJSONObject {
+	let code = 'ok'
+	if (amountFen <= 0 || amountFen != Math.floor(amountFen)) {
+		code = 'amountInvalid'
+	} else if (balanceFen < amountFen) {
+		code = 'balanceNotEnough'
+	}
+	const out: UTSJSONObject = { valid: code == 'ok', code: code }
+	return out
+}

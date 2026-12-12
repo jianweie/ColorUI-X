@@ -1,0 +1,251 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（打开）</text></view>
+					<view class="shop-demo__btn" @tap="applyCanCancel"><text class="shop-demo__btn-t">可取消已选</text></view>
+					<view class="shop-demo__btn" @tap="applyNoReason"><text class="shop-demo__btn-t">无原因</text></view>
+					<view class="shop-demo__btn" @tap="applyBtntips"><text class="shop-demo__btn-t">按钮提示</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyCustomText"><text class="shop-demo__btn-t">自定义标题 / 按钮</text></view>
+					<view class="shop-demo__btn" @tap="applyBefore"><text class="shop-demo__btn-t">checkboxType=before</text></view>
+					<view class="shop-demo__btn" @tap="applyHeight"><text class="shop-demo__btn-t">高度 60%</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">取消原因与温馨提示为演示页字面量（字典无取消原因实体，参考实现 IreasonsObject 形状未定义，本件按 { reason } 消费）；订单号只读 mockOrder()，不改 mock 对象。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">点原因行单选；canCancelReason=true 时再次点已选项取消选择；「其他原因」文本框选填；提交发 submitBtn { item, textAreaValue, switchStatus }，switchStatus 以「其他原因文本是否非空」表达。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-order-cancel-panel :show="show" :popupTitle="popupTitle" :closeOnClickOverlay="closeOnClickOverlay"
+						:round="round" :height="height" :safeAreaInsetBottom="safeAreaInsetBottom" :warmTips="warmTips"
+						:cancelReason="cancelReason" :canCancelReason="canCancelReason" :reasonTitle="reasonTitle"
+						:submitText="submitText" :tipsTitle="tipsTitle" :checkboxType="checkboxType" :showBtntips="showBtntips"
+						@close="onClose" @submitBtn="onSubmit"></cu-shop-order-cancel-panel>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R5-1 演示页：order-cancel-panel（默认 / 可取消已选 / 无原因 / 按钮提示 / 自定义文案 / checkboxType=before / 高度 / 暗黑 / 品牌色）。
+	// 打开即弹层；关闭与提交都会收起。原因列表为演示字面量，订单号只读 mockOrder()。
+	import CuShopOrderCancelPanel from '@/pages/shop-order/components/cu-shop-order-cancel-panel/cu-shop-order-cancel-panel.uvue'
+	import { mockOrder } from '@/common/shop/examples/mock/index.uts'
+
+	const order = mockOrder()
+
+	const defaultTips: Array<any> = ['取消后订单将关闭，已支付金额原路退回', '优惠券与积分将在 1 个工作日内退还', '已发货订单请改用「申请退款」']
+	const reason1: UTSJSONObject = { reason: '不想买了' }
+	const reason2: UTSJSONObject = { reason: '信息填写错误，需要重新下单' }
+	const reason3: UTSJSONObject = { reason: '地址 / 联系方式需要修改' }
+	const reason4: UTSJSONObject = { reason: '其他渠道价格更优' }
+	const defaultReasons: Array<any> = [reason1, reason2, reason3, reason4]
+	const emptyReasons: Array<any> = []
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const show = ref<boolean>(false)
+	const popupTitle = ref<string>('')
+	const closeOnClickOverlay = ref<boolean>(true)
+	const round = ref<string>('24rpx')
+	const height = ref<string>('')
+	const safeAreaInsetBottom = ref<boolean>(true)
+	const warmTips = ref<Array<any>>(defaultTips)
+	const cancelReason = ref<Array<any>>(defaultReasons)
+	const canCancelReason = ref<boolean>(false)
+	const reasonTitle = ref<string>('')
+	const submitText = ref<string>('')
+	const tipsTitle = ref<string>('')
+	const checkboxType = ref<string>('back')
+	const showBtntips = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		popupTitle.value = ''
+		closeOnClickOverlay.value = true
+		round.value = '24rpx'
+		height.value = ''
+		safeAreaInsetBottom.value = true
+		warmTips.value = defaultTips
+		cancelReason.value = defaultReasons
+		canCancelReason.value = false
+		reasonTitle.value = ''
+		submitText.value = ''
+		tipsTitle.value = ''
+		checkboxType.value = 'back'
+		showBtntips.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		show.value = true
+		echoText.value = '档位：默认（订单 ' + order.getString('orderNo', '') + '）'
+	}
+
+	function applyCanCancel(): void {
+		resetAll()
+		canCancelReason.value = true
+		show.value = true
+		echoText.value = '档位：可取消已选（再次点击已选项取消选择）'
+	}
+
+	function applyNoReason(): void {
+		resetAll()
+		cancelReason.value = emptyReasons
+		show.value = true
+		echoText.value = '档位：无原因（空态）'
+	}
+
+	function applyBtntips(): void {
+		resetAll()
+		showBtntips.value = true
+		show.value = true
+		echoText.value = '档位：按钮提示（showBtntips=true）'
+	}
+
+	function applyCustomText(): void {
+		resetAll()
+		popupTitle.value = '取消本次订单'
+		reasonTitle.value = '请选择取消原因'
+		tipsTitle.value = '取消须知'
+		submitText.value = '确认取消'
+		show.value = true
+		echoText.value = '档位：自定义标题 / 按钮文案'
+	}
+
+	function applyBefore(): void {
+		resetAll()
+		checkboxType.value = 'before'
+		show.value = true
+		echoText.value = '档位：checkboxType=before'
+	}
+
+	function applyHeight(): void {
+		resetAll()
+		height.value = '60%'
+		show.value = true
+		echoText.value = '档位：高度 60%'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		show.value = true
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		show.value = true
+		echoText.value = '档位：品牌色'
+	}
+
+	function onClose(): void {
+		show.value = false
+		echoText.value = 'close'
+	}
+
+	function onSubmit(payload: UTSJSONObject): void {
+		show.value = false
+		const item = payload.getJSON('item')
+		const reason = item == null ? '' : item.getString('reason', '')
+		const text = payload.getString('textAreaValue', '')
+		const switchStatus = payload.getBoolean('switchStatus', false)
+		echoText.value = 'submitBtn（reason=' + reason + '；textAreaValue=' + text + '；switchStatus=' + switchStatus.toString() + '）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

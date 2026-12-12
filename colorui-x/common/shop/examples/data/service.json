@@ -1,0 +1,11 @@
+{
+	"id": "service-3001",
+	"type": "store",
+	"name": "南山田舍客服",
+	"avatar": "https://picsum.photos/seed/service-3001/80/80",
+	"phone": "400-000-0000",
+	"isOnline": true,
+	"workTime": "09:00–21:00",
+	"queueTip": "当前排队 2 人",
+	"rating": 4.9
+}

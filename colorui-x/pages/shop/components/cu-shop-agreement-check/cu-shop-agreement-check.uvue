@@ -1,0 +1,189 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<view :class="rowClass" @tap="onRow">
+			<view :class="boxClass">
+				<text v-if="checked" class="cu-shop-agreement-check__mark">✓</text>
+			</view>
+			<view class="cu-shop-agreement-check__segments">
+				<text class="cu-shop-agreement-check__prefix">{{ prefixText }}</text>
+				<text v-for="(item, index) in agreements" :key="index" class="cu-shop-agreement-check__link" @tap.stop="onLink(item)">{{ titleTextOf(item) }}</text>
+			</view>
+			<text v-if="required" class="cu-shop-agreement-check__required">*</text>
+		</view>
+		<text v-if="error != ''" class="cu-shop-agreement-check__error">{{ error }}</text>
+		<slot name="extra"></slot>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-agreement-check —— 协议勾选（R1-1，方案 §6.1 自研件）。
+	// 受控件：只发 update:checked，不本地改 checked；点协议名不切换勾选。
+	// 协议字段以 docs/01-交付与接入/电商数据字典.md 的 ShopAgreement 为准（id / type / title / url / isRequired / isChecked）。
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		checked: { type: Boolean, default: false },
+		agreements: { type: Array, default: (): Array<any> => [] },
+		required: { type: Boolean, default: true },
+		error: { type: String, default: '' },
+		disabled: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['update:checked', 'clickLink'])
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function titleOf(value: any | null): string {
+		return toObj(value).getString('title', '')
+	}
+
+	function titleTextOf(value: any | null): string {
+		return '《' + titleOf(value) + '》'
+	}
+
+	const prefixText = computed((): string => cuShopT('shop.agreementCheck.prefix'))
+
+	const rootClass = computed((): string => {
+		let base = 'cu-shop-agreement-check'
+		if (props.customClass != '') {
+			base = base + ' ' + props.customClass
+		}
+		return base
+	})
+
+	const rowClass = computed((): string => {
+		let base = 'cu-shop-agreement-check__row'
+		if (props.disabled) {
+			base = base + ' cu-shop-agreement-check__row--disabled'
+		}
+		return base
+	})
+
+	const boxClass = computed((): string => {
+		let base = 'cu-shop-agreement-check__box'
+		if (props.checked) {
+			base = base + ' cu-shop-agreement-check__box--checked'
+		}
+		if (props.error != '') {
+			base = base + ' cu-shop-agreement-check__box--error'
+		}
+		return base
+	})
+
+	function onRow(): void {
+		if (props.disabled) {
+			return
+		}
+		const payload: UTSJSONObject = { checked: !props.checked }
+		emit('update:checked', payload)
+	}
+
+	function onLink(item: any | null): void {
+		if (props.disabled) {
+			return
+		}
+		const payload: UTSJSONObject = { agreement: toObj(item) }
+		emit('clickLink', payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-agreement-check {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-sm;
+		background-color: $shop-bg-surface;
+		border-radius: $shop-radius-md;
+	}
+
+	.cu-shop-agreement-check__row {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-agreement-check__row--disabled {
+		opacity: 0.5;
+	}
+
+	.cu-shop-agreement-check__box {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 32rpx;
+		height: 32rpx;
+		margin-top: 4rpx;
+		margin-right: $shop-space-xs;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $shop-border-base;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-agreement-check__box--checked {
+		border-color: $shop-color-primary;
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-agreement-check__box--error {
+		border-color: $shop-color-danger;
+	}
+
+	.cu-shop-agreement-check__mark {
+		font-size: $shop-font-sm;
+		line-height: $shop-line-tight;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-agreement-check__segments {
+		display: flex;
+		flex: 1;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+	}
+
+	.cu-shop-agreement-check__prefix {
+		margin-right: $shop-space-xs;
+		font-size: $shop-font-base;
+		line-height: $shop-line-base;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-agreement-check__link {
+		margin-right: $shop-space-xs;
+		font-size: $shop-font-base;
+		line-height: $shop-line-base;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-agreement-check__required {
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-base;
+		line-height: $shop-line-base;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-agreement-check__error {
+		margin-top: $shop-space-xs;
+		font-size: $shop-font-sm;
+		line-height: $shop-line-base;
+		color: $shop-color-danger;
+	}
+</style>

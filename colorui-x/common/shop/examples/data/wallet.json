@@ -1,0 +1,8 @@
+{
+	"id": "wallet-1001",
+	"balanceFen": 500000,
+	"frozenFen": 0,
+	"updatedAt": "2026-10-30T09:00:00+08:00",
+	"canWithdraw": false,
+	"withdrawTip": "余额仅可消费，不支持提现"
+}

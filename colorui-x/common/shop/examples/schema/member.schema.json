@@ -1,0 +1,29 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/member.schema.json",
+	"title": "ShopMember",
+	"type": "object",
+	"required": [
+		"id",
+		"level",
+		"name",
+		"growth",
+		"nextGrowth",
+		"benefits",
+		"upgradeTip",
+		"renewText",
+		"expireAt"
+	],
+	"additionalProperties": false,
+	"properties": {
+		"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+		"level": { "type": "string", "enum": ["normal", "silver", "gold", "platinum", "diamond"] },
+		"name": { "type": "string", "maxLength": 60 },
+		"growth": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"nextGrowth": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"benefits": { "type": "array", "items": { "type": "string", "maxLength": 100 } },
+		"upgradeTip": { "type": "string", "maxLength": 200 },
+		"renewText": { "type": "string", "maxLength": 60 },
+		"expireAt": { "type": "string", "maxLength": 40 }
+	}
+}

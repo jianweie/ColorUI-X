@@ -1,0 +1,22 @@
+{
+	"id": "",
+	"goodsId": "",
+	"orderItemId": "",
+	"userName": "",
+	"avatar": "",
+	"score": 0,
+	"content": "",
+	"images": [],
+	"skuText": "",
+	"anonymous": false,
+	"status": "",
+	"tags": [],
+	"appendContent": "",
+	"appendImages": [],
+	"appendAt": "",
+	"reply": "",
+	"replyAt": "",
+	"likeCount": 0,
+	"liked": false,
+	"createdAt": ""
+}

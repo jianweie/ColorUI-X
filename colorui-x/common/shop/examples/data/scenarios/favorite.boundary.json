@@ -1,0 +1,11 @@
+{
+	"id": "favorite-9001-boundary",
+	"type": "shop",
+	"items": [
+		{ "id": "favorite-item-1-boundary", "type": "goods", "targetId": "goods-88001-boundary", "title": "南山田舍有机山茶油低温冷榨一级压榨野生木本油料高烟点家庭装 500ml 礼盒装（附赠油茶籽皂一块）Organic Cold-Pressed Camellia Oil Premium Gift Edition 🌾", "imageUrl": "https://picsum.photos/seed/favorite-9001-boundary/200/200", "priceFen": 999999999, "isInvalid": true, "invalidReason": "该商品已被商家下架并完成清仓，收藏记录保留但不可再次购买；如需同类商品可查看店铺推荐或在收藏夹管理态中批量取消收藏。" },
+		{ "id": "favorite-item-2-boundary", "type": "shop", "targetId": "shop-1001-boundary", "title": "南山田舍农业科技旗舰店（怀化鹤城区迎丰中路 88 号 3 栋）Nanshan-Tianshe-Oil-Tea-Estate-Flagship-Store", "imageUrl": "https://picsum.photos/seed/favorite-9001-boundary-shop/200/200", "priceFen": 0, "isInvalid": false, "invalidReason": "" }
+	],
+	"total": 999999,
+	"isEditing": true,
+	"invalidCount": 999
+}

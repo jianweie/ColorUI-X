@@ -1,0 +1,94 @@
+<template>
+	<view class="p-root">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 02 · 1px 边框与 currentColor</text>
+				<cu-tag text="已取证" type="success" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：1px 四边与 currentColor 取值对照</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：边框宽度可量、文字色随 color 变化</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/T1-7-色彩层.md · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<view class="p-border-top-1px"><text>border-top-width: 1px</text></view>
+		<view class="p-border-all-1px"><text>border-width: 1px</text></view>
+		<view class="p-border-bottom-half"><text>border-bottom-width: 0.5px</text></view>
+		<view class="p-border-shorthand-1px"><text>border: 1px solid hex</text></view>
+		<view class="p-height-1px"><text>height: 1px</text></view>
+		<view class="p-width-1px"><text>width: 1px</text></view>
+		<view class="p-color-cc"><text>color: currentColor</text></view>
+		<view class="p-border-shorthand-cc"><text>border: 1px solid currentColor</text></view>
+		<view class="p-border-color-cc"><text>border-color: currentColor</text></view>
+		<view class="p-bg-color-cc"><text>background-color: currentColor</text></view>
+		<view class="p-positive-control"><text>阳性对照：本行 gap 必须报 ERROR</text></view>
+	</view>
+</template>
+
+<!-- px 与 currentColor 取证页（主控代理，2026-10-17）。
+	取证对象 = docs/04-测试与验收/实测记录/T1-7-色彩层.md 第 10 节第 2、3 项：
+	  第 2 项 px 是「按属性放行」而非全局放行，`border-*-width: 1px` 这一族（结构层 base.css 区块 1/2 的细线全靠它）从未被真编译器验证过；
+	  第 3 项 currentColor 在 CSS 支持矩阵里没有任何条目，色彩层 `.line-*` 的 border-color 是否冗余取决于它。
+	判读方式：本页在 pages.json 已登记路由（会被编译），编译后按 `at pages/probe/px-color.uvue:<style 相对行>` 定位，
+	  行号换算 = 相对行 + 25（`<style>` 起于文件第 26 行 = 相对第 1 行）；阳性对照 `gap: 10px` 在文件第 81 行 = 相对第 56 行。
+	阳性对照：`.p-positive-control` 的 `gap: 10px` 是已知 ERROR（矩阵 d02 判过），若整份日志对本页零命中，
+	  说明取数失效而不是全部通过，须按 _css_gate.mjs 的配对数复核再下结论。
+	本特意保留已知缺陷，不计入非探针页门禁（_css_gate.mjs 排除 probe/ 路径）。 -->
+<style>
+	.p-root {
+		flex-direction: column;
+		padding: 10rpx;
+	}
+
+	.p-border-top-1px {
+		border-top-width: 1px;
+		border-top-style: solid;
+	}
+
+	.p-border-all-1px {
+		border-width: 1px;
+		border-style: solid;
+	}
+
+	.p-border-bottom-half {
+		border-bottom-width: 0.5px;
+		border-bottom-style: solid;
+	}
+
+	.p-border-shorthand-1px {
+		border: 1px solid #e54d42;
+	}
+
+	.p-height-1px {
+		height: 1px;
+		background-color: #8d8d8d;
+	}
+
+	.p-width-1px {
+		width: 1px;
+		height: 20rpx;
+		background-color: #8d8d8d;
+	}
+
+	.p-color-cc {
+		color: currentColor;
+	}
+
+	.p-border-shorthand-cc {
+		border: 1px solid currentColor;
+	}
+
+	.p-border-color-cc {
+		border-width: 1px;
+		border-style: solid;
+		border-color: currentColor;
+	}
+
+	.p-bg-color-cc {
+		background-color: currentColor;
+	}
+
+	.p-positive-control {
+		gap: 10px;
+	}
+</style>

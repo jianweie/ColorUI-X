@@ -1,0 +1,21 @@
+{
+	"id": "comment-4001",
+	"reviewId": "review-4001",
+	"userName": "山**客",
+	"avatar": "https://picsum.photos/seed/user-4001/80/80",
+	"score": 5,
+	"content": "油很香，包装仔细，山茶油炒菜没有怪味，家里老人也说好。",
+	"images": [
+		"https://picsum.photos/seed/comment-4001-1/600/600",
+		"https://picsum.photos/seed/comment-4001-2/600/600"
+	],
+	"videos": [],
+	"skuText": "500ml / 单瓶装",
+	"appendContent": "用了一个月再来追评，油色清亮，瓶口设计不挂油。",
+	"appendImages": [],
+	"reply": "感谢支持，欢迎复购",
+	"likeCount": 12,
+	"isLiked": false,
+	"createdAt": "2026-10-29T20:30:00+08:00",
+	"status": "published"
+}

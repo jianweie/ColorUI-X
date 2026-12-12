@@ -1,0 +1,425 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">索引列表</text>
+				<text class="demo__sub">右侧字母索引跳转的列表</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-index-list</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__listbox">
+						<cu-index-list>
+							<cu-index-item>
+								<cu-index-anchor text="A"></cu-index-anchor>
+								<view class="demo__row"><text class="demo__row-text">-A-1</text></view>
+								<view class="demo__row"><text class="demo__row-text">-A-2</text></view>
+							</cu-index-item>
+							<cu-index-item>
+								<cu-index-anchor text="B"></cu-index-anchor>
+								<view class="demo__row"><text class="demo__row-text">-B-1</text></view>
+							</cu-index-item>
+							<cu-index-item>
+								<cu-index-anchor text="C"></cu-index-anchor>
+								<view class="demo__row"><text class="demo__row-text">-C-1</text></view>
+								<view class="demo__row"><text class="demo__row-text">-C-2</text></view>
+							</cu-index-item>
+							<cu-index-item>
+								<cu-index-anchor text="D"></cu-index-anchor>
+								<view class="demo__row"><text class="demo__row-text">-D-1</text></view>
+							</cu-index-item>
+							<cu-index-item>
+								<cu-index-anchor text="E"></cu-index-anchor>
+								<view class="demo__row"><text class="demo__row-text">-E-1</text></view>
+							</cu-index-item>
+						</cu-index-list>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">默认 A-Z 加五个分组。本页字母条多实例叠压，只有最后一个实例收得到触摸，点字母请看第 9 节。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">插槽</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__listbox">
+						<cu-index-list>
+							<template v-slot:header>
+								<view class="demo__head-slot"><text class="demo__head-slot-text">header 槽：城市名搜索</text></view>
+							</template>
+							<cu-index-item>
+								<cu-index-anchor text="F"></cu-index-anchor>
+								<view class="demo__row"><text class="demo__row-text">-F-1</text></view>
+								<view class="demo__row"><text class="demo__row-text">-F-2</text></view>
+							</cu-index-item>
+							<cu-index-item>
+								<cu-index-anchor text="G"></cu-index-anchor>
+								<view class="demo__row"><text class="demo__row-text">-G-1</text></view>
+							</cu-index-item>
+							<template v-slot:footer>
+								<view class="demo__foot-slot"><text class="demo__foot-slot-text">footer 槽：共 2 组</text></view>
+							</template>
+						</cu-index-list>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">header 搜索条、默认列表、footer 提示条；头尾随列表体一起滚，不固定。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">自定义字母表</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__listbox">
+						<cu-index-list :indexList="customLetters">
+							<cu-index-item>
+								<cu-index-anchor text="热门"></cu-index-anchor>
+								<view class="demo__row"><text class="demo__row-text">#热门-1</text></view>
+							</cu-index-item>
+							<cu-index-item>
+								<cu-index-anchor text="常"></cu-index-anchor>
+								<view class="demo__row"><text class="demo__row-text">#常-1</text></view>
+							</cu-index-item>
+							<cu-index-item>
+								<cu-index-anchor text="AB"></cu-index-anchor>
+								<view class="demo__row"><text class="demo__row-text">#AB-1</text></view>
+							</cu-index-item>
+						</cu-index-list>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">indexList 含中文与非单字符时，字母条按整串显示，id 串同样按整字拼。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">空值回落</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__listbox">
+						<cu-index-list :indexList="emptyLetters">
+							<cu-index-item>
+								<cu-index-anchor text="Z"></cu-index-anchor>
+								<view class="demo__row"><text class="demo__row-text">-Z-1</text></view>
+							</cu-index-item>
+						</cu-index-list>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">indexList 传空数组时回落内置 A-Z，与第 1 节的字母条完全一致。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">颜色</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__listbox">
+						<cu-index-list :indexList="customLetters" activeColor="#e54d42" inactiveColor="#39b54a">
+							<cu-index-item>
+								<cu-index-anchor text="热门"></cu-index-anchor>
+								<view class="demo__row"><text class="demo__row-text">色值对照行</text></view>
+							</cu-index-item>
+						</cu-index-list>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__gap"></view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__listbox">
+						<cu-index-list :indexList="twoLetters" activeColor="" inactiveColor="">
+							<cu-index-item>
+								<cu-index-anchor text="H"></cu-index-anchor>
+								<view class="demo__row"><text class="demo__row-text">-H-1</text></view>
+							</cu-index-item>
+							<cu-index-item>
+								<cu-index-anchor text="I"></cu-index-anchor>
+								<view class="demo__row"><text class="demo__row-text">-I-1</text></view>
+							</cu-index-item>
+						</cu-index-list>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">activeColor 与 inactiveColor 两个色值；末格两个都给空串走空值观察。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">未消费项</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__listbox">
+						<cu-index-list :indexList="twoLetters" :sticky="false" :customNavHeight="88">
+							<cu-index-item>
+								<cu-index-anchor text="J"></cu-index-anchor>
+								<view class="demo__row"><text class="demo__row-text">-J-1</text></view>
+							</cu-index-item>
+							<cu-index-item>
+								<cu-index-anchor text="K"></cu-index-anchor>
+								<view class="demo__row"><text class="demo__row-text">-K-1</text></view>
+							</cu-index-item>
+						</cu-index-list>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">sticky 与 customNavHeight 声明未消费，传与不传观感应完全一致。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">边界</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__listbox">
+						<cu-index-list :indexList="twoLetters">
+							<view class="demo__body">
+								<text class="demo__body-text">默认槽里不放 item/锚点，只放一段超长正文，用来确认列表体（组件内 scroll-view）在没有锚点时仍可滚动且不报错：这是一段继续重复的超长文案，长度足够撑出可滚距离。</text>
+							</view>
+						</cu-index-list>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">列表体没有 cu-index-item、只有一个裸 view，另附超长文案分组。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">自定义样式</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__listbox">
+						<cu-index-list :indexList="twoLetters" :customStyle="boxStyle">
+							<cu-index-item>
+								<cu-index-anchor text="L"></cu-index-anchor>
+								<view class="demo__row"><text class="demo__row-text">-L-1</text></view>
+							</cu-index-item>
+						</cu-index-list>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__gap"></view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__listbox">
+						<cu-index-list :indexList="twoLetters" customClass="demo__custom-list">
+							<cu-index-item>
+								<cu-index-anchor text="M"></cu-index-anchor>
+								<view class="demo__row"><text class="demo__row-text">-M-1</text></view>
+							</cu-index-item>
+						</cu-index-list>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customStyle 与 customClass 叠加生效。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">拖动</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__listbox">
+						<cu-index-list customClass="demo__idxdrag">
+							<cu-index-item>
+								<cu-index-anchor text="N"></cu-index-anchor>
+								<view class="demo__row"><text class="demo__row-text">-N-1</text></view>
+								<view class="demo__row"><text class="demo__row-text">-N-2</text></view>
+								<view class="demo__row"><text class="demo__row-text">-N-3</text></view>
+							</cu-index-item>
+							<cu-index-item>
+								<cu-index-anchor text="O"></cu-index-anchor>
+								<view class="demo__row"><text class="demo__row-text">-O-1</text></view>
+								<view class="demo__row"><text class="demo__row-text">-O-2</text></view>
+								<view class="demo__row"><text class="demo__row-text">-O-3</text></view>
+							</cu-index-item>
+							<cu-index-item>
+								<cu-index-anchor text="P"></cu-index-anchor>
+								<view class="demo__row"><text class="demo__row-text">-P-1</text></view>
+								<view class="demo__row"><text class="demo__row-text">-P-2</text></view>
+								<view class="demo__row"><text class="demo__row-text">-P-3</text></view>
+							</cu-index-item>
+							<cu-index-item>
+								<cu-index-anchor text="Q"></cu-index-anchor>
+								<view class="demo__row"><text class="demo__row-text">-Q-1</text></view>
+								<view class="demo__row"><text class="demo__row-text">-Q-2</text></view>
+								<view class="demo__row"><text class="demo__row-text">-Q-3</text></view>
+							</cu-index-item>
+						</cu-index-list>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">沿右侧字母条从 N 按住拖到 Q，激活底色应逐档换字，列表体逐档滚到对应锚点。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">合法取值：indexList = 字符串数组（空数组回落内置 A-Z）、activeColor / inactiveColor = 任意 CSS 色值、sticky 与 customNavHeight 为声明未消费（参考实现模板零消费，见组件头注）；零事件（参考实现 grep 实测无 $emit）；三个槽 = header / 默认 / footer。跳转契约 = 字母条点按（@tap）或按住拖动（@touchstart / @touchmove，按字母条实测高度等分取字母）→ 锚点自带 id（cu-index-anchor-&lt;text&gt;）→ H5 / 小程序端走 scroll-into-view，App 端走组件自算的 scroll-top 数值（限制 32 的绕法，2026-10-27 起生效）；⚠ 字母条仍是 position:fixed 且每实例各画一条 → 一页多实例时全部叠在视口右缘，触摸只落在 DOM 最后一个实例，本页的点字母 / 拖动请一律用第 9 节（限制 33；absolute 改造已真机证伪并回退，见 docs/04-测试与验收/实测记录/平台限制绕法-2026-10-27.md）</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-index-list demo：本件零事件 → script 段只有页面侧数组常量与样式对象
+	// Array prop 一律用带类型标注的页面常量传入（模板内联数组字面量的元素类型推断本仓无实测）
+	const customLetters: string[] = ['热门', '常', 'AB']
+	const twoLetters: string[] = ['A', 'B']
+	const emptyLetters: string[] = []
+	// customStyle 传对象：同 pages/base/cu-input.uvue:169 的先例（只用尺寸类声明，页侧同样不落 hex）
+	const boxStyle: UTSJSONObject = { 'padding-top': '20rpx', 'padding-bottom': '20rpx' }
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+
+	/* 列表容器：组件内是 flex:1 的 scroll-view，必须由使用侧给有界高度 */
+	.demo__listbox {
+		display: flex;
+		flex-direction: column;
+		height: 500rpx;
+		flex-shrink: 0;
+		background-color: $cu-bg-surface;
+	}
+
+	.demo__gap {
+		height: $cu-space-sm;
+		flex-shrink: 0;
+	}
+
+	.demo__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		height: 72rpx;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+		flex-shrink: 0;
+		border-style: solid;
+		border-top-width: 0px;
+		border-right-width: 0px;
+		border-left-width: 0px;
+		border-bottom-width: 1px;
+		border-color: $cu-border-base;
+	}
+
+	.demo__row-text {
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+		flex-shrink: 0;
+	}
+
+	.demo__body {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-base;
+		flex-shrink: 0;
+	}
+
+	.demo__body-text {
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+	}
+
+	.demo__head-slot,
+	.demo__foot-slot {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		height: 72rpx;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+		flex-shrink: 0;
+		background-color: $cu-bg-grey-light;
+	}
+
+	.demo__head-slot-text,
+	.demo__foot-slot-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	/* 传给 customClass 的覆写类：与组件同特异性，靠使用者侧写在后覆盖 */
+	.demo__custom-list {
+		border-radius: $cu-radius-lg;
+	}
+
+	/* 第 9 节拖动格的 customClass：本页只用来给组件派生一个独占的字母条节点 id（barId），声明取「不改布局」的最小集 */
+	.demo__idxdrag {
+		flex-shrink: 0;
+	}
+</style>

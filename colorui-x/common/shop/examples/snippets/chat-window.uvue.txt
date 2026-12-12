@@ -1,0 +1,201 @@
+<!-- cu-shop-chat-window · 样例数据已内联为片段内字面量，不依赖全量库示例数据，图片已本地化（片段不联网）；复制片段前请把本包 examples/assets/images/ 整个目录拷到宿主项目 static/cu-shop-images/ 下，片段内图片引用形如 /static/cu-shop-images/xxx.jpg；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref<Array<any>>(JSON.parseArray(`
+[
+	{
+		"id": "msg-3001-1",
+		"type": "system",
+		"direction": "in",
+		"status": "sent",
+		"content": "",
+		"imageUrl": "",
+		"goods": {},
+		"order": {},
+		"systemText": "客服已接入，本次会话将全程加密",
+		"createdAt": "2026-10-30T18:00:00+08:00",
+		"sender": {
+			"id": "system",
+			"name": "系统消息",
+			"avatar": "",
+			"role": "system"
+		}
+	},
+	{
+		"id": "msg-3001-2",
+		"type": "text",
+		"direction": "in",
+		"status": "sent",
+		"content": "您好，请问有什么可以帮您？",
+		"imageUrl": "",
+		"goods": {},
+		"order": {},
+		"systemText": "",
+		"createdAt": "2026-10-30T18:00:30+08:00",
+		"sender": {
+			"id": "service-3001",
+			"name": "南山田舍客服",
+			"avatar": "/static/cu-shop-images/service-3001_80x80.jpg",
+			"role": "service"
+		}
+	},
+	{
+		"id": "msg-3001-3",
+		"type": "text",
+		"direction": "out",
+		"status": "failed",
+		"content": "图片好像没发出去，我再发一次",
+		"imageUrl": "",
+		"goods": {},
+		"order": {},
+		"systemText": "",
+		"createdAt": "2026-10-30T18:01:10+08:00",
+		"sender": {
+			"id": "user-1001",
+			"name": "刘**",
+			"avatar": "/static/cu-shop-images/user-1001_80x80.jpg",
+			"role": "user"
+		}
+	},
+	{
+		"id": "msg-3001-4",
+		"type": "goods",
+		"direction": "in",
+		"status": "sent",
+		"content": "",
+		"imageUrl": "",
+		"goods": {
+			"id": "goods-88001",
+			"title": "有机山茶油 500ml",
+			"imageUrl": "/static/cu-shop-images/goods-88001_200x200.jpg",
+			"priceFen": 12800
+		},
+		"order": {},
+		"systemText": "",
+		"createdAt": "2026-10-30T18:01:40+08:00",
+		"sender": {
+			"id": "service-3001",
+			"name": "南山田舍客服",
+			"avatar": "/static/cu-shop-images/service-3001_80x80.jpg",
+			"role": "service"
+		}
+	},
+	{
+		"id": "msg-3001-5",
+		"type": "image",
+		"direction": "out",
+		"status": "sending",
+		"content": "",
+		"imageUrl": "/static/cu-shop-images/chat-3001-image_600x800.jpg",
+		"goods": {},
+		"order": {},
+		"systemText": "",
+		"createdAt": "2026-10-30T18:02:00+08:00",
+		"sender": {
+			"id": "user-1001",
+			"name": "刘**",
+			"avatar": "/static/cu-shop-images/user-1001_80x80.jpg",
+			"role": "user"
+		}
+	},
+	{
+		"id": "msg-3001-6",
+		"type": "order",
+		"direction": "in",
+		"status": "sent",
+		"content": "",
+		"imageUrl": "",
+		"goods": {},
+		"order": {
+			"id": "1927364500123456789",
+			"orderNo": "SO2026102800012345",
+			"status": "pending-receipt",
+			"statusText": "",
+			"shop": {
+				"id": "shop-1001",
+				"name": "南山田舍旗舰店",
+				"logoUrl": "/static/cu-shop-images/shop-1001_80x80.jpg"
+			},
+			"items": [],
+			"amounts": {
+				"goodsFen": 28000,
+				"freightFen": 0,
+				"discountFen": 0,
+				"couponFen": 0,
+				"pointsFen": 0,
+				"taxFen": 0,
+				"payableFen": 28000,
+				"paidFen": 28000,
+				"refundedFen": 0
+			},
+			"address": {
+				"id": "addr-2001",
+				"name": "刘**",
+				"phone": "138****6688",
+				"province": "湖南省",
+				"city": "怀化市",
+				"district": "鹤城区",
+				"street": "迎丰街道",
+				"detail": "迎丰中路 88 号",
+				"regionIds": [
+					"430000",
+					"431200",
+					"431202"
+				],
+				"isDefault": false,
+				"tag": "home"
+			},
+			"payment": {
+				"method": "wechat",
+				"amountFen": 28000,
+				"paidAt": "2026-10-28T10:12:33+08:00",
+				"transactionNo": "4200002185202610281234567890"
+			},
+			"delivery": {
+				"type": "express",
+				"feeFen": 0,
+				"carrierName": "顺丰速运",
+				"trackingNo": "SF1234567890123",
+				"estimatedAt": "2026-10-31T18:00:00+08:00"
+			},
+			"invoice": {
+				"type": "normal",
+				"titleType": "personal",
+				"title": "",
+				"taxNo": "",
+				"status": "issued",
+				"amountFen": 28000
+			},
+			"actions": [],
+			"remark": "",
+			"afterSaleId": "",
+			"afterSaleDeadline": "",
+			"countdownMs": 0,
+			"createdAt": "2026-10-28T10:11:02+08:00",
+			"paidAt": "2026-10-28T10:12:33+08:00",
+			"shippedAt": "2026-10-29T09:30:00+08:00",
+			"finishedAt": "",
+			"closedAt": ""
+		},
+		"systemText": "",
+		"createdAt": "2026-10-30T18:02:30+08:00",
+		"sender": {
+			"id": "service-3001",
+			"name": "南山田舍客服",
+			"avatar": "/static/cu-shop-images/service-3001_80x80.jpg",
+			"role": "service"
+		}
+	}
+]
+`)!)
+
+function onSend() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-chat-window :messages="data" @send="onSend" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

@@ -1,0 +1,12 @@
+[
+	{ "id": "cate-1001", "name": "粮油米面", "iconUrl": "https://picsum.photos/seed/cate-1001/80/80", "imageUrl": "https://picsum.photos/seed/cate-1001/200/200", "level": 1, "parentId": "", "sort": 10, "goodsCount": 128 },
+	{ "id": "cate-1002", "name": "山珍干货", "iconUrl": "https://picsum.photos/seed/cate-1002/80/80", "imageUrl": "https://picsum.photos/seed/cate-1002/200/200", "level": 1, "parentId": "", "sort": 20, "goodsCount": 86 },
+	{ "id": "cate-1003", "name": "茶叶饮品", "iconUrl": "https://picsum.photos/seed/cate-1003/80/80", "imageUrl": "", "level": 1, "parentId": "", "sort": 30, "goodsCount": 64 },
+	{ "id": "cate-1004", "name": "腊味熟食", "iconUrl": "https://picsum.photos/seed/cate-1004/80/80", "imageUrl": "", "level": 1, "parentId": "", "sort": 40, "goodsCount": 52 },
+	{ "id": "cate-1101", "name": "食用油", "iconUrl": "", "imageUrl": "https://picsum.photos/seed/cate-1101/200/200", "level": 2, "parentId": "cate-1001", "sort": 11, "goodsCount": 48 },
+	{ "id": "cate-1102", "name": "大米杂粮", "iconUrl": "", "imageUrl": "https://picsum.photos/seed/cate-1102/200/200", "level": 2, "parentId": "cate-1001", "sort": 12, "goodsCount": 80 },
+	{ "id": "cate-1201", "name": "野生菌", "iconUrl": "", "imageUrl": "https://picsum.photos/seed/cate-1201/200/200", "level": 2, "parentId": "cate-1002", "sort": 21, "goodsCount": 36 },
+	{ "id": "cate-1202", "name": "蜂蜜", "iconUrl": "", "imageUrl": "", "level": 2, "parentId": "cate-1002", "sort": 22, "goodsCount": 28 },
+	{ "id": "cate-110101", "name": "山茶油", "iconUrl": "", "imageUrl": "", "level": 3, "parentId": "cate-1101", "sort": 111, "goodsCount": 24 },
+	{ "id": "cate-110102", "name": "菜籽油", "iconUrl": "", "imageUrl": "", "level": 3, "parentId": "cate-1101", "sort": 112, "goodsCount": 24 }
+]

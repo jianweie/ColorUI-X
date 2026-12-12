@@ -1,0 +1,132 @@
+// 物流纯计算（R7-C，方案 §6.8 logistics-timeline / pickup-point）：只读入参，不读 store、不调平台 API、不返回 UI 文案。
+// 字段口径以 B1 字典为准：节点时间键 createdAt、节点文案键 text，自提点距离键 distance。
+
+function compareText(a: string, b: string): number {
+	const len = a.length < b.length ? a.length : b.length
+	for (let i = 0; i < len; i++) {
+		const ca = a.charCodeAt(i)!
+		const cb = b.charCodeAt(i)!
+		if (ca < cb) {
+			return -1
+		}
+		if (ca > cb) {
+			return 1
+		}
+	}
+	if (a.length < b.length) {
+		return -1
+	}
+	if (a.length > b.length) {
+		return 1
+	}
+	return 0
+}
+
+// 稳定倒序：createdAt 相同保持原相对顺序；缺键或空串按原顺序追加到末尾；返回新数组。
+export function sortLogisticsNodes(nodes: Array<any>): Array<any> {
+	const dated: Array<any> = []
+	const undated: Array<any> = []
+	for (let i = 0; i < nodes.length; i++) {
+		const node = nodes[i] as UTSJSONObject
+		if (node.getString('createdAt', '') == '') {
+			undated.push(nodes[i])
+		} else {
+			dated.push(nodes[i])
+		}
+	}
+	let sorted: Array<any> = []
+	for (let i = 0; i < dated.length; i++) {
+		const current = dated[i] as UTSJSONObject
+		const currentAt = current.getString('createdAt', '')
+		let insertAt = sorted.length
+		for (let j = 0; j < sorted.length; j++) {
+			const previous = sorted[j] as UTSJSONObject
+			if (compareText(currentAt, previous.getString('createdAt', '')) > 0) {
+				insertAt = j
+				break
+			}
+		}
+		const next: Array<any> = []
+		for (let k = 0; k < sorted.length; k++) {
+			if (k == insertAt) {
+				next.push(current)
+			}
+			next.push(sorted[k])
+		}
+		if (insertAt == sorted.length) {
+			next.push(current)
+		}
+		sorted = next
+	}
+	const out: Array<any> = []
+	for (let i = 0; i < sorted.length; i++) {
+		out.push(sorted[i])
+	}
+	for (let i = 0; i < undated.length; i++) {
+		out.push(undated[i])
+	}
+	return out
+}
+
+function indexOfKey(keys: Array<string>, key: string): number {
+	for (let i = 0; i < keys.length; i++) {
+		if (keys[i] == key) {
+			return i
+		}
+	}
+	return -1
+}
+
+// createdAt + text 全同视为重复，保留首次出现；返回新数组，不改入参。
+export function mergeLogisticsNodes(nodes: Array<any>): Array<any> {
+	const out: Array<any> = []
+	const keys: Array<string> = []
+	for (let i = 0; i < nodes.length; i++) {
+		const node = nodes[i] as UTSJSONObject
+		const key = node.getString('createdAt', '') + '|' + node.getString('text', '')
+		if (indexOfKey(keys, key) >= 0) {
+			continue
+		}
+		keys.push(key)
+		out.push(nodes[i])
+	}
+	return out
+}
+
+function trimSpace(text: string): string {
+	let start = 0
+	let end = text.length
+	while (start < end) {
+		const ch = text.charAt(start)
+		if (ch != ' ' && ch != '\t' && ch != '\n' && ch != '\r') {
+			break
+		}
+		start++
+	}
+	while (end > start) {
+		const ch = text.charAt(end - 1)
+		if (ch != ' ' && ch != '\t' && ch != '\n' && ch != '\r') {
+			break
+		}
+		end--
+	}
+	return text.substring(start, end)
+}
+
+export function normalizeCarrierCode(code: string): string {
+	return trimSpace(code).toUpperCase()
+}
+
+export function formatDistanceMeters(meters: number): string {
+	let value = meters
+	if (value < 0) {
+		value = 0
+	}
+	if (value < 1000) {
+		return Math.round(value).toString() + 'm'
+	}
+	const tenths = Math.round(value / 100)
+	const whole = Math.floor(tenths / 10)
+	const fraction = tenths - whole * 10
+	return whole.toString() + '.' + fraction.toString() + 'km'
+}

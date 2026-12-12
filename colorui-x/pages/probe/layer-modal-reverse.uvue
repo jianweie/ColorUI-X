@@ -1,0 +1,36 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass" direction="vertical" style="flex: 1">
+		<text class="probe__t">台账 6 补证页：本仓已核实 App-Android 的 uiautomator 不暴露页面文本（集成记录 §5-m），demo 页的「点按钮开层」在真机自动化里做不到 ⇒ 本页把触发条件写死为已触发态，让弹层本体出现在初始截图里。判读三问：①本体是否出现且几何正确；②遮罩是否把页面内容压暗；③面板内文案是否被裁。</text>
+		<text class="lp__body">修复复验页（台账 6 新缺陷 1）：negativeTop 的落点已从 .cu-modal 的负 margin 改挂到 cu-popup 内容盒的 margin-bottom。修复前实测框体 y=1217..1885（父盒高 669 = 框高 809 − 140，标题首行被父盒顶边裁掉半截）。修复后预测：外盒 = 809 + 160rpx(280px) 被居中 ⇒ 可见框 y≈1007..1816、x=306..1005（宽 700px = 400rpx），标题两行完整。本行同时补 showCancelButton=true，让 buttonReverse 的左右序第一次真正上屏（修复前该档因默认 false 从未渲染取消按钮）。</text>
+		<cu-modal :show="true" title="buttonReverse + 窄框 + negativeTop" content="按钮左右序应被反转（确认在左、取消在右），宽度收成 400rpx，整框上移 negativeTop=40。" confirmText="确认" cancelText="取消" :showCancelButton="true" :button-reverse="true" width="400rpx" :negative-top="40" confirmColor="#e54d42" cancelColor="#39b54a"></cu-modal>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+		// 台账 6 探针页：layer-modal-reverse —— 组件本体在初始态即挂载（触发 prop 写死生效值）
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.probe__t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+</style>

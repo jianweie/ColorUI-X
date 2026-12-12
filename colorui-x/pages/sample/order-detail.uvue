@@ -1,0 +1,327 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" direction="vertical" style="flex: 1">
+		<view class="sample__head">
+			<text class="sample__title">工单 {{ headNo }}</text>
+			<text class="sample__sub">推进表 T3-4 示例工程：把本仓已判定「符合」的组件按真实业务场景（设备巡检工单）拼成一页，不做变体堆砌。本页每条组件写法都取自对应 demo 页里实测过的档，未实测的属性组合不在这里首次尝试。</text>
+		</view>
+
+		<view v-if="isNotFound" class="sample__missing">
+			<text class="sample__missing-text">未找到工单 {{ orderNo }}</text>
+			<text class="sample__missing-sub">本次运行会话内没有该单号；示例工程不读持久化数据，也不补造记录。</text>
+		</view>
+
+		<!-- 首单：目录直接进入（无 no）或显式传该单号时，保留原详情、缺陷登记与现场说明 -->
+		<view v-else-if="isOriginalOrder">
+			<cu-card title="工单概要">
+				<view class="sample__row">
+					<cu-avatar :size="56" text="刘"></cu-avatar>
+					<view class="sample__col">
+						<text class="sample__line1">报修人 刘长海 · 3 号楼配电柜季度巡检</text>
+						<text class="sample__line2">受理班组：东侧机电班　·　计划时限 2026-10-20 18:00</text>
+					</view>
+				</view>
+				<view class="sample__row">
+					<cu-tag text="处理中" type="warning" size="mini"></cu-tag>
+					<cu-tag text="急单" type="error" size="mini" :plain="true"></cu-tag>
+					<cu-tag text="已派单" type="success" size="mini"></cu-tag>
+				</view>
+			</cu-card>
+
+			<cu-gap :height="12"></cu-gap>
+
+			<cu-card title="结算">
+				<view class="sample__row">
+					<text class="sample__line1">工时费（元）</text>
+					<cu-count-to :endVal="2860" :decimals="2" separator="," :fontSize="34" :bold="true"></cu-count-to>
+				</view>
+				<text class="sample__line2">含夜间出勤 1 次、备件 2 件；实际结算以现场签单为准</text>
+			</cu-card>
+
+			<cu-gap :height="12"></cu-gap>
+
+			<cu-cell-group title="客户与设备">
+				<cu-cell title="客户名称" value="南山田舍科技（怀化）"></cu-cell>
+				<cu-cell title="设备编号" value="PDS-G-0311" :border="true"></cu-cell>
+				<cu-cell title="上次巡检" value="2026-07-18"></cu-cell>
+				<cu-cell title="联系电话" value="138****0000"></cu-cell>
+				<cu-cell title="缺陷登记（点我回显）" value="未登记" :clickable="true" name="defect" @click="onCell"></cu-cell>
+				<view class="sample__echo">
+					<text class="sample__echo-text">{{ echo }}</text>
+				</view>
+			</cu-cell-group>
+
+			<cu-gap :height="12"></cu-gap>
+
+			<cu-card title="处理记录">
+				<cu-timeline>
+					<cu-timeline-item time="10-18 09:20" content="客户报修：3 号楼配电柜温升报警，现场断电待检。" color="#39b54a"></cu-timeline-item>
+					<cu-timeline-item time="10-18 14:05" content="东侧机电班接单并联系物业，约定 10-20 上午入场。" color="#f37b1d"></cu-timeline-item>
+					<cu-timeline-item time="10-19 08:40" content="已完成红外测温，疑似母排接触电阻偏大，备件已申领。" color="#2976ff"></cu-timeline-item>
+				</cu-timeline>
+			</cu-card>
+
+			<cu-divider text="现场说明"></cu-divider>
+
+			<view class="sample__note">
+				<text class="sample__note-text">柜内 B 相母排连接处温升 38K，超允许值；已要求停电挂牌，禁止带负荷操作。备件（同规格铜连接板 2 件）由仓库出库单 CK-2231 领用，安装扭矩按 45N·m 复核，完工后需拍照回传并由客户在工单上签字。</text>
+			</view>
+		</view>
+
+		<!-- 另两单与新单：同一详情页按单号展示对应记录；首单特有的结算、旧处理记录、现场说明都不在这里 -->
+		<view v-else>
+			<cu-card title="工单概要">
+				<view class="sample__row">
+					<cu-avatar :size="56" text="单"></cu-avatar>
+					<view class="sample__col">
+						<text class="sample__line1">示例工程本次运行会话内的工单</text>
+						<text class="sample__line2">单号 {{ detail.no }}　·　状态 {{ detail.status }}</text>
+					</view>
+				</view>
+				<view class="sample__row">
+					<cu-tag :text="detail.status" :type="statusTagType(detail.status)" size="mini"></cu-tag>
+					<cu-tag v-if="detail.urgent" text="急单" type="error" size="mini" :plain="true"></cu-tag>
+					<cu-tag v-else text="普通" type="info" size="mini"></cu-tag>
+				</view>
+			</cu-card>
+
+			<cu-gap :height="12"></cu-gap>
+
+			<cu-cell-group title="客户与设备">
+				<cu-cell title="客户名称" :value="display(detail.customer)"></cu-cell>
+				<cu-cell title="设备编号" :value="display(detail.device)" :border="true"></cu-cell>
+				<cu-cell title="联系电话" :value="display(detail.phone)"></cu-cell>
+			</cu-cell-group>
+
+			<cu-gap :height="12"></cu-gap>
+
+			<cu-card mode="article" title="缺陷描述">
+				<view class="sample__block">
+					<text v-if="detail.description != ''" class="sample__para">{{ detail.description }}</text>
+					<text v-else class="sample__para">未填写描述</text>
+				</view>
+			</cu-card>
+		</view>
+
+		<cu-line v-if="!isNotFound" :margin="12"></cu-line>
+
+		<view v-if="!isNotFound" class="sample__actions">
+			<cu-button type="primary" text="确认完工" :throttleTime="800" @click="onFinish"></cu-button>
+			<cu-button type="default" text="转派他人" :plain="true" @click="onAssign"></cu-button>
+		</view>
+
+		<view v-if="!isNotFound" class="sample__echo">
+			<text class="sample__echo-text">{{ action }}</text>
+		</view>
+
+		<cu-gap :height="24"></cu-gap>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+	import type { SampleOrder } from './sample-orders.uts'
+	import { findSampleOrder } from './sample-orders.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// 示例工程页：只使用在 demo 页里已实测过的档位；hex 只出现在「使用者传给组件的颜色 prop」这一例外形态（编码基线 §6.2），
+	// <style> 段全部走 token，不写字面色值。
+	const echo = ref('尚未点击缺陷登记')
+	const action = ref('尚未触发底部操作')
+	// 页面参数单号；空串代表从目录直接进入
+	const orderNo = ref('')
+	const order = ref<SampleOrder | null>(null)
+	// 首单独占一支：结算、旧处理记录、现场说明只在它这显示
+	const isOriginalOrder = ref(true)
+
+	const ORIGINAL_NO = 'GD-2026-1019-027'
+
+	const isNotFound = computed((): boolean => orderNo.value != '' && order.value == null)
+
+	const headNo = computed((): string => isOriginalOrder.value ? ORIGINAL_NO : orderNo.value)
+
+	// 非首单要展示的字段；未找到时落在未找到分支，这份空记录不会被渲染
+	const detail = computed((): SampleOrder => {
+		const o = order.value
+		if (o != null) {
+			return o
+		}
+		return {
+			no: orderNo.value,
+			customer: '',
+			device: '',
+			phone: '',
+			description: '',
+			urgent: false,
+			status: ''
+		}
+	})
+
+	// 参数读取照 pages/promo/index.uvue:207：括号取值 + 类型守卫（mp-weixin 端 getString 恒回 null，台账 226）
+	onLoad((q: UTSJSONObject): void => {
+		const raw = q['no']
+		let no = ''
+		if (typeof raw == 'string' && raw != '') {
+			no = (raw as string).trim()
+		}
+		orderNo.value = no
+		if (no == '') {
+			isOriginalOrder.value = true
+			return
+		}
+		order.value = findSampleOrder(no)
+		isOriginalOrder.value = (no == ORIGINAL_NO)
+	})
+
+	// 状态到 cu-tag 档位的映射，与列表卡片既有配色一致
+	function statusTagType(status: string): string {
+		if (status == '已完工') {
+			return 'success'
+		}
+		if (status == '处理中') {
+			return 'warning'
+		}
+		return 'primary'
+	}
+
+	// 种子缺设备 / 电话时如实写「未登记」，不沿用首单的值
+	function display(v: string): string {
+		return v == '' ? '未登记' : v
+	}
+
+	// uts 无函数提升，必须先定义后调用；cu-cell 的 @click 载荷是 UTSJSONObject，取字段走 getString（照抄 pages/index/index.uvue:137 的已验证写法）
+	function onCell(e: UTSJSONObject) {
+		echo.value = '收到 @click，payload.name = ' + e.getString('name')
+	}
+
+	function onFinish() {
+		action.value = '已提交完工（演示用，不写后端）'
+	}
+
+	function onAssign() {
+		action.value = '已转入待派单列表（演示用）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.sample__head {
+		padding-top: $cu-space-lg;
+		padding-bottom: $cu-space-sm;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+	}
+
+	.sample__title {
+		font-size: $cu-font-size-xl;
+		color: $cu-text-main;
+	}
+
+	.sample__sub {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.sample__missing {
+		display: flex;
+		flex-direction: column;
+		margin-left: $cu-space-base;
+		margin-right: $cu-space-base;
+		padding-top: $cu-space-base;
+		padding-bottom: $cu-space-base;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+		background-color: $cu-bg-surface;
+		border-radius: $cu-radius-base;
+	}
+
+	.sample__missing-text {
+		font-size: $cu-font-size-lg;
+		color: $cu-text-main;
+	}
+
+	.sample__missing-sub {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	/* article 卡内容区是行向，多子节点要自带列向容器（同 ol__cardcol 的既有做法） */
+	.sample__block {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+	}
+
+	.sample__para {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.sample__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: $cu-space-xs;
+	}
+
+	.sample__col {
+		display: flex;
+		flex-direction: column;
+		flex-shrink: 1;
+		margin-left: $cu-space-sm;
+	}
+
+	.sample__line1 {
+		font-size: $cu-font-size-md;
+		color: $cu-text-main;
+	}
+
+	.sample__line2 {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.sample__note {
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+	}
+
+	.sample__note-text {
+		font-size: $cu-font-size-sm;
+		line-height: 44rpx;
+		color: $cu-text-main;
+	}
+
+	.sample__actions {
+		display: flex;
+		flex-direction: row;
+		justify-content: space-between;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+	}
+
+	.sample__echo {
+		margin-top: $cu-space-sm;
+		margin-left: $cu-space-base;
+		margin-right: $cu-space-base;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+		background-color: $cu-bg-grey-light;
+	}
+
+	.sample__echo-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+		text-align: center;
+	}
+</style>

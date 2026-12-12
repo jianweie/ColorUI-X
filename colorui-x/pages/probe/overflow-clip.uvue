@@ -1,0 +1,127 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass" direction="vertical" style="flex: 1">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 11 · cu-read-more 裁切隔离</text>
+				<cu-tag text="已取证" type="success" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：定高盒五档与十行内容对照</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：盒高落声明的 240rpx，有无 overflow 同裁</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/03-规则与台账/待处理问题.md · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<text class="probe__t">台账 8② 隔离页：`cu-read-more` 的 showHeight=120（→ 内联 240rpx ≈ 420px）档在 _shots/w2/cu-read-more.png 里 8 行内容完整可见、未见裁切，
+		组件链路是 `.cu-read-more__content { overflow: hidden }`（cu-read-more.uvue:120）+ 收起态内联 `height: showHeight*2 rpx`（:67）。
+		两个变量分不开：一是内联高到底落没落，二是 App-Android 对定高盒的 overflow:hidden 裁不裁（CSS 支持矩阵 :96 只证到语法层）。
+		本页用「灰底 = 盒高、深字 = 内容」把两者拆开量：①灰底纵向段若 ≈420px ⇒ 定高生效；②深字段若长过灰底 ⇒ overflow 不裁；③两者都到界 ⇒ 组件写法没问题，是 demo 内容本来就装得下。</text>
+
+		<text class="probe__h">O1 内联 height:240rpx + 类 overflow:hidden + 10 行内容</text>
+		<view class="probe__clip" style="height:240rpx;"><text class="probe__line" v-for="(l, n) in lines" :key="n">{{ l }}</text></view>
+
+		<text class="probe__h">O2 同 O1 但去掉 overflow:hidden（对照：内容应溢出灰底之外可见）</text>
+		<view class="probe__plain" style="height:240rpx;"><text class="probe__line" v-for="(l, n) in lines" :key="n">{{ l }}</text></view>
+
+		<text class="probe__h">O3 高度改写在类里（240rpx）+ overflow:hidden</text>
+		<view class="probe__clip3"><text class="probe__line" v-for="(l, n) in lines" :key="n">{{ l }}</text></view>
+
+		<text class="probe__h">O4 类里只给 max-height:240rpx + overflow:hidden</text>
+		<view class="probe__clip4"><text class="probe__line" v-for="(l, n) in lines" :key="n">{{ l }}</text></view>
+
+		<text class="probe__h">O5 逐字复现组件三层：外盒无高 → content 内联高+overflow → inner flex-shrink:1</text>
+		<view class="probe__root">
+			<view class="probe__clip" style="height:240rpx;">
+				<view class="probe__inner"><text class="probe__line" v-for="(l, n) in lines" :key="n">{{ l }}</text></view>
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// 台账 8② 探针页：定高盒 + overflow:hidden 在 App-Android 是否裁子内容（决定 cu-read-more 的折叠是不是真缺陷）
+	const lines: string[] = [
+		'第 1 行 · 折叠容器内的正文样本，用来把「墨带高」与「盒高」量成两个数',
+		'第 2 行 · 折叠容器内的正文样本，用来把「墨带高」与「盒高」量成两个数',
+		'第 3 行 · 折叠容器内的正文样本，用来把「墨带高」与「盒高」量成两个数',
+		'第 4 行 · 折叠容器内的正文样本，用来把「墨带高」与「盒高」量成两个数',
+		'第 5 行 · 折叠容器内的正文样本，用来把「墨带高」与「盒高」量成两个数',
+		'第 6 行 · 折叠容器内的正文样本，用来把「墨带高」与「盒高」量成两个数',
+		'第 7 行 · 折叠容器内的正文样本，用来把「墨带高」与「盒高」量成两个数',
+		'第 8 行 · 折叠容器内的正文样本，用来把「墨带高」与「盒高」量成两个数',
+		'第 9 行 · 折叠容器内的正文样本，用来把「墨带高」与「盒高」量成两个数',
+		'第 10 行 · 折叠容器内的正文样本，用来把「墨带高」与「盒高」量成两个数'
+	]
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.probe__t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.probe__h {
+		margin-top: $cu-space-sm;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-main;
+	}
+
+	/* 灰底 = 声明的盒高；量 #e7ebed 纵向段即「盒是否落高」 */
+	.probe__clip {
+		overflow: hidden;
+		background-color: $cu-bg-grey-light;
+	}
+
+	/* O2 不写 overflow，其余同 .probe__clip */
+	.probe__plain {
+		background-color: $cu-bg-grey-light;
+	}
+
+	/* O3 高度进类 */
+	.probe__clip3 {
+		height: 240rpx;
+		overflow: hidden;
+		background-color: $cu-bg-grey-light;
+	}
+
+	/* O4 max-height */
+	.probe__clip4 {
+		max-height: 240rpx;
+		overflow: hidden;
+		background-color: $cu-bg-grey-light;
+	}
+
+	/* O5 外层无高（组件根的做法） */
+	.probe__root {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.probe__inner {
+		flex-shrink: 1;
+	}
+
+	/* 正文行：深字，量 #333333 纵向段即「内容需要的高」 */
+	.probe__line {
+		font-size: $cu-font-size-sm;
+		line-height: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+</style>

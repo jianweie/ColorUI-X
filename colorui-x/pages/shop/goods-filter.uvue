@@ -1,0 +1,220 @@
+<template>
+	<scroll-view class="shop-demo" direction="vertical">
+		<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">默认</text>
+			<view class="shop-demo__btn"><cu-button text="打开筛选（默认）" @click="openSec('default')"></cu-button></view>
+			<cu-shop-goods-filter :visible="activeSec == 'default'" :priceRanges="priceDefault"
+				:filterAttrs="attrsDefault" :selectedAddress="'湖南省 怀化市'" @close="onClose" @reset="onReset"
+				@confirm="onConfirm" @clickAddress="onClickAddress" @selectedAttrs="onSelectedAttrs"
+				@selectedPrice="onSelectedPrice" @select="onSelect" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">空态</text>
+			<view class="shop-demo__btn"><cu-button text="打开筛选（空态）" @click="openSec('empty')"></cu-button></view>
+			<cu-shop-goods-filter :visible="activeSec == 'empty'" :priceRanges="priceEmpty" :filterAttrs="attrsEmpty"
+				:resetDisable="true" :selectedAddress="''" @close="onClose" @reset="onReset" @confirm="onConfirm"
+				@clickAddress="onClickAddress" @selectedAttrs="onSelectedAttrs" @selectedPrice="onSelectedPrice"
+				@select="onSelect" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">长文本（长地址 + 5 组 + 属性组 10 项，maxLine=1 强制折叠）</text>
+			<view class="shop-demo__btn"><cu-button text="打开筛选（长文本）" @click="openSec('boundary')"></cu-button></view>
+			<cu-shop-goods-filter :visible="activeSec == 'boundary'" :priceRanges="priceBoundary"
+				:filterAttrs="attrsBoundary" :goodsAttrs="goodsAttrsBoundary" :maxLine="1"
+				:confirmText="'确定（已选 3 项条件）'" :resetText="'清空全部筛选条件'"
+				:selectedAddress="'湖南省 怀化市 鹤城区 雪峰大道 88 号 南山田舍产业园 3 号楼 2 层'" @close="onClose"
+				@reset="onReset" @confirm="onConfirm" @clickAddress="onClickAddress" @selectedAttrs="onSelectedAttrs"
+				@selectedPrice="onSelectedPrice" @select="onSelect" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">错误（本件无 error prop，以零值数据代替）</text>
+			<view class="shop-demo__btn"><cu-button text="打开筛选（错误）" @click="openSec('error')"></cu-button></view>
+			<cu-shop-goods-filter :visible="activeSec == 'error'" :priceRanges="priceError" :filterAttrs="attrsError"
+				:selectedAddress="''" @close="onClose" @reset="onReset" @confirm="onConfirm"
+				@clickAddress="onClickAddress" @selectedAttrs="onSelectedAttrs" @selectedPrice="onSelectedPrice"
+				@select="onSelect" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">加载（本件无 loading prop，跳过）</text>
+			<text class="shop-demo__skip">本件无 loading prop，跳过加载档</text>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">暗黑</text>
+			<view class="cu-theme-dark">
+				<view class="shop-demo__btn"><cu-button text="打开筛选（暗黑）" @click="openSec('dark')"></cu-button></view>
+				<cu-shop-goods-filter :visible="activeSec == 'dark'" :priceRanges="priceDefault"
+					:filterAttrs="attrsDefault" :selectedAddress="'湖南省 怀化市'" @close="onClose" @reset="onReset"
+					@confirm="onConfirm" @clickAddress="onClickAddress" @selectedAttrs="onSelectedAttrs"
+					@selectedPrice="onSelectedPrice" @select="onSelect" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">品牌色</text>
+			<view class="cu-brand-pink">
+				<view class="shop-demo__btn"><cu-button text="打开筛选（品牌色）" @click="openSec('brand')"></cu-button></view>
+				<cu-shop-goods-filter :visible="activeSec == 'brand'" :priceRanges="priceDefault"
+					:filterAttrs="attrsDefault" :selectedAddress="'湖南省 怀化市'" @close="onClose" @reset="onReset"
+					@confirm="onConfirm" @clickAddress="onClickAddress" @selectedAttrs="onSelectedAttrs"
+					@selectedPrice="onSelectedPrice" @select="onSelect" />
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// R2-1 演示页：goods-filter（遮罩面板按档位开合；本件无 loading / error prop，加载档跳过、错误档以零值数据代替）。
+	// priceRanges / filterAttrs / goodsAttrs 三路数据都从同一份 mockFilter*() 按组拆分，不新增样例。
+	import CuButton from '../../uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import CuShopGoodsFilter from '@/pages/shop/components/cu-shop-goods-filter/cu-shop-goods-filter.uvue'
+	import { mockFilter, mockFilterEmpty, mockFilterBoundary, mockFilterError } from '@/common/shop/examples/mock/index.uts'
+
+	const fDefault = ref(mockFilter())
+	const fEmpty = ref(mockFilterEmpty())
+	const fBoundary = ref(mockFilterBoundary())
+	const fError = ref(mockFilterError())
+	const activeSec = ref<string>('')
+	const echoText = ref<string>('—')
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function typeOf(value: any | null): string {
+		return toObj(value).getString('type', '')
+	}
+
+	function idOf(value: any | null): string {
+		return toObj(value).getString('id', '')
+	}
+
+	function pickPrice(list: Array<any>): Array<any> {
+		const out: Array<any> = []
+		for (let i = 0; i < list.length; i++) {
+			if (typeOf(list[i]) == 'price') {
+				out.push(list[i] as any)
+			}
+		}
+		return out
+	}
+
+	function pickAttrs(list: Array<any>, excludeId: string): Array<any> {
+		const out: Array<any> = []
+		for (let i = 0; i < list.length; i++) {
+			const group = list[i]
+			if (typeOf(group) == 'price') {
+				continue
+			}
+			if (excludeId != '' && idOf(group) == excludeId) {
+				continue
+			}
+			out.push(group)
+		}
+		return out
+	}
+
+	function pickById(list: Array<any>, id: string): Array<any> {
+		const out: Array<any> = []
+		for (let i = 0; i < list.length; i++) {
+			if (idOf(list[i]) == id) {
+				out.push(list[i] as any)
+			}
+		}
+		return out
+	}
+
+	const priceDefault = computed((): Array<any> => pickPrice(fDefault.value))
+	const attrsDefault = computed((): Array<any> => pickAttrs(fDefault.value, ''))
+	const priceEmpty = computed((): Array<any> => pickPrice(fEmpty.value))
+	const attrsEmpty = computed((): Array<any> => pickAttrs(fEmpty.value, ''))
+	const priceBoundary = computed((): Array<any> => pickPrice(fBoundary.value))
+	const attrsBoundary = computed((): Array<any> => pickAttrs(fBoundary.value, 'filter-service'))
+	const goodsAttrsBoundary = computed((): Array<any> => pickById(fBoundary.value, 'filter-service'))
+	const priceError = computed((): Array<any> => pickPrice(fError.value))
+	const attrsError = computed((): Array<any> => pickAttrs(fError.value, ''))
+
+	function openSec(sec: string): void {
+		activeSec.value = sec
+		echoText.value = 'open ' + sec
+	}
+
+	function onClose(): void {
+		activeSec.value = ''
+		echoText.value = 'close'
+	}
+
+	function onReset(): void {
+		echoText.value = 'reset'
+	}
+
+	function onConfirm(p: UTSJSONObject): void {
+		echoText.value = 'confirm ' + JSON.stringify(p)
+	}
+
+	function onClickAddress(): void {
+		echoText.value = 'clickAddress'
+	}
+
+	function onSelectedAttrs(p: UTSJSONObject): void {
+		echoText.value = 'selectedAttrs ' + JSON.stringify(p)
+	}
+
+	function onSelectedPrice(p: UTSJSONObject): void {
+		echoText.value = 'selectedPrice ' + JSON.stringify(p)
+	}
+
+	function onSelect(p: UTSJSONObject): void {
+		echoText.value = 'select ' + JSON.stringify(p)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-demo {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: column;
+		margin-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__skip {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+</style>

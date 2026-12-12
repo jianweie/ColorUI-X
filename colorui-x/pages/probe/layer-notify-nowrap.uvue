@@ -1,0 +1,72 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass" direction="vertical" style="flex: 1">
+		<text class="probe__t">台账 6 缺陷 2 的「改前」复现页：本仓已核实 App-uvue 的行 flex 容器里只给 flex-shrink:1 的 text 节点不参与折行（集成记录 §5-o 同族），但组件改前那张真机图用的是短文案、单行本来就放得下，构不成证据（§8.1 缺陷 2 的自我更正）。本页不引组件，逐字复刻 cu-notify 改前的三层结构与四条样式（fixed 条带 + 行 flex 容器 + 只给 flex-shrink:1 的 text），文案换成加长版，用来把「改前到底会不会溢出」这一条量出来。</text>
+		<text class="lp__body">判据：①若本页条带仍是单行、白字墨的止点越过内容区右界 x=1277 或被屏幕右缘 x=1311 截断 ⇒ 改前语义成立，组件的 flex:1 是有必要的修复；②若本页也折成多行且墨不出界 ⇒ 改前并不缺这条，flex:1 属无依据的改动，须撤回组件改动并把本节结论改写成「风险不成立」。</text>
+		<view class="repro">
+			<view class="repro__wrapper">
+				<text class="repro__text">warning 档 notify：这条文案刻意加长到单行放不下，用来验 App-uvue 下行 flex 容器里的 text 节点能否折行、折行后条带是否变高、文字会不会越出屏幕右缘被裁。</text>
+			</view>
+		</view>
+		<text class="lp__body">上面这条橙带即「改前」复刻：与组件唯一差异是没有 cu-icon 图标节点（type=warning 的图标在本仓是空壳，实测宽度为 0，不参与本判据）。</text>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+		// 台账 6 探针页：layer-notify-nowrap —— 复刻 cu-notify 改前写法（行 flex + 只给 flex-shrink:1 的 text），验证长文案是否溢出
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.probe__t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.lp__body {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	/* 以下三条逐字照抄 cu-notify 改前：.cu-notify / .cu-notify__wrapper / .cu-notify__wrapper__text（flex-shrink: 1 未改 flex: 1） */
+	.repro {
+		position: fixed;
+		left: 0;
+		right: 0;
+		top: 700rpx;
+		width: 100%;
+		padding: $cu-space-sm;
+		background-color: $cu-color-orange;
+	}
+
+	.repro__wrapper {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.repro__text {
+		font-size: $cu-font-size-md;
+		text-align: center;
+		color: $cu-color-white;
+		flex-shrink: 1;
+	}
+</style>

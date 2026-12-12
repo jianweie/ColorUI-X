@@ -1,0 +1,640 @@
+<template>
+	<scroll-view :class="'cu-picker-demo ' + themeClass" style="flex: 1" scroll-y="true">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">滚轮选择器</text>
+				<text class="demo__sub">底部弹出的多列滚轮选择器，支持单列、多列独立、多列联动三种数据形态</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-picker</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">单列</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开单列滚轮" size="small" type="primary" @click="openSingle"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<text class="cu-picker-demo__p">打开时第一列停在「橙子」（下标 2）。immediateChange=true ⇒ 手指停定即发 @change，下面两行读数会跟着滚动变；确认时不再补发 @change。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">单列字符串数组，默认选第 3 项，滚动即时变更。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">多列</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开两列独立（V-01）" size="small" @click="openTwo"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<text class="cu-picker-demo__p">V-01：打开 ⇒ 第一列停「乙」、第二列停「丙」。V-02：不滚动直接点右上「确定」⇒ @confirm 载荷应为 value = 乙 / 丙、index = 1,0，弹层由本页（宿主）关闭。两列互不影响（规则 1 第 2 档）。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">二维数组每列独立，默认索引取 1 与 0。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">对象数组</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开对象列（keyName=label）" size="small" type="success" @click="openObj"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<text class="cu-picker-demo__p">格内显示取 item.label；第三项故意只带 text 键 ⇒ 该格显示空字符串、不报错。确认后回执把回传对象按 label 读回，用来证明 @confirm 回传的是整个对象而不是字符串（规则 10 / V-04）。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">用 keyName 指定显示字段；含该键不存在时的回落档。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">联动</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开省市联动" size="small" type="warning" @click="openLink"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<text class="cu-picker-demo__p">滚省列 ⇒ 组件发 @columnchange({column,index}) ⇒ 本页重建市列数据并把 defaultIndex 改成 [该省序号, 0]，其余列随之回到 0 位。滚市列不触发重建。组件不内置联动数据源（与参考实现一致）。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">宿主在列变更事件里改下一列的可选项。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">确认后生效</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开（滚动不发 change）" size="small" type="info" @click="openCustom"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<text class="cu-picker-demo__p">title / cancelText / confirmText / cancelColor / confirmColor 五条全量透传给内嵌的 cu-toolbar；两条色值走 CSS 具名色（本页不写 hex，编码基线 §6 第 2 条）。本页默认 immediateChange=false ⇒ 滚动只发 @columnchange，@change 与 @confirm 同批在点确定时发。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">关掉即时变更，改为点确定才回传；附工具条五个 prop 透传。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">无工具条</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开（无工具条，遮罩可关）" size="small" type="error" @click="openNoToolbar"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<text class="cu-picker-demo__p">V-03：closeOnClickOverlay=true 时点遮罩 ⇒ 弹层关闭并发 @cancel（绝不发 @confirm，规则 7）。本页在 @cancel 里把 show 置回 false。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">showToolbar 为假时没有工具条，只能靠点遮罩关闭。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">遮罩不关</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开（遮罩不可关）" size="small" type="warning" @click="openNoOverlay"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<text class="cu-picker-demo__p">只能点工具条上的「取消」或「确定」收场；点遮罩时下面两个计数都不动，用来对照规则 7 的「关闭即视为取消」只发生在 closeOnClickOverlay=true 一侧。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">closeOnClickOverlay 为假时点遮罩不关闭，且一个事件都不发。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">加载态</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开加载态" size="small" @click="openLoading"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<text class="cu-picker-demo__p">覆盖层为绝对定位 + 半透明白底（参考实现 rgba 白档改走 token，见组件内注）；确认在组件里硬拦，弹层也不关。覆盖层能否拦住滚动手势、opacity 渲染是否生效属 App-uvue 未实测项，以真机取证为准。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">loading 为真时滚轮区覆盖加载态，点确定不触发 confirm。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">滚轮尺寸</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开（visibleItemCount=4）" size="mini" @click="openRows4"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<cu-button text="打开（itemHeight=60）" size="mini" type="primary" @click="openRowsTall"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<text class="cu-picker-demo__p">左：4 ⇒ 取 5 行，选中带一行高；滚轮总高 = 行数 × 行高。右：itemHeight=60 ⇒ 本仓按 px×2 落 120rpx（参考实现是 60px 语义，单位口径已登记待裁定），选中带与行高等、比默认档（44→88rpx）明显更高。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">可视行数传偶数时加一取奇；行高取 60。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+					<text class="demo__section__title cux-sec__t">边界</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-picker-demo__row">
+						<cu-button text="空 columns" size="mini" @click="openEmpty"></cu-button>
+						<cu-button text="第二列为空 + defaultIndex=[9,9,9]" size="mini" type="info" @click="openPartEmpty"></cu-button>
+						<cu-button text="defaultIndex 缺位 [1]" size="mini" type="warning" @click="openDiShort"></cu-button>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<text class="cu-picker-demo__p">空 columns ⇒ 空滚轮 + 工具条，点确定回传 value = [] / index = []，不报错；第二列为空 ⇒ 该列空白、索引恒为 0，value 里占一个空串位（PRD 未写该档，本仓设计选择）；defaultIndex=[9,9,9] ⇒ 第一列夹到最后一项「乙」、第二列空列仍 0、第三项超列数被忽略；[1] 缺位 ⇒ 第二列按 0 处理。三条都只由本页关弹层（点确定即关）。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">列为空数组、某一列为空、默认索引越界或缺位或超出列数。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">11</text></view>
+					<text class="demo__section__title cux-sec__t">自定义 / 未消费</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开（customStyle + customClass）" size="small" type="success" @click="openMixin"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<text class="cu-picker-demo__p">参考实现 u-picker 的模板与 methods 对这四条零命中（实测 grep exit=1）⇒ 属本仓按基线补套内声明的净增条。customStyle 走内联合并到内容根；customClass 追加到根类串，但限制 25 已记 App-uvue 取不到规则，故本页只传一个不带动画的类作通道验证。url / linkType 声明未消费：选择器无跳转语义，组件不调 uni.navigateTo。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customStyle、customClass、url、linkType 四条由公共逻辑带入。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">12</text></view>
+					<text class="demo__section__title cux-sec__t">事件</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<text class="cu-picker-demo__p">change {{ changeCount }} 次　confirm {{ confirmCount }} 次　cancel {{ cancelCount }} 次　close {{ closeCount }} 次　columnchange {{ columnChangeCount }} 次</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">各事件触发次数逐条计数。</text>
+			</view>
+		</view>
+
+		<!-- ===== 弹层实例：同一时刻只有一个 show 为 true，open* 置位、closeAll 归位 ===== -->
+		<cu-picker :show="sSingle" title="单列 · immediateChange=true" :columns="fruitCols" :defaultIndex="diFruit" :immediateChange="true" :closeOnClickOverlay="true" @change="onChange" @confirm="onConfirm" @cancel="onCancel" @close="onClose" @columnchange="onColumnChange"></cu-picker>
+
+		<cu-picker :show="sTwo" title="V-01 / V-02" :columns="twoD" :defaultIndex="di10" :closeOnClickOverlay="true" @change="onChange" @confirm="onConfirm" @cancel="onCancel" @close="onClose" @columnchange="onColumnChange"></cu-picker>
+
+		<cu-picker :show="sObj" title="对象数组 keyName=label" :columns="objCols" keyName="label" :defaultIndex="diOne" :closeOnClickOverlay="true" @change="onChange" @confirm="onConfirm" @cancel="onCancel" @close="onClose" @columnchange="onColumnChange"></cu-picker>
+
+		<cu-picker :show="sLink" title="省市联动" :columns="linkColumns" :defaultIndex="linkDi" :closeOnClickOverlay="true" @change="onChange" @confirm="onConfirm" @cancel="onCancel" @close="onClose" @columnchange="onLinkColumnChange"></cu-picker>
+
+		<cu-picker :show="sCustom" title="自定义工具条五条" cancelText="放弃" confirmText="好了" cancelColor="gray" confirmColor="darkorange" :columns="twoD" :defaultIndex="diZero0" :closeOnClickOverlay="true" @change="onChange" @confirm="onConfirm" @cancel="onCancel" @close="onClose" @columnchange="onColumnChange"></cu-picker>
+
+		<cu-picker :show="sNoToolbar" :showToolbar="false" :columns="fruitCols" :defaultIndex="diFruit" :closeOnClickOverlay="true" @change="onChange" @confirm="onConfirm" @cancel="onCancel" @close="onClose" @columnchange="onColumnChange"></cu-picker>
+
+		<cu-picker :show="sNoOverlay" title="遮罩不可关" :columns="twoD" :defaultIndex="di10" :closeOnClickOverlay="false" :immediateChange="true" @change="onChange" @confirm="onConfirm" @cancel="onCancel" @close="onClose" @columnchange="onColumnChange"></cu-picker>
+
+		<cu-picker :show="sLoading" title="loading=true" :columns="twoD" :defaultIndex="di10" :loading="true" :closeOnClickOverlay="true" @change="onChange" @confirm="onConfirm" @cancel="onCancel" @close="onClose" @columnchange="onColumnChange"></cu-picker>
+
+		<cu-picker :show="sRows4" title="visibleItemCount=4 取 5" :columns="fruitCols" :visibleItemCount="4" :closeOnClickOverlay="true" @change="onChange" @confirm="onConfirm" @cancel="onCancel" @close="onClose" @columnchange="onColumnChange"></cu-picker>
+
+		<cu-picker :show="sRowsTall" title="itemHeight=60" :columns="fruitCols" :itemHeight="60" :closeOnClickOverlay="true" @change="onChange" @confirm="onConfirm" @cancel="onCancel" @close="onClose" @columnchange="onColumnChange"></cu-picker>
+
+		<cu-picker :show="sEmpty" title="columns 空数组" :columns="emptyCols" :closeOnClickOverlay="true" @change="onChange" @confirm="onConfirm" @cancel="onCancel" @close="onClose" @columnchange="onColumnChange"></cu-picker>
+
+		<cu-picker :show="sPartEmpty" title="空列 + 越界 + 超列忽略" :columns="partEmpty" :defaultIndex="diOver" :closeOnClickOverlay="true" @change="onChange" @confirm="onConfirm" @cancel="onCancel" @close="onClose" @columnchange="onColumnChange"></cu-picker>
+
+		<cu-picker :show="sDiShort" title="defaultIndex 缺位" :columns="twoD" :defaultIndex="diOne" :closeOnClickOverlay="true" @change="onChange" @confirm="onConfirm" @cancel="onCancel" @close="onClose" @columnchange="onColumnChange"></cu-picker>
+
+		<cu-picker :show="sMixin" title="customStyle / customClass" :columns="fruitCols" :defaultIndex="diFruit" :closeOnClickOverlay="true" :customStyle="boxStyle" customClass="cu-picker-demo--custom" url="/pages/base/index" linkType="navigateTo" @change="onChange" @confirm="onConfirm" @cancel="onCancel" @close="onClose" @columnchange="onColumnChange"></cu-picker>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">13</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">合法取值：show(Boolean false)、showToolbar(true)、title(String 空串)、columns(Array，一维=单列 / 二维=多列独立或联动 / 元素可为对象)、loading(Boolean false)、itemHeight(Number 44，本仓落 rpx=×2)、cancelText('取消')/confirmText('确定')、cancelColor/confirmColor(String 空串，空=落 cu-toolbar 的 token 档)、visibleItemCount(Number 5，偶数 +1 取奇)、keyName('text')、closeOnClickOverlay(Boolean false)、defaultIndex(Array，缺位补 0/越界夹取/超列忽略)、immediateChange(Boolean false)、customStyle(Object)/customClass(String) 落内容根、url/linkType 声明未消费；事件 change/confirm(载荷 {value,index})、cancel(无参)、close(无参)、columnchange({column,index})；slot 0 条；滚轮为原生 picker-view（探针①判支持）；组件靠 easycom 解析，不写 import</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-picker demo 页（波次 4 T4-B，PRD v1.1 §3.7 / G-W-T 用例 V-01 V-02 V-03 V-04）
+	// 版式真源 pages/base/cu-tag.uvue（根 scroll-view + flex:1 / 页头色带 / 组头色条 + 标题），色条取「表单」档 green	// 弹层族页的「按钮开 + 单一实例组」写法真源 pages/base/cu-action-sheet.uvue（同族 show/closeOnClickOverlay/loading 三档演示与事件计数）
+	// Array<any> 型 props 的页侧声明先例 pages/base/cu-column-notice.uvue:124-128、pages/base/cu-swiper.uvue:111-113
+	// ⚠ 编译级待核实两条（同 pages/base/cu-action-sheet.uvue:120 的登记口径）：① 嵌套数组字面量进 Array<any>；② ref<Array<any>> 泛参形态（联动档必须有可变 columns）
+	// 本页传色只用 CSS 具名色（gray / darkorange），零 hex；具名色在内联样式里的 App-Android 解析沿用 pages/base/cu-search.uvue:49/:83-84 先例
+
+	// ===== 列数据（三种形态，规则 1）=====
+	// 一维字符串数组 ⇒ 单列
+	function fruitList(): Array<any> {
+		const out: Array<any> = []
+		out.push('苹果')
+		out.push('香蕉')
+		out.push('橙子')
+		out.push('葡萄')
+		out.push('西瓜')
+		return out
+	}
+
+	// 二维数组 ⇒ 多列独立（V-01 判据原文的两列两值）
+	function twoDim(): Array<any> {
+		const out: Array<any> = []
+		out.push(['甲', '乙'])
+		out.push(['丙', '丁'])
+		return out
+	}
+
+	// 对象数组（V-04：格内取 label，确认回传整个对象）；第三项无 label 键 ⇒ 该格显示空（规则 2）
+	function objectList(): Array<any> {
+		const out: Array<any> = []
+		out.push({ label: '待办', code: 1 } as UTSJSONObject)
+		out.push({ label: '进行中', code: 2 } as UTSJSONObject)
+		out.push({ text: '这一项没有 label 键' } as UTSJSONObject)
+		out.push({ label: '已完成', code: 3 } as UTSJSONObject)
+		return out
+	}
+
+	function provinceList(): Array<any> {
+		const out: Array<any> = []
+		out.push('北京市')
+		out.push('广东省')
+		out.push('四川省')
+		return out
+	}
+
+	// 联动数据源由宿主持有（规则 1 第 4 档：组件不内置）
+	function cityListOf(pi: number): Array<any> {
+		const out: Array<any> = []
+		if (pi == 1) {
+			out.push('广州市')
+			out.push('深圳市')
+			out.push('珠海市')
+		} else if (pi == 2) {
+			out.push('成都市')
+			out.push('绵阳市')
+			out.push('乐山市')
+		} else {
+			out.push('东城区')
+			out.push('西城区')
+			out.push('朝阳区')
+		}
+		return out
+	}
+
+	// 两列一组的联动 columns 重建（市列随省列变，省列本身不变）
+	function linkBuild(pi: number): Array<any> {
+		const out: Array<any> = []
+		out.push(provinceList())
+		out.push(cityListOf(pi))
+		return out
+	}
+
+	function pairOf(a: number, b: number): Array<any> {
+		const out: Array<any> = []
+		out.push(a)
+		out.push(b)
+		return out
+	}
+
+	const fruitCols: Array<any> = fruitList()
+	const twoD: Array<any> = twoDim()
+	const objCols: Array<any> = objectList()
+	const emptyCols: Array<any> = []
+	// 第二列为空数组 ⇒ 空白列、索引恒为 0（异常表第 2 行）
+	function partEmptyBuild(): Array<any> {
+		const out: Array<any> = []
+		const blank: Array<any> = []
+		out.push(['甲', '乙'])
+		out.push(blank)
+		return out
+	}
+
+	const partEmpty: Array<any> = partEmptyBuild()
+
+	// ===== defaultIndex 各档（规则 4 + 异常表第 3 行）=====
+	const diFruit: Array<any> = [2]
+	const di10: Array<any> = [1, 0]
+	const diZero0: Array<any> = [0, 0]
+	const diOne: Array<any> = [1]
+	const diOver: Array<any> = [9, 9, 9]
+
+	// customStyle 为 Object 契约（形态先例 pages/base/cu-loading-page.uvue:123）
+	const boxStyle: UTSJSONObject = { paddingTop: '12rpx' }
+
+	// ===== 显隐：同一时刻只有一个为 true =====
+	const sSingle = ref(false)
+	const sTwo = ref(false)
+	const sObj = ref(false)
+	const sLink = ref(false)
+	const sCustom = ref(false)
+	const sNoToolbar = ref(false)
+	const sNoOverlay = ref(false)
+	const sLoading = ref(false)
+	const sRows4 = ref(false)
+	const sRowsTall = ref(false)
+	const sEmpty = ref(false)
+	const sPartEmpty = ref(false)
+	const sDiShort = ref(false)
+	const sMixin = ref(false)
+
+	// 联动档的可变数据
+	const linkColumns = ref<Array<any>>(linkBuild(0) as Array<any>)
+	const linkDi = ref<Array<any>>(pairOf(0, 0) as Array<any>)
+
+	// 读数
+	const liveEcho = ref('尚未触发')
+	const lastColumnChange = ref('尚未触发')
+	const lastPayload = ref('尚未触发')
+	const changeCount = ref(0)
+	const confirmCount = ref(0)
+	const cancelCount = ref(0)
+	const closeCount = ref(0)
+	const columnChangeCount = ref(0)
+
+	// 载荷读数：value 逐列取文本（字符串项原样、对象项按 label 读回以证明回传整对象），index 逐列取数字
+	// UTSJSONObject 取数字：载荷里两键都是数字，取不到按 0（本页自用，不涉组件契约）
+	function numOf(p: UTSJSONObject, key: string): number {
+		const n = p.getNumber(key)
+		if (n == null) { return 0 }
+		return n
+	}
+
+	function cellText(raw: any | null): string {
+		if (raw == null) { return '（空位）' }
+		if (typeof raw == 'string') { return raw as string }
+		if (typeof raw == 'number') { return (raw as number).toString() }
+		if (typeof raw == 'boolean') { return (raw as boolean).toString() }
+		const obj: UTSJSONObject = raw as UTSJSONObject
+		const label = obj.getString('label')
+		if (label == null) { return '（对象项·无 label 键）' }
+		return label
+	}
+
+	function payloadText(p: UTSJSONObject): string {
+		const arr = p.getArray('value')
+		if (arr == null) { return 'value 键缺失' }
+		if (arr.length == 0) { return 'value = 空数组' }
+		let s = ''
+		for (let i = 0; i < arr.length; i++) {
+			if (i > 0) { s = s + ' / ' }
+			s = s + cellText(arr[i])
+		}
+		return s
+	}
+
+	function indexText(p: UTSJSONObject): string {
+		const arr = p.getArray('index')
+		if (arr == null) { return 'index 键缺失' }
+		let s = ''
+		for (let i = 0; i < arr.length; i++) {
+			if (i > 0) { s = s + ',' }
+			s = s + ('' + arr[i])
+		}
+		return s
+	}
+
+	function fullPayloadText(p: UTSJSONObject): string {
+		return 'value=' + payloadText(p) + '　index=' + indexText(p)
+	}
+
+	// 一次只有一个弹层开着 ⇒ 宿主侧统一归位（规则 7 / 交互流程 3、4：关闭动作由宿主做，组件不自关）
+	function closeAll() {
+		sSingle.value = false
+		sTwo.value = false
+		sObj.value = false
+		sLink.value = false
+		sCustom.value = false
+		sNoToolbar.value = false
+		sNoOverlay.value = false
+		sLoading.value = false
+		sRows4.value = false
+		sRowsTall.value = false
+		sEmpty.value = false
+		sPartEmpty.value = false
+		sDiShort.value = false
+		sMixin.value = false
+	}
+
+	function openSingle() {
+		closeAll()
+		sSingle.value = true
+	}
+
+	function openTwo() {
+		closeAll()
+		sTwo.value = true
+	}
+
+	function openObj() {
+		closeAll()
+		sObj.value = true
+	}
+
+	function openLink() {
+		closeAll()
+		linkColumns.value = linkBuild(0)
+		linkDi.value = pairOf(0, 0)
+		sLink.value = true
+	}
+
+	function openCustom() {
+		closeAll()
+		sCustom.value = true
+	}
+
+	function openNoToolbar() {
+		closeAll()
+		sNoToolbar.value = true
+	}
+
+	function openNoOverlay() {
+		closeAll()
+		sNoOverlay.value = true
+	}
+
+	function openLoading() {
+		closeAll()
+		sLoading.value = true
+	}
+
+	function openRows4() {
+		closeAll()
+		sRows4.value = true
+	}
+
+	function openRowsTall() {
+		closeAll()
+		sRowsTall.value = true
+	}
+
+	function openEmpty() {
+		closeAll()
+		sEmpty.value = true
+	}
+
+	function openPartEmpty() {
+		closeAll()
+		sPartEmpty.value = true
+	}
+
+	function openDiShort() {
+		closeAll()
+		sDiShort.value = true
+	}
+
+	function openMixin() {
+		closeAll()
+		sMixin.value = true
+	}
+
+	// @change：immediateChange=true 时滚动停定发（规则 9 前半），false 时与 @confirm 同批发（后半）
+	function onChange(p: UTSJSONObject) {
+		changeCount.value = changeCount.value + 1
+		lastPayload.value = '@change ' + fullPayloadText(p)
+		if (sSingle.value) { liveEcho.value = fullPayloadText(p) }
+	}
+
+	// @confirm：宿主回填表单并关弹层（交互流程 3 / V-02 的「弹层由宿主关闭」）
+	function onConfirm(p: UTSJSONObject) {
+		confirmCount.value = confirmCount.value + 1
+		lastPayload.value = '@confirm ' + fullPayloadText(p)
+		closeAll()
+	}
+
+	// @cancel：不带参数（规则 10 末句），表单值不变（交互流程 4）
+	function onCancel() {
+		cancelCount.value = cancelCount.value + 1
+		lastPayload.value = '@cancel（无参）'
+		closeAll()
+	}
+
+	// @close：只由遮罩关闭回抛（与 @cancel 同批），本页不额外做事
+	function onClose() {
+		closeCount.value = closeCount.value + 1
+	}
+
+	// 非联动档的 @columnchange 只计数，便于对照规则 11「滚动某列就回抛」
+	function onColumnChange(p: UTSJSONObject) {
+		columnChangeCount.value = columnChangeCount.value + 1
+		lastColumnChange.value = 'column=' + numOf(p, 'column').toString() + ' index=' + numOf(p, 'index').toString()
+	}
+
+	// 联动档：省列动了才重建市列，并把 defaultIndex 改成 [该省序号, 0] ⇒ 其余列回到 defaultIndex 位（交互流程 2）
+	function onLinkColumnChange(p: UTSJSONObject) {
+		columnChangeCount.value = columnChangeCount.value + 1
+		const c = numOf(p, 'column')
+		const i = numOf(p, 'index')
+		lastColumnChange.value = 'column=' + c.toString() + ' index=' + i.toString()
+		if (c != 0) { return }
+		let pi = i
+		if (pi < 0) { pi = 0 }
+		if (pi > 2) { pi = 2 }
+		linkColumns.value = linkBuild(pi)
+		linkDi.value = pairOf(pi, 0)
+		lastPayload.value = '@columnchange 省列 ' + pi.toString() + ' ⇒ 市列重建、其余列重置到 defaultIndex'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	/* 根：波次 1 真机结论 —— 根 scroll-view 缺 flex: 1 整页不能滚（flex: 1 走内联，同 77 张既有 demo 页） */
+	.cu-picker-demo {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.cu-picker-demo__p {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+		flex-shrink: 1;
+	}
+
+	.cu-picker-demo__echo {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-color-blue;
+		flex-shrink: 1;
+	}
+
+	/* 按钮横排：App 端 flex 默认列向，必须显式 row（同 pages/base/cu-action-sheet.uvue 的 demo__row） */
+	.cu-picker-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+	}
+
+	/* customClass 通道验证档：限制 25 记 App-uvue 取不到规则，本类只在本页 scoped 里存在，不带视觉差异 */
+	.cu-picker-demo--custom {
+		padding-bottom: $cu-space-xs;
+	}
+</style>

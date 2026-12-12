@@ -1,0 +1,347 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认可退 280 元</text></view>
+					<view class="shop-demo__btn" @tap="applyCap"><text class="shop-demo__btn-t">指定上限 260 元</text></view>
+					<view class="shop-demo__btn" @tap="applyZeroOrder"><text class="shop-demo__btn-t">零值订单（四种校验）</text></view>
+					<view class="shop-demo__btn" @tap="applyNoContact"><text class="shop-demo__btn-t">隐藏联系人</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyHostReasons"><text class="shop-demo__btn-t">reasons 覆盖（含禁用行）</text></view>
+					<view class="shop-demo__btn" @tap="applySlots"><text class="shop-demo__btn-t">三个插槽</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">订单取 mockOrder()（amounts.paidFen = 28000，refundedFen = 0 ⇒ 默认可退 280 元）；类型取 mockAfterSale().type（return-refund），联系人取 mockAfterSale().contactPhone。零值订单档位传空对象，可退上限为 0。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">选原因 / 输入描述 / 输入金额 / 选图（@afterRead）/ 删图都发 change 或对应事件；金额超过上限时输入框立刻截到上限。点「提交申请」恒发 submit { data, valid, errors }（valid=false 时就地显示错误，不弹 toast）；清空描述或选「商品质量问题」「商品破损」后直接提交，可看到 descTooShort 与 evidenceRequired。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<text class="shop-demo__note">{{ stateNote }}</text>
+				<view :class="themeClass">
+					<cu-shop-after-sale-apply :show="show" :order="order" :type="type" :reasons="reasons"
+						:maxRefundFen="maxRefundFen" :maxImages="9" :contact="contact" :showContact="showContact"
+						@update:show="onUpdateShow" @submit="onSubmit" @upload="onUpload"
+						@delete-image="onDeleteImage" @change="onChange" @retry="onRetry">
+						<template #header>
+							<view v-if="slotsOn" class="shop-demo__slot-header">
+								<text class="shop-demo__slot-header-t">header 插槽：售后申请（自定义标题）</text>
+								<view class="shop-demo__slot-close" @tap="onCloseFromSlot">
+									<text class="shop-demo__slot-close-t">×</text>
+								</view>
+							</view>
+						</template>
+						<template #before-submit>
+							<view v-if="slotsOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">before-submit 插槽：加急处理请致电客服 0745-0000000</text>
+							</view>
+						</template>
+						<template #footer>
+							<view v-if="slotsOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">footer 插槽：提交即视为同意《售后须知》</text>
+							</view>
+						</template>
+					</cu-shop-after-sale-apply>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R8-1 演示页：after-sale-apply（默认 / 指定上限 / 零值订单校验 / 隐藏联系人 / reasons 覆盖 / 三插槽 / 暗黑 / 品牌色）。
+	import CuShopAfterSaleApply from '@/pages/shop-order/components/cu-shop-after-sale-apply/cu-shop-after-sale-apply.uvue'
+	import { mockOrder, mockAfterSale } from '@/common/shop/examples/mock/index.uts'
+
+	const baseOrder = mockOrder()
+	const baseAfterSale = mockAfterSale()
+	const emptyOrder: UTSJSONObject = {}
+	const emptyReasons: Array<any> = []
+	const emptyImages: Array<any> = []
+	const baseType = baseAfterSale.getString('type', '')
+	const baseContact = baseAfterSale.getString('contactPhone', '')
+	const hostReasons: Array<any> = [
+		{ code: 'quality', text: '商品质量问题（宿主文案，需凭证）', isEnabled: true },
+		{ code: 'damaged', text: '运输破损（宿主文案，需凭证）', isEnabled: true },
+		{ code: 'no-reason', text: '七天无理由（宿主文案）', isEnabled: true },
+		{ code: 'logistics', text: '物流长时间未更新（宿主置灰行）', isEnabled: false }
+	]
+
+	const echoText = ref<string>('—')
+	const stateNote = ref<string>('当前档位：默认可退 280 元（关闭弹层再点其他档位）')
+	const themeClass = ref<string>('')
+	const show = ref<boolean>(false)
+	const order = ref<UTSJSONObject>(baseOrder)
+	const type = ref<string>(baseType)
+	const reasons = ref<Array<any>>(emptyReasons)
+	const maxRefundFen = ref<number>(0)
+	const contact = ref<string>(baseContact)
+	const showContact = ref<boolean>(true)
+	const slotsOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		order.value = baseOrder
+		type.value = baseType
+		reasons.value = emptyReasons
+		maxRefundFen.value = 0
+		contact.value = baseContact
+		showContact.value = true
+		slotsOn.value = false
+	}
+
+	function openPopup(): void {
+		show.value = false
+		setTimeout((): void => {
+			show.value = true
+		}, 50)
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		stateNote.value = '档位：默认可退 280 元（金额预填上限，直接提交只差原因与描述）'
+		openPopup()
+	}
+
+	function applyCap(): void {
+		resetAll()
+		maxRefundFen.value = 26000
+		stateNote.value = '档位：指定上限 260 元（maxRefundFen 覆盖订单金额；输 500 会被截到 260）'
+		openPopup()
+	}
+
+	function applyZeroOrder(): void {
+		resetAll()
+		order.value = emptyOrder
+		contact.value = ''
+		stateNote.value = '档位：零值订单（上限 0；直接提交可见 reasonRequired + descTooShort + amountInvalid，选质量问题再加 evidenceRequired）'
+		openPopup()
+	}
+
+	function applyNoContact(): void {
+		resetAll()
+		showContact.value = false
+		stateNote.value = '档位：隐藏联系人（showContact=false，表单不再显示联系方式行）'
+		openPopup()
+	}
+
+	function applyHostReasons(): void {
+		resetAll()
+		reasons.value = hostReasons
+		stateNote.value = '档位：reasons 覆盖（宿主 4 行，logistics 行置灰不可选）'
+		openPopup()
+	}
+
+	function applySlots(): void {
+		resetAll()
+		slotsOn.value = true
+		stateNote.value = '档位：三个插槽（header 替换标题、before-submit 与 footer 追加内容）'
+		openPopup()
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		stateNote.value = '档位：暗黑'
+		openPopup()
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		stateNote.value = '档位：品牌色'
+		openPopup()
+	}
+
+	function onUpdateShow(val: boolean): void {
+		show.value = val
+		echoText.value = 'update:show（' + (val ? 'true' : 'false') + '）'
+	}
+
+	function onCloseFromSlot(): void {
+		show.value = false
+		echoText.value = 'header 插槽 × 关闭（update:show false）'
+	}
+
+	function onChange(payload: UTSJSONObject): void {
+		echoText.value = 'change（field=' + payload.getString('field', '') + ', value=' + payload.getString('value', '') + '）'
+	}
+
+	function countOf(arr: Array<any> | null): number {
+		return arr == null ? 0 : arr.length
+	}
+
+	function onSubmit(payload: UTSJSONObject): void {
+		const valid = payload.getBoolean('valid', false)
+		const errors = payload.getArray('errors')
+		const data = payload.getJSON('data')
+		let codes = ''
+		if (errors != null) {
+			for (let i = 0; i < errors.length; i++) {
+				const item = errors[i] as UTSJSONObject
+				if (codes != '') {
+					codes += ','
+				}
+				codes += item.getString('code', '')
+			}
+		}
+		let reason = ''
+		let amountFen = 0
+		let images = 0
+		if (data != null) {
+			reason = data.getString('reason', '')
+			amountFen = data.getNumber('amountFen', 0)
+			images = countOf(data.getArray('images') as Array<any>)
+		}
+		echoText.value = 'submit（valid=' + (valid ? 'true' : 'false') + ', reason=' + (reason == '' ? '空' : reason) + ', amountFen=' + amountFen.toString() + ', images=' + images.toString() + ', errors=[' + (codes == '' ? '无' : codes) + ']）'
+	}
+
+	function onUpload(payload: UTSJSONObject): void {
+		echoText.value = 'upload（本次选 ' + countOf(payload.getArray('file') as Array<any>).toString() + ' 张；未真正上传，只回传文件对象）'
+	}
+
+	function onDeleteImage(payload: UTSJSONObject): void {
+		echoText.value = 'delete-image（index=' + payload.getNumber('index', 0).toString() + '）'
+	}
+
+	function onRetry(): void {
+		echoText.value = 'retry（宿主重新上传后回写）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__note {
+		font-size: $cu-font-size-xs;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__slot-header {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding: $cu-space-sm;
+		border-bottom-width: 1rpx;
+		border-bottom-style: solid;
+		border-bottom-color: $cu-border-light;
+	}
+
+	.shop-demo__slot-header-t {
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__slot-close {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 56rpx;
+		height: 56rpx;
+	}
+
+	.shop-demo__slot-close-t {
+		font-size: $cu-font-size-lg;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

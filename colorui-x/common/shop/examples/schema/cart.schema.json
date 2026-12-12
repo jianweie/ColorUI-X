@@ -1,0 +1,25 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/cart.schema.json",
+	"title": "ShopCart",
+	"type": "object",
+	"required": [
+		"id",
+		"items",
+		"totalCount",
+		"checkedCount",
+		"checkedFen",
+		"allChecked",
+		"invalidCount"
+	],
+	"additionalProperties": false,
+	"properties": {
+		"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+		"items": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/ShopCartItem" } },
+		"totalCount": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"checkedCount": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"checkedFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"allChecked": { "type": "boolean" },
+		"invalidCount": { "type": "number", "minimum": 0, "multipleOf": 1 }
+	}
+}

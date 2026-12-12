@@ -1,0 +1,178 @@
+{
+	"openapi": "3.1.0",
+	"info": {
+		"title": "ColorUI Shop X Mock API",
+		"version": "0.6.0"
+	},
+	"servers": [
+		{ "url": "http://127.0.0.1:8787" }
+	],
+	"paths": {
+		"/addresses": {
+			"get": {
+				"operationId": "listAddresses",
+				"summary": "地址列表",
+				"x-used-by": ["address", "address-list", "receive-invoice-edit", "delivery-range"],
+				"responses": {
+					"200": {
+						"description": "地址列表",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": ["items", "page", "pageSize", "total", "hasMore"],
+									"properties": {
+										"items": { "type": "array", "items": { "$ref": "../schema/address.schema.json" } },
+										"page": { "type": "integer" },
+										"pageSize": { "type": "integer" },
+										"total": { "type": "integer" },
+										"hasMore": { "type": "boolean" }
+									}
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"operationId": "saveAddress",
+				"summary": "保存地址",
+				"x-used-by": ["address-edit"],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/ShopAddressSave" }
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "地址",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/address.schema.json" }
+							}
+						}
+					},
+					"400": {
+						"description": "参数不合法（INVALID_PARAM）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/addresses/recognize": {
+			"post": {
+				"operationId": "recognizeAddress",
+				"summary": "地址智能识别",
+				"x-used-by": ["address-recognize"],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/ShopAddressRecognizeRequest" }
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "识别结果",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/common.schema.json#/$defs/ShopAddressRecognized" }
+							}
+						}
+					},
+					"400": {
+						"description": "文本不合法（INVALID_PARAM）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/delivery/options": {
+			"get": {
+				"operationId": "getDeliveryOptions",
+				"summary": "配送方式与可选时段",
+				"x-used-by": ["delivery", "delivery-date", "delivery-datetime", "delivery-datetime-accurate", "delivery-appointment", "pickup-point"],
+				"responses": {
+					"200": {
+						"description": "配送方案",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/delivery.schema.json" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/delivery/range": {
+			"get": {
+				"operationId": "getDeliveryRange",
+				"summary": "配送范围查询",
+				"x-used-by": ["delivery-range"],
+				"parameters": [
+					{ "name": "addressId", "in": "query", "required": true, "schema": { "type": "string" } }
+				],
+				"responses": {
+					"200": {
+						"description": "配送范围",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/delivery-range.schema.json" }
+							}
+						}
+					},
+					"409": {
+						"description": "地址超区（ADDRESS_OUT_OF_RANGE）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		}
+	},
+	"components": {
+		"schemas": {
+			"ErrorEnvelope": { "$ref": "../schema/common.schema.json#/$defs/ErrorEnvelope" },
+			"ShopAddress": { "$ref": "../schema/address.schema.json" },
+			"ShopDelivery": { "$ref": "../schema/delivery.schema.json" },
+			"ShopDeliveryRange": { "$ref": "../schema/delivery-range.schema.json" },
+			"ShopAddressRecognized": { "$ref": "../schema/common.schema.json#/$defs/ShopAddressRecognized" },
+			"ShopAddressSave": {
+				"type": "object",
+				"required": ["name", "phone", "regionIds", "detail", "isDefault", "tag"],
+				"additionalProperties": false,
+				"properties": {
+					"name": { "type": "string", "minLength": 1, "maxLength": 60 },
+					"phone": { "type": "string", "minLength": 1, "maxLength": 30 },
+					"regionIds": { "type": "array", "items": { "type": "string" } },
+					"detail": { "type": "string", "minLength": 1, "maxLength": 200 },
+					"isDefault": { "type": "boolean" },
+					"tag": { "type": "string", "enum": ["home", "company", "school", "other"] }
+				}
+			},
+			"ShopAddressRecognizeRequest": {
+				"type": "object",
+				"required": ["text"],
+				"additionalProperties": false,
+				"properties": {
+					"text": { "type": "string", "minLength": 1, "maxLength": 500 }
+				}
+			}
+		}
+	}
+}

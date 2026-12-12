@@ -1,0 +1,78 @@
+// 金额工具（R0-3，方案 §6.10 / §7 行 679）：全库金额统一以「分」为整数存储，显示只走本文件。
+// 显示链路：分 → fenToYuan/abs → formatMoney（colorui-x/utils/number.uts）→ 加符号与货币符号。
+// 不做汇率换算、不做四舍五入（fenToYuan 只除 100）；小数位格式化只经 formatMoney。
+
+import { formatMoney } from '@/uni_modules/colorui-x/utils/number.uts'
+
+export function fenToYuan(fen: number): number {
+	return fen / 100
+}
+
+// thousand 控制千分位；symbol 为空时只出数字（默认），由调用方决定是否带货币符号。
+export function formatFen(fen: number, thousand: boolean = true, symbol: string = ''): string {
+	const abs = Math.abs(fen)
+	const body = formatMoney(abs / 100, 2, thousand)
+	const sign = fen < 0 ? '-' : ''
+	return sign + symbol + body
+}
+
+export function sumFen(values: number[]): number {
+	let total = 0
+	for (let i = 0; i < values.length; i++) {
+		total = total + values[i]
+	}
+	return total
+}
+
+// 最大余数法：先按权重取整，再把余下的分按小数部分从大到小逐分补齐；同分按下标升序。
+export function allocateFen(totalFen: number, weights: number[]): number[] {
+	const n = weights.length
+	const result: number[] = []
+	if (n == 0) {
+		return result
+	}
+	let sumW = 0
+	for (let i = 0; i < n; i++) {
+		sumW = sumW + weights[i]
+	}
+	if (sumW <= 0) {
+		for (let i = 0; i < n; i++) {
+			result.push(0)
+		}
+		return result
+	}
+
+	const frac: number[] = []
+	let used = 0
+	for (let i = 0; i < n; i++) {
+		const raw = totalFen * weights[i] / sumW
+		const base = Math.floor(raw)
+		result.push(base)
+		frac.push(raw - base)
+		used = used + base
+	}
+
+	let remain = totalFen - used
+	const taken: boolean[] = []
+	for (let i = 0; i < n; i++) {
+		taken.push(false)
+	}
+	while (remain > 0) {
+		let best = -1
+		for (let i = 0; i < n; i++) {
+			if (taken[i]) {
+				continue
+			}
+			if (best < 0 || frac[i] > frac[best]) {
+				best = i
+			}
+		}
+		if (best < 0) {
+			break
+		}
+		taken[best] = true
+		result[best] = result[best] + 1
+		remain = remain - 1
+	}
+	return result
+}

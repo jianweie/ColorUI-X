@@ -1,0 +1,365 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">对话框</text>
+				<text class="demo__sub">居中弹窗，含标题内容与按钮</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-modal</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开默认框" type="primary" @click="openDefault"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">无标题、内容为文本、单个确认按钮。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">标题</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="带标题" size="small" @click="openWithTitle"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">有无标题决定内容区上内距的两档，12px 与 25px。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">按钮</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-button text="确认+取消" size="mini" type="info" @click="openTwo"></cu-button>
+						<cu-button text="buttonReverse" size="mini" type="info" @click="openReverse"></cu-button>
+						<cu-button text="无按钮" size="mini" type="warning" @click="openNoButton"></cu-button>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">单确认、确认加取消、双按钮反序（取消在右）三种组合。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">按钮颜色</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="红确认 + 灰取消" size="small" type="error" @click="openColors"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">确认色与取消色由使用者传色串走内联，不写进组件样式表；附自定义文案。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">宽度 / 上移</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-button text="width 400rpx" size="mini" type="success" @click="openWidth"></cu-button>
+						<cu-button text="negativeTop 40" size="mini" type="success" @click="openNegative"></cu-button>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">width 原样传 rpx 串；negativeTop 为数字时乘 2 取负上外边距。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">遮罩关闭</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="遮罩可关 + 超长文本" size="small" type="primary" @click="openCloseable"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">closeOnClickOverlay 默认假，参考实现如此；附超长内容。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">按钮插槽</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="slot 版底栏" size="small" type="info" @click="slotShow = true"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">confirmButton 具名插槽会把整个按钮组连同分隔线一起替换。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">事件</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<text class="demo__p">confirm {{ confirmCount }} 次 · cancel {{ cancelCount }} 次 · close {{ closeCount }} 次</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">确认与取消各计一次。</text>
+			</view>
+		</view>
+
+		<cu-modal
+			:show="show"
+			:title="title"
+			:content="content"
+			:confirmText="confirmText"
+			:cancelText="cancelText"
+			:showConfirmButton="showConfirmButton"
+			:showCancelButton="showCancelButton"
+			:confirmColor="confirmColor"
+			:cancelColor="cancelColor"
+			:buttonReverse="buttonReverse"
+			:closeOnClickOverlay="closeOnClickOverlay"
+			:negativeTop="negativeTop"
+			:width="width"
+			@confirm="onConfirm"
+			@cancel="onCancel"
+			@close="onClose"
+		></cu-modal>
+
+		<cu-modal :show="slotShow" title="slot 覆盖底栏" content="下面的底栏由页面通过具名 slot confirmButton 提供，整条分隔线与按钮组都被替换。" @close="onSlotClose">
+			<template v-slot:confirmButton>
+				<view class="demo__slotbar">
+					<text class="demo__slotbar__t">页面自定义底栏</text>
+					<cu-button text="知道了" size="mini" type="primary" @click="onSlotClose"></cu-button>
+				</view>
+			</template>
+		</cu-modal>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">合法取值：show(Boolean false)、title/content(String 空串)、confirmText('确认')/cancelText('取消')、showConfirmButton(true)/showCancelButton(false)、confirmColor('#2979ff')/cancelColor('#606266') 契约字面量、buttonReverse(false)、closeOnClickOverlay(false)、negativeTop(Number 0)、width(String '650rpx')；zoom/duration/asyncClose/confirmButtonShape 本仓未消费；事件 confirm/cancel/close；slot 默认 + confirmButton；组件靠 easycom 解析，不写 import</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-modal demo：一个状态实例覆盖 props 档位，另一个实例专测具名 slot 覆盖
+	const show = ref(false)
+	const slotShow = ref(false)
+	const title = ref('')
+	const content = ref('这是一条不带标题的提示内容。')
+	const confirmText = ref('确认')
+	const cancelText = ref('取消')
+	const showConfirmButton = ref(true)
+	const showCancelButton = ref(false)
+	const confirmColor = ref('#2979ff')
+	const cancelColor = ref('#606266')
+	const buttonReverse = ref(false)
+	const closeOnClickOverlay = ref(false)
+	const negativeTop = ref(0)
+	const width = ref('650rpx')
+	const confirmCount = ref(0)
+	const cancelCount = ref(0)
+	const closeCount = ref(0)
+
+	function reset() {
+		title.value = ''
+		content.value = '这是一条不带标题的提示内容。'
+		confirmText.value = '确认'
+		cancelText.value = '取消'
+		showConfirmButton.value = true
+		showCancelButton.value = false
+		confirmColor.value = '#2979ff'
+		cancelColor.value = '#606266'
+		buttonReverse.value = false
+		closeOnClickOverlay.value = false
+		negativeTop.value = 0
+		width.value = '650rpx'
+	}
+
+	function openDefault() {
+		reset()
+		show.value = true
+	}
+
+	function openWithTitle() {
+		reset()
+		title.value = '操作确认'
+		content.value = '带标题时内容区的上内距走 12px 档（无标题为 25px）。'
+		show.value = true
+	}
+
+	function openTwo() {
+		reset()
+		title.value = '是否删除该条记录'
+		content.value = '双按钮档：确认在右、取消在左，中间一条 1px 分隔线（发丝线档位）。'
+		showCancelButton.value = true
+		show.value = true
+	}
+
+	function openReverse() {
+		reset()
+		title.value = 'buttonReverse 档'
+		content.value = '参考实现 buttonReverse 为真时确认与取消左右互换（row-reverse，App 端渲染语义未实测 ⇒ 真机验证项）。'
+		showCancelButton.value = true
+		buttonReverse.value = true
+		show.value = true
+	}
+
+	function openNoButton() {
+		reset()
+		title.value = '无按钮'
+		content.value = 'showConfirmButton 为 false 且未开取消 ⇒ 只剩内容区，需要页面自己关闭。'
+		showConfirmButton.value = false
+		closeOnClickOverlay.value = true
+		show.value = true
+	}
+
+	function openColors() {
+		reset()
+		title.value = '自定义按钮色'
+		content.value = 'confirmColor 传 #e54d42、cancelColor 传 #8799a3，均为使用者传入的色串（§6 第 2 条例外）。'
+		showCancelButton.value = true
+		confirmText.value = '删除'
+		cancelText.value = '再想想'
+		confirmColor.value = '#e54d42'
+		cancelColor.value = '#8799a3'
+		show.value = true
+	}
+
+	function openWidth() {
+		reset()
+		title.value = '自定义宽度'
+		content.value = 'width 传 400rpx（参考实现默认 650rpx 语义 325px）。'
+		width.value = '400rpx'
+		show.value = true
+	}
+
+	function openNegative() {
+		reset()
+		title.value = 'negativeTop 40'
+		content.value = 'negativeTop 为数字，本仓按参考实现 px 口径 ×2 取负 margin-top ⇒ -80rpx，用来做整框上移。'
+		negativeTop.value = 40
+		show.value = true
+	}
+
+	function openCloseable() {
+		reset()
+		title.value = '超长内容 + 遮罩可关'
+		content.value = '这是一段用于观察弹窗内容换行与容器裁切的超长文案，超长文案继续重复以撑满框体宽度并触发换行，重复第三轮以观察 overflow: hidden 与圆角是否把文字切掉、框体是否被内容顶破高度。'
+		closeOnClickOverlay.value = true
+		show.value = true
+	}
+
+	function onConfirm() {
+		confirmCount.value = confirmCount.value + 1
+		show.value = false
+	}
+
+	function onCancel() {
+		cancelCount.value = cancelCount.value + 1
+		show.value = false
+	}
+
+	function onClose() {
+		closeCount.value = closeCount.value + 1
+		show.value = false
+	}
+
+	function onSlotClose() {
+		closeCount.value = closeCount.value + 1
+		slotShow.value = false
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.demo__p {
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+	}
+
+	/* 横排按钮组：本仓 flex-wrap 语法层可用（渲染未核实，同 demo/cu-empty.uvue:136 的口径） */
+	.demo__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+	}
+
+	/* slot 版底栏：由页面提供，替换组件内建按钮组 */
+	.demo__slotbar {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding: 20rpx 30rpx;
+	}
+
+	.demo__slotbar__t {
+		font-size: $cu-font-size-base;
+		color: $cu-text-placeholder;
+	}
+</style>

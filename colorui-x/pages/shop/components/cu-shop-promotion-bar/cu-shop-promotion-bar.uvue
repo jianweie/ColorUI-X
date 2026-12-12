@@ -1,0 +1,235 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<view v-for="(item, index) in visibleItems" :key="index" class="cu-shop-promotion-bar__row"
+			@tap="onRowTap(item, index)">
+			<view v-if="showIcon && typeText(item) != ''" :class="tagClass(item)">
+				<text :class="tagTextClass(item)">{{ typeText(item) }}</text>
+			</view>
+			<text class="cu-shop-promotion-bar__text">{{ promoText(item) }}</text>
+		</view>
+		<view v-if="hiddenCount > 0" class="cu-shop-promotion-bar__more" @tap="onToggle">
+			<text class="cu-shop-promotion-bar__more-t">{{ moreText }}</text>
+		</view>
+		<view class="cu-shop-promotion-bar__extra">
+			<slot name="extra"></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-promotion-bar —— 促销条（R2-2，自研，方案 §6.2）。
+	// 契约：4 props + 4 条 mixin；事件 click { promotion, index }、expand；插槽 extra。
+	// 规则：按 type 显示「直降 / 券 / 满减 / 赠品」文字标（不引图标），type 枚举取方案 §8.5 的 goods.promotion.type；
+	// 超出 maxVisible 显示「共 N 条促销 ›」；展开只改内部状态不 emit（expand 声明但不触发）；不请求、不持久化、不弹 toast。
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		promotions: { type: Array, default: (): Array<any> => [] },
+		maxVisible: { type: Number, default: 3 },
+		expandable: { type: Boolean, default: true },
+		showIcon: { type: Boolean, default: true },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['click', 'expand'])
+
+	const expanded = ref<boolean>(false)
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function promoType(value: any | null): string {
+		return toObj(value).getString('type', '')
+	}
+
+	function promoText(value: any | null): string {
+		return toObj(value).getString('text', '')
+	}
+
+	function typeText(value: any | null): string {
+		const t = promoType(value)
+		if (t == 'discount') {
+			return cuShopT('shop.promotionBar.discount')
+		}
+		if (t == 'coupon') {
+			return cuShopT('shop.promotionBar.coupon')
+		}
+		if (t == 'full-reduction') {
+			return cuShopT('shop.promotionBar.fullReduction')
+		}
+		if (t == 'gift') {
+			return cuShopT('shop.promotionBar.gift')
+		}
+		return ''
+	}
+
+	const limit = computed((): number => (props.maxVisible > 0 ? props.maxVisible : 1))
+
+	const visibleItems = computed((): Array<any> => {
+		if (expanded.value) {
+			// type: Array 的 prop 是 UTSArray<Any?>，computed 声明为 Array<any> 需显式断言
+			return props.promotions as Array<any>
+		}
+		const out: Array<any> = []
+		for (let i = 0; i < props.promotions.length; i++) {
+			if (out.length >= limit.value) {
+				break
+			}
+			const row = props.promotions[i]
+			// props.promotions 是 type: Array ⇒ 元素为 Any?；push 形参要非空，先收窄
+			if (row != null) {
+				out.push(row)
+			}
+		}
+		return out
+	})
+
+	const hiddenCount = computed((): number => {
+		if (expanded.value) {
+			return 0
+		}
+		if (!props.expandable) {
+			return 0
+		}
+		const rest = props.promotions.length - limit.value
+		return rest > 0 ? rest : 0
+	})
+
+	const moreText = computed((): string => cuShopTf('shop.promotionBar.more', 'n', props.promotions.length.toString()))
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-promotion-bar'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function tagClass(item: any | null): string {
+		let cls = 'cu-shop-promotion-bar__tag'
+		const t = promoType(item)
+		if (t == 'discount') {
+			cls += ' cu-shop-promotion-bar__tag--discount'
+		} else if (t == 'coupon') {
+			cls += ' cu-shop-promotion-bar__tag--coupon'
+		} else if (t == 'full-reduction') {
+			cls += ' cu-shop-promotion-bar__tag--full'
+		} else if (t == 'gift') {
+			cls += ' cu-shop-promotion-bar__tag--gift'
+		}
+		return cls
+	}
+
+	function tagTextClass(item: any | null): string {
+		let cls = 'cu-shop-promotion-bar__tag-t'
+		const t = promoType(item)
+		if (t == 'discount') {
+			cls += ' cu-shop-promotion-bar__tag-t--discount'
+		} else if (t == 'coupon') {
+			cls += ' cu-shop-promotion-bar__tag-t--coupon'
+		} else if (t == 'full-reduction') {
+			cls += ' cu-shop-promotion-bar__tag-t--full'
+		} else if (t == 'gift') {
+			cls += ' cu-shop-promotion-bar__tag-t--gift'
+		}
+		return cls
+	}
+
+	function onRowTap(item: any | null, index: number): void {
+		const payload: UTSJSONObject = { promotion: toObj(item), index: index }
+		emit('click', payload)
+	}
+
+	function onToggle(): void {
+		expanded.value = true
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-promotion-bar {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		padding: $shop-space-sm;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-promotion-bar__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-top: 6rpx;
+		padding-bottom: 6rpx;
+	}
+
+	.cu-shop-promotion-bar__tag {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $shop-space-xs;
+		padding-left: 8rpx;
+		padding-right: 8rpx;
+		padding-top: 2rpx;
+		padding-bottom: 2rpx;
+		border-radius: $shop-radius-base;
+	}
+
+	.cu-shop-promotion-bar__tag--discount {
+		background-color: $shop-color-danger;
+	}
+
+	.cu-shop-promotion-bar__tag--coupon {
+		background-color: $shop-color-warning;
+	}
+
+	.cu-shop-promotion-bar__tag--full {
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-promotion-bar__tag--gift {
+		background-color: $shop-color-success;
+	}
+
+	.cu-shop-promotion-bar__tag-t {
+		font-size: $shop-font-xs;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-promotion-bar__text {
+		flex: 1;
+		font-size: $shop-font-sm;
+		color: $shop-text-main;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.cu-shop-promotion-bar__more {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-top: 6rpx;
+		padding-bottom: 6rpx;
+	}
+
+	.cu-shop-promotion-bar__more-t {
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-promotion-bar__extra {
+		display: flex;
+		flex-direction: column;
+	}
+</style>

@@ -1,0 +1,367 @@
+<template>
+	<scroll-view :class="'cu-number-keyboard-demo ' + themeClass" style="flex: 1" scroll-y="true">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">数字键盘</text>
+				<text class="demo__sub">四列等宽数字与符号键盘，退格支持长按连删连增、小数位与异步变更</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-number-keyboard</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<text class="cu-number-keyboard-demo__p">键位应为 1–9、小数点、0、退格共 12 键，4 列 3 行；退格恒排在数字段与 `0` 之后（本仓不撑宽，只在总数不足 4 的倍数时于其后补空白占位）。点 5 ⇒ 下方读数显示载荷类型为 number；点 . ⇒ 类型为 string。输入串由本页拼。</text>
+					<view class="cux-sec__gap"></view>
+					<cu-number-keyboard @change="onKey1" @backspace="onBack1"></cu-number-keyboard>
+					<view class="cux-sec__gap"></view>
+					<view class="cu-number-keyboard-demo__display">
+						<text class="cu-number-keyboard-demo__display__text">{{ v1 == '' ? '（空）' : v1 }}</text>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">mode=number，dotDisabled 为假，小数点键可见。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">禁小数点</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<text class="cu-number-keyboard-demo__p">判据：键位应为 1–9、0、退格共 11 键，整张键盘里没有 `.`；补齐 4 列网格后末行为「9 + 0 + 退格 + 一个空白占位」。对照第 1 节的 12 键布局，唯一差异就是少一个 `.` 键。</text>
+					<view class="cux-sec__gap"></view>
+					<cu-number-keyboard :dotDisabled="true" @change="onKey2" @backspace="onBack2"></cu-number-keyboard>
+					<view class="cux-sec__gap"></view>
+					<view class="cu-number-keyboard-demo__display">
+						<text class="cu-number-keyboard-demo__display__text">{{ v2 == '' ? '（空）' : v2 }}</text>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">dotDisabled 为真时小数点键不出现。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">卡片模式</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<text class="cu-number-keyboard-demo__p">判据：小数点位置出现的是大写 X；点 X ⇒ @change 载荷为 string 'X'（card 档下所有键都按 string 回传，包括数字，因为身份证位可能带 X，宿主不能再拼 Number）。同时 card 档无视 dotDisabled——本件规则 2 的三档互斥。</text>
+					<view class="cux-sec__gap"></view>
+					<cu-number-keyboard mode="card" @change="onKey3" @backspace="onBack3"></cu-number-keyboard>
+					<view class="cux-sec__gap"></view>
+					<view class="cu-number-keyboard-demo__display">
+						<text class="cu-number-keyboard-demo__display__text">{{ v3 == '' ? '（空）' : v3 }}</text>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">mode=card，第 10 位换成字符 X。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">乱序</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<text class="cu-number-keyboard-demo__p">判据：数字段顺序不再是 123/456/789；`.`、`0`、退格三者位置关系保持（三者恒按 `.` → `0` → 退格的次序排在乱序数字段之后）。下方按钮把本页的 random 开关翻一次 ⇒ 触发 computed 重排，可连点多次比对顺序是否变（异常表第 2 行：乱序后 0 打头也允许，本件不强制置尾）。</text>
+					<view class="cux-sec__gap"></view>
+					<cu-number-keyboard :random="rndOn" @change="onKey4" @backspace="onBack4"></cu-number-keyboard>
+					<view class="cux-sec__gap"></view>
+					<view class="cu-number-keyboard-demo__row">
+						<cu-button text="重新乱序（翻 random）" size="mini" type="warning" @click="flipRandom"></cu-button>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="cu-number-keyboard-demo__display">
+						<text class="cu-number-keyboard-demo__display__text">{{ v4 == '' ? '（空）' : v4 }}</text>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">random 为真时 1 到 9 段打乱顺序。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">长按删除</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<text class="cu-number-keyboard-demo__p">判据：先在本行点出 10 位以上数字，按住退格不放 ⇒ 约 600ms 后开始连续删除，每 250ms 掉一位；抬手立刻停止（@touchend / @touchcancel 都清定时器）。下方计数只在页面可见时自增，用来判「一次长按 = 多次 @backspace」而不是长按被吞成一次。</text>
+					<view class="cux-sec__gap"></view>
+					<cu-number-keyboard @change="onKey5" @backspace="onBack5"></cu-number-keyboard>
+					<view class="cux-sec__gap"></view>
+					<view class="cu-number-keyboard-demo__display">
+						<text class="cu-number-keyboard-demo__display__text">{{ v5 == '' ? '（空）' : v5 }}</text>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">按住退格键连续删除。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">自定义 / 未消费</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-number-keyboard :customStyle="boxStyle" customClass="cu-number-keyboard-demo--custom" url="/pages/base/index" linkType="navigateTo" @change="onKey6" @backspace="onBack6"></cu-number-keyboard>
+					<view class="cux-sec__gap"></view>
+					<view class="cu-number-keyboard-demo__display">
+						<text class="cu-number-keyboard-demo__display__text">{{ v6 == '' ? '（空）' : v6 }}</text>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<text class="cu-number-keyboard-demo__p">参考实现 u-number-keyboard 的模板与 methods 对这四条零命中 ⇒ 属本仓按基线补套内声明的净增条。customStyle 内联到根面板（本页加一条上内边距，判「根节点吃到了内联样式」）；customClass 追加到根类串，但限制 25 已记 App-uvue 取不到规则，故只传一个不带动画的类作通道验证。url / linkType 声明未消费：纯展示键盘无跳转语义，组件不调 uni.navigateTo。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customStyle、customClass、url、linkType 四条由公共逻辑带入。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">事件</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<text class="cu-number-keyboard-demo__p">@change 合计 {{ changeTotal }} 次　@backspace 合计 {{ backTotal }} 次</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">输入、删除、确认各计一次，另列不做的事。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">合法取值：mode('number' 数字键盘 / 'card' 身份证键盘，其他值按 number 处理)、dotDisabled(Boolean false，true 时小数点键不出现)、random(Boolean false，true 时 1-9 段每次挂载重排一次)；事件 change(载荷：number 档且非小数点/非 X ⇒ Number，其余 ⇒ String)、backspace(无载荷，长按每 250ms 连发)；本件自身不持值，输入串由宿主拼接；mixin 净增 4 条 customStyle/customClass/url/linkType 见第 6 节；slot 0 条；退格键为字符 ←（B5 图标授权未清 ⇒ 不引 .cuIcon-*）；组件靠 easycom 解析，不写 import</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-number-keyboard demo 页（波次 4 T4-D，PRD v1.1 §3.13.1 的 G1-G5 + W1）
+	// 版式真源 pages/base/cu-picker.uvue（根 scroll-view + flex:1 / 页头色带 / 组头色条 + 标题），色条取「表单」档 green	// 内联组件（非弹层）直接铺在分节卡片里的先例 pages/base/cu-slider.uvue、pages/base/cu-rate.uvue
+	// 本页零 hex：底色与字色全部走 $cu-* token，customStyle 只带上内边距不写色值
+
+	// ===== 每节各持一条输入串（本件不持值，拼接归宿主）=====
+	const v1 = ref('')
+	const v2 = ref('')
+	const v3 = ref('')
+	const v4 = ref('')
+	const v5 = ref('')
+	const v6 = ref('')
+
+	// random 档：翻开关触发 computed 重排（G4 判「每次挂载/重排都换个顺序」）
+	const rndOn = ref(true)
+
+	// 读数
+	const echo1 = ref('尚未触发')
+	const echo2 = ref('尚未触发')
+	const echo3 = ref('尚未触发')
+	const echo4 = ref('尚未触发')
+	const backCount1 = ref(0)
+	const backCount5 = ref(0)
+	const changeTotal = ref(0)
+	const backTotal = ref(0)
+
+	// customStyle 为 Object 契约（形态先例 pages/base/cu-picker.uvue:265）
+	const boxStyle: UTSJSONObject = { paddingTop: '16rpx' }
+
+	// 载荷读数：number 档回传 Number、小数点与 card 档回传 String ⇒ 类型必须现读，不能凭页面拼串反推
+	function keyText(val: any): string {
+		if (typeof val == 'number') { return 'Number ' + (val as number).toString() }
+		if (typeof val == 'string') { return "String '" + (val as string) + "'" }
+		return '（其他类型）'
+	}
+
+	// 把任意载荷并进入宿主串：Number 与 String 都先转字符串再拼（本仓 U4 口径：拼接把字符串放最前）
+	function append(cur: string, val: any): string {
+		if (typeof val == 'number') { return cur + (val as number).toString() }
+		if (typeof val == 'string') { return cur + (val as string) }
+		return cur
+	}
+
+	function cutOne(cur: string): string {
+		if (cur.length == 0) { return cur }
+		return cur.substring(0, cur.length - 1)
+	}
+
+	// ===== 各节事件回执 =====
+	function onKey1(val: any): void {
+		changeTotal.value = changeTotal.value + 1
+		echo1.value = keyText(val)
+		v1.value = append(v1.value, val)
+	}
+	function onBack1(): void {
+		backCount1.value = backCount1.value + 1
+		backTotal.value = backTotal.value + 1
+		v1.value = cutOne(v1.value)
+	}
+	function clearV1(): void { v1.value = '' }
+
+	function onKey2(val: any): void {
+		changeTotal.value = changeTotal.value + 1
+		echo2.value = keyText(val)
+		v2.value = append(v2.value, val)
+	}
+	function onBack2(): void {
+		backTotal.value = backTotal.value + 1
+		v2.value = cutOne(v2.value)
+	}
+
+	function onKey3(val: any): void {
+		changeTotal.value = changeTotal.value + 1
+		echo3.value = keyText(val)
+		v3.value = append(v3.value, val)
+	}
+	function onBack3(): void {
+		backTotal.value = backTotal.value + 1
+		v3.value = cutOne(v3.value)
+	}
+
+	function onKey4(val: any): void {
+		changeTotal.value = changeTotal.value + 1
+		echo4.value = keyText(val)
+		v4.value = append(v4.value, val)
+	}
+	function onBack4(): void {
+		backTotal.value = backTotal.value + 1
+		v4.value = cutOne(v4.value)
+	}
+	function flipRandom(): void { rndOn.value = !rndOn.value }
+
+	function onKey5(val: any): void {
+		changeTotal.value = changeTotal.value + 1
+		v5.value = append(v5.value, val)
+	}
+	function onBack5(): void {
+		backCount5.value = backCount5.value + 1
+		backTotal.value = backTotal.value + 1
+		v5.value = cutOne(v5.value)
+	}
+	function fillV5(): void { v5.value = '123456789012' }
+	function clearV5(): void { v5.value = '' }
+
+	function onKey6(val: any): void {
+		changeTotal.value = changeTotal.value + 1
+		v6.value = append(v6.value, val)
+	}
+	function onBack6(): void {
+		backTotal.value = backTotal.value + 1
+		v6.value = cutOne(v6.value)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	/* 根：波次 1 真机结论 —— 根 scroll-view 缺 flex: 1 整页不能滚（flex: 1 走内联，同 77 张既有 demo 页） */
+	.cu-number-keyboard-demo {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.cu-number-keyboard-demo__p {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+		flex-shrink: 1;
+	}
+
+	.cu-number-keyboard-demo__echo {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-color-blue;
+		flex-shrink: 1;
+	}
+
+	.cu-number-keyboard-demo__note {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+		flex-shrink: 1;
+	}
+
+	/* 宿主输入串显示框：本件不持值，框是页面的，不是组件的 */
+	.cu-number-keyboard-demo__display {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $cu-space-sm;
+		padding-top: $cu-space-sm;
+		padding-bottom: $cu-space-sm;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+		background-color: $cu-bg-page;
+		min-height: 72rpx;
+	}
+
+	.cu-number-keyboard-demo__display__text {
+		font-size: $cu-font-size-xl;
+		color: $cu-text-main;
+		flex-shrink: 1;
+	}
+
+	/* 按钮横排：App 端 flex 默认列向，必须显式 row（同 pages/base/cu-picker.uvue 的 __row） */
+	.cu-number-keyboard-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		margin-top: $cu-space-xs;
+	}
+
+	/* customClass 通道验证档：限制 25 记 App-uvue 取不到规则，本类只在本页 scoped 里存在，不带视觉差异 */
+	.cu-number-keyboard-demo--custom {
+		padding-bottom: $cu-space-xs;
+	}
+</style>

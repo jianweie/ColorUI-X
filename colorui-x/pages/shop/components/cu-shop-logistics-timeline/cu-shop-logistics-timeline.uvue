@@ -1,0 +1,402 @@
+<template>
+	<view :class="rootClass" :style="[props.customStyle]">
+		<view v-if="props.loading" class="cu-shop-logistics-timeline__loading">
+			<cu-loading-icon :show="true" :text="loadingText" vertical :size="20" :textSize="13"></cu-loading-icon>
+		</view>
+		<view v-else-if="props.error != ''" class="cu-shop-logistics-timeline__error">
+			<text class="cu-shop-logistics-timeline__error-t">{{ props.error }}</text>
+			<view class="cu-shop-logistics-timeline__retry">
+				<cu-button type="info" size="small" plain :text="retryText" @tap="onRetry"></cu-button>
+			</view>
+		</view>
+		<view v-else-if="sortedNodes.length == 0" class="cu-shop-logistics-timeline__empty">
+			<slot name="empty">
+				<cu-empty :text="emptyText" :marginTop="0"></cu-empty>
+			</slot>
+		</view>
+		<view v-else class="cu-shop-logistics-timeline__list">
+			<view v-for="(node, index) in sortedNodes" :key="index" class="cu-shop-logistics-timeline__item">
+				<view class="cu-shop-logistics-timeline__rail">
+					<view v-if="index > 0" class="cu-shop-logistics-timeline__line"></view>
+					<view :class="dotClass(index)"></view>
+					<view v-if="index < sortedNodes.length - 1" class="cu-shop-logistics-timeline__line"></view>
+				</view>
+				<view class="cu-shop-logistics-timeline__content" @tap="onNodeTap(node, index)">
+					<slot name="node" :node="node" :index="index">
+						<view class="cu-shop-logistics-timeline__head">
+							<text :class="titleClass(node, index)">{{ statusTextOf(node) }}</text>
+							<text v-if="timeOf(node) != ''" class="cu-shop-logistics-timeline__time">{{ timeOf(node) }}</text>
+						</view>
+						<view class="cu-shop-logistics-timeline__body">
+							<text :class="textClass(index)" @longpress.stop="onCopy(node)">{{ textOf(node) }}</text>
+							<text v-if="isLongText(node)" class="cu-shop-logistics-timeline__toggle"
+								@tap.stop="onToggle(index)">{{ toggleText(index) }}</text>
+						</view>
+						<view v-if="addressOf(node) != ''" class="cu-shop-logistics-timeline__address">
+							<text class="cu-shop-logistics-timeline__address-t">{{ addressOf(node) }}</text>
+						</view>
+					</slot>
+				</view>
+			</view>
+		</view>
+		<view v-if="!props.loading && props.error == '' && props.showCall && props.phone != ''"
+			class="cu-shop-logistics-timeline__actions">
+			<cu-button type="info" size="small" plain :text="callText" @tap="onCall"></cu-button>
+		</view>
+		<view class="cu-shop-logistics-timeline__footer">
+			<slot name="footer"></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-logistics-timeline —— 物流轨迹（R7-1，方案 §6.8）。
+	// 契约：6 条数据 props + 4 条 mixin；事件 retry / call / copy / click-node；插槽 node / empty / footer。
+	// 先 sortLogisticsNodes 再渲染；高亮节点由 currentIndex 决定（缺省首节点）；竖线用真实 view；不请求接口、不持久化、不弹 toast。
+	import CuLoadingIcon from '@/uni_modules/colorui-x/components/cu-loading-icon/cu-loading-icon.uvue'
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import CuEmpty from '@/uni_modules/colorui-x/components/cu-empty/cu-empty.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+	import { sortLogisticsNodes } from '@/common/shop/utils/logistics.uts'
+
+	const props = defineProps({
+		nodes: { type: Array, default: (): Array<any> => [] },
+		currentIndex: { type: Number, default: 0 },
+		loading: { type: Boolean, default: false },
+		error: { type: String, default: '' },
+		showCall: { type: Boolean, default: false },
+		phone: { type: String, default: '' },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['retry', 'call', 'copy', 'clickNode'])
+
+	const expandedIndexes = ref<Array<number>>([])
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	// props.nodes 是 type: Array ⇒ UTSArray<Any?>，形参要 Array<any>，显式断言收窄
+	const sortedNodes = computed((): Array<any> => sortLogisticsNodes(props.nodes as Array<any>))
+
+	const highlightIndex = computed((): number => {
+		const len = sortedNodes.value.length
+		if (len == 0) {
+			return 0
+		}
+		if (props.currentIndex >= 0 && props.currentIndex < len) {
+			return props.currentIndex
+		}
+		return 0
+	})
+
+	const emptyText = computed((): string => cuShopT('shop.logisticsTimeline.empty'))
+	const retryText = computed((): string => cuShopT('shop.logisticsTimeline.retry'))
+	const loadingText = computed((): string => cuShopT('shop.logisticsTimeline.loading'))
+	const callText = computed((): string => cuShopT('shop.logisticsTimeline.call'))
+	const expandText = computed((): string => cuShopT('shop.logisticsTimeline.expand'))
+	const collapseText = computed((): string => cuShopT('shop.logisticsTimeline.collapse'))
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-logistics-timeline'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function statusLabel(value: string): string {
+		if (value == 'pending') {
+			return cuShopT('shop.logisticsTimeline.statusPending')
+		}
+		if (value == 'in-transit') {
+			return cuShopT('shop.logisticsTimeline.statusInTransit')
+		}
+		if (value == 'delivering') {
+			return cuShopT('shop.logisticsTimeline.statusDelivering')
+		}
+		if (value == 'signed') {
+			return cuShopT('shop.logisticsTimeline.statusSigned')
+		}
+		if (value == 'exception') {
+			return cuShopT('shop.logisticsTimeline.statusException')
+		}
+		return ''
+	}
+
+	function statusTextOf(node: any | null): string {
+		return statusLabel(toObj(node).getString('status', ''))
+	}
+
+	function textOf(node: any | null): string {
+		return toObj(node).getString('text', '')
+	}
+
+	function addressOf(node: any | null): string {
+		return toObj(node).getString('address', '')
+	}
+
+	function timeOf(node: any | null): string {
+		const iso = toObj(node).getString('createdAt', '')
+		if (iso.length < 16) {
+			return iso
+		}
+		return iso.substring(5, 10) + ' ' + iso.substring(11, 16)
+	}
+
+	function isLongText(node: any | null): boolean {
+		return textOf(node).length > 40
+	}
+
+	function isExpanded(index: number): boolean {
+		for (let i = 0; i < expandedIndexes.value.length; i++) {
+			if (expandedIndexes.value[i] == index) {
+				return true
+			}
+		}
+		return false
+	}
+
+	function toggleText(index: number): string {
+		if (isExpanded(index)) {
+			return collapseText.value
+		}
+		return expandText.value
+	}
+
+	function textClass(index: number): string {
+		if (isExpanded(index)) {
+			return 'cu-shop-logistics-timeline__text'
+		}
+		return 'cu-shop-logistics-timeline__text cu-shop-logistics-timeline__text--collapsed'
+	}
+
+	function dotClass(index: number): string {
+		if (index == highlightIndex.value) {
+			return 'cu-shop-logistics-timeline__dot cu-shop-logistics-timeline__dot--current'
+		}
+		return 'cu-shop-logistics-timeline__dot'
+	}
+
+	function titleClass(node: any | null, index: number): string {
+		let cls = 'cu-shop-logistics-timeline__title'
+		if (index == highlightIndex.value) {
+			cls += ' cu-shop-logistics-timeline__title--current'
+		}
+		if (toObj(node).getString('status', '') == 'exception') {
+			cls += ' cu-shop-logistics-timeline__title--exception'
+		}
+		return cls
+	}
+
+	function onToggle(index: number): void {
+		const next: Array<number> = []
+		let found = false
+		for (let i = 0; i < expandedIndexes.value.length; i++) {
+			if (expandedIndexes.value[i] == index) {
+				found = true
+			} else {
+				next.push(expandedIndexes.value[i])
+			}
+		}
+		if (!found) {
+			next.push(index)
+		}
+		expandedIndexes.value = next
+	}
+
+	function onNodeTap(node: any | null, index: number): void {
+		emit('clickNode', { node: toObj(node), index: index })
+	}
+
+	function onCopy(node: any | null): void {
+		const text = textOf(node)
+		if (text == '') {
+			return
+		}
+		emit('copy', { text: text })
+	}
+
+	function onCall(): void {
+		if (props.phone == '') {
+			return
+		}
+		emit('call', { phone: props.phone })
+	}
+
+	function onRetry(): void {
+		emit('retry')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-logistics-timeline {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-logistics-timeline__loading {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-lg;
+		padding-bottom: $shop-space-lg;
+	}
+
+	.cu-shop-logistics-timeline__error {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding-top: $shop-space-base;
+		padding-bottom: $shop-space-base;
+	}
+
+	.cu-shop-logistics-timeline__error-t {
+		font-size: $shop-font-sm;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-logistics-timeline__retry {
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-logistics-timeline__empty {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-logistics-timeline__list {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-logistics-timeline__item {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+	}
+
+	.cu-shop-logistics-timeline__rail {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		width: 30rpx;
+	}
+
+	.cu-shop-logistics-timeline__line {
+		display: flex;
+		flex-direction: row;
+		width: 2rpx;
+		height: 30rpx;
+		background-color: $shop-border-base;
+	}
+
+	.cu-shop-logistics-timeline__dot {
+		display: flex;
+		flex-direction: row;
+		width: 16rpx;
+		height: 16rpx;
+		border-radius: $shop-radius-circle;
+		background-color: $shop-border-base;
+	}
+
+	.cu-shop-logistics-timeline__dot--current {
+		width: 20rpx;
+		height: 20rpx;
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-logistics-timeline__content {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $shop-space-sm;
+		padding-bottom: $shop-space-base;
+	}
+
+	.cu-shop-logistics-timeline__head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-logistics-timeline__title {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-logistics-timeline__title--current {
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-logistics-timeline__title--exception {
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-logistics-timeline__time {
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-logistics-timeline__body {
+		display: flex;
+		flex-direction: column;
+		margin-top: 6rpx;
+	}
+
+	.cu-shop-logistics-timeline__text {
+		font-size: $shop-font-sm;
+		line-height: $shop-line-loose;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-logistics-timeline__text--collapsed {
+		max-height: 80rpx;
+		overflow: hidden;
+	}
+
+	.cu-shop-logistics-timeline__toggle {
+		margin-top: 6rpx;
+		font-size: $shop-font-xs;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-logistics-timeline__address {
+		display: flex;
+		flex-direction: row;
+		margin-top: 6rpx;
+	}
+
+	.cu-shop-logistics-timeline__address-t {
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-logistics-timeline__actions {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: flex-end;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-logistics-timeline__footer {
+		display: flex;
+		flex-direction: column;
+	}
+</style>

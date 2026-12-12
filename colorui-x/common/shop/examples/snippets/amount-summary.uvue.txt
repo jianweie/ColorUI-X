@@ -1,0 +1,46 @@
+<!-- cu-shop-amount-summary · 样例数据已内联为片段内字面量，不依赖全量库示例数据；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref<Array<any>>(JSON.parseArray(`
+[
+	{
+		"type": "goods",
+		"label": "商品金额",
+		"amountFen": 25600,
+		"isEmphasized": false,
+		"formula": ""
+	},
+	{
+		"type": "freight",
+		"label": "运费",
+		"amountFen": 800,
+		"isEmphasized": false,
+		"formula": ""
+	},
+	{
+		"type": "discount",
+		"label": "店铺优惠",
+		"amountFen": 1000,
+		"isEmphasized": false,
+		"formula": "满 99 减 10"
+	},
+	{
+		"type": "points",
+		"label": "积分抵扣",
+		"amountFen": 500,
+		"isEmphasized": false,
+		"formula": ""
+	}
+]
+`)!)
+
+function onClickRow() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-amount-summary :rows="data" @click-row="onClickRow" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

@@ -1,0 +1,324 @@
+<template>
+	<view class="cu-promo-live" :class="rootClass" :style="customStyle">
+		<slot>
+			<view class="cu-promo-live__row">
+				<view v-for="(item, index) in listItems" :key="index" class="cu-promo-live__item"
+					@tap="onCardTap(item, index)" hover-class="cu-promo-live__item--hover">
+					<view class="cu-promo-live__cover" :style="coverStyle">
+						<slot name="cover">
+							<image v-if="coverOf(item) != ''" class="cu-promo-card__image" :src="coverOf(item)"
+								mode="aspectFill"></image>
+						</slot>
+						<view v-if="statusText(item) != ''" class="cu-promo-live__badge" :class="badgeClass(item)">
+							<text class="cu-promo-live__badge-text">{{ statusText(item) }}</text>
+						</view>
+						<view class="cu-promo-live__play" @tap.stop="onCoverPlay(item, index)"
+							hover-class="cu-promo-live__play--hover">
+							<text class="cu-promo-live__play-text">▶</text>
+						</view>
+					</view>
+					<view class="cu-promo-live__body">
+						<text v-if="titleOf(item) != ''" class="cu-promo-live__title">{{ titleOf(item) }}</text>
+						<view v-if="anchorOf(item) != ''" class="cu-promo-live__anchor">
+							<text class="cu-promo-live__anchor-text">{{ anchorOf(item) }}</text>
+						</view>
+						<text v-if="viewersOf(item) > 0" class="cu-promo-live__viewers">{{ viewersText(item) }}</text>
+						<view v-if="showGoods && goodsList(item).length > 0" class="cu-promo-live__goods-row"
+							@tap.stop="onGoodsTap(item, index)">
+							<image v-for="(g, gi) in goodsList(item)" :key="gi" class="cu-promo-live__goods-item" :src="g"
+								mode="aspectFill"></image>
+						</view>
+					</view>
+				</view>
+			</view>
+		</slot>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-promo-live —— 直播卡片（R2-6）。本批固定不内嵌播放器：封面 + 状态角标 + 播放按钮 + 标题 / 主播 / 观看数 / 商品缩略条。
+	import { promoField, promoText, promoNumber } from '../../utils/field.uts'
+	import { promoClip } from '../../utils/clip.uts'
+	import { cuWarn } from '@/uni_modules/colorui-x/utils/logger.uts'
+	import type { PromoClickPayload, PromoActionPayload } from '../../types.uts'
+
+	// liveStatus 三值 → 角标文案；其余值不渲染角标。缺省空串是合法「无状态」，只有非空未知值才告警（一次）。
+	let statusWarned = false
+
+	const props = defineProps({
+		items: { type: Array, default: (): UTSJSONObject[] => [] },
+		fieldMapping: { type: Object, default: (): UTSJSONObject => ({}) },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' },
+		col: { type: Number, default: 2 },
+		showGoods: { type: Boolean, default: true },
+		coverHeight: { type: Number, default: 360 },
+		titleRow: { type: Number, default: 1 }
+	})
+
+	const emit = defineEmits(['click', 'action'])
+
+	const listItems = computed((): UTSJSONObject[] => {
+		const out: UTSJSONObject[] = []
+		for (const it of props.items) { out.push(it as UTSJSONObject) }
+		return out
+	})
+
+	const overrides = computed((): UTSJSONObject => props.fieldMapping as UTSJSONObject)
+
+	function safeCol(): number {
+		if (props.col == 1 || props.col == 3) { return props.col }
+		return 2
+	}
+
+	function coverOf(item: UTSJSONObject): string {
+		return promoText(promoField(item, overrides.value, 'cover',
+			['cover', 'pictureUrl', 'indexImage']), '')
+	}
+
+	function liveStatusOf(item: UTSJSONObject): string {
+		return promoText(promoField(item, overrides.value, 'liveStatus', ['liveStatus']), '')
+	}
+
+	function statusText(item: UTSJSONObject): string {
+		const s: string = liveStatusOf(item)
+		if (s == 'living') { return '直播中' }
+		if (s == 'preview') { return '预告' }
+		if (s == 'replay') { return '回放' }
+		if (s != '' && !statusWarned) {
+			statusWarned = true
+			cuWarn('[cu-promo-live] 未知 liveStatus=' + s + '，角标不渲染')
+		}
+		return ''
+	}
+
+	function badgeClass(item: UTSJSONObject): string {
+		const s: string = liveStatusOf(item)
+		if (s == 'living') { return 'cu-promo-live__badge--living' }
+		if (s == 'preview') { return 'cu-promo-live__badge--preview' }
+		if (s == 'replay') { return 'cu-promo-live__badge--replay' }
+		return ''
+	}
+
+	function viewersOf(item: UTSJSONObject): number {
+		return promoNumber(promoField(item, overrides.value, 'viewers', ['viewers']), 0)
+	}
+
+	function viewersText(item: UTSJSONObject): string {
+		return viewersOf(item).toString() + ' 观看'
+	}
+
+	function anchorOf(item: UTSJSONObject): string {
+		return promoText(promoField(item, overrides.value, 'anchor', ['anchor']), '')
+	}
+
+	function titleOf(item: UTSJSONObject): string {
+		const raw: string = promoText(promoField(item, overrides.value, 'title', ['title', 'name']), '')
+		return promoClip(raw, props.titleRow * 14)
+	}
+
+	function goodsList(item: UTSJSONObject): string[] {
+		const out: string[] = []
+		const raw = promoField(item, overrides.value, 'goods', ['goods'])
+		if (raw == null) { return out }
+		if (typeof raw != 'object') { return out }
+		const arr = raw as Array<any>
+		let n: number = arr.length
+		if (n > 3) { n = 3 }
+		for (let i = 0; i < n; i++) {
+			const v = arr[i]
+			if (typeof v == 'string') {
+				const s = v as string
+				if (s != '') { out.push(s) }
+			}
+		}
+		return out
+	}
+
+	function onCardTap(item: UTSJSONObject, index: number) {
+		const payload: PromoClickPayload = { item: item, index: index }
+		emit('click', payload)
+	}
+
+	function onCoverPlay(item: UTSJSONObject, index: number) {
+		const payload: PromoActionPayload = { type: 'play', item: item, index: index }
+		emit('action', payload)
+	}
+
+	function onGoodsTap(item: UTSJSONObject, index: number) {
+		const payload: PromoActionPayload = { type: 'goods', item: item, index: index }
+		emit('action', payload)
+	}
+
+	const rootClass = computed((): string => {
+		let c = 'cu-promo-live'
+		const col: number = safeCol()
+		if (col == 2) { c = c + ' cu-promo-live--col2' }
+		if (col == 3) { c = c + ' cu-promo-live--col3' }
+		if (props.customClass != '') { c = c + ' ' + props.customClass }
+		return c
+	})
+
+	const coverStyle = computed((): UTSJSONObject => {
+		const s: UTSJSONObject = { height: props.coverHeight.toString() + 'rpx' }
+		return s
+	})
+</script>
+
+<style lang="scss" scoped>
+	@import '../../theme/promo-card.scss';
+	@import '../../theme/promo-price.scss';
+	@import '../../theme/promo-tag.scss';
+
+	.cu-promo-live {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
+
+	.cu-promo-live__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: flex-start;
+	}
+
+	.cu-promo-live__item {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		margin-bottom: 16rpx;
+		background-color: $promo-card-bg;
+		border-radius: $promo-radius;
+		border-left-width: 1rpx;
+		border-right-width: 1rpx;
+		border-top-width: 1rpx;
+		border-bottom-width: 1rpx;
+		border-style: solid;
+		border-color: $promo-border;
+		overflow: hidden;
+	}
+
+	.cu-promo-live__item--hover {
+		opacity: 0.94;
+	}
+
+	.cu-promo-live__cover {
+		position: relative;
+		width: 100%;
+		background-color: $promo-tag-light-bg;
+		overflow: hidden;
+	}
+
+	.cu-promo-live__badge {
+		position: absolute;
+		left: 12rpx;
+		top: 12rpx;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: 4rpx 12rpx;
+		border-radius: 8rpx;
+	}
+
+	.cu-promo-live__badge--living {
+		background-color: $promo-tag-red;
+	}
+
+	.cu-promo-live__badge--preview {
+		background-color: $promo-tag-orange;
+	}
+
+	.cu-promo-live__badge--replay {
+		background-color: $promo-tag-gray;
+	}
+
+	.cu-promo-live__badge-text {
+		font-size: 20rpx;
+		color: $promo-tag-text-light;
+	}
+
+	.cu-promo-live__play {
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		width: 72rpx;
+		height: 72rpx;
+		margin-left: -36rpx;
+		margin-top: -36rpx;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		border-radius: 36rpx;
+		background-color: rgba(0, 0, 0, 0.45);
+	}
+
+	.cu-promo-live__play--hover {
+		opacity: 0.8;
+	}
+
+	.cu-promo-live__play-text {
+		font-size: 28rpx;
+		color: $promo-tag-text-light;
+	}
+
+	.cu-promo-live__body {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		padding: 16rpx;
+		overflow: hidden;
+	}
+
+	.cu-promo-live__title {
+		width: 100%;
+		font-size: $promo-name-size;
+		color: $promo-text-main;
+		overflow: hidden;
+	}
+
+	.cu-promo-live__anchor {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: 8rpx;
+	}
+
+	.cu-promo-live__anchor-text {
+		font-size: $promo-desc-size;
+		color: $promo-text-sub;
+	}
+
+	.cu-promo-live__viewers {
+		margin-top: 6rpx;
+		font-size: 22rpx;
+		color: $promo-text-sub;
+	}
+
+	.cu-promo-live__goods-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		width: 100%;
+		margin-top: 12rpx;
+	}
+
+	.cu-promo-live__goods-item {
+		width: 96rpx;
+		height: 96rpx;
+		margin-right: 8rpx;
+		border-radius: 8rpx;
+	}
+
+	.cu-promo-live--col2 .cu-promo-live__item {
+		width: 49%;
+	}
+
+	.cu-promo-live--col3 .cu-promo-live__item {
+		width: 32%;
+	}
+</style>

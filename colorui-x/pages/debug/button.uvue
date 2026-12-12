@@ -1,0 +1,164 @@
+<template>
+	<scroll-view :class="'dbg ' + themeClass" direction="vertical">
+		<view class="dbg__head">
+			<text class="dbg__title">cu-button 变体矩阵</text>
+			<text class="dbg__sub">合法枚举：type = info/success/primary/error/warning，size = large/normal/small/mini，shape = square/circle；其余取值组件不报错但会落到默认态</text>
+		</view>
+
+		<view class="dbg__sec">
+			<text class="dbg__h">1. 五个 type（实心）</text>
+			<cu-button text="info 默认" type="info"></cu-button>
+			<cu-button text="success" type="success"></cu-button>
+			<cu-button text="primary" type="primary"></cu-button>
+			<cu-button text="error" type="error"></cu-button>
+			<cu-button text="warning" type="warning"></cu-button>
+		</view>
+
+		<view class="dbg__sec">
+			<text class="dbg__h">2. 五个 type（镂空 plain）</text>
+			<cu-button text="info plain" type="info" :plain="true"></cu-button>
+			<cu-button text="success plain" type="success" :plain="true"></cu-button>
+			<cu-button text="primary plain" type="primary" :plain="true"></cu-button>
+			<cu-button text="error plain" type="error" :plain="true"></cu-button>
+			<cu-button text="warning plain" type="warning" :plain="true"></cu-button>
+		</view>
+
+		<view class="dbg__sec">
+			<text class="dbg__h">3. 四档 size（large / normal / small / mini；props.size 默认 normal）</text>
+			<cu-button text="large" size="large" type="primary"></cu-button>
+			<cu-button text="normal" size="normal" type="primary"></cu-button>
+			<cu-button text="small" size="small" type="primary"></cu-button>
+			<cu-button text="mini" size="mini" type="primary"></cu-button>
+		</view>
+
+		<view class="dbg__sec">
+			<text class="dbg__h">4. 两档 shape</text>
+			<cu-button text="square" shape="square" type="success"></cu-button>
+			<cu-button text="circle" shape="circle" type="success"></cu-button>
+		</view>
+
+		<view class="dbg__sec">
+			<text class="dbg__h">5. disabled（实心 + 镂空，预期 opacity 0.5 且不响应点击）</text>
+			<cu-button text="disabled 实心" type="primary" :disabled="true"></cu-button>
+			<cu-button text="disabled 镂空" type="primary" :plain="true" :disabled="true"></cu-button>
+		</view>
+
+		<view class="dbg__sec">
+			<text class="dbg__h">6. loading（loadingText 为空时显示原文；loadingMode 两档）</text>
+			<cu-button text="loading 无文案" type="primary" :loading="true"></cu-button>
+			<cu-button text="不该显示" type="primary" :loading="true" loadingText="提交中"></cu-button>
+			<cu-button type="primary" :loading="true" loadingMode="circle" loadingText="circle 模式">
+			</cu-button>
+		</view>
+
+		<view class="dbg__sec">
+			<text class="dbg__h">7. hairline（参考实现 0.5px，本仓按 T1-2 甲方案落 1px，肉眼可能看不见）</text>
+			<cu-button text="hairline + plain" type="error" :plain="true" :hairline="true"></cu-button>
+		</view>
+
+		<view class="dbg__sec">
+			<text class="dbg__h">8. color 自定义（有 color 时不拼 type 类，与参考实现 bemClass 分支一致）</text>
+			<cu-button text="color 实心" color="#39b54a"></cu-button>
+			<cu-button text="color 镂空" color="#39b54a" :plain="true"></cu-button>
+		</view>
+
+		<view class="dbg__sec">
+			<text class="dbg__h">9. icon（字体未接线，等 B5 → 预期只有文字，图标位为空）</text>
+			<cu-button text="带 icon" type="primary" icon="cuIcon-edit"></cu-button>
+			<cu-button text="icon 指定色" type="primary" icon="cuIcon-edit" iconColor="#ffffff"></cu-button>
+		</view>
+
+		<view class="dbg__sec">
+			<text class="dbg__h">10. 默认插槽（不传 text，用插槽内容）</text>
+			<cu-button type="warning">
+				<text class="dbg__slot-text">插槽文字</text>
+			</cu-button>
+		</view>
+
+		<view class="dbg__sec">
+			<text class="dbg__h">11. 事件回传</text>
+			<cu-button text="点我触发 @click" type="primary" @click="onTap"></cu-button>
+			<view class="dbg__echo">
+				<text class="dbg__echo-text">{{ echo }}</text>
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	const echo = ref('@click 未触发')
+
+	function onTap() {
+		echo.value = '收到 cu-button 的 @click'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.dbg {
+		flex: 1;
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+	.dbg__head {
+		display: flex;
+		flex-direction: column;
+		padding: 30rpx 24rpx 10rpx 24rpx;
+	}
+
+	.dbg__title {
+		font-size: $cu-font-size-xl;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.dbg__sub {
+		margin-top: 10rpx;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.dbg__sec {
+		display: flex;
+		flex-direction: column;
+		margin: 16rpx 24rpx;
+		padding: 20rpx;
+		background-color: $cu-bg-surface;
+		border-radius: $cu-radius-base;
+	}
+
+	.dbg__h {
+		margin-bottom: 16rpx;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.dbg__echo {
+		display: flex;
+		padding: 16rpx;
+		background-color: $cu-bg-grey-light;
+	}
+
+	.dbg__echo-text {
+		font-size: $cu-font-size-base;
+		color: $cu-color-blue;
+	}
+
+	/* 第 10 节插槽里的文字：与 .cu-button--warning 实心底配套，取按钮自身文字色 */
+	.dbg__slot-text {
+		font-size: $cu-font-size-base;
+		color: $cu-color-white;
+	}
+</style>

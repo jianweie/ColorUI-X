@@ -1,0 +1,247 @@
+<template>
+	<view class="cu-promo-anchor-nav__wrap" :class="wrapClass" :style="customStyle">
+		<view v-if="isSticky" class="cu-promo-anchor-nav__placeholder" :style="placeholderStyle"></view>
+		<view class="cu-promo-anchor-nav" :class="navClass" :style="navStyle">
+			<slot>
+				<scroll-view v-if="isHorizontal" class="cu-promo-anchor-nav__scroll" scroll-x="true">
+					<view class="cu-promo-anchor-nav__scroll-content"
+						:class="expanded ? 'cu-promo-anchor-nav__scroll-content--expanded' : ''">
+						<view v-for="(item, index) in listItems" :key="index" class="cu-promo-anchor-nav__item"
+							:class="itemClass(index)" @tap="onItemTap(item, index)"
+							hover-class="cu-promo-anchor-nav__item--hover">
+							<text class="cu-promo-anchor-nav__name">{{ nameOf(item) }}</text>
+						</view>
+					</view>
+				</scroll-view>
+				<view v-else class="cu-promo-anchor-nav__col">
+					<view v-for="(item, index) in listItems" :key="index"
+						class="cu-promo-anchor-nav__item cu-promo-anchor-nav__item--col" :class="itemClass(index)"
+						@tap="onItemTap(item, index)" hover-class="cu-promo-anchor-nav__item--hover">
+						<text class="cu-promo-anchor-nav__name">{{ nameOf(item) }}</text>
+					</view>
+				</view>
+			</slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-promo-anchor-nav —— 锚点导航（R3-3）。全库唯一吸顶件：position: fixed + 占位（限制说明 152-154）。
+	// P0-3 结论为「通过」：宿主从根 scroll-view 的 @scroll 取 scrollTop 传入，组件不监听页面事件。
+	// 参考源码 nav/index.vue 在本机不可用（目录缺失），以推卡片面模板与语义为准。
+	import { promoField, promoText } from '../../utils/field.uts'
+	import { promoScrollTarget } from '../../utils/scroll.uts'
+	import { cuWarn } from '@/uni_modules/colorui-x/utils/logger.uts'
+	import type { PromoChangePayload } from '../../types.uts'
+
+	const ALLOWED_DIRECTIONS: string[] = ['horizontal', 'vertical']
+
+	const props = defineProps({
+		items: { type: Array, default: (): UTSJSONObject[] => [] },
+		fieldMapping: { type: Object, default: (): UTSJSONObject => ({}) },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' },
+		direction: { type: String, default: 'horizontal' },
+		active: { type: Number, default: 0 },
+		stickyTop: { type: Number, default: 0 },
+		offsetTop: { type: Number, default: 0 },
+		scrollAnimate: { type: Boolean, default: true },
+		expanded: { type: Boolean, default: false },
+		scrollTop: { type: Number, default: 0 }
+	})
+
+	const emit = defineEmits(['change'])
+
+	const overrides = computed((): UTSJSONObject => props.fieldMapping as UTSJSONObject)
+
+	function directionValue(): string {
+		if (ALLOWED_DIRECTIONS.indexOf(props.direction) >= 0) { return props.direction }
+		return 'horizontal'
+	}
+
+	const isHorizontal = computed((): boolean => directionValue() == 'horizontal')
+
+	function nameOf(item: UTSJSONObject): string {
+		return promoText(promoField(item, overrides.value, 'name', ['name', 'title', 'cName']), '')
+	}
+
+	function idOf(item: UTSJSONObject): string {
+		return promoText(promoField(item, overrides.value, 'id', ['id', 'anchorId']), '')
+	}
+
+	// 空 name 不渲染；过滤后下标即事件下标（同 cu-promo-floor-tab）。空 id 仍渲染，点击时只告警不跳转。
+	const listItems = computed((): UTSJSONObject[] => {
+		const out: UTSJSONObject[] = []
+		for (const it of props.items) {
+			const o: UTSJSONObject = it as UTSJSONObject
+			if (nameOf(o) != '') { out.push(o) }
+		}
+		return out
+	})
+
+	function normalizeActive(n: number): number {
+		const v: number = Math.floor(n)
+		if (v < 0 || v >= listItems.value.length) { return 0 }
+		return v
+	}
+
+	const activeIndex = ref(normalizeActive(props.active))
+
+	watch((): number => props.active, (v: number) => {
+		activeIndex.value = normalizeActive(v)
+	})
+
+	watch((): number => listItems.value.length, (len: number) => {
+		if (activeIndex.value >= len) { activeIndex.value = 0 }
+	})
+
+	const isSticky = computed((): boolean => props.scrollTop >= props.offsetTop)
+
+	function navHeightRpx(): number {
+		if (isHorizontal.value) { return props.expanded ? 176 : 88 }
+		return listItems.value.length * 88
+	}
+
+	const placeholderStyle = computed((): string => 'height:' + navHeightRpx().toString() + 'rpx')
+
+	const navStyle = computed((): string => {
+		if (!isSticky.value) { return '' }
+		return 'top:' + (props.stickyTop * 2).toString() + 'rpx;'
+	})
+
+	const navClass = computed((): string => {
+		let c = isHorizontal.value ? 'cu-promo-anchor-nav--horizontal' : 'cu-promo-anchor-nav--vertical'
+		if (isSticky.value) { c = c + ' cu-promo-anchor-nav--fixed' }
+		return c
+	})
+
+	const wrapClass = computed((): string => {
+		let c = ''
+		if (props.customClass != '') { c = props.customClass }
+		return c
+	})
+
+	function itemClass(index: number): string {
+		let c = ''
+		if (index == activeIndex.value) { c = 'cu-promo-anchor-nav__item--active' }
+		if (isHorizontal.value && props.expanded) { c = c == '' ? 'cu-promo-anchor-nav__item--expanded' : c + ' cu-promo-anchor-nav__item--expanded' }
+		return c
+	}
+
+	// 先更新激活并上抛 change，再滚（顺序固定）。重复点击同一项也发 change（锚点导航允许重复定位）。
+	function onItemTap(item: UTSJSONObject, index: number) {
+		activeIndex.value = index
+		const payload: PromoChangePayload = { value: nameOf(item), index: index }
+		emit('change', payload)
+		const anchorId: string = idOf(item)
+		if (anchorId == '') {
+			cuWarn('[cu-promo-anchor-nav] 锚点 id 为空，未跳转（index=' + index.toString() + '）')
+			return
+		}
+		const el = uni.getElementById(anchorId)
+		if (el == null) {
+			cuWarn('[cu-promo-anchor-nav] 取不到锚点 id=' + anchorId)
+			return
+		}
+		const target: number = promoScrollTarget(props.scrollTop, el.getBoundingClientRect().top, props.stickyTop)
+		uni.pageScrollTo({
+			scrollTop: target,
+			duration: props.scrollAnimate ? 300 : 0,
+			fail: () => { cuWarn('[cu-promo-anchor-nav] pageScrollTo 失败') }
+		})
+	}
+
+	onMounted(() => {
+		if (ALLOWED_DIRECTIONS.indexOf(props.direction) < 0) {
+			cuWarn('[cu-promo-anchor-nav] 未实现的 direction=' + props.direction + '，已落 horizontal')
+		}
+	})
+</script>
+
+<style lang="scss" scoped>
+	@import '../../theme/promo-token.scss';
+
+	.cu-promo-anchor-nav__wrap {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
+
+	.cu-promo-anchor-nav {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		background-color: $promo-card-bg;
+	}
+
+	/* 横向 scroll-view 默认 column 且 H5 会 inherit 到内容层，行向必须在这里下发给滚动体 */
+	.cu-promo-anchor-nav__scroll {
+		display: flex;
+		flex-direction: row;
+		width: 100%;
+	}
+
+	.cu-promo-anchor-nav__scroll-content {
+		display: flex;
+		flex-direction: row;
+		flex-shrink: 0;
+	}
+
+	.cu-promo-anchor-nav__scroll-content--expanded {
+		width: 100%;
+		flex-wrap: wrap;
+	}
+
+	.cu-promo-anchor-nav__col {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
+
+	.cu-promo-anchor-nav__item {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		height: 88rpx;
+		padding-left: 24rpx;
+		padding-right: 24rpx;
+		flex-shrink: 0;
+	}
+
+	.cu-promo-anchor-nav__item--col {
+		width: 100%;
+		justify-content: flex-start;
+	}
+
+	.cu-promo-anchor-nav__item--expanded {
+		width: 25%;
+	}
+
+	.cu-promo-anchor-nav__item--hover {
+		opacity: 0.92;
+	}
+
+	.cu-promo-anchor-nav__name {
+		font-size: 28rpx;
+		color: $promo-text-main;
+	}
+
+	.cu-promo-anchor-nav__item--active .cu-promo-anchor-nav__name {
+		color: var(--cu-color-blue, #0081ff);
+		font-weight: bold;
+	}
+
+	.cu-promo-anchor-nav--fixed {
+		position: fixed;
+		left: 0;
+		right: 0;
+		z-index: $cu-z-back-top;
+	}
+
+	.cu-promo-anchor-nav__placeholder {
+		width: 100%;
+	}
+</style>

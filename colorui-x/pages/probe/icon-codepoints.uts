@@ -1,0 +1,23 @@
+// Wave 0 探针 P-2：验证 Wave 2 生成物（utils/icon-codepoints.uts）的书写形态能否编译 + 真机渲染。
+// 取证点：① UTSJSONObject 存码点数值 + getNumber 取值；② String.fromCharCode 拼字形（本仓已实测的通路）；
+// ③ 页面相对路径导入 .uts 里的常量与函数；④ 对照组：字面 \u 转义写法 UTS 是否接受。
+// 探针文件，取证后即删，不进 Wave 2 交付。
+
+/** name -> 码点（十进制数值；不写 \u 转义，避免 PUA 字符被工具层解码后静默落进源码） */
+export const cuProbePack: UTSJSONObject = {
+	'cuIcon-probe-triup': 57344,
+	'cuIcon-probe-check': 57345,
+	'cuIcon-probe-notch': 57346
+}
+
+/** 取字形：码点数值 -> 私有区字符；未命中返回空串 */
+export function cuProbeGlyph(name: string): string {
+	const cp = cuProbePack.getNumber(name)
+	if (cp != null) {
+		return String.fromCharCode(cp)
+	}
+	return ''
+}
+
+/** 对照组：字面 \uE000 转义（Wave 2 不采用，只记 UTS 编译器接不接受这种写法） */
+export const cuProbeLiteral: string = '\uE000 \uE001 \uE002'

@@ -1,0 +1,66 @@
+// 与 examples/data/coupons.json 逐条一致；仅演示与单测使用。
+export const couponsDemo: UTSJSONObject[] = [
+	{
+		id: 'c-001',
+		kind: 'coupon',
+		value: 20,
+		threshold: 99,
+		scope: '全场通用',
+		validTime: '2026.11.01-2026.11.11',
+		status: 'available',
+		skin: 'red',
+		platformAmount: 0,
+		memberAmount: 0,
+		claimed: false,
+		needCount: 0,
+		joinedCount: 0,
+		avatars: [
+			'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+			'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+			'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo'
+		],
+		buttonText: '立即领取'
+	},
+	{
+		id: 'c-002',
+		kind: 'subsidy',
+		value: 0,
+		threshold: 199,
+		scope: '平台补贴',
+		validTime: '2026.11.01-2026.11.10',
+		status: 'used',
+		skin: 'gold',
+		platformAmount: 15,
+		memberAmount: 5,
+		claimed: true,
+		needCount: 0,
+		joinedCount: 0,
+		avatars: [
+			'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+			'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+			'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo'
+		],
+		buttonText: '已领取'
+	},
+	{
+		id: 'c-003',
+		kind: 'share',
+		value: 10,
+		threshold: 59,
+		scope: '分享专享',
+		validTime: '2026.10.20-2026.10.31',
+		status: 'expired',
+		skin: 'gray',
+		platformAmount: 0,
+		memberAmount: 0,
+		claimed: false,
+		needCount: 3,
+		joinedCount: 2,
+		avatars: [
+			'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+			'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+			'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo'
+		],
+		buttonText: '已结束'
+	}
+]

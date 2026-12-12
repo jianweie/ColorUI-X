@@ -1,0 +1,222 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 50 · 触摸点 → canvas 局部坐标</text>
+				<cu-tag text="已取证" type="success" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：touchstart / move / end 触点换算到 canvas 局部坐标</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：rect 四字段与 300×200 相符、local 与 client−rect 一致、画点物理偏差 &lt;10px、touchend 走 changedTouches</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/Bingo-2026-10-30/README.md（P0-3 明细） · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<text class="probe__title">探针 P0-3：触摸点 → canvas 局部坐标</text>
+
+		<text class="probe__read">rect：{{ rectText }}</text>
+		<text class="probe__read">测量来源：{{ rectSource }}</text>
+		<text class="probe__read">dpr / 窗口：{{ sysText }}</text>
+
+		<view class="probe__wrap" @touchstart="onTouchStart" @touchmove="onTouchMove" @touchend="onTouchEnd">
+			<canvas id="touchCv" class="probe__cv"></canvas>
+		</view>
+
+		<text class="probe__read">最近一次：{{ lastText }}</text>
+		<text class="probe__read">计数：start {{ startCount }} · move {{ moveCount }} · end {{ endCount }}</text>
+		<text class="probe__read">画点：{{ drawText }}</text>
+
+		<view v-for="(line, i) in logs" :key="i">
+			<text class="probe__log">{{ line }}</text>
+		</view>
+
+		<text class="probe__note">判据：四角 + 中心五次点击，贴出的 local 坐标与手指落点偏差 &lt; 10px；rect 四字段有值且 width/height 为 300/200（±1）；touchend 能取到 changedTouches 的最后一组坐标。</text>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	const cvId = 'touchCv'
+	const rectText = ref('尚未测量')
+	const rectSource = ref('未开始')
+	const sysText = ref('尚未读取')
+	const lastText = ref('尚未触摸')
+	const drawText = ref('尚未画点')
+	const startCount = ref(0)
+	const moveCount = ref(0)
+	const endCount = ref(0)
+	const logs = ref<string[]>([])
+
+	let rectLeft: number = 0
+	let rectTop: number = 0
+	let rectWidth: number = 0
+	let rectHeight: number = 0
+	let measured: boolean = false
+	let dpr: number = 1
+
+	function fmt(n: number): string {
+		return (Math.round(n * 10) / 10).toString()
+	}
+
+	function measure(): void {
+		const el = uni.getElementById(cvId)
+		if (el == null) {
+			rectSource.value = 'uni.getElementById = null'
+			return
+		}
+		const p = el.getBoundingClientRectAsync()
+		if (p == null) {
+			rectSource.value = 'getBoundingClientRectAsync = null'
+			return
+		}
+		p.then((r: DOMRect): void => {
+			rectLeft = r.left
+			rectTop = r.top
+			rectWidth = r.width
+			rectHeight = r.height
+			measured = true
+			rectText.value = 'left=' + fmt(r.left) + ' top=' + fmt(r.top) + ' width=' + fmt(r.width) + ' height=' + fmt(r.height)
+			rectSource.value = 'getBoundingClientRectAsync 已缓存'
+		})
+	}
+
+	onShow(() => {
+		applyThemeNavigationBar()
+		const info = uni.getSystemInfoSync()
+		dpr = info.pixelRatio
+		sysText.value = 'dpr=' + fmt(dpr) + ' windowWidth=' + fmt(info.windowWidth) + ' windowHeight=' + fmt(info.windowHeight)
+		setTimeout((): void => {
+			if (!measured) {
+				measure()
+			}
+		}, 400)
+	})
+
+	function pushLog(line: string): void {
+		logs.value.push(line)
+		if (logs.value.length > 6) {
+			logs.value.splice(0, logs.value.length - 6)
+		}
+	}
+
+	function drawMarker(lx: number, ly: number): void {
+		const el = uni.getElementById(cvId)
+		if (el == null) {
+			drawText.value = 'canvas 元素=null，无法画点'
+			return
+		}
+		const ctx = (el as UniCanvasElement).getContext('2d')
+		if (ctx == null) {
+			drawText.value = '上下文=null，无法画点'
+			return
+		}
+		ctx.fillStyle = 'red'
+		// canvas 绘制坐标实测是物理像素（缓冲区 892×595 = CSS 300×200 的 dpr 倍），落点需乘 dpr 才能与手指重合
+		ctx.fillRect(lx * dpr - 4, ly * dpr - 4, 8, 8)
+		drawText.value = '已画 canvas(' + fmt(lx * dpr) + ', ' + fmt(ly * dpr) + ') dpr=' + fmt(dpr)
+	}
+
+	function onTouchStart(e: UniTouchEvent): void {
+		startCount.value = startCount.value + 1
+		if (!measured) {
+			measure()
+		}
+		if (e.touches.length == 0) {
+			lastText.value = 'touchstart 的 touches 为空'
+			return
+		}
+		const cx = e.touches[0].clientX
+		const cy = e.touches[0].clientY
+		const lx = cx - rectLeft
+		const ly = cy - rectTop
+		lastText.value = 'start client(' + fmt(cx) + ', ' + fmt(cy) + ') → local(' + fmt(lx) + ', ' + fmt(ly) + ')'
+		drawMarker(lx, ly)
+		pushLog(lastText.value)
+		console.log('probe-touch start cx=' + fmt(cx) + ' cy=' + fmt(cy) + ' lx=' + fmt(lx) + ' ly=' + fmt(ly))
+	}
+
+	function onTouchMove(e: UniTouchEvent): void {
+		moveCount.value = moveCount.value + 1
+		if (e.touches.length == 0) {
+			return
+		}
+		const cx = e.touches[0].clientX
+		const cy = e.touches[0].clientY
+		lastText.value = 'move client(' + fmt(cx) + ', ' + fmt(cy) + ') → local(' + fmt(cx - rectLeft) + ', ' + fmt(cy - rectTop) + ')'
+	}
+
+	function onTouchEnd(e: UniTouchEvent): void {
+		endCount.value = endCount.value + 1
+		let cx: number = -1
+		let cy: number = -1
+		let src = ''
+		if (e.changedTouches.length > 0) {
+			cx = e.changedTouches[0].clientX
+			cy = e.changedTouches[0].clientY
+			src = 'changedTouches'
+		} else if (e.touches.length > 0) {
+			cx = e.touches[0].clientX
+			cy = e.touches[0].clientY
+			src = 'touches'
+		}
+		if (cx < 0) {
+			lastText.value = 'touchend 两组坐标都为空'
+			pushLog(lastText.value)
+			return
+		}
+		const lx = cx - rectLeft
+		const ly = cy - rectTop
+		lastText.value = 'end via ' + src + ' client(' + fmt(cx) + ', ' + fmt(cy) + ') → local(' + fmt(lx) + ', ' + fmt(ly) + ')'
+		pushLog(lastText.value)
+		console.log('probe-touch end src=' + src + ' lx=' + fmt(lx) + ' ly=' + fmt(ly))
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		flex: 1;
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+	.probe__title {
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+		margin: 20rpx 24rpx 10rpx 24rpx;
+	}
+
+	.probe__read {
+		font-size: 28rpx;
+		color: $cu-text-main;
+		margin: 8rpx 24rpx 0 24rpx;
+	}
+
+	.probe__log {
+		font-size: 24rpx;
+		color: $cu-text-placeholder;
+		margin: 4rpx 24rpx 0 24rpx;
+	}
+
+	.probe__wrap {
+		padding: 12px;
+		margin: 12rpx 24rpx 0 24rpx;
+		background-color: #2b2b2b;
+		border-radius: 12px;
+	}
+
+	.probe__cv {
+		width: 300px;
+		height: 200px;
+		background-color: #ffffff;
+	}
+
+	.probe__note {
+		font-size: 24rpx;
+		color: $cu-text-placeholder;
+		margin: 16rpx 24rpx 0 24rpx;
+	}
+</style>

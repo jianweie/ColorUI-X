@@ -1,0 +1,64 @@
+{
+	"openapi": "3.1.0",
+	"info": {
+		"title": "ColorUI Shop X Mock API",
+		"version": "0.1.0"
+	},
+	"servers": [
+		{ "url": "http://127.0.0.1:8787" }
+	],
+	"paths": {
+		"/health": {
+			"get": {
+				"operationId": "getHealth",
+				"summary": "服务健康与规模",
+				"x-meta": true,
+				"responses": {
+					"200": {
+						"description": "健康状态",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/common.schema.json#/$defs/Health" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/entities": {
+			"get": {
+				"operationId": "getEntities",
+				"summary": "实体清单",
+				"x-meta": true,
+				"responses": {
+					"200": {
+						"description": "实体名数组",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/common.schema.json#/$defs/EntityList" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/scenarios": {
+			"get": {
+				"operationId": "getScenarios",
+				"summary": "场景清单",
+				"x-meta": true,
+				"responses": {
+					"200": {
+						"description": "场景名数组（不锁死 enum）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/common.schema.json#/$defs/ScenarioList" }
+							}
+						}
+					}
+				}
+			}
+		}
+	},
+	"components": {}
+}

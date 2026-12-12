@@ -1,0 +1,189 @@
+<template>
+	<scroll-view :class="'of ' + themeClass" direction="vertical" style="flex: 1">
+		<view class="of__head">
+			<text class="of__title">新建工单</text>
+			<text class="of__sub">表单域与校验提示的写法取自 demo/cu-form；提交写入本次运行的本地演示数据（不写后端），随后跳到工单列表。</text>
+		</view>
+
+		<view class="of__form">
+			<cu-form-item label="客户名称" labelWidth="220rpx" borderBottom="true">
+				<cu-input placeholder="请输入客户名称" :value="customer" @input="onCustomer" border="none"></cu-input>
+			</cu-form-item>
+			<cu-form-item label="设备编号" labelWidth="220rpx" borderBottom="true">
+				<cu-input placeholder="如 PDS-G-0311" :value="device" @input="onDevice" border="none"></cu-input>
+			</cu-form-item>
+			<cu-form-item label="联系电话" labelWidth="220rpx" borderBottom="true">
+				<cu-input placeholder="请输入手机号" type="number" :value="phone" @input="onPhone" border="none"></cu-input>
+			</cu-form-item>
+			<cu-form-item label="缺陷描述" labelWidth="220rpx" borderBottom="true">
+				<cu-textarea placeholder="描述现象、位置与已采取措施" :value="desc" @input="onDesc" :count="true" border="none"></cu-textarea>
+			</cu-form-item>
+			<cu-form-item label="加急处理" labelWidth="220rpx" borderBottom="true">
+				<cu-switch :value="urgent" @change="onUrgent"></cu-switch>
+			</cu-form-item>
+			<cu-form-item label="紧急程度" labelWidth="220rpx" borderBottom="true" rightIcon="cuIcon-right">
+				<template #right>
+					<cu-tag :text="urgent ? '急单' : '普通'" :type="urgent ? 'error' : 'info'" size="mini"></cu-tag>
+				</template>
+			</cu-form-item>
+		</view>
+
+		<view class="of__echo">
+			<text class="of__echo-text">{{ echo }}</text>
+		</view>
+
+		<view class="of__actions">
+			<cu-button type="primary" text="提交工单" :throttleTime="800" @click="onSubmit"></cu-button>
+			<cu-button type="default" :plain="true" text="重置" @click="onReset"></cu-button>
+		</view>
+
+		<cu-gap :height="24"></cu-gap>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+	import { createSampleOrder } from './sample-orders.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// T3-4 示例工程 · 新建工单：cu-form-item + cu-input/cu-textarea/cu-switch 的组合，事件回显证明输入链路通。
+	const customer = ref('')
+	const device = ref('')
+	const phone = ref('')
+	const desc = ref('')
+	const urgent = ref(false)
+	const echo = ref('尚未提交')
+	// 已写入内存的单号（非空即代表「已保存」）；routing 防在途重复跳转
+	const submittedNo = ref('')
+	const routing = ref(false)
+
+	function onCustomer(v: string) {
+		customer.value = v
+	}
+
+	function onDevice(v: string) {
+		device.value = v
+	}
+
+	function onPhone(v: string) {
+		phone.value = v
+	}
+
+	function onDesc(v: string) {
+		desc.value = v
+	}
+
+	function onUrgent(v: boolean) {
+		urgent.value = v
+	}
+
+	// 以列表替换当前表单；在途期间不再发第二次跳转
+	function goList(no: string) {
+		if (routing.value) {
+			return
+		}
+		routing.value = true
+		uni.redirectTo({
+			url: '/pages/sample/order-list',
+			success: () => {
+				routing.value = false
+			},
+			fail: () => {
+				routing.value = false
+				echo.value = '工单 ' + no + ' 已保存，但打开工单列表失败；再点「提交工单」只重试跳转'
+			}
+		})
+	}
+
+	function onSubmit() {
+		// 必填判定用修剪后的内容，写入的也是修剪后的内容
+		const customerTrimmed = customer.value.trim()
+		const deviceTrimmed = device.value.trim()
+		if (customerTrimmed == '') {
+			echo.value = '客户名称不能为空'
+			return
+		}
+		if (deviceTrimmed == '') {
+			echo.value = '设备编号不能为空'
+			return
+		}
+		// 已保存过（上次跳转失败）：只重试跳转，不第二次写入
+		if (submittedNo.value != '') {
+			goList(submittedNo.value)
+			return
+		}
+		const order = createSampleOrder(customerTrimmed, deviceTrimmed, phone.value.trim(), desc.value.trim(), urgent.value)
+		submittedNo.value = order.no
+		echo.value = '已提交：' + order.no + '，正在打开工单列表'
+		goList(order.no)
+	}
+
+	function onReset() {
+		customer.value = ''
+		device.value = ''
+		phone.value = ''
+		desc.value = ''
+		urgent.value = false
+		echo.value = '已重置'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.of {
+		background-color: $cu-bg-page;
+	}
+
+	.of__head {
+		padding-top: $cu-space-lg;
+		padding-bottom: $cu-space-sm;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+	}
+
+	.of__title {
+		font-size: $cu-font-size-xl;
+		color: $cu-text-main;
+	}
+
+	.of__sub {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.of__form {
+		background-color: $cu-bg-surface;
+	}
+
+	.of__echo {
+		margin-top: $cu-space-base;
+		margin-left: $cu-space-base;
+		margin-right: $cu-space-base;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+		background-color: $cu-bg-grey-light;
+	}
+
+	.of__echo-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+		text-align: center;
+	}
+
+	.of__actions {
+		display: flex;
+		flex-direction: row;
+		justify-content: space-between;
+		margin-top: $cu-space-base;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+	}
+</style>

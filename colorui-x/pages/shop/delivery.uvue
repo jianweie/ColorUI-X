@@ -1,0 +1,267 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyAccurate"><text class="shop-demo__btn-t">默认（精确时段）</text></view>
+					<view class="shop-demo__btn" @tap="applyDatetime"><text class="shop-demo__btn-t">日期时段模式</text></view>
+					<view class="shop-demo__btn" @tap="applyDate"><text class="shop-demo__btn-t">日期模式</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空数据</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyCustom"><text class="shop-demo__btn-t">自定义标题 / 按钮</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">精确时段档读 mockDelivery().dates 原文；日期时段档把每个 slot 的 startAt/endAt 清空；日期模式把 slots 置空。三种模式由 deliveryDateData 的形状推断，组件无 mode prop。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">配送方式单选发 deliveryTypeChange（label）；日期 / 时段单选后「确定」才可用，确定发 confirm { item, type }；右上角 × 发 close，点遮罩发 closeMask。未选满时确定禁用。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-delivery :show="show" :title="title" :deliveryTypes="deliveryTypes"
+						:deliveryTimeTitle="deliveryTimeTitle" :deliveryDateData="deliveryDateData" :buttonText="buttonText"
+						:closeOnClickOverlay="closeOnClickOverlay" :safeAreaInsetBottom="safeAreaInsetBottom" :round="round"
+						@closeMask="onCloseMask" @close="onClose" @confirm="onConfirm" @deliveryTypeChange="onTypeChange"></cu-shop-delivery>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R6-2 演示页：delivery（精确时段 / 日期时段 / 日期 / 空数据 / 自定义文案 / 暗黑 / 品牌色）。
+	// 三档由 mockDelivery().dates 变形得到；打开即弹层，close 与 closeMask 只回显，不收起（避免误关后无法观察档位）。
+	import CuShopDelivery from '@/pages/shop/components/cu-shop-delivery/cu-shop-delivery.uvue'
+	import { mockDelivery } from '@/common/shop/examples/mock/index.uts'
+
+	const baseDates = mockDelivery().getArray('dates')! as Array<any>
+
+	const type1: UTSJSONObject = { label: 'jd', text: '京东快递', disabled: false, desc: '预计明日达' }
+	const type2: UTSJSONObject = { label: 'sf', text: '顺丰速运', disabled: false, desc: '' }
+	const type3: UTSJSONObject = { label: 'pickup', text: '到店自提', disabled: true, desc: '暂不可用' }
+	const allTypes: Array<any> = [type1, type2, type3]
+
+	function cloneGroups(): Array<any> {
+		const out: Array<any> = []
+		for (let i = 0; i < baseDates.length; i++) {
+			const copy = JSON.parseObject(JSON.stringify(baseDates[i]))!
+			out.push(copy)
+		}
+		return out
+	}
+
+	function accurateDates(): Array<any> {
+		return cloneGroups()
+	}
+
+	function datetimeDates(): Array<any> {
+		const out = cloneGroups()
+		for (let i = 0; i < out.length; i++) {
+			const slots = (out[i] as UTSJSONObject).getArray('slots')! as Array<any>
+			for (let j = 0; j < slots.length; j++) {
+				const slotItem = slots[j] as UTSJSONObject
+				slotItem.set('startAt', '')
+				slotItem.set('endAt', '')
+			}
+		}
+		return out
+	}
+
+	function dateOnlyDates(): Array<any> {
+		const out = cloneGroups()
+		for (let i = 0; i < out.length; i++) {
+			const empty: Array<any> = []
+			;(out[i] as UTSJSONObject).set('slots', empty)
+		}
+		return out
+	}
+
+	const emptyDates: Array<any> = []
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const show = ref<boolean>(false)
+	const title = ref<string>('')
+	const deliveryTypes = ref<Array<any>>(allTypes)
+	const deliveryTimeTitle = ref<string>('')
+	const deliveryDateData = ref<Array<any>>(accurateDates() as Array<any>)
+	const buttonText = ref<string>('')
+	const closeOnClickOverlay = ref<boolean>(true)
+	const safeAreaInsetBottom = ref<boolean>(true)
+	const round = ref<string>('24rpx')
+
+	function resetAll(): void {
+		themeClass.value = ''
+		title.value = ''
+		deliveryTypes.value = allTypes
+		deliveryTimeTitle.value = ''
+		deliveryDateData.value = accurateDates()
+		buttonText.value = ''
+		closeOnClickOverlay.value = true
+		safeAreaInsetBottom.value = true
+		round.value = '24rpx'
+	}
+
+	function applyAccurate(): void {
+		resetAll()
+		deliveryDateData.value = accurateDates()
+		show.value = true
+		echoText.value = '档位：默认（精确时段，未选满时确定禁用）'
+	}
+
+	function applyDatetime(): void {
+		resetAll()
+		deliveryDateData.value = datetimeDates()
+		show.value = true
+		echoText.value = '档位：日期时段模式（slots 无 startAt/endAt）'
+	}
+
+	function applyDate(): void {
+		resetAll()
+		deliveryDateData.value = dateOnlyDates()
+		show.value = true
+		echoText.value = '档位：日期模式（slots 为空）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		deliveryDateData.value = emptyDates
+		show.value = true
+		echoText.value = '档位：空数据'
+	}
+
+	function applyCustom(): void {
+		resetAll()
+		title.value = '选择配送'
+		deliveryTimeTitle.value = '期望送达'
+		buttonText.value = '保存'
+		show.value = true
+		echoText.value = '档位：自定义标题 / 按钮文案'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		show.value = true
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		show.value = true
+		echoText.value = '档位：品牌色'
+	}
+
+	function onTypeChange(label: string): void {
+		echoText.value = 'deliveryTypeChange（' + label + '）'
+	}
+
+	function onConfirm(payload: UTSJSONObject): void {
+		const item = payload.getJSON('item')
+		const type = payload.getString('type', '')
+		let picked = ''
+		if (item != null) {
+			picked = item.getString('text', '')
+			if (picked == '') {
+				picked = item.getString('label', '')
+			}
+		}
+		echoText.value = 'confirm（type=' + type + '，item=' + picked + '）'
+	}
+
+	function onCloseMask(): void {
+		echoText.value = 'closeMask'
+	}
+
+	function onClose(): void {
+		echoText.value = 'close'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

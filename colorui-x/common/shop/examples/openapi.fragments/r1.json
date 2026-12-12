@@ -1,0 +1,169 @@
+{
+	"openapi": "3.1.0",
+	"info": {
+		"title": "ColorUI Shop X Mock API",
+		"version": "0.1.0"
+	},
+	"servers": [
+		{ "url": "http://127.0.0.1:8787" }
+	],
+	"paths": {
+		"/goods": {
+			"get": {
+				"operationId": "listGoods",
+				"summary": "商品列表",
+				"x-used-by": ["goods-card", "product-feed", "scroll-row", "category"],
+				"responses": {
+					"200": {
+						"description": "商品列表",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": ["items", "page", "pageSize", "total", "hasMore"],
+									"properties": {
+										"items": { "type": "array", "items": { "$ref": "../schema/goods.schema.json" } },
+										"page": { "type": "integer" },
+										"pageSize": { "type": "integer" },
+										"total": { "type": "integer" },
+										"hasMore": { "type": "boolean" }
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/goods/{id}": {
+			"get": {
+				"operationId": "getGoods",
+				"summary": "商品详情",
+				"x-used-by": ["sku", "goods-card", "price-block"],
+				"parameters": [
+					{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+				],
+				"responses": {
+					"200": {
+						"description": "商品",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/goods.schema.json" }
+							}
+						}
+					},
+					"404": {
+						"description": "商品不存在",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/coupons": {
+			"get": {
+				"operationId": "listCoupons",
+				"summary": "可领取优惠券列表",
+				"x-used-by": ["coupon"],
+				"responses": {
+					"200": {
+						"description": "优惠券列表",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": ["items", "page", "pageSize", "total", "hasMore"],
+									"properties": {
+										"items": { "type": "array", "items": { "$ref": "../schema/coupon.schema.json" } },
+										"page": { "type": "integer" },
+										"pageSize": { "type": "integer" },
+										"total": { "type": "integer" },
+										"hasMore": { "type": "boolean" }
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/quick-enter": {
+			"get": {
+				"operationId": "listQuickEnter",
+				"summary": "快捷入口",
+				"x-used-by": ["quick-enter"],
+				"responses": {
+					"200": {
+						"description": "快捷入口数组",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/quick-enter.schema.json" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/ecards/{id}": {
+			"get": {
+				"operationId": "getEcard",
+				"summary": "电子卡详情",
+				"x-used-by": ["ecard"],
+				"parameters": [
+					{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+				],
+				"responses": {
+					"200": {
+						"description": "电子卡",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/ecard.schema.json" }
+							}
+						}
+					},
+					"404": {
+						"description": "电子卡不存在",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/agreements": {
+			"get": {
+				"operationId": "listAgreements",
+				"summary": "场景协议列表",
+				"x-used-by": ["agreement-check"],
+				"parameters": [
+					{ "name": "scene", "in": "query", "required": false, "schema": { "type": "string" } }
+				],
+				"responses": {
+					"200": {
+						"description": "协议数组",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/agreement.schema.json" }
+							}
+						}
+					}
+				}
+			}
+		}
+	},
+	"components": {
+		"schemas": {
+			"ErrorEnvelope": { "$ref": "../schema/common.schema.json#/$defs/ErrorEnvelope" },
+			"ShopGoods": { "$ref": "../schema/goods.schema.json" },
+			"ShopCoupon": { "$ref": "../schema/coupon.schema.json" },
+			"ShopQuickEnterItemList": { "$ref": "../schema/quick-enter.schema.json" },
+			"ShopEcard": { "$ref": "../schema/ecard.schema.json" },
+			"ShopAgreementList": { "$ref": "../schema/agreement.schema.json" }
+		}
+	}
+}

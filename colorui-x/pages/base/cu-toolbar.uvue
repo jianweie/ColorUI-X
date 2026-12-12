@@ -1,0 +1,155 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" scroll-y="true">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">弹层工具条</text>
+				<text class="demo__sub">底部弹层顶部的取消—标题—确认三段条，picker 族公共附属件</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-toolbar</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-toolbar title="默认标题" @cancel="onCancel" @confirm="onConfirm"></cu-toolbar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">默认形态，取消与确认两条事件各回显一次。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">超长标题</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-toolbar title="这是一个正好三十个汉字的超长标题用来观察单行截断省略号的行为"></cu-toolbar>
+					<view class="cux-sec__gap"></view>
+					<cu-toolbar title="这是一个正好三十个汉字的超长标题用来观察单行截断省略号的行为" cancelText="重置" confirmText="完成"></cu-toolbar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">标题传 30 字：单行截断出省略号、左右两块仍等宽、标题视觉居中；省略号渲染待真机验收。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">颜色</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-toolbar title="具名色档" cancelColor="gray" confirmColor="red"></cu-toolbar>
+					<view class="cux-sec__gap"></view>
+					<cu-toolbar title="空串回落 token 类档（与默认档同观感）" cancelColor="" confirmColor=""></cu-toolbar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">两侧自定义文案，取消色与确认色走内联覆写，附空串回落档。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">空值边界</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-toolbar title="只去掉左侧取消" cancelText="" confirmText="好"></cu-toolbar>
+					<view class="cux-sec__gap"></view>
+					<cu-toolbar title="左右文案都为空" cancelText="" confirmText=""></cu-toolbar>
+					<view class="cux-sec__gap"></view>
+					<cu-toolbar cancelText="无标题档" confirmText="仍居中"></cu-toolbar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">左右区不渲染但占位保留、标题居中不变；标题空串时中区留空仍占位。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">隐藏</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="切换 show" size="mini" @click="toggleShow"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<cu-toolbar :show="shown" title="show 跟随开关"></cu-toolbar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">show 为假时整件不渲染，不是零高占位。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">合法取值：show(Boolean true)、cancelText(String '取消')、confirmText(String '确认')、cancelColor/confirmColor(String 空串=落类档 token 色；本页传色只用 CSS 具名色，先例 pages/base/cu-swiper-indicator.uvue:78-79)、title(String '')；事件 cancel/confirm 均无载荷；布尔 prop 一律 :x="true"/:x="false" 绑定（编码基线 §3 第 4 条）；本件不含遮罩与动画，弹层由宿主 cu-popup(mode="bottom") 承担（PRD §3.2 规则 7）</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-toolbar demo 页（《开发推进表》T4-A / §12.5）——覆盖 PRD §6.3 M-10 + 默认档 / 色档 / 空串边界 / show 开关，示例数 9 ≥ 3
+	// 版式沿用既有 77 张 demo 页约定（theme/demo-page.scss 色带与组头；反馈与弹层族 = 橙色条）
+	const status = ref('尚未点击左右区')
+	const shown = ref(true)
+
+	function onCancel() {
+		status.value = '收到 @cancel'
+	}
+
+	function onConfirm() {
+		status.value = '收到 @confirm'
+	}
+
+	function toggleShow() {
+		shown.value = !shown.value
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+</style>

@@ -1,0 +1,330 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（3 组全收起）</text></view>
+					<view class="shop-demo__btn" @tap="applyExpandFirst"><text class="shop-demo__btn-t">展开「售后与退换」</text></view>
+					<view class="shop-demo__btn" @tap="applyExpandSecond"><text class="shop-demo__btn-t">展开「发货与物流」</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（10 条分组内滚动）</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空数据</text></view>
+					<view class="shop-demo__btn" @tap="applyNoTransfer"><text class="shop-demo__btn-t">隐藏转人工</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+					<view class="shop-demo__btn" @tap="applySlots"><text class="shop-demo__btn-t">empty + footer 插槽</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">分组成员按 B11 的 ShopQuickReplyGroup { id, title, items } 构造，问题项取 ShopQaQuestion 形状；三组共 8 条，其中「售后与退换」的前 3 条问题/答案取自 mockServiceMessages() 的 title / content。边界档单独造 10 条（question 含超长中文、超长英文与 emoji），触发分组内滚动。本件只读 props，不请求接口。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">点分组头发 toggle { id }（受控：同 id 再点收起，换组则旧组收起）；点问题发 select { question, group }；点底部「转人工」发 transfer。答案只用 text 渲染纯文本。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<view class="shop-demo__stage">
+						<cu-shop-quick-reply :groups="groups" :expandedId="expandedId" :showTransfer="showTransfer"
+							@select="onSelect" @toggle="onToggle" @transfer="onTransfer">
+							<template #empty>
+								<view v-if="slotsOn" class="shop-demo__extra">
+									<text class="shop-demo__extra-t">empty 插槽：暂无常见问题，可直接点下方转人工</text>
+								</view>
+							</template>
+							<template #footer>
+								<view v-if="slotsOn" class="shop-demo__extra">
+									<text class="shop-demo__extra-t">footer 插槽：自定义入口（此处替换默认转人工按钮）</text>
+								</view>
+							</template>
+						</cu-shop-quick-reply>
+					</view>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R9-2 演示页：quick-reply（默认 / 展开两组 / 10 条滚动 / 空 / 隐藏转人工 / 暗黑 / 品牌色 / 两个插槽）。
+	import CuShopQuickReply from '@/pages/shop-order/components/cu-shop-quick-reply/cu-shop-quick-reply.uvue'
+	import { mockServiceMessages } from '@/common/shop/examples/mock/nested.uts'
+
+	function makeQa(id: string, question: string, answer: string, helpful: number): UTSJSONObject {
+		const item: UTSJSONObject = {
+			id: id,
+			question: question,
+			answer: answer,
+			askerName: '刘**',
+			answeredAt: '2026-10-30T09:00:00+08:00',
+			status: 'answered',
+			helpfulCount: helpful
+		}
+		return item
+	}
+
+	function makeGroup(id: string, title: string, items: Array<any>): UTSJSONObject {
+		const group: UTSJSONObject = { id: id, title: title, items: items }
+		return group
+	}
+
+	function buildBaseGroups(): Array<any> {
+		const msgs: Array<any> = mockServiceMessages()
+		const afterSale: Array<any> = []
+		for (let i = 0; i < msgs.length; i++) {
+			const raw = msgs[i]
+			if (raw == null) {
+				continue
+			}
+			const msg = raw as UTSJSONObject
+			const helpful = 12 - i * 4
+			afterSale.push(makeQa('qa-' + msg.getString('id', '') + '-' + i.toString(),
+				msg.getString('title', ''), msg.getString('content', ''), helpful))
+		}
+
+		const delivery: Array<any> = []
+		delivery.push(makeQa('qa-delivery-1', '偏远地区发货吗',
+			'新疆、西藏、内蒙古部分地区支持发货，运费按实际重量计算，下单页会直接显示运费', 9))
+		delivery.push(makeQa('qa-delivery-2', '可以指定快递吗',
+			'默认发顺丰或中通，暂不支持指定快递；如需加急请在订单备注里说明', 6))
+		delivery.push(makeQa('qa-delivery-3', '发货后多久有物流信息',
+			'揽收后一般 2 小时内可查到物流轨迹，节假日可能顺延到次日', 4))
+
+		const install: Array<any> = []
+		install.push(makeQa('qa-install-1', '上门安装收费吗',
+			'整机商品含免费基础安装，加装支架、延长管线等按师傅现场报价', 7))
+		install.push(makeQa('qa-install-2', '安装需要提前准备什么',
+			'请确认安装位置有电源与排水口，并提前清理周边 1 米内的杂物', 3))
+
+		const out: Array<any> = []
+		out.push(makeGroup('group-after-sale', '售后与退换', afterSale))
+		out.push(makeGroup('group-delivery', '发货与物流', delivery))
+		out.push(makeGroup('group-install', '使用与安装', install))
+		return out
+	}
+
+	function buildBoundaryGroups(): Array<any> {
+		const longChinese: string = '订单签收后发现商品外包装破损且内部配件缺少，已经拍照留存并在订单详情页发起售后申请，想确认审核一般需要多久、是否需要把赠品一并寄回、寄回运费由谁承担？'
+		const longEnglish: string = 'How long does the refund take after the returned parcel is delivered and inspected by your warehouse? Please also confirm whether the original shipping fee is refundable.'
+		const items: Array<any> = []
+		for (let i = 1; i <= 10; i++) {
+			let question = '问题 ' + i.toString() + '：' + longChinese
+			if (i == 4) {
+				question = '问题 ' + i.toString() + '：' + longEnglish + ' 🧾'
+			}
+			const answer = '回答 ' + i.toString() + '：' + longChinese + ' ' + longEnglish
+			items.push(makeQa('qa-boundary-' + i.toString(), question, answer, i * 3))
+		}
+		const out: Array<any> = []
+		out.push(makeGroup('group-boundary', '边界问题（10 条，分组内滚动）', items))
+		return out
+	}
+
+	const baseGroups: Array<any> = buildBaseGroups()
+	const boundaryGroups: Array<any> = buildBoundaryGroups()
+	const emptyGroups: Array<any> = []
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const groups = ref<Array<any>>(baseGroups)
+	const expandedId = ref<string>('')
+	const showTransfer = ref<boolean>(true)
+	const slotsOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		groups.value = baseGroups
+		expandedId.value = ''
+		showTransfer.value = true
+		slotsOn.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认（3 组全收起）'
+	}
+
+	function applyExpandFirst(): void {
+		resetAll()
+		expandedId.value = 'group-after-sale'
+		echoText.value = '档位：展开「售后与退换」（3 条）'
+	}
+
+	function applyExpandSecond(): void {
+		resetAll()
+		expandedId.value = 'group-delivery'
+		echoText.value = '档位：展开「发货与物流」（3 条）'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		groups.value = boundaryGroups
+		expandedId.value = 'group-boundary'
+		echoText.value = '档位：边界（10 条，展开后分组内滚动）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		groups.value = emptyGroups
+		echoText.value = '档位：空数据'
+	}
+
+	function applyNoTransfer(): void {
+		resetAll()
+		showTransfer.value = false
+		echoText.value = '档位：隐藏转人工'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function applySlots(): void {
+		resetAll()
+		groups.value = emptyGroups
+		slotsOn.value = true
+		echoText.value = '档位：empty + footer 插槽'
+	}
+
+	function onSelect(payload: UTSJSONObject): void {
+		const question = payload.getJSON('question')
+		let text = ''
+		if (question != null) {
+			text = question.getString('question', '')
+		}
+		const group = payload.getJSON('group')
+		let groupTitle = ''
+		if (group != null) {
+			groupTitle = group.getString('title', '')
+		}
+		echoText.value = 'select（' + groupTitle + ' / ' + text + '）'
+	}
+
+	function onToggle(payload: UTSJSONObject): void {
+		const id = payload.getString('id', '')
+		if (expandedId.value == id) {
+			expandedId.value = ''
+		} else {
+			expandedId.value = id
+		}
+		echoText.value = 'toggle（id=' + id + '）'
+	}
+
+	function onTransfer(): void {
+		echoText.value = 'transfer（转人工）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__stage {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-xs;
+		padding: $cu-space-xs;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: column;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

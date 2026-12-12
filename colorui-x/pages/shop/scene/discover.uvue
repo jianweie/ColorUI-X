@@ -1,0 +1,360 @@
+<template>
+	<scroll-view :class="'shop-scene ' + themeClass" scroll-y direction="vertical">
+		<view class="shop-scene__head">
+			<text class="shop-scene__title">首页发现</text>
+			<text class="shop-scene__sub">金刚区 → 横滑推荐 → 电子卡 → 分类 → 商品卡 → 瀑布流：发现页六件的连贯动线。</text>
+			<view class="shop-scene__switch">
+				<text class="shop-scene__switch-k">切换数据</text>
+				<view v-for="(t, ti) in modeLabels" :key="ti" :class="modeClass(ti)" @tap="pickMode(ti)">
+					<text :class="modeTextClass(ti)">{{ t }}</text>
+				</view>
+			</view>
+			<view class="shop-scene__switch">
+				<text class="shop-scene__switch-k">外观</text>
+				<view v-for="(t, ti) in themeLabels" :key="ti" :class="themeBtnClass(ti)" @tap="pickTheme(ti)">
+					<text :class="themeTextClass(ti)">{{ t }}</text>
+				</view>
+			</view>
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">金刚区入口</text>
+			<cu-shop-quick-enter :data="quickData" @click="onQuickClick" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">横向滚动行</text>
+			<!-- 本行内的文字取自 mock goods.title，页内不另放第二件 goods-card（拼装表各 1 实例） -->
+			<cu-shop-scroll-row @clickMask="onRowClickMask" @scrollRight="onRowScrollRight" @scrollChange="onRowScrollChange">
+				<view v-for="(t, ti) in rowTitles" :key="ti" class="shop-scene__chip">
+					<text class="shop-scene__chip-t">{{ t }}</text>
+				</view>
+			</cu-shop-scroll-row>
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">电子卡面值</text>
+			<!-- 面值列表 mock 只有单档：条数与倍率沿用演示页 buildList 口径，基数取 ecard.denominationFen（见台账 230） -->
+			<cu-shop-ecard :dataList="ecardList" @change="onEcardChange" @changeInput="onEcardChangeInput" @changeStep="onEcardChangeStep" @inputChange="onEcardInputChange" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">分类导航</text>
+			<cu-shop-category :category="categoryData" @change="onCategoryChange" @panelNavClick="onCategoryNav" @panelThirdClick="onCategoryThird" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">商品卡片</text>
+			<cu-shop-goods-card :goods="goodsData" @click="onGoodsClick" @clickShop="onGoodsClickShop" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">商品瀑布流</text>
+			<cu-shop-product-feed :data="feedData" @click="onFeedClick" @imageClick="onFeedImageClick" @scrollChange="onFeedScrollChange" @loadMore="onFeedLoadMore" @refresh="onFeedRefresh" />
+		</view>
+
+		<view class="shop-scene__echo">
+			<text class="shop-scene__echo-t">{{ echoText }}</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import CuShopQuickEnter from '@/pages/shop/components/cu-shop-quick-enter/cu-shop-quick-enter.uvue'
+	import CuShopScrollRow from '@/pages/shop/components/cu-shop-scroll-row/cu-shop-scroll-row.uvue'
+	import CuShopEcard from '@/pages/shop/components/cu-shop-ecard/cu-shop-ecard.uvue'
+	import CuShopCategory from '@/pages/shop/components/cu-shop-category/cu-shop-category.uvue'
+	import CuShopGoodsCard from '@/pages/shop/components/cu-shop-goods-card/cu-shop-goods-card.uvue'
+	import CuShopProductFeed from '@/pages/shop/components/cu-shop-product-feed/cu-shop-product-feed.uvue'
+	// R12-1 场景页：发现板块六件组合（quick-enter / scroll-row / ecard / category / goods-card / product-feed）。
+	// 组件标签走 easycom，不 import 兄弟组件；数据只取 examples/mock 的现成函数，页内不构造业务数据。
+	import { mockQuickEnter, mockQuickEnterEmpty, mockQuickEnterError, mockEcard, mockEcardEmpty, mockEcardError, mockCategory, mockCategoryEmpty, mockCategoryError, mockGoods, mockGoodsList, mockGoodsEmpty, mockGoodsError } from '@/common/shop/examples/mock/index.uts'
+
+	import { cuThemeRootClass, cuThemeMode, setThemeMode, applyThemeNavigationBar } from '../../../uni_modules/colorui-x/store/theme.uts'
+
+	// 三档外观的顺序是契约（与 store/theme.uts 的 cuThemeModeList 一致）
+	const themeLabels: string[] = ['浅色', '深色', '跟随系统']
+	const themeKeys: string[] = ['light', 'dark', 'auto']
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	const modeLabels: string[] = ['正常', '空', '异常']
+	const mode = ref<number>(0)
+	const echoText = ref<string>('—')
+
+	const quickData = computed((): Array<any> => {
+		if (mode.value == 1) { return mockQuickEnterEmpty() }
+		if (mode.value == 2) { return mockQuickEnterError() }
+		return mockQuickEnter()
+	})
+
+	const goodsData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockGoodsEmpty() }
+		if (mode.value == 2) { return mockGoodsError() }
+		return mockGoods()
+	})
+
+	// 异常档无 mockGoodsListError()：单条错误商品包成一行，与演示页同口径
+	const feedData = computed((): Array<any> => {
+		if (mode.value == 1) { return [] as Array<any> }
+		if (mode.value == 2) { return [mockGoodsError()] }
+		return mockGoodsList(6)
+	})
+
+	const rowTitles = computed((): Array<string> => {
+		const out: Array<string> = []
+		const list = mockGoodsList(6)
+		for (let i = 0; i < list.length; i++) {
+			const row = list[i] as UTSJSONObject
+			out.push(row.getString('title', ''))
+		}
+		return out
+	})
+
+	const ecardBase = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockEcardEmpty() }
+		if (mode.value == 2) { return mockEcardError() }
+		return mockEcard()
+	})
+	const ecardList = computed((): Array<any> => {
+		const unit = ecardBase.value.getNumber('denominationFen', 0)
+		const seed = unit > 0 ? unit : 10000
+		const out: Array<any> = []
+		const a: UTSJSONObject = { priceFen: seed }
+		const b: UTSJSONObject = { priceFen: seed * 2 }
+		const c: UTSJSONObject = { priceFen: seed * 5 }
+		out.push(a)
+		out.push(b)
+		out.push(c)
+		return out
+	})
+
+	const categoryData = computed((): Array<any> => {
+		if (mode.value == 1) { return mockCategoryEmpty() }
+		if (mode.value == 2) { return mockCategoryError() }
+		return mockCategory()
+	})
+
+	function pickMode(i: number) {
+		mode.value = i
+		echoText.value = '数据档位 = ' + modeLabels[i]
+	}
+
+	function modeClass(i: number): string {
+		return mode.value == i ? 'shop-scene__btn shop-scene__btn--on' : 'shop-scene__btn'
+	}
+
+	function modeTextClass(i: number): string {
+		return mode.value == i ? 'shop-scene__btn-t shop-scene__btn-t--on' : 'shop-scene__btn-t'
+	}
+	function themeIndex(): number {
+		const k = cuThemeMode.value
+		for (let i = 0; i < themeKeys.length; i++) {
+			if (themeKeys[i] == k) { return i }
+		}
+		return 2
+	}
+
+	function pickTheme(i: number) {
+		setThemeMode(themeKeys[i])
+		applyThemeNavigationBar()
+		echoText.value = '外观 = ' + themeLabels[i]
+	}
+
+	function themeBtnClass(i: number): string {
+		return themeIndex() == i ? 'shop-scene__btn shop-scene__btn--on' : 'shop-scene__btn'
+	}
+
+	function themeTextClass(i: number): string {
+		return themeIndex() == i ? 'shop-scene__btn-t shop-scene__btn-t--on' : 'shop-scene__btn-t'
+	}
+
+
+	function onQuickClick(payload: UTSJSONObject) {
+		echoText.value = 'quick-enter.click ' + JSON.stringify(payload)
+	}
+
+	function onRowClickMask() {
+		echoText.value = 'scroll-row.clickMask'
+	}
+
+	function onRowScrollRight() {
+		echoText.value = 'scroll-row.scrollRight'
+	}
+
+	function onRowScrollChange(offset: number) {
+		echoText.value = 'scroll-row.scrollChange ' + offset.toString()
+	}
+
+	function onEcardChange(payload: UTSJSONObject) {
+		echoText.value = 'ecard.change ' + JSON.stringify(payload)
+	}
+
+	function onEcardChangeInput(payload: UTSJSONObject) {
+		echoText.value = 'ecard.changeInput ' + JSON.stringify(payload)
+	}
+
+	function onEcardChangeStep(payload: UTSJSONObject) {
+		echoText.value = 'ecard.changeStep ' + JSON.stringify(payload)
+	}
+
+	function onEcardInputChange(payload: UTSJSONObject) {
+		echoText.value = 'ecard.inputChange ' + JSON.stringify(payload)
+	}
+
+	function onCategoryChange(payload: UTSJSONObject) {
+		echoText.value = 'category.change ' + JSON.stringify(payload)
+	}
+
+	function onCategoryNav(payload: UTSJSONObject) {
+		echoText.value = 'category.panelNavClick ' + JSON.stringify(payload)
+	}
+
+	function onCategoryThird(payload: UTSJSONObject) {
+		echoText.value = 'category.panelThirdClick ' + JSON.stringify(payload)
+	}
+
+	function onGoodsClick() {
+		echoText.value = 'goods-card.click'
+	}
+
+	function onGoodsClickShop() {
+		echoText.value = 'goods-card.clickShop'
+	}
+
+	function onFeedClick(payload: UTSJSONObject) {
+		echoText.value = 'product-feed.click ' + JSON.stringify(payload)
+	}
+
+	function onFeedImageClick(payload: UTSJSONObject) {
+		echoText.value = 'product-feed.imageClick ' + JSON.stringify(payload)
+	}
+
+	function onFeedScrollChange(offset: number) {
+		echoText.value = 'product-feed.scrollChange ' + offset.toString()
+	}
+
+	function onFeedLoadMore() {
+		echoText.value = 'product-feed.loadMore'
+	}
+
+	function onFeedRefresh() {
+		echoText.value = 'product-feed.refresh'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-scene {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-scene__head {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-base;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-scene__title {
+		font-size: $cu-font-size-xl;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__sub {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-scene__switch {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+		margin-top: $cu-space-sm;
+	}
+
+	.shop-scene__switch-k {
+		margin-right: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: $cu-space-xs $cu-space-sm;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-scene__btn--on {
+		background-color: $cu-color-blue;
+	}
+
+	.shop-scene__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__btn-t--on {
+		color: $cu-color-white;
+	}
+
+	.shop-scene__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-scene__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__note {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-scene__chip {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		width: 260rpx;
+		margin-right: $cu-space-xs;
+		padding: $cu-space-sm;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-scene__chip-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__echo {
+		display: flex;
+		flex-direction: row;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-skeleton;
+	}
+
+	.shop-scene__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+</style>

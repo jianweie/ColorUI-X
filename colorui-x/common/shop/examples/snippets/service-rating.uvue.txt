@@ -1,0 +1,38 @@
+<!-- cu-shop-service-rating · 样例数据已内联为片段内字面量，不依赖全量库示例数据；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref<Array<any>>(JSON.parseArray(`
+[
+	{
+		"code": "attitude",
+		"text": "服务态度好",
+		"isSelected": true
+	},
+	{
+		"code": "speed",
+		"text": "响应速度快",
+		"isSelected": true
+	},
+	{
+		"code": "professional",
+		"text": "专业程度高",
+		"isSelected": false
+	},
+	{
+		"code": "solve",
+		"text": "解决问题快",
+		"isSelected": false
+	}
+]
+`)!)
+
+function onSubmit() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-service-rating :tags="data" @submit="onSubmit" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

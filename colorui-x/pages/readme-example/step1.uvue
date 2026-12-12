@@ -1,0 +1,28 @@
+<template>
+	<view :class="'cu-page ' + themeClass">
+		<cu-button text="主要按钮" type="primary" :hairline="true"></cu-button>
+		<cu-tag text="标签" type="green"></cu-tag>
+		<cu-cell-group title="分组">
+			<cu-cell title="标题" value="值" :isLink="true"></cu-cell>
+		</cu-cell-group>
+		<view class="flex justify-center bg-red text-white">纯样式类用法</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+</script>
+
+<style lang="scss">
+	/* 本文件逐字抄自 README.md「快速开始」段，用于证明 README 的示例可编译（T1-6 步骤 4）。
+	   页面上不写 import —— 组件全靠 easycom 默认 autoscan 解析；
+	   所引用的类 .cu-page / .flex / .justify-center / .bg-red / .text-white 均实测存在（T1-6.md §3 逐条给文件与行号）。 */
+</style>

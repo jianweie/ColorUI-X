@@ -1,0 +1,276 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">单元格</text>
+				<text class="demo__sub">左标题右值，可跳转可点击的列表行</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-cell</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">文本</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-cell-group>
+						<cu-cell title="只有 title"></cu-cell>
+						<cu-cell title="title + value" value="右侧值"></cu-cell>
+						<cu-cell title="title + label + value" label="label 副标题在 title 下方" value="右侧值"></cu-cell>
+						<cu-cell title="value 较长" value="右侧值较长时的表现"></cu-cell>
+						<cu-cell title="value 极端长（负向对照）" value="这里是很长的一段右侧文本用来观察 value 区的换行与对齐表现"></cu-cell>
+					</cu-cell-group>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">title、label、value 三条文本的同屏对照。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">图标</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-cell-group>
+						<cu-cell icon="cuIcon-homefill" title="左图标 cuIcon-homefill"></cu-cell>
+						<cu-cell icon="cuIcon-phone" title="左图标 cuIcon-phone" value="138****8888"></cu-cell>
+					</cu-cell-group>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">左侧图标，传空串时不渲染。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">右箭头</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-cell-group>
+						<cu-cell title="isLink=true（默认右图标 cuIcon-right）" :isLink="true"></cu-cell>
+						<cu-cell title="rightIcon 换成本仓合法名" :isLink="true" rightIcon="cuIcon-rounddown"></cu-cell>
+						<cu-cell title="arrowDirection=up" :isLink="true" arrowDirection="up"></cu-cell>
+						<cu-cell title="arrowDirection=down" :isLink="true" arrowDirection="down"></cu-cell>
+						<cu-cell title="arrowDirection=left（参考实现无样式）" :isLink="true" arrowDirection="left"></cu-cell>
+						<cu-cell title="isLink=false 时 rightIcon 不渲染" rightIcon="cuIcon-warnfill"></cu-cell>
+					</cu-cell-group>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">isLink 显示箭头；rightIcon 与箭头方向可覆盖。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">对齐 / 描边</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-cell-group>
+						<cu-cell title="center=false（默认，上下撑满）" label="带 label 时顶部对齐" value="值"></cu-cell>
+						<cu-cell title="center=true" label="带 label 时垂直居中" value="值" :center="true"></cu-cell>
+						<cu-cell title="disabled=true" label="不 emit、不跳转，三段文字变灰" value="值" :disabled="true"></cu-cell>
+						<cu-cell title="border=false（无下分割线）" :border="false"></cu-cell>
+						<cu-cell title="size 默认" value="值"></cu-cell>
+						<cu-cell title="size=large（唯一生效值）" value="值" size="large"></cu-cell>
+						<cu-cell title="size=small（非 large 等同默认）" value="值" size="small"></cu-cell>
+					</cu-cell-group>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">垂直居中、禁用、下边框、尺寸四项。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">未消费项</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-cell-group>
+						<cu-cell title="required=true ⇒ 不出现星号" :required="true" value="参考实现声明但模板零消费"></cu-cell>
+						<cu-cell title="clickable=true ⇒ 与不传无差别" :clickable="true" value="@tap 无条件绑在根节点"></cu-cell>
+						<cu-cell title="iconStyle / rightIconStyle 不消费" :isLink="true" :iconStyle="styleDemo" :rightIconStyle="styleDemo" value="cu-icon 契约无对应入口"></cu-cell>
+						<cu-cell title="stop=true 不绑 .stop" :stop="true" value="蒸汽模式事件类型未实测"></cu-cell>
+						<cu-cell title="titleStyle 是唯一消费的对象 prop" :titleStyle="styleDemo" value="左侧内边距 40px"></cu-cell>
+					</cu-cell-group>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">只声明不消费的条目，照参考实现行为保留。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">点击</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">@click 的唯一载荷键是 name。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">跳转</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-cell-group>
+						<cu-cell title="navigateTo → cu-icon demo 页" :isLink="true" url="/pages/base/cu-icon"></cu-cell>
+						<cu-cell title="redirectTo → cu-tag 页（本页被替换）" :isLink="true" url="/pages/base/cu-tag" linkType="redirectTo"></cu-cell>
+						<cu-cell title="非法 linkType（四分支外，不跳转）" :isLink="true" url="/pages/base/cu-button" linkType="pushWindow"></cu-cell>
+					</cu-cell-group>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">url 与 linkType 显式四个分支的跳转行为。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">自定义样式</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-cell-group>
+						<cu-cell title="customStyle 直接落到根节点" :customStyle="styleDemo"></cu-cell>
+						<cu-cell title="customClass 作为根节点唯一动态类" customClass="demo__custom-cell"></cu-cell>
+					</cu-cell-group>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customStyle 与 customClass 叠加生效。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">插槽</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-cell-group>
+						<cu-cell>
+							<template #icon>
+								<text class="demo__slot-text">槽 icon</text>
+							</template>
+							<template #title>
+								<text class="demo__slot-text">槽 title（覆盖 title prop）</text>
+							</template>
+							<template #label>
+								<text class="demo__slot-text">槽 label</text>
+							</template>
+							<template #value>
+								<text class="demo__slot-text">槽 value</text>
+							</template>
+							<template #right-icon>
+								<text class="demo__slot-text">槽 right-icon</text>
+							</template>
+						</cu-cell>
+					</cu-cell-group>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">五个具名位，没有默认插槽。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现 v2.0.38 的单元格（22 条 props / 1 条 emits / 5 条具名插槽）。本页逐条走真实消费情况：消费项看效果，只声明不消费的在第 5 节标注原因。图标列（icon / rightIcon）走 cu-icon 档 C，无字形属预期。分组容器另见 pages/base/cu-cell-group。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-cell 变体矩阵（自 pages/debug/cell.uvue 迁写，分组容器单列一页见 pages/base/cu-cell-group）
+	// 取证来源：components/cu-cell/cu-cell.uvue:3-32（模板消费点）、:41-65（22 条 props）、:71-136（computed 与 openPage/onClick）
+
+	const echo = ref('尚未收到 @click')
+
+	function onClick(p: UTSJSONObject) {
+		echo.value = '收到 @click，payload.name =「' + p.getString('name') + '」'
+	}
+
+	// 对象型 props 需要一个真实 UTSJSONObject，不能在模板里写内联字面量（编译口径未实测，先在脚本里定型）
+	const styleDemo: UTSJSONObject = { 'padding-left': '40px', 'background-color': '#f5f5f5' }
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.demo__echo {
+		margin-bottom: $cu-space-sm;
+		padding: $cu-space-sm;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+		background-color: $cu-bg-skeleton;
+	}
+
+
+	/* 插槽里的文字取红，便于肉眼分辨槽位是否命中 */
+	.demo__slot-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-color-red;
+	}
+
+	.demo__custom-cell {
+		background-color: $cu-bg-skeleton;
+	}
+</style>

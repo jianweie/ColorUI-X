@@ -1,0 +1,170 @@
+/**
+ * Bingo 风格轴（R1-2）
+ *
+ * 宿主在 App.uvue 引一次本文件；页面根节点挂 A～F 六个风格类之一
+ * （类名由 store/style.uts 的 cuBingoStyleRootClass() 产出；暗色时再追加 <风格>-dark）。
+ *
+ * 约束（推进表 R1-2，2026-10-30 真机后修订）：
+ *   - 只允许单类选择器，不写后代 / 属性 / 伪类选择器（App-Android VDOM 口径）；
+ *   - 类内只声明 `--cu-bingo-*` 语义变量；
+ *   - **变量值必须是字面色值，不能写成 `var(--cu-*, 兜底)`**：App-Android 运行时不对
+ *     自定义属性值里的嵌套 var() 做替换，属性值保持字面量导致 background-color / border-color
+ *     落回初始值（蛋面白底黑边）。H5 无此问题，故只能靠真机截图发现。
+ *     证据：docs/04-测试与验收/实测记录/Bingo-2026-10-30/README.md「R1-3」节。
+ *   - 亮色值 = token.scss 各 token 的兜底值；暗色值 = theme/theme.css `.cu-theme-dark` 同名 token 值。
+ *     两套都写成本文件里的字面量，暗色靠 `<风格>-dark` 类覆盖，不依赖 `.cu-theme-dark` 的变量下传
+ *     （同仓 `.cu-brand-*-dark` 的既有做法）。
+ *   - 不写色值混合函数（App 支持未取证）。
+ *
+ * 未挂风格类时组件按默认风格 A 的变量取值（各组件在 var() 兜底里写 A 的语义值）。
+ */
+
+.cu-bingo-style-a {
+	--cu-bingo-style: a;
+	--cu-bingo-accent: #e54d42;
+	--cu-bingo-accent-2: #f37b1d;
+	--cu-bingo-accent-ink: #fef2ce;
+	--cu-bingo-accent-soft: #fadbd9;
+	--cu-bingo-gold: #fbbd08;
+	--cu-bingo-gold-2: #f37b1d;
+	--cu-bingo-cream: #fef2ce;
+	--cu-bingo-ink: #333333;
+	--cu-bingo-line: #dddddd;
+	--cu-bingo-card: #ffffff;
+	--cu-bingo-stage: #fef2ce;
+}
+
+.cu-bingo-style-a-dark {
+	--cu-bingo-accent-ink: #3a3416;
+	--cu-bingo-accent-soft: #3a1f1e;
+	--cu-bingo-cream: #3a3416;
+	--cu-bingo-ink: #e6e6e6;
+	--cu-bingo-line: #3a3a3a;
+	--cu-bingo-card: #1e1e1e;
+	--cu-bingo-stage: #3a3416;
+}
+
+.cu-bingo-style-b {
+	--cu-bingo-style: b;
+	--cu-bingo-accent: #e03997;
+	--cu-bingo-accent-2: #9c26b0;
+	--cu-bingo-accent-ink: #ffffff;
+	--cu-bingo-accent-soft: #f9d7ea;
+	--cu-bingo-gold: #fbbd08;
+	--cu-bingo-gold-2: #f37b1d;
+	--cu-bingo-cream: #f9d7ea;
+	--cu-bingo-ink: #333333;
+	--cu-bingo-line: #eeeeee;
+	--cu-bingo-card: #ffffff;
+	--cu-bingo-stage: #f9d7ea;
+}
+
+.cu-bingo-style-b-dark {
+	--cu-bingo-accent-soft: #3d1f32;
+	--cu-bingo-cream: #3d1f32;
+	--cu-bingo-ink: #e6e6e6;
+	--cu-bingo-line: #2a2a2a;
+	--cu-bingo-card: #1e1e1e;
+	--cu-bingo-stage: #3d1f32;
+}
+
+.cu-bingo-style-c {
+	--cu-bingo-style: c;
+	--cu-bingo-accent: #f37b1d;
+	--cu-bingo-accent-2: #a5673f;
+	--cu-bingo-accent-ink: #ffffff;
+	--cu-bingo-accent-soft: #fde6d2;
+	--cu-bingo-gold: #333333;
+	--cu-bingo-gold-2: #888888;
+	--cu-bingo-cream: #f1f1f1;
+	--cu-bingo-ink: #333333;
+	--cu-bingo-line: #eeeeee;
+	--cu-bingo-card: #ffffff;
+	--cu-bingo-stage: #ffffff;
+}
+
+.cu-bingo-style-c-dark {
+	--cu-bingo-accent-soft: #3a2a1a;
+	--cu-bingo-gold: #e6e6e6;
+	--cu-bingo-gold-2: #9aa0a6;
+	--cu-bingo-cream: #121212;
+	--cu-bingo-ink: #e6e6e6;
+	--cu-bingo-line: #2a2a2a;
+	--cu-bingo-card: #1e1e1e;
+	--cu-bingo-stage: #1e1e1e;
+}
+
+.cu-bingo-style-d {
+	--cu-bingo-style: d;
+	--cu-bingo-accent: #e54d42;
+	--cu-bingo-accent-2: #a5673f;
+	--cu-bingo-accent-ink: #fef2ce;
+	--cu-bingo-accent-soft: #fadbd9;
+	--cu-bingo-gold: #fbbd08;
+	--cu-bingo-gold-2: #a5673f;
+	--cu-bingo-cream: #fef2ce;
+	--cu-bingo-ink: #333333;
+	--cu-bingo-line: #cccccc;
+	--cu-bingo-card: #ffffff;
+	--cu-bingo-stage: #fef2ce;
+}
+
+.cu-bingo-style-d-dark {
+	--cu-bingo-accent-ink: #3a3416;
+	--cu-bingo-accent-soft: #3a1f1e;
+	--cu-bingo-cream: #3a3416;
+	--cu-bingo-ink: #e6e6e6;
+	--cu-bingo-line: #4a4a4a;
+	--cu-bingo-card: #1e1e1e;
+	--cu-bingo-stage: #3a3416;
+}
+
+.cu-bingo-style-e {
+	--cu-bingo-style: e;
+	--cu-bingo-accent: #1cbbb4;
+	--cu-bingo-accent-2: #6739b6;
+	--cu-bingo-accent-ink: #f1f1f1;
+	--cu-bingo-accent-soft: #d2f1f0;
+	--cu-bingo-gold: #8dc63f;
+	--cu-bingo-gold-2: #1cbbb4;
+	--cu-bingo-cream: #ffffff;
+	--cu-bingo-ink: #333333;
+	--cu-bingo-line: #dddddd;
+	--cu-bingo-card: #ffffff;
+	--cu-bingo-stage: #f1f1f1;
+}
+
+.cu-bingo-style-e-dark {
+	--cu-bingo-accent-ink: #121212;
+	--cu-bingo-accent-soft: #163a38;
+	--cu-bingo-cream: #1e1e1e;
+	--cu-bingo-ink: #e6e6e6;
+	--cu-bingo-line: #3a3a3a;
+	--cu-bingo-card: #1e1e1e;
+	--cu-bingo-stage: #121212;
+}
+
+.cu-bingo-style-f {
+	--cu-bingo-style: f;
+	--cu-bingo-accent: #fbbd08;
+	--cu-bingo-accent-2: #f37b1d;
+	--cu-bingo-accent-ink: #f1f1f1;
+	--cu-bingo-accent-soft: #fef2ce;
+	--cu-bingo-gold: #fbbd08;
+	--cu-bingo-gold-2: #f37b1d;
+	--cu-bingo-cream: #ffffff;
+	--cu-bingo-ink: #333333;
+	--cu-bingo-line: #dddddd;
+	--cu-bingo-card: #ffffff;
+	--cu-bingo-stage: #ffffff;
+}
+
+.cu-bingo-style-f-dark {
+	--cu-bingo-accent-ink: #121212;
+	--cu-bingo-accent-soft: #3a3416;
+	--cu-bingo-cream: #1e1e1e;
+	--cu-bingo-ink: #e6e6e6;
+	--cu-bingo-line: #3a3a3a;
+	--cu-bingo-card: #1e1e1e;
+	--cu-bingo-stage: #1e1e1e;
+}

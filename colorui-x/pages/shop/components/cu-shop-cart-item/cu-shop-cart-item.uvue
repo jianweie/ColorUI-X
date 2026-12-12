@@ -1,0 +1,444 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<cu-swipe-action>
+			<cu-swipe-action-item :disabled="!props.showSwipe || isInvalid">
+				<view class="cu-shop-cart-item__row">
+					<view class="cu-shop-cart-item__check">
+						<cu-checkbox :checked="props.checked" :disabled="checkDisabled" @change="onCheckChange"></cu-checkbox>
+					</view>
+					<view class="cu-shop-cart-item__goods" hover-class="cu-shop-cart-item__goods--hover"
+						@tap="onGoodsTap">
+						<image v-if="imageUrl != ''" class="cu-shop-cart-item__img" :src="imageUrl"
+							mode="aspectFill"></image>
+						<view v-else class="cu-shop-cart-item__img-empty">
+							<text class="cu-shop-cart-item__img-t">{{ titleInitial }}</text>
+						</view>
+						<view class="cu-shop-cart-item__info">
+							<text :class="titleClass">{{ title }}</text>
+							<text v-if="skuText != ''" class="cu-shop-cart-item__sku" @tap.stop="onSkuTap">{{ skuText }}</text>
+							<text v-if="isInvalid" class="cu-shop-cart-item__invalid">{{ invalidText }}</text>
+							<text v-if="invalidReasonText != ''" class="cu-shop-cart-item__reason">{{ invalidReasonText }}</text>
+							<text v-if="promotionText != ''" class="cu-shop-cart-item__promo">{{ promotionText }}</text>
+						</view>
+					</view>
+					<view class="cu-shop-cart-item__right">
+						<text :class="priceClass">{{ priceText }}</text>
+						<text v-if="originPriceText != ''" class="cu-shop-cart-item__origin">{{ originPriceText }}</text>
+						<view class="cu-shop-cart-item__step">
+							<cu-number-box :value="shownQuantity" :min="props.minCount" :max="maxQuantity"
+								:disabled="stepDisabled" :inputWidth="40" :buttonSize="26"
+								@change="onQuantityChange" @overlimit="onQuantityOverlimit"></cu-number-box>
+						</view>
+						<view class="cu-shop-cart-item__right-slot">
+							<slot name="right"></slot>
+						</view>
+					</view>
+				</view>
+				<view class="cu-shop-cart-item__extra">
+					<slot name="extra"></slot>
+				</view>
+				<template #button>
+					<view class="cu-shop-cart-item__swipe-btn" hover-class="cu-shop-cart-item__swipe-btn--hover"
+						@tap="onDeleteAsk">
+						<text class="cu-shop-cart-item__swipe-t">{{ deleteText }}</text>
+					</view>
+				</template>
+			</cu-swipe-action-item>
+		</cu-swipe-action>
+		<cu-modal :show="deleteAsk" :title="deleteTitle" :content="deleteContent" :confirmText="deleteText"
+			:cancelText="cancelText" :showCancelButton="true" @confirm="onDeleteConfirm"
+			@cancel="onDeleteCancel" @close="onDeleteCancel"></cu-modal>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-cart-item —— 购物车商品行（R4-1，自研，方案 §6.3）。
+	// 契约：6 props + 4 条 mixin；事件 update:checked、update:quantity { item, quantity }、delete { item }、
+	//       click { item }、clickSku { item }；插槽 extra、right。
+	// 规则：失效行整行置灰并禁用勾选 / 步进；数量上限 maxCount=0 时取 item.stock，超出夹到上限并 emit update:quantity；
+	//       左滑删除用 cu-swipe-action + cu-swipe-action-item，删除按钮点击后 cu-modal 二次确认；
+	//       不请求接口、不持久化、不弹 toast、不改 item 原对象。
+	import CuSwipeAction from '@/uni_modules/colorui-x/components/cu-swipe-action/cu-swipe-action.uvue'
+	import CuSwipeActionItem from '@/uni_modules/colorui-x/components/cu-swipe-action-item/cu-swipe-action-item.uvue'
+	import CuCheckbox from '@/uni_modules/colorui-x/components/cu-checkbox/cu-checkbox.uvue'
+	import CuNumberBox from '@/uni_modules/colorui-x/components/cu-number-box/cu-number-box.uvue'
+	import CuModal from '@/uni_modules/colorui-x/components/cu-modal/cu-modal.uvue'
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+
+	const props = defineProps({
+		item: { type: Object, default: (): UTSJSONObject => ({}) },
+		checked: { type: Boolean, default: false },
+		editable: { type: Boolean, default: true },
+		showSwipe: { type: Boolean, default: true },
+		maxCount: { type: Number, default: 0 },
+		minCount: { type: Number, default: 1 },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['update:checked', 'update:quantity', 'delete', 'click', 'clickSku'])
+
+	const deleteAsk = ref<boolean>(false)
+
+	function readAny(value: any | null, key: string): any {
+		if (value == null) {
+			return null
+		}
+		if (typeof value.getAny == 'function') {
+			return value.getAny(key)
+		}
+		return value[key] ?? null
+	}
+
+	function readBoolean(value: any | null, key: string, fallback: boolean): boolean {
+		if (value != null && typeof value.getBoolean == 'function') {
+			const result = value.getBoolean(key)
+			if (result != null) {
+				return result
+			}
+		}
+		const raw = readAny(value, key)
+		return typeof raw == 'boolean' ? raw : fallback
+	}
+
+	function readString(value: any | null, key: string, fallback: string): string {
+		if (value != null && typeof value.getString == 'function') {
+			const result = value.getString(key)
+			if (result != null) {
+				return result
+			}
+		}
+		const raw = readAny(value, key)
+		return typeof raw == 'string' ? raw : fallback
+	}
+
+	function readNumber(value: any | null, key: string, fallback: number): number {
+		if (value != null && typeof value.getNumber == 'function') {
+			const result = value.getNumber(key)
+			if (result != null) {
+				return result
+			}
+		}
+		const raw = readAny(value, key)
+		return typeof raw == 'number' ? raw : fallback
+	}
+
+	function clampQuantity(value: number, top: number): number {
+		let q = value
+		if (q < props.minCount) {
+			q = props.minCount
+		}
+		if (q > top) {
+			q = top
+		}
+		return q
+	}
+
+	const isInvalid = computed((): boolean => readBoolean(props.item, 'isInvalid', false))
+
+	const title = computed((): string => readString(props.item, 'title', ''))
+
+	const titleInitial = computed((): string => {
+		const t = title.value
+		if (t == '') {
+			return ''
+		}
+		return t.substring(0, 1)
+	})
+
+	const imageUrl = computed((): string => readString(props.item, 'imageUrl', ''))
+
+	const skuText = computed((): string => readString(props.item, 'skuText', ''))
+
+	const invalidReasonText = computed((): string => readString(props.item, 'invalidReason', ''))
+
+	const promotionText = computed((): string => readString(props.item, 'promotionText', ''))
+
+	const priceText = computed((): string => {
+		return formatFen(readNumber(props.item, 'priceFen', 0), true, shopCurrencySymbol.value)
+	})
+
+	const originPriceText = computed((): string => {
+		const origin = readNumber(props.item, 'originPriceFen', 0)
+		const price = readNumber(props.item, 'priceFen', 0)
+		if (origin <= 0 || origin <= price) {
+			return ''
+		}
+		return formatFen(origin, true, shopCurrencySymbol.value)
+	})
+
+	const maxQuantity = computed((): number => {
+		let top = props.maxCount
+		if (top <= 0) {
+			top = readNumber(props.item, 'stock', 0)
+		}
+		if (top < props.minCount) {
+			top = props.minCount
+		}
+		return top
+	})
+
+	const shownQuantity = computed((): number => clampQuantity(readNumber(props.item, 'quantity', 0), maxQuantity.value))
+
+	const checkDisabled = computed((): boolean => isInvalid.value)
+
+	const stepDisabled = computed((): boolean => isInvalid.value || !props.editable)
+
+	const invalidText = computed((): string => cuShopT('shop.cartItem.invalid'))
+
+	const deleteText = computed((): string => cuShopT('shop.cartItem.delete'))
+
+	const deleteTitle = computed((): string => cuShopT('shop.cartItem.deleteTitle'))
+
+	const deleteContent = computed((): string => cuShopTf('shop.cartItem.deleteConfirm', 'n', title.value))
+
+	const cancelText = computed((): string => cuShopT('shop.cartItem.cancel'))
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-cart-item'
+		if (isInvalid.value) {
+			cls += ' cu-shop-cart-item--invalid'
+		}
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	const titleClass = computed((): string => {
+		let cls = 'cu-shop-cart-item__title'
+		if (isInvalid.value) {
+			cls += ' cu-shop-cart-item__title--invalid'
+		}
+		return cls
+	})
+
+	const priceClass = computed((): string => {
+		let cls = 'cu-shop-cart-item__price'
+		if (isInvalid.value) {
+			cls += ' cu-shop-cart-item__price--invalid'
+		}
+		return cls
+	})
+
+	function onCheckChange(value: boolean): void {
+		if (isInvalid.value) {
+			return
+		}
+		emit('update:checked', value)
+	}
+
+	function onQuantityChange(payload: UTSJSONObject): void {
+		const raw = payload.getString('value', '')
+		const parsed = parseInt(raw)
+		if (isNaN(parsed)) {
+			return
+		}
+		const quantity = clampQuantity(parsed, maxQuantity.value)
+		const out: UTSJSONObject = { item: props.item, quantity: quantity }
+		emit('update:quantity', out)
+	}
+
+	function onQuantityOverlimit(direction: string): void {
+		if (direction != 'plus') {
+			return
+		}
+		const out: UTSJSONObject = { item: props.item, quantity: maxQuantity.value }
+		emit('update:quantity', out)
+	}
+
+	function onGoodsTap(): void {
+		const out: UTSJSONObject = { item: props.item }
+		emit('click', out)
+	}
+
+	function onSkuTap(): void {
+		const out: UTSJSONObject = { item: props.item }
+		emit('clickSku', out)
+	}
+
+	function onDeleteAsk(): void {
+		deleteAsk.value = true
+	}
+
+	function onDeleteConfirm(): void {
+		deleteAsk.value = false
+		const out: UTSJSONObject = { item: props.item }
+		emit('delete', out)
+	}
+
+	function onDeleteCancel(): void {
+		deleteAsk.value = false
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-cart-item {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-cart-item--invalid {
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-cart-item__row {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		padding: $shop-space-sm;
+	}
+
+	.cu-shop-cart-item__check {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		padding-top: 44rpx;
+	}
+
+	.cu-shop-cart-item__goods {
+		display: flex;
+		flex-direction: row;
+		flex: 1;
+		margin-left: $shop-space-xs;
+	}
+
+	.cu-shop-cart-item__goods--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-cart-item__img {
+		width: 160rpx;
+		height: 160rpx;
+		border-radius: $shop-radius-md;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-cart-item__img-empty {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 160rpx;
+		height: 160rpx;
+		border-radius: $shop-radius-md;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-cart-item__img-t {
+		font-size: $shop-font-lg;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-cart-item__info {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $shop-space-sm;
+	}
+
+	.cu-shop-cart-item__title {
+		font-size: $shop-font-base;
+		line-height: $shop-line-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-cart-item__title--invalid {
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-cart-item__sku {
+		margin-top: 6rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-cart-item__invalid {
+		margin-top: 6rpx;
+		font-size: $shop-font-xs;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-cart-item__reason {
+		margin-top: 6rpx;
+		font-size: $shop-font-xs;
+		line-height: $shop-line-base;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-cart-item__promo {
+		margin-top: 6rpx;
+		font-size: $shop-font-xs;
+		color: $shop-color-warning;
+	}
+
+	.cu-shop-cart-item__right {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		width: 220rpx;
+		margin-left: $shop-space-xs;
+	}
+
+	.cu-shop-cart-item__price {
+		font-size: $shop-font-md;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-cart-item__price--invalid {
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-cart-item__origin {
+		margin-top: 4rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+		text-decoration: line-through;
+	}
+
+	.cu-shop-cart-item__step {
+		display: flex;
+		flex-direction: row;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-cart-item__right-slot {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-cart-item__extra {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-cart-item__swipe-btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 140rpx;
+		height: 100%;
+		background-color: $shop-color-danger;
+	}
+
+	.cu-shop-cart-item__swipe-btn--hover {
+		opacity: 0.85;
+	}
+
+	.cu-shop-cart-item__swipe-t {
+		font-size: $shop-font-base;
+		color: var(--cu-color-white, #ffffff);
+	}
+</style>

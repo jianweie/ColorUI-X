@@ -1,0 +1,201 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 54 · GiftRain 20 节点性能</text>
+				<cu-tag text="已取证" type="success" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：20 个绝对定位节点 + 16ms interval 的帧率与稳定性</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：10s 内 ≥500 帧、自动停、无 ANR 与运行时异常</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/Bingo-2026-10-30/README.md（P0-7 明细） · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<text class="probe__title">探针 P0-7：GiftRain 20 节点性能</text>
+
+		<text class="probe__read">节点数：{{ nodeCount }}</text>
+		<text class="probe__read">帧计数：{{ frameCount }}</text>
+		<text class="probe__read">运行读数：{{ runText }}</text>
+		<text class="probe__read">状态：{{ stateText }}</text>
+
+		<view class="probe__btn" hover-class="probe__btn--on" @tap="start">
+			<text class="probe__btn-text">重跑 10 秒</text>
+		</view>
+
+		<view class="probe__stage">
+			<view v-for="n in nodes" :key="n.id" class="probe__drop" :style="dropStyle(n)"></view>
+		</view>
+
+		<text class="probe__note">判据：20 个绝对定位方块 + 16ms setInterval 跑 10 秒，帧计数 ≥ 500（≥50fps），无 ANR、无控制台报错。不达标 → 改 12 个 / 33ms 复测，读数写进 R3-3 规格。</text>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	class RainNode {
+		id: number
+		left: number
+		top: number
+		color: string
+
+		constructor(id: number, left: number, top: number, color: string) {
+			this.id = id
+			this.left = left
+			this.top = top
+			this.color = color
+		}
+	}
+
+	const themeClass = computed((): string => cuThemeRootClass())
+	const nodes = ref<RainNode[]>([])
+	const nodeCount = ref(0)
+	const frameCount = ref(0)
+	const runText = ref('尚未开始')
+	const stateText = ref('待机')
+
+	const stageW = 300
+	const stageH = 300
+	const dropSize = 20
+	const stepPx = 3
+	const intervalMs = 16
+	const runMs = 10000
+	const palette = ['#e54d42', '#f37b1d', '#fbbd08', '#39b54a', '#0081ff']
+
+	let tickerId: number = 0
+	let stopId: number = 0
+	let startAt: number = 0
+	let running: boolean = false
+
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+
+	function dropStyle(n: RainNode): string {
+		return 'position: absolute; width: ' + dropSize.toString() + 'px; height: ' + dropSize.toString() + 'px; left: ' + n.left.toString() + 'px; top: ' + n.top.toString() + 'px; background-color: ' + n.color + '; border-radius: 4px;'
+	}
+
+	function resetNodes(): void {
+		nodes.value = []
+		for (let i = 0; i < 20; i++) {
+			nodes.value.push(new RainNode(
+				i,
+				(i * 37) % (stageW - dropSize),
+				(i * 53) % (stageH + 100) - 100,
+				palette[i % palette.length]
+			))
+		}
+		nodeCount.value = nodes.value.length
+	}
+
+	function stop(): void {
+		if (tickerId != 0) {
+			clearInterval(tickerId)
+			tickerId = 0
+		}
+		if (stopId != 0) {
+			clearTimeout(stopId)
+			stopId = 0
+		}
+		running = false
+		stateText.value = '已停止'
+	}
+
+	function start(): void {
+		stop()
+		resetNodes()
+		frameCount.value = 0
+		startAt = Date.now()
+		running = true
+		stateText.value = '运行中'
+		runText.value = '0ms / 0fps'
+		tickerId = setInterval(() => {
+			const list = nodes.value
+			for (let i = 0; i < list.length; i++) {
+				let t = list[i].top + stepPx
+				if (t > stageH) {
+					t = -dropSize
+				}
+				list[i].top = t
+			}
+			frameCount.value++
+			if (frameCount.value % 30 == 0) {
+				const ms = Date.now() - startAt
+				const fps = Math.round(frameCount.value * 1000 / ms)
+				runText.value = ms.toString() + 'ms / 约 ' + fps.toString() + 'fps'
+			}
+		}, intervalMs)
+		stopId = setTimeout(() => {
+			const ms = Date.now() - startAt
+			const fps = Math.round(frameCount.value * 1000 / ms)
+			runText.value = '10s 到点自动停：' + ms.toString() + 'ms / ' + frameCount.value.toString() + ' 帧 / 约 ' + fps.toString() + 'fps'
+			stop()
+			console.log('probe-rain frames=' + frameCount.value.toString() + ' ms=' + ms.toString() + ' nodes=' + nodeCount.value.toString())
+		}, runMs)
+	}
+
+	onReady(() => {
+		start()
+	})
+
+	onUnmounted(() => {
+		stop()
+	})
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		flex: 1;
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+	.probe__title {
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+		margin: 20rpx 24rpx 10rpx 24rpx;
+	}
+
+	.probe__read {
+		font-size: 26rpx;
+		color: $cu-text-main;
+		margin: 8rpx 24rpx 0 24rpx;
+	}
+
+	.probe__btn {
+		height: 88rpx;
+		margin: 16rpx 24rpx 0 24rpx;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		background-color: #0081ff;
+		border-radius: 12rpx;
+	}
+
+	.probe__btn--on {
+		opacity: 0.7;
+	}
+
+	.probe__btn-text {
+		font-size: 30rpx;
+		color: #ffffff;
+	}
+
+	.probe__stage {
+		position: relative;
+		width: 300px;
+		height: 300px;
+		margin: 16rpx 24rpx 0 24rpx;
+		background-color: #ffffff;
+		overflow: hidden;
+	}
+
+	.probe__note {
+		font-size: 24rpx;
+		color: $cu-text-placeholder;
+		margin: 20rpx 24rpx 0 24rpx;
+	}
+</style>

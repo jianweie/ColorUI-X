@@ -1,0 +1,301 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyNormal"><text class="shop-demo__btn-t">正常（5 星 / 已选 2 标签）</text></view>
+					<view class="shop-demo__btn" @tap="applyReadonly"><text class="shop-demo__btn-t">只读（已评价）</text></view>
+					<view class="shop-demo__btn" @tap="applyThreeTags"><text class="shop-demo__btn-t">已选 3 标签（再点第 4 个替换）</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyLowScore"><text class="shop-demo__btn-t">2 星（文案联动）</text></view>
+					<view class="shop-demo__btn" @tap="applyAnonymous"><text class="shop-demo__btn-t">匿名</text></view>
+					<view class="shop-demo__btn" @tap="applySubmitting"><text class="shop-demo__btn-t">提交中</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+					<view class="shop-demo__btn" @tap="applySlot"><text class="shop-demo__btn-t">header 插槽</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">标签取 mockRatingTags()（服务态度好 / 响应速度快 / 专业程度高 / 解决问题快），初始选中前 2 个；星级由 score 受控，正常 5 星、低分档 2 星；只读档展示已评价内容。感谢态由组件在有效提交后内部显示 1.5s，随后 emit update:show=false，本页不额外弹提示。本件只读 props，不请求接口。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">点星星发 update:score；点标签发 update:selectedTags（最多 3 个，第 4 个替换最早选中并就地提示）；匿名开关发 update:anonymous；「提交评价」发 submit { data: { score, tags, content, isAnonymous }, valid }；关闭发 cancel + update:show=false。已选 3 标签档请再点「解决问题快」观察替换后的选中列表与提示。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">状态</text>
+				<text class="shop-demo__p">show={{ show ? 'true' : 'false' }} · score={{ score }} · readonly={{ readonly ? 'true' : 'false' }} · anonymous={{ anonymous ? 'true' : 'false' }} · selectedTags=[{{ selectedText }}]</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-service-rating :show="show" :score="score" :tags="tags" :selectedTags="selectedTags"
+						:maxLength="200" :anonymous="anonymous" :submitting="submitting" :readonly="readonly"
+						@update:show="onUpdateShow" @update:score="onUpdateScore"
+						@update:selectedTags="onUpdateSelectedTags" @update:anonymous="onUpdateAnonymous"
+						@submit="onSubmit" @cancel="onCancel">
+						<template #header>
+							<view v-if="slotOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">header 插槽：评价将在提交后匿名展示于店铺服务页</text>
+							</view>
+						</template>
+					</cu-shop-service-rating>
+					<view class="shop-demo__stage">
+						<text class="shop-demo__p">弹层关闭时此处为空；点上方档位按钮打开评价弹层。弹层为 fixed 定位，覆盖在页面之上。</text>
+					</view>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R9-2 演示页：service-rating（正常 / 只读 / 3 标签替换 / 2 星 / 匿名 / 提交中 / 暗黑 / 品牌色 / header 插槽）。
+	import CuShopServiceRating from '@/pages/shop-order/components/cu-shop-service-rating/cu-shop-service-rating.uvue'
+	import { mockRatingTags } from '@/common/shop/examples/mock/nested.uts'
+
+	const tags: Array<any> = mockRatingTags()
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const show = ref<boolean>(false)
+	const score = ref<number>(5)
+	const selectedTags = ref<Array<any>>(['attitude', 'speed'])
+	const anonymous = ref<boolean>(false)
+	const submitting = ref<boolean>(false)
+	const readonly = ref<boolean>(false)
+	const slotOn = ref<boolean>(false)
+
+	const selectedText = computed((): string => {
+		let text = ''
+		for (let i = 0; i < selectedTags.value.length; i++) {
+			if (i > 0) {
+				text += ', '
+			}
+			text += selectedTags.value[i] as string
+		}
+		return text
+	})
+
+	function resetAll(): void {
+		themeClass.value = ''
+		show.value = false
+		score.value = 5
+		selectedTags.value = ['attitude', 'speed']
+		anonymous.value = false
+		submitting.value = false
+		readonly.value = false
+		slotOn.value = false
+	}
+
+	function applyNormal(): void {
+		resetAll()
+		show.value = true
+		echoText.value = '档位：正常（5 星 / 已选 2 标签）'
+	}
+
+	function applyReadonly(): void {
+		resetAll()
+		readonly.value = true
+		show.value = true
+		echoText.value = '档位：只读（已评价，仅展示）'
+	}
+
+	function applyThreeTags(): void {
+		resetAll()
+		selectedTags.value = ['attitude', 'speed', 'professional']
+		show.value = true
+		echoText.value = '档位：已选 3 标签（再点「解决问题快」触发替换）'
+	}
+
+	function applyLowScore(): void {
+		resetAll()
+		score.value = 2
+		show.value = true
+		echoText.value = '档位：2 星（评级文案联动）'
+	}
+
+	function applyAnonymous(): void {
+		resetAll()
+		anonymous.value = true
+		show.value = true
+		echoText.value = '档位：匿名'
+	}
+
+	function applySubmitting(): void {
+		resetAll()
+		submitting.value = true
+		show.value = true
+		echoText.value = '档位：提交中（按钮禁用，遮罩不可关闭）'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		show.value = true
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		show.value = true
+		echoText.value = '档位：品牌色'
+	}
+
+	function applySlot(): void {
+		resetAll()
+		show.value = true
+		slotOn.value = true
+		echoText.value = '档位：header 插槽'
+	}
+
+	function onUpdateShow(value: boolean): void {
+		show.value = value
+		echoText.value = 'update:show（' + (value ? 'true' : 'false') + '）'
+	}
+
+	function onUpdateScore(value: number): void {
+		score.value = value
+		echoText.value = 'update:score（' + value.toString() + '）'
+	}
+
+	function onUpdateSelectedTags(value: Array<any>): void {
+		selectedTags.value = value
+		let text = ''
+		for (let i = 0; i < value.length; i++) {
+			if (i > 0) {
+				text += ', '
+			}
+			text += value[i] as string
+		}
+		echoText.value = 'update:selectedTags（[' + text + ']）'
+	}
+
+	function onUpdateAnonymous(value: boolean): void {
+		anonymous.value = value
+		echoText.value = 'update:anonymous（' + (value ? 'true' : 'false') + '）'
+	}
+
+	function onSubmit(payload: UTSJSONObject): void {
+		const valid = payload.getBoolean('valid', false)
+		const data = payload.getJSON('data')
+		let dataScore = 0
+		let anon = false
+		if (data != null) {
+			dataScore = data.getNumber('score', 0)
+			anon = data.getBoolean('isAnonymous', false)
+		}
+		echoText.value = 'submit（valid=' + (valid ? 'true' : 'false') + ' / score=' + dataScore.toString()
+			+ ' / isAnonymous=' + (anon ? 'true' : 'false') + '）'
+	}
+
+	function onCancel(): void {
+		echoText.value = 'cancel（关闭评价弹层）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__stage {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-xs;
+		padding: $cu-space-xs;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: column;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

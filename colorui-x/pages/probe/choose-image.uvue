@@ -1,0 +1,113 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 16 · uni.chooseImage 选图</text>
+				<cu-tag text="已取证" type="success" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：调起系统选图并回执</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：选图后张数回显</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/T4-P0.md · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<view class="probe__btn" hover-class="probe__btn--hover" @tap="onChooseImage">
+			<text class="probe__t">点这里调 uni.chooseImage，count=1</text>
+		</view>
+
+		<text class="probe__title">探针⑤：uni.chooseImage（决定 cu-upload 整件存废）</text>
+
+		<text class="probe__read">读数：{{ chooseRead }}</text>
+
+		<image v-if="imgPath.length > 0" class="probe__img" :src="imgPath" mode="aspectFit"></image>
+
+		<text class="probe__note">判据：点上面那块 → 系统相册/相机授权流程能走通、选一张图后下方出现被选中的那张图 ⇒ uni.chooseImage 可用且临时路径能被 image 渲染，cu-upload 开工；读数显示 API 不存在 / 恒失败 / 或返回了路径但下方那块图不渲染 ⇒ 判不支持，cu-upload 整件作废（登记为平台阻断）。读数行会把成功返回的临时路径与数量、或失败的 errCode/errMsg 原文要点写进来，配合下方图片是否出现一起判。本页只验 chooseImage 一条能力。</text>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// 波次 4 探针包 T4-P0 探针⑤：uni.chooseImage 在 App-uvue 是否可调用、权限流程、返回临时路径能否被 <image> 渲染
+	// 真源：docs/02-方案与决策/PRD-ColorUI-X-v1.1-表单进阶包F9.md §3.1 表与 §3.11 前置探针⑤（cu-upload 626—633 行）；docs/03-规则与台账/开发推进表-ColorUI-X-v1.0.md §12.4 五张页表第⑤行
+	// 判据载体：chooseRead 一行读数 + imgPath 驱动的 <image> 是否显形，两路一起看；不发明替代选图 API（硬规则 9）
+	const chooseRead = ref('尚未调用')
+	const imgPath = ref('')
+
+	// 回调形参按 SDK 声明收口（不是发明 API）：uni-media/utssdk/interface.d.ts:181+235 的 ChooseImageSuccess.tempFilePaths、
+	// :256 的 ChooseImageFail = IMediaError（errCode 在 IMediaError 上、errMsg 继承自 AsyncApiResult）；写 any 会在 kotlin 侧报「找不到名称」
+	function onChooseImage() {
+		uni.chooseImage({
+			count: 1,
+			success: (res: ChooseImageSuccess) => {
+				const paths = res.tempFilePaths
+				if (paths.length > 0) {
+					imgPath.value = paths[0]
+					chooseRead.value = '成功 数量=' + paths.length.toString() + ' 首张路径=' + paths[0]
+				} else {
+					chooseRead.value = '成功 数量=0'
+				}
+			},
+			fail: (err: ChooseImageFail) => {
+				chooseRead.value = '失败 code=' + err.errCode.toString() + ' msg=' + err.errMsg
+			}
+		})
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		flex: 1;
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+	.probe__btn {
+		margin: 20rpx 24rpx 0 24rpx;
+		padding: 40rpx;
+		background-color: $cu-color-grey;
+	}
+
+	.probe__btn--hover {
+		background-color: $cu-color-yellow;
+	}
+
+	.probe__t {
+		font-size: $cu-font-size-md;
+		color: $cu-color-white;
+	}
+
+	.probe__title {
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+		margin: 20rpx 24rpx 10rpx 24rpx;
+	}
+
+	.probe__read {
+		font-size: $cu-font-size-md;
+		color: $cu-color-blue;
+		margin: 6rpx 24rpx 0 24rpx;
+	}
+
+	.probe__img {
+		width: 400rpx;
+		height: 400rpx;
+		margin: 20rpx 24rpx 0 24rpx;
+		background-color: $cu-bg-skeleton;
+	}
+
+	.probe__note {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+		margin: 20rpx 24rpx 0 24rpx;
+	}
+</style>

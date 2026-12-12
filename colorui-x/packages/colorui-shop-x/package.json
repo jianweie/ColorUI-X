@@ -1,0 +1,58 @@
+{
+	"id": "colorui-shop-x",
+	"name": "colorui-shop-x",
+	"displayName": "ColorUI Shop X",
+	"version": "0.1.0",
+	"description": "ColorUI-X 的电商生态全景业务组件库（90 件，uni-app x）",
+	"keywords": [
+		"ColorUI",
+		"uni-app-x",
+		"shop",
+		"ecommerce"
+	],
+	"repository": "https://gitee.com/jianweie/ColorUI-X",
+	"license": "MIT",
+	"files": [
+		"components/",
+		"theme/",
+		"utils/",
+		"locale/",
+		"store/",
+		"types.uts",
+		"FIELDS.md",
+		"README.md",
+		"changelog.md",
+		"PROPS.md",
+		"LIMITS.md",
+		"LICENSE",
+		"package.json"
+	],
+	"engines": {
+		"HBuilderX": ">=5.26",
+		"uni-app": "^3.1.0",
+		"uni-app-x": "^3.1.0"
+	},
+	"uni_modules": {
+		"dependencies": [
+			"colorui-x"
+		],
+		"platforms": {
+			"client": {
+				"uni-app-x": {
+					"web": {
+						"safari": "-",
+						"chrome": "-"
+					},
+					"app": {
+						"android": "y",
+						"ios": "-",
+						"harmony": "-"
+					},
+					"mp": {
+						"weixin": "-"
+					}
+				}
+			}
+		}
+	}
+}

@@ -1,0 +1,11 @@
+{
+	"id": "receipt-9001-boundary",
+	"orderId": "1927364500123456789",
+	"receiverName": "刘**（代收：迎丰中路驿站值班员）",
+	"receiverPhone": "138****6688",
+	"addressText": "湖南省怀化市鹤城区迎丰街道迎丰中路 88 号 3 栋 2 单元 601 室（近迎丰公园南门，进小区后沿主干道直行到第二个路口右转，单元门在便利店旁）。Room 601, Unit 2, Building 3, No. 88 Yingfeng Middle Road, Hecheng District, Huaihua City, Hunan Province, China 🇨🇳",
+	"estimatedAt": "2026-10-31T18:00:00+08:00",
+	"status": "pending",
+	"isConfirmable": true,
+	"confirmedAt": ""
+}

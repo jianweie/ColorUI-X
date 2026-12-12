@@ -1,0 +1,183 @@
+<template>
+	<view class="cu-promo-star-brand" :class="customClass" :style="customStyle">
+		<slot>
+			<scroll-view class="cu-promo-star-brand__row" :scroll-x="true" direction="horizontal">
+				<view class="cu-promo-star-brand__row-content" :style="row0Style">
+					<view v-for="(item, j) in row0" :key="j" class="cu-promo-star-brand__cell"
+						@tap="onCellTap(item, j * effectiveCol)" hover-class="cu-promo-star-brand__cell--hover">
+						<slot name="item">
+							<image v-if="logoOf(item) != ''" class="cu-promo-star-brand__logo"
+								:src="logoOf(item)" mode="aspectFill"></image>
+							<text v-if="nameOf(item) != ''" class="cu-promo-star-brand__name">{{ nameOf(item) }}</text>
+							<text v-if="subtitleOf(item) != ''" class="cu-promo-star-brand__subtitle">{{ subtitleOf(item) }}</text>
+						</slot>
+					</view>
+				</view>
+			</scroll-view>
+			<scroll-view v-if="effectiveCol >= 2 && row1.length > 0" class="cu-promo-star-brand__row" :scroll-x="true" direction="horizontal">
+				<view class="cu-promo-star-brand__row-content" :style="row1Style">
+					<view v-for="(item, j) in row1" :key="j" class="cu-promo-star-brand__cell"
+						@tap="onCellTap(item, 1 + j * effectiveCol)" hover-class="cu-promo-star-brand__cell--hover">
+						<slot name="item">
+							<image v-if="logoOf(item) != ''" class="cu-promo-star-brand__logo"
+								:src="logoOf(item)" mode="aspectFill"></image>
+							<text v-if="nameOf(item) != ''" class="cu-promo-star-brand__name">{{ nameOf(item) }}</text>
+							<text v-if="subtitleOf(item) != ''" class="cu-promo-star-brand__subtitle">{{ subtitleOf(item) }}</text>
+						</slot>
+					</view>
+				</view>
+			</scroll-view>
+			<scroll-view v-if="effectiveCol >= 3 && row2.length > 0" class="cu-promo-star-brand__row" :scroll-x="true" direction="horizontal">
+				<view class="cu-promo-star-brand__row-content" :style="row2Style">
+					<view v-for="(item, j) in row2" :key="j" class="cu-promo-star-brand__cell"
+						@tap="onCellTap(item, 2 + j * effectiveCol)" hover-class="cu-promo-star-brand__cell--hover">
+						<slot name="item">
+							<image v-if="logoOf(item) != ''" class="cu-promo-star-brand__logo"
+								:src="logoOf(item)" mode="aspectFill"></image>
+							<text v-if="nameOf(item) != ''" class="cu-promo-star-brand__name">{{ nameOf(item) }}</text>
+							<text v-if="subtitleOf(item) != ''" class="cu-promo-star-brand__subtitle">{{ subtitleOf(item) }}</text>
+						</slot>
+					</view>
+				</view>
+			</scroll-view>
+		</slot>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { promoField, promoText } from '../../utils/field.uts'
+	import { promoClip } from '../../utils/clip.uts'
+	import { cuWarn } from '@/uni_modules/colorui-x/utils/logger.uts'
+	import type { PromoClickPayload } from '../../types.uts'
+
+	const props = defineProps({
+		items: { type: Array, default: (): UTSJSONObject[] => [] },
+		fieldMapping: { type: Object, default: (): UTSJSONObject => ({}) },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' },
+		col: { type: Number, default: 2 }
+	})
+
+	const emit = defineEmits(['click'])
+
+	const listItems = computed((): UTSJSONObject[] => {
+		const out: UTSJSONObject[] = []
+		for (const it of props.items) { out.push(it as UTSJSONObject) }
+		return out
+	})
+
+	const overrides = computed((): UTSJSONObject => props.fieldMapping as UTSJSONObject)
+
+	const effectiveCol = computed((): number => {
+		const c: number = props.col
+		if (c == 1 || c == 2 || c == 3) { return c }
+		cuWarn('[cu-promo-star-brand] 未知 col: ' + c.toString() + '，已落 2')
+		return 2
+	})
+
+	function rowOf(r: number): UTSJSONObject[] {
+		const out: UTSJSONObject[] = []
+		const c: number = effectiveCol.value
+		const all: UTSJSONObject[] = listItems.value
+		for (let i = 0; i < all.length; i++) {
+			if (i % c == r) { out.push(all[i]) }
+		}
+		return out
+	}
+
+	const row0 = computed((): UTSJSONObject[] => rowOf(0))
+	const row1 = computed((): UTSJSONObject[] => rowOf(1))
+	const row2 = computed((): UTSJSONObject[] => rowOf(2))
+
+	// 160rpx 格宽 + 20rpx 右距；uni-app x H5 的 scroll-view 内容层不撑开，需显式行宽（先例 follow-swipe contentInnerStyle）。
+	const CELL_EXTENT_RPX: number = 180
+
+	function rowWidthStyle(count: number): string {
+		return 'width:' + (count * CELL_EXTENT_RPX).toString() + 'rpx;'
+	}
+
+	const row0Style = computed((): string => rowWidthStyle(row0.value.length))
+	const row1Style = computed((): string => rowWidthStyle(row1.value.length))
+	const row2Style = computed((): string => rowWidthStyle(row2.value.length))
+
+	function logoOf(item: UTSJSONObject): string {
+		return promoText(promoField(item, overrides.value, 'logo', ['logo', 'image']), '')
+	}
+
+	function nameOf(item: UTSJSONObject): string {
+		return promoClip(promoText(promoField(item, overrides.value, 'name', ['name', 'title']), ''), 8)
+	}
+
+	function subtitleOf(item: UTSJSONObject): string {
+		return promoClip(promoText(promoField(item, overrides.value, 'subtitle', ['subtitle', 'desc']), ''), 10)
+	}
+
+	function onCellTap(item: UTSJSONObject, index: number) {
+		const payload: PromoClickPayload = { item: item, index: index }
+		emit('click', payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../theme/promo-token.scss';
+
+	.cu-promo-star-brand {
+		width: 100%;
+	}
+
+	.cu-promo-star-brand__row {
+		width: 100%;
+		height: 200rpx;
+		margin-bottom: $promo-gap;
+	}
+
+	.cu-promo-star-brand__row-content {
+		display: flex;
+		flex-direction: row;
+		flex-shrink: 0;
+	}
+
+	.cu-promo-star-brand__cell {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		width: 160rpx;
+		flex-shrink: 0;
+		margin-right: $promo-gap;
+	}
+
+	.cu-promo-star-brand__cell--hover {
+		opacity: 0.8;
+	}
+
+	.cu-promo-star-brand__logo {
+		width: 96rpx;
+		height: 96rpx;
+		border-radius: 16rpx;
+	}
+
+	.cu-promo-star-brand__name {
+		width: 160rpx;
+		margin-top: 8rpx;
+		font-size: $promo-name-size;
+		color: $promo-text-main;
+		text-align: center;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	.cu-promo-star-brand__subtitle {
+		width: 160rpx;
+		margin-top: 4rpx;
+		font-size: $promo-desc-size;
+		color: $promo-text-sub;
+		text-align: center;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+</style>

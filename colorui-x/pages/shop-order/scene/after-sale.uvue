@@ -1,0 +1,441 @@
+<template>
+	<scroll-view :class="'shop-scene ' + themeClass" scroll-y direction="vertical">
+		<view class="shop-scene__head">
+			<text class="shop-scene__title">售后流程</text>
+			<text class="shop-scene__sub">入口 → 类型选择 → 申请 → 记录 → 详情 → 退款汇总 → 寄回 → 纠纷：售后板块八件的完整闭环。</text>
+			<view class="shop-scene__switch">
+				<text class="shop-scene__switch-k">切换数据</text>
+				<view v-for="(t, ti) in modeLabels" :key="ti" :class="modeClass(ti)" @tap="pickMode(ti)">
+					<text :class="modeTextClass(ti)">{{ t }}</text>
+				</view>
+			</view>
+			<view class="shop-scene__switch">
+				<text class="shop-scene__switch-k">外观</text>
+				<view v-for="(t, ti) in themeLabels" :key="ti" :class="themeBtnClass(ti)" @tap="pickTheme(ti)">
+					<text :class="themeTextClass(ti)">{{ t }}</text>
+				</view>
+			</view>
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">售后入口</text>
+			<!-- actions 不传：组件按订单状态走内置候选（宿主文案见台账 230） -->
+			<cu-shop-after-sale-entry :order="orderData" :maxVisible="3" @click="onEntryClick" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">售后类型选择</text>
+			<text class="shop-scene__note">弹层件默认不展开，点按钮开合。</text>
+			<view class="shop-scene__btn" @tap="showType = !showType">
+				<text class="shop-scene__btn-t">{{ showType ? '收起类型选择' : '展开类型选择' }}</text>
+			</view>
+			<!-- types 不传：组件用内置类型清单，页内不造选项数据 -->
+			<cu-shop-after-sale-type-picker :show="showType" :order="orderData" :value="pickerValue" @select="onTypeSelect" @confirm="onTypeConfirm" @cancel="onTypeCancel" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">售后申请</text>
+			<text class="shop-scene__note">弹层件默认不展开，点按钮开合。</text>
+			<view class="shop-scene__btn" @tap="showApply = !showApply">
+				<text class="shop-scene__btn-t">{{ showApply ? '收起申请表单' : '展开申请表单' }}</text>
+			</view>
+			<!-- reasons 不传：组件用内置原因清单（见台账 230）；可退金额取 after-sale.refundFen -->
+			<cu-shop-after-sale-apply :show="showApply" :order="orderData" :type="applyType" :maxRefundFen="applyMaxRefundFen" :maxImages="9" :contact="applyContact" :showContact="true" @submit="onApplySubmit" @change="onApplyChange" @upload="onApplyUpload" @delete-image="onApplyDeleteImage" @retry="onApplyRetry" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">售后记录</text>
+			<cu-shop-after-sale-record :record="afterSaleData" :showGoods="true" :loading="recordLoading" @click="onRecordClick" @click-action="onRecordClickAction" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">售后详情</text>
+			<cu-shop-after-sale-detail :detail="afterSaleData" :steps="detailSteps" :loading="detailLoading" @click-action="onDetailClickAction" @preview="onDetailPreview" @copy="onDetailCopy" @cancel="onDetailCancel" @modify="onDetailModify" @contact="onDetailContact" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">退款汇总</text>
+			<text class="shop-scene__note">纯展示件，无事件。</text>
+			<cu-shop-refund-summary :goodsFen="sumGoodsFen" :freightFen="sumFreightFen" :discountFen="sumDiscountFen" :refundedFen="sumRefundedFen" :refundableFen="sumRefundableFen" :refundFen="sumRefundFen" :showFormula="true" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">寄回物流表单</text>
+			<text class="shop-scene__note">弹层件默认不展开，点按钮开合。</text>
+			<view class="shop-scene__btn" @tap="showReturn = !showReturn">
+				<text class="shop-scene__btn-t">{{ showReturn ? '收起寄回表单' : '展开寄回表单' }}</text>
+			</view>
+			<!-- 异常档无 mockCarriersError()：回落 Empty() -->
+			<cu-shop-return-logistics-form :show="showReturn" :carriers="carrierList" :value="returnValue" :images="returnImages" :maxImages="6" :submitting="false" @change="onReturnChange" @submit="onReturnSubmit" @upload="onReturnUpload" @delete-image="onReturnDeleteImage" @cancel="onReturnCancel" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">售后纠纷</text>
+			<cu-shop-after-sale-dispute :dispute="disputeData" :messages="disputeMessages" :canEscalate="disputeCanEscalate" :canClose="disputeCanClose" :loading="disputeLoading" @send="onDisputeSend" @upload="onDisputeUpload" @retry="onDisputeRetry" @escalate="onDisputeEscalate" @close="onDisputeClose" />
+		</view>
+
+		<view class="shop-scene__echo">
+			<text class="shop-scene__echo-t">{{ echoText }}</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import CuShopAfterSaleEntry from '@/pages/shop-order/components/cu-shop-after-sale-entry/cu-shop-after-sale-entry.uvue'
+	import CuShopAfterSaleTypePicker from '@/pages/shop-order/components/cu-shop-after-sale-type-picker/cu-shop-after-sale-type-picker.uvue'
+	import CuShopAfterSaleApply from '@/pages/shop-order/components/cu-shop-after-sale-apply/cu-shop-after-sale-apply.uvue'
+	import CuShopAfterSaleRecord from '@/pages/shop-order/components/cu-shop-after-sale-record/cu-shop-after-sale-record.uvue'
+	import CuShopAfterSaleDetail from '@/pages/shop-order/components/cu-shop-after-sale-detail/cu-shop-after-sale-detail.uvue'
+	import CuShopRefundSummary from '@/pages/shop-order/components/cu-shop-refund-summary/cu-shop-refund-summary.uvue'
+	import CuShopReturnLogisticsForm from '@/pages/shop-order/components/cu-shop-return-logistics-form/cu-shop-return-logistics-form.uvue'
+	import CuShopAfterSaleDispute from '@/pages/shop-order/components/cu-shop-after-sale-dispute/cu-shop-after-sale-dispute.uvue'
+	// R12-1 场景页：售后板块八件组合（after-sale-entry / type-picker / apply / record / detail / refund-summary / return-logistics-form / dispute）。
+	// 组件标签走 easycom，不 import 兄弟组件；数据只取 examples/mock 的现成函数，页内不构造业务数据。
+	import { mockOrder, mockOrderEmpty, mockOrderError, mockAfterSale, mockAfterSaleEmpty, mockAfterSaleError, mockDispute, mockDisputeEmpty, mockDisputeError, mockReturnLogistics, mockReturnLogisticsEmpty, mockReturnLogisticsError } from '@/common/shop/examples/mock/index.uts'
+	import { mockCarriers, mockCarriersEmpty, mockDisputeMessages, mockDisputeMessagesEmpty } from '@/common/shop/examples/mock/nested.uts'
+
+	import { cuThemeRootClass, cuThemeMode, setThemeMode, applyThemeNavigationBar } from '../../../uni_modules/colorui-x/store/theme.uts'
+
+	// 三档外观的顺序是契约（与 store/theme.uts 的 cuThemeModeList 一致）
+	const themeLabels: string[] = ['浅色', '深色', '跟随系统']
+	const themeKeys: string[] = ['light', 'dark', 'auto']
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	const modeLabels: string[] = ['正常', '空', '异常']
+	const mode = ref<number>(0)
+	const showType = ref<boolean>(false)
+	const showApply = ref<boolean>(false)
+	const showReturn = ref<boolean>(false)
+	const echoText = ref<string>('—')
+
+	const pickerValue = ref<string>('')
+	const recordLoading = ref<boolean>(false)
+	const detailLoading = ref<boolean>(false)
+	const disputeLoading = ref<boolean>(false)
+
+	const orderData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockOrderEmpty() }
+		if (mode.value == 2) { return mockOrderError() }
+		return mockOrder()
+	})
+
+	const afterSaleData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockAfterSaleEmpty() }
+		if (mode.value == 2) { return mockAfterSaleError() }
+		return mockAfterSale()
+	})
+	const applyType = computed((): string => afterSaleData.value.getString('type', 'refund-only'))
+	const applyContact = computed((): string => afterSaleData.value.getString('contactPhone', ''))
+	const applyMaxRefundFen = computed((): number => afterSaleData.value.getNumber('refundFen', 0))
+	const detailSteps = computed((): Array<any> => {
+		const out: Array<any> = []
+		const raw = afterSaleData.value.getArray('steps')
+		if (raw == null) { return out }
+		for (let i = 0; i < raw.length; i++) {
+			out.push(raw[i] as any)
+		}
+		return out
+	})
+
+	const sumAmounts = computed((): UTSJSONObject => {
+		const empty: UTSJSONObject = {}
+		const raw = afterSaleData.value.getJSON('amounts')
+		return raw == null ? empty : raw
+	})
+	const sumGoodsFen = computed((): number => sumAmounts.value.getNumber('goodsFen', 0))
+	const sumFreightFen = computed((): number => sumAmounts.value.getNumber('freightFen', 0))
+	const sumDiscountFen = computed((): number => sumAmounts.value.getNumber('discountFen', 0))
+	const sumRefundedFen = computed((): number => sumAmounts.value.getNumber('refundedFen', 0))
+	const sumRefundableFen = computed((): number => sumAmounts.value.getNumber('refundableFen', 0))
+	const sumRefundFen = computed((): number => afterSaleData.value.getNumber('refundFen', 0))
+
+	const returnData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockReturnLogisticsEmpty() }
+		if (mode.value == 2) { return mockReturnLogisticsError() }
+		return mockReturnLogistics()
+	})
+	const returnValue = computed((): UTSJSONObject => {
+		const empty: UTSJSONObject = {}
+		const raw = returnData.value.getJSON('carrier')
+		return raw == null ? empty : raw
+	})
+	const returnImages = computed((): Array<string> => {
+		const out: Array<string> = []
+		const raw = returnData.value.getArray('evidenceUrls')
+		if (raw == null) { return out }
+		for (let i = 0; i < raw.length; i++) {
+			const item = raw[i]
+			if (item != null && typeof item == 'string') {
+				out.push(item as string)
+			}
+		}
+		return out
+	})
+
+	const carrierList = computed((): Array<any> => {
+		// 异常档无 mockCarriersError()：回落 Empty()
+		if (mode.value == 1 || mode.value == 2) { return mockCarriersEmpty() }
+		return mockCarriers()
+	})
+
+	const disputeData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockDisputeEmpty() }
+		if (mode.value == 2) { return mockDisputeError() }
+		return mockDispute()
+	})
+	const disputeMessages = computed((): Array<any> => {
+		if (mode.value == 1 || mode.value == 2) { return mockDisputeMessagesEmpty() }
+		return mockDisputeMessages()
+	})
+	const disputeCanEscalate = computed((): boolean => disputeData.value.getBoolean('canEscalate', false))
+	const disputeCanClose = computed((): boolean => disputeData.value.getBoolean('canClose', false))
+
+	function pickMode(i: number) {
+		mode.value = i
+		echoText.value = '数据档位 = ' + modeLabels[i]
+	}
+
+	function modeClass(i: number): string {
+		return mode.value == i ? 'shop-scene__btn shop-scene__btn--on' : 'shop-scene__btn'
+	}
+
+	function modeTextClass(i: number): string {
+		return mode.value == i ? 'shop-scene__btn-t shop-scene__btn-t--on' : 'shop-scene__btn-t'
+	}
+	function themeIndex(): number {
+		const k = cuThemeMode.value
+		for (let i = 0; i < themeKeys.length; i++) {
+			if (themeKeys[i] == k) { return i }
+		}
+		return 2
+	}
+
+	function pickTheme(i: number) {
+		setThemeMode(themeKeys[i])
+		applyThemeNavigationBar()
+		echoText.value = '外观 = ' + themeLabels[i]
+	}
+
+	function themeBtnClass(i: number): string {
+		return themeIndex() == i ? 'shop-scene__btn shop-scene__btn--on' : 'shop-scene__btn'
+	}
+
+	function themeTextClass(i: number): string {
+		return themeIndex() == i ? 'shop-scene__btn-t shop-scene__btn-t--on' : 'shop-scene__btn-t'
+	}
+
+
+	function onEntryClick(payload: UTSJSONObject) {
+		echoText.value = 'after-sale-entry.click ' + JSON.stringify(payload)
+	}
+
+	function onTypeSelect(payload: UTSJSONObject) {
+		echoText.value = 'after-sale-type-picker.select ' + JSON.stringify(payload)
+	}
+
+	function onTypeConfirm(payload: UTSJSONObject) {
+		showType.value = false
+		echoText.value = 'after-sale-type-picker.confirm ' + JSON.stringify(payload)
+	}
+
+	function onTypeCancel() {
+		showType.value = false
+		echoText.value = 'after-sale-type-picker.cancel'
+	}
+
+	function onApplySubmit(payload: UTSJSONObject) {
+		showApply.value = false
+		echoText.value = 'after-sale-apply.submit ' + JSON.stringify(payload)
+	}
+
+	function onApplyChange(payload: UTSJSONObject) {
+		echoText.value = 'after-sale-apply.change ' + JSON.stringify(payload)
+	}
+
+	function onApplyUpload(payload: UTSJSONObject) {
+		echoText.value = 'after-sale-apply.upload ' + JSON.stringify(payload)
+	}
+
+	function onApplyDeleteImage(payload: UTSJSONObject) {
+		echoText.value = 'after-sale-apply.deleteImage ' + JSON.stringify(payload)
+	}
+
+	function onApplyRetry() {
+		echoText.value = 'after-sale-apply.retry'
+	}
+
+	function onRecordClick(payload: UTSJSONObject) {
+		echoText.value = 'after-sale-record.click ' + JSON.stringify(payload)
+	}
+
+	function onRecordClickAction(payload: UTSJSONObject) {
+		echoText.value = 'after-sale-record.clickAction ' + JSON.stringify(payload)
+	}
+
+	function onDetailClickAction(payload: UTSJSONObject) {
+		echoText.value = 'after-sale-detail.clickAction ' + JSON.stringify(payload)
+	}
+
+	function onDetailPreview(payload: UTSJSONObject) {
+		echoText.value = 'after-sale-detail.preview ' + JSON.stringify(payload)
+	}
+
+	function onDetailCopy(payload: UTSJSONObject) {
+		echoText.value = 'after-sale-detail.copy ' + JSON.stringify(payload)
+	}
+
+	function onDetailCancel() {
+		echoText.value = 'after-sale-detail.cancel'
+	}
+
+	function onDetailModify() {
+		echoText.value = 'after-sale-detail.modify'
+	}
+
+	function onDetailContact(payload: UTSJSONObject) {
+		echoText.value = 'after-sale-detail.contact ' + JSON.stringify(payload)
+	}
+
+	function onReturnChange(payload: UTSJSONObject) {
+		echoText.value = 'return-logistics-form.change ' + JSON.stringify(payload)
+	}
+
+	function onReturnSubmit(payload: UTSJSONObject) {
+		showReturn.value = false
+		echoText.value = 'return-logistics-form.submit ' + JSON.stringify(payload)
+	}
+
+	function onReturnUpload(payload: UTSJSONObject) {
+		echoText.value = 'return-logistics-form.upload ' + JSON.stringify(payload)
+	}
+
+	function onReturnDeleteImage(payload: UTSJSONObject) {
+		echoText.value = 'return-logistics-form.deleteImage ' + JSON.stringify(payload)
+	}
+
+	function onReturnCancel() {
+		showReturn.value = false
+		echoText.value = 'return-logistics-form.cancel'
+	}
+
+	function onDisputeSend(payload: UTSJSONObject) {
+		echoText.value = 'after-sale-dispute.send ' + JSON.stringify(payload)
+	}
+
+	function onDisputeUpload(payload: UTSJSONObject) {
+		echoText.value = 'after-sale-dispute.upload ' + JSON.stringify(payload)
+	}
+
+	function onDisputeRetry(payload: UTSJSONObject) {
+		echoText.value = 'after-sale-dispute.retry ' + JSON.stringify(payload)
+	}
+
+	function onDisputeEscalate() {
+		echoText.value = 'after-sale-dispute.escalate'
+	}
+
+	function onDisputeClose() {
+		echoText.value = 'after-sale-dispute.close'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-scene {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-scene__head {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-base;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-scene__title {
+		font-size: $cu-font-size-xl;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__sub {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-scene__switch {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+		margin-top: $cu-space-sm;
+	}
+
+	.shop-scene__switch-k {
+		margin-right: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: $cu-space-xs $cu-space-sm;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-scene__btn--on {
+		background-color: $cu-color-blue;
+	}
+
+	.shop-scene__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__btn-t--on {
+		color: $cu-color-white;
+	}
+
+	.shop-scene__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-scene__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__note {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-scene__echo {
+		display: flex;
+		flex-direction: row;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-skeleton;
+	}
+
+	.shop-scene__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+</style>

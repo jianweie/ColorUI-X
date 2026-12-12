@@ -1,0 +1,51 @@
+<!-- cu-shop-after-sale-dispute · 样例数据已内联为片段内字面量，不依赖全量库示例数据，图片已本地化（片段不联网）；复制片段前请把本包 examples/assets/images/ 整个目录拷到宿主项目 static/cu-shop-images/ 下，片段内图片引用形如 /static/cu-shop-images/xxx.jpg；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref(JSON.parseObject(`
+{
+	"id": "dispute-5001",
+	"afterSaleId": "after-5001",
+	"status": "open",
+	"messages": [
+		{
+			"id": "dispute-msg-1",
+			"role": "user",
+			"text": "商品收到时外包装破损，瓶身有裂纹，已上传照片",
+			"evidenceUrls": [
+				"/static/cu-shop-images/evidence-5001_600x800.jpg"
+			],
+			"createdAt": "2026-10-30T10:00:00+08:00"
+		},
+		{
+			"id": "dispute-msg-2",
+			"role": "service",
+			"text": "已收到您的反馈，正在核实仓库出库记录，请稍等",
+			"evidenceUrls": [],
+			"createdAt": "2026-10-30T10:30:00+08:00"
+		},
+		{
+			"id": "dispute-msg-3",
+			"role": "user",
+			"text": "核实结果如何？希望能尽快安排退货退款",
+			"evidenceUrls": [],
+			"createdAt": "2026-10-30T14:00:00+08:00"
+		}
+	],
+	"canEscalate": true,
+	"canClose": true,
+	"escalatedAt": "",
+	"closedAt": "",
+	"createdAt": "2026-10-30T10:00:00+08:00"
+}
+`)!)
+
+function onSend() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-after-sale-dispute :dispute="data" @send="onSend" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

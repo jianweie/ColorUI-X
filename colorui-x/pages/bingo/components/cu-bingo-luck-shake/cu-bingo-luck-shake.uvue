@@ -1,0 +1,392 @@
+<template>
+	<view class="cu-bingo-luck-shake" :style="rootStyle" @tap="onTap">
+		<view class="cu-bingo-luck-shake__prize" :style="prizeStyle">
+			<image v-if="prizeImage != ''" class="cu-bingo-luck-shake__prize-img" :src="prizeImage" mode="aspectFit"></image>
+			<view v-else-if="prizeColor != ''" class="cu-bingo-luck-shake__prize-dot" :style="'background-color:' + prizeColor + ';'"></view>
+			<text v-if="prizeName != ''" class="cu-bingo-luck-shake__prize-name">{{ prizeName }}</text>
+			<text v-else class="cu-bingo-luck-shake__prize-name cu-bingo-luck-shake__prize-name--empty">--</text>
+		</view>
+
+		<view class="cu-bingo-luck-shake__half cu-bingo-luck-shake__half--top" :style="topStyle">
+			<image v-if="topImage != ''" class="cu-bingo-luck-shake__img" :src="topImage" mode="aspectFill"></image>
+			<view v-else class="cu-bingo-luck-shake__fill cu-bingo-luck-shake__fill--top">
+				<text class="cu-bingo-luck-shake__fill-t">摇一摇</text>
+			</view>
+		</view>
+
+		<view class="cu-bingo-luck-shake__half cu-bingo-luck-shake__half--bottom" :style="bottomStyle">
+			<image v-if="bottomImage != ''" class="cu-bingo-luck-shake__img" :src="bottomImage" mode="aspectFill"></image>
+			<view v-else class="cu-bingo-luck-shake__fill cu-bingo-luck-shake__fill--bottom">
+				<text class="cu-bingo-luck-shake__fill-t cu-bingo-luck-shake__fill-t--sub">点击或摇动</text>
+			</view>
+		</view>
+
+		<text v-if="phase != 'result'" class="cu-bingo-luck-shake__count">{{ count }} / {{ shakeCountValue }}</text>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-bingo-luck-shake —— 摇一摇（R2-4，方案 §7.7）。
+	// 点击计数 + 程序 shake() 双通道；达到次数后上下分离、奖品淡入。
+	// App-Android 不接加速度计、不调震动：真实摇动由宿主接传感器后调 shake()。
+	import { strOf } from '../../types.uts'
+	import { randomInt } from '../../utils/random.uts'
+	import type { BingoTicker } from '../../utils/ticker.uts'
+	import { startTicker } from '../../utils/ticker.uts'
+
+	const props = defineProps({
+		prizeList: { type: Array, default: (): UTSJSONObject[] => [] },
+		prizeIndex: { type: Number, default: -1 },
+		topImage: { type: String, default: '' },
+		bottomImage: { type: String, default: '' },
+		width: { type: String, default: '200px' },
+		height: { type: String, default: '160px' },
+		shakeCount: { type: Number, default: 5 },
+		shakeDistance: { type: String, default: '12px' },
+		shakeDuration: { type: Number, default: 120 },
+		revealDuration: { type: Number, default: 600 },
+		autoStart: { type: Boolean, default: true }
+	})
+
+	const emit = defineEmits(['start', 'hit', 'end'])
+
+	// 动画只写原始值 ref：App（VDOM）端内部数组 ref 的多轮更新不足以驱动模板重绘
+	// （2026-10-30 lotto-roll 真机复现，同源口径）。
+	const phase = ref<string>('idle')
+	const count = ref(0)
+	const target = ref(-1)
+	const reveal = ref(0)
+	const topOffset = ref(0)
+	const bottomOffset = ref(0)
+	const tilt = ref(0)
+
+	let ticker: BingoTicker | null = null
+	let shakeAt = 0
+	let revealAt = 0
+	let started = false
+
+	// props.prizeList 元素静态类型是 Any?，直接当 UTSJSONObject 用会被 kotlin 拒（BLK-22，口径同 cu-bingo-hiteggs.uvue）
+	const prizes = computed((): UTSJSONObject[] => {
+		const out: UTSJSONObject[] = []
+		for (const it of props.prizeList) { out.push(it as UTSJSONObject) }
+		return out
+	})
+
+	function pxOf(value: string, fallback: number): number {
+		const n = parseFloat(value)
+		if (isNaN(n) || n <= 0) { return fallback }
+		return n
+	}
+
+	const widthValue = computed((): string => props.width != '' ? props.width : '200px')
+	const heightValue = computed((): string => props.height != '' ? props.height : '160px')
+	const halfH = computed((): number => pxOf(heightValue.value, 160) / 2)
+	const shakeDistanceValue = computed((): number => pxOf(props.shakeDistance, 12))
+	const shakeDurationValue = computed((): number => {
+		const d = Math.floor(props.shakeDuration)
+		if (d <= 0) { return 120 }
+		return d
+	})
+	const revealDurationValue = computed((): number => {
+		const d = Math.floor(props.revealDuration)
+		if (d < 0) { return 0 }
+		return d
+	})
+	const shakeCountValue = computed((): number => {
+		const n = Math.floor(props.shakeCount)
+		if (n < 1) { return 1 }
+		return n
+	})
+
+	function prizeAt(index: number): UTSJSONObject | null {
+		const list = prizes.value
+		if (index < 0 || index >= list.length) { return null }
+		return list[index]
+	}
+
+	const targetPrize = computed((): UTSJSONObject | null => prizeAt(target.value))
+	const prizeName = computed((): string => {
+		const p = targetPrize.value
+		if (p == null) { return '' }
+		return strOf(p, 'name')
+	})
+	const prizeImage = computed((): string => {
+		const p = targetPrize.value
+		if (p == null) { return '' }
+		return strOf(p, 'image')
+	})
+	const prizeColor = computed((): string => {
+		const p = targetPrize.value
+		if (p == null) { return '' }
+		return strOf(p, 'color')
+	})
+
+	const rootStyle = computed((): string => {
+		return 'width:' + widthValue.value + ';height:' + heightValue.value + ';'
+	})
+	const prizeStyle = computed((): string => {
+		return 'opacity:' + reveal.value + ';'
+	})
+	const topStyle = computed((): string => {
+		const y = Math.round(topOffset.value * 100) / 100
+		const r = Math.round(tilt.value * 100) / 100
+		return 'transform:translateY(' + y + 'px) rotate(' + r + 'deg);'
+	})
+	const bottomStyle = computed((): string => {
+		const y = Math.round(bottomOffset.value * 100) / 100
+		const r = Math.round(tilt.value * 100) / 100
+		return 'transform:translateY(' + y + 'px) rotate(' + (-r) + 'deg);'
+	})
+
+	function stopTick(): void {
+		const t = ticker
+		if (t == null) { return }
+		t.cancel()
+	}
+
+	function runTick(): void {
+		const t = ticker
+		if (t == null) { return }
+		t.run()
+	}
+
+	function finishReveal(): void {
+		stopTick()
+		reveal.value = 1
+		topOffset.value = -halfH.value
+		bottomOffset.value = halfH.value
+		tilt.value = 0
+		phase.value = 'result'
+		const payload: UTSJSONObject = { index: target.value, prize: prizeAt(target.value) }
+		emit('end', payload)
+	}
+
+	function tick(): void {
+		const now = Date.now()
+		if (phase.value == 'counting') {
+			if (shakeAt <= 0) { return }
+			const p = (now - shakeAt) / shakeDurationValue.value
+			if (p >= 1) {
+				shakeAt = 0
+				topOffset.value = 0
+				bottomOffset.value = 0
+				tilt.value = 0
+				if (count.value < shakeCountValue.value) { stopTick() }
+				return
+			}
+			const s = Math.sin(p * Math.PI * 2)
+			const d = shakeDistanceValue.value
+			topOffset.value = -d * s
+			bottomOffset.value = d * s
+			tilt.value = 2 * s
+			return
+		}
+		if (phase.value != 'revealing') { return }
+		let p = 1
+		const dur = revealDurationValue.value
+		if (dur > 0) {
+			p = (now - revealAt) / dur
+			if (p > 1) { p = 1 }
+		}
+		// 验收要求分离完成前奖品不可见：前半程只做上下分离，后半程才让奖品淡入
+		let splitP = p / 0.5
+		if (splitP > 1) { splitP = 1 }
+		let fadeP = (p - 0.5) / 0.5
+		if (fadeP < 0) { fadeP = 0 }
+		reveal.value = fadeP
+		topOffset.value = -splitP * halfH.value
+		bottomOffset.value = splitP * halfH.value
+		tilt.value = 0
+		if (p >= 1) { finishReveal() }
+	}
+
+	ticker = startTicker(tick, 16)
+
+	function beginReveal(): void {
+		phase.value = 'revealing'
+		revealAt = Date.now()
+		reveal.value = 0
+		topOffset.value = 0
+		bottomOffset.value = 0
+		tilt.value = 0
+		if (revealDurationValue.value <= 0) {
+			finishReveal()
+			return
+		}
+		runTick()
+	}
+
+	function handleShake(): void {
+		const n = prizes.value.length
+		if (n == 0) { return }
+		if (phase.value == 'revealing' || phase.value == 'result') { return }
+		if (phase.value == 'idle') {
+			if (!props.autoStart) { return }
+			phase.value = 'ready'
+		}
+		if (phase.value == 'ready') {
+			let t = props.prizeIndex
+			if (t < 0 || t >= n) { t = randomInt(0, n - 1) }
+			target.value = t
+			started = true
+			phase.value = 'counting'
+			const startPayload: UTSJSONObject = { index: t }
+			emit('start', startPayload)
+		}
+		if (phase.value != 'counting') { return }
+		count.value = count.value + 1
+		shakeAt = Date.now()
+		const hitPayload: UTSJSONObject = { index: count.value }
+		emit('hit', hitPayload)
+		if (count.value >= shakeCountValue.value) {
+			beginReveal()
+			return
+		}
+		runTick()
+	}
+
+	function start(): void {
+		if (phase.value != 'idle') { return }
+		if (prizes.value.length == 0) { return }
+		phase.value = 'ready'
+	}
+
+	function shake(): void {
+		handleShake()
+	}
+
+	function onTap(): void {
+		handleShake()
+	}
+
+	function reset(): void {
+		stopTick()
+		phase.value = 'idle'
+		count.value = 0
+		target.value = -1
+		reveal.value = 0
+		topOffset.value = 0
+		bottomOffset.value = 0
+		tilt.value = 0
+		shakeAt = 0
+		revealAt = 0
+		started = false
+	}
+
+	onUnmounted(() => {
+		stopTick()
+	})
+
+	defineExpose({ start, shake, reset })
+</script>
+
+<style lang="scss" scoped>
+	@import '../../theme/bingo-token.scss';
+
+	.cu-bingo-luck-shake {
+		position: relative;
+		overflow: hidden;
+		box-sizing: border-box;
+		background-color: var(--cu-bingo-cream, #fef2ce);
+		border-radius: $cu-bingo-radius;
+	}
+
+	.cu-bingo-luck-shake__half {
+		position: absolute;
+		left: 0;
+		width: 100%;
+		height: 50%;
+		overflow: hidden;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.cu-bingo-luck-shake__half--top {
+		top: 0;
+	}
+
+	.cu-bingo-luck-shake__half--bottom {
+		bottom: 0;
+	}
+
+	.cu-bingo-luck-shake__img {
+		width: 100%;
+		height: 100%;
+	}
+
+	.cu-bingo-luck-shake__fill {
+		width: 100%;
+		height: 100%;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.cu-bingo-luck-shake__fill--top {
+		background-color: var(--cu-bingo-gold, #fbbd08);
+	}
+
+	.cu-bingo-luck-shake__fill--bottom {
+		background-color: var(--cu-bingo-gold-2, #f37b1d);
+	}
+
+	.cu-bingo-luck-shake__fill-t {
+		font-size: 32rpx;
+		/* 底色固定为金/橙，不随主题变，文字固定用深墨避免深色下白字压金色 */
+		color: #333333;
+	}
+
+	.cu-bingo-luck-shake__fill-t--sub {
+		font-size: 24rpx;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-bingo-luck-shake__prize {
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: 100%;
+		height: 100%;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.cu-bingo-luck-shake__prize-img {
+		width: 96rpx;
+		height: 96rpx;
+	}
+
+	.cu-bingo-luck-shake__prize-dot {
+		width: 56rpx;
+		height: 56rpx;
+		border-radius: 28rpx;
+		background-color: var(--cu-bingo-gold, #fbbd08);
+	}
+
+	.cu-bingo-luck-shake__prize-name {
+		margin-top: 8rpx;
+		max-width: 180px;
+		text-align: center;
+		font-size: $cu-bingo-font-label;
+		color: var(--cu-bingo-ink, #333333);
+	}
+
+	.cu-bingo-luck-shake__prize-name--empty {
+		color: var(--cu-bingo-ink, #999999);
+	}
+
+	.cu-bingo-luck-shake__count {
+		position: absolute;
+		left: 0;
+		bottom: 8rpx;
+		width: 100%;
+		text-align: center;
+		font-size: 24rpx;
+		color: var(--cu-bingo-ink, #333333);
+	}
+</style>

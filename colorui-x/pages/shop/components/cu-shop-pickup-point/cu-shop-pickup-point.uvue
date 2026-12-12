@@ -1,0 +1,276 @@
+<template>
+	<view :class="rootClass" :style="[props.customStyle]">
+		<view v-if="props.loading" class="cu-shop-pickup-point__loading">
+			<cu-loading-icon :show="true" :text="loadingText" vertical :size="20" :textSize="13"></cu-loading-icon>
+		</view>
+		<view v-else-if="props.points.length == 0" class="cu-shop-pickup-point__empty">
+			<slot name="empty">
+				<cu-empty :text="emptyText" :marginTop="0"></cu-empty>
+				<view class="cu-shop-pickup-point__retry">
+					<cu-button type="info" size="small" plain :text="retryText" @tap="onRetry"></cu-button>
+				</view>
+			</slot>
+		</view>
+		<view v-else class="cu-shop-pickup-point__list">
+			<view v-for="(point, index) in props.points" :key="index" class="cu-shop-pickup-point__item-wrap">
+				<slot name="item" :point="point" :index="index">
+					<view :class="itemClass(point)" hover-class="cu-shop-pickup-point__item--hover"
+						@tap="onSelect(point)">
+						<view class="cu-shop-pickup-point__head">
+							<text class="cu-shop-pickup-point__name">{{ nameOf(point) }}</text>
+							<text v-if="isSelected(point)" class="cu-shop-pickup-point__badge">{{ selectedText }}</text>
+						</view>
+						<text class="cu-shop-pickup-point__address">{{ addressOf(point) }}</text>
+						<view class="cu-shop-pickup-point__meta">
+							<text v-if="props.showDistance" class="cu-shop-pickup-point__distance">{{ distanceText(point) }}</text>
+							<text v-if="workTimeOf(point) != ''"
+								class="cu-shop-pickup-point__work">{{ workTimeLabel }} {{ workTimeOf(point) }}</text>
+						</view>
+						<view class="cu-shop-pickup-point__actions">
+							<view v-if="props.showPhone && phoneOf(point) != ''" class="cu-shop-pickup-point__action">
+								<cu-button type="info" size="small" plain :text="callText" @tap="onCall(point)"></cu-button>
+							</view>
+							<view class="cu-shop-pickup-point__action">
+								<cu-button type="primary" size="small" plain :text="navigateText"
+									@tap="onNavigate(point)"></cu-button>
+							</view>
+						</view>
+					</view>
+				</slot>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-pickup-point —— 自提点（R7-1，方案 §6.8）。
+	// 契约：5 条数据 props + 4 条 mixin；事件 select / call / navigate / retry；插槽 item / empty。
+	// 距离一律走 formatDistanceMeters；导航只 emit 坐标，不调平台导航 API；不请求接口、不持久化、不弹 toast。
+	import CuLoadingIcon from '@/uni_modules/colorui-x/components/cu-loading-icon/cu-loading-icon.uvue'
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import CuEmpty from '@/uni_modules/colorui-x/components/cu-empty/cu-empty.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+	import { formatDistanceMeters } from '@/common/shop/utils/logistics.uts'
+
+	const props = defineProps({
+		points: { type: Array, default: (): Array<any> => [] },
+		selectedId: { type: String, default: '' },
+		showDistance: { type: Boolean, default: true },
+		showPhone: { type: Boolean, default: true },
+		loading: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['select', 'call', 'navigate', 'retry'])
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	const emptyText = computed((): string => cuShopT('shop.pickupPoint.empty'))
+	const retryText = computed((): string => cuShopT('shop.pickupPoint.retry'))
+	const loadingText = computed((): string => cuShopT('shop.pickupPoint.loading'))
+	const callText = computed((): string => cuShopT('shop.pickupPoint.call'))
+	const navigateText = computed((): string => cuShopT('shop.pickupPoint.navigate'))
+	const selectedText = computed((): string => cuShopT('shop.pickupPoint.selected'))
+	const workTimeLabel = computed((): string => cuShopT('shop.pickupPoint.workTime'))
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-pickup-point'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function idOf(point: any | null): string {
+		return toObj(point).getString('id', '')
+	}
+
+	function nameOf(point: any | null): string {
+		return toObj(point).getString('name', '')
+	}
+
+	function addressOf(point: any | null): string {
+		return toObj(point).getString('address', '')
+	}
+
+	function phoneOf(point: any | null): string {
+		return toObj(point).getString('phone', '')
+	}
+
+	function workTimeOf(point: any | null): string {
+		return toObj(point).getString('workTime', '')
+	}
+
+	function distanceText(point: any | null): string {
+		return formatDistanceMeters(toObj(point).getNumber('distance', 0))
+	}
+
+	function isSelected(point: any | null): boolean {
+		if (props.selectedId == '') {
+			return false
+		}
+		return props.selectedId == idOf(point)
+	}
+
+	function itemClass(point: any | null): string {
+		if (isSelected(point)) {
+			return 'cu-shop-pickup-point__item cu-shop-pickup-point__item--selected'
+		}
+		return 'cu-shop-pickup-point__item'
+	}
+
+	function onSelect(point: any | null): void {
+		emit('select', { point: toObj(point) })
+	}
+
+	function onCall(point: any | null): void {
+		const phone = phoneOf(point)
+		if (phone == '') {
+			return
+		}
+		emit('call', { phone: phone })
+	}
+
+	function onNavigate(point: any | null): void {
+		const obj = toObj(point)
+		emit('navigate', {
+			latitude: obj.getNumber('latitude', 0),
+			longitude: obj.getNumber('longitude', 0),
+			name: obj.getString('name', '')
+		})
+	}
+
+	function onRetry(): void {
+		emit('retry')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-pickup-point {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-pickup-point__loading {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-lg;
+		padding-bottom: $shop-space-lg;
+	}
+
+	.cu-shop-pickup-point__empty {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.cu-shop-pickup-point__retry {
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-pickup-point__list {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-pickup-point__item-wrap {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-pickup-point__item {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-sm;
+		border-width: 2rpx;
+		border-style: solid;
+		border-color: $shop-border-light;
+		border-radius: $shop-radius-md;
+	}
+
+	.cu-shop-pickup-point__item--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-pickup-point__item--selected {
+		border-color: $shop-color-primary;
+	}
+
+	.cu-shop-pickup-point__head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-pickup-point__name {
+		flex: 1;
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.cu-shop-pickup-point__badge {
+		margin-left: $shop-space-xs;
+		padding: 2rpx 10rpx;
+		border-radius: $shop-radius-base;
+		font-size: $shop-font-xs;
+		color: $shop-color-primary;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-pickup-point__address {
+		margin-top: 6rpx;
+		max-height: 80rpx;
+		overflow: hidden;
+		font-size: $shop-font-sm;
+		line-height: $shop-line-base;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-pickup-point__meta {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: 6rpx;
+	}
+
+	.cu-shop-pickup-point__distance {
+		font-size: $shop-font-xs;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-pickup-point__work {
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-pickup-point__actions {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: flex-end;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-pickup-point__action {
+		margin-left: $shop-space-xs;
+	}
+</style>

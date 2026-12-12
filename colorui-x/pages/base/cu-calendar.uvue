@@ -1,0 +1,463 @@
+<template>
+	<scroll-view :class="'cu-calendar-demo ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">日历</text>
+				<text class="demo__sub">月历面板，单日/多日/区间三档选择，可显示农历与自定义标记</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-calendar</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-calendar-demo__row">
+						<view class="cu-calendar-demo__btn" @tap="openSingle"><text class="cu-calendar-demo__btn__text">打开 single 面板</text></view>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">单个日期档。未传起止区间时默认今天起 6 个月，月份数上限 6；选中日期变实心蓝档，确认后回显毫秒时间戳。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">多选</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-calendar-demo__row">
+						<view class="cu-calendar-demo__btn" @tap="openMulti"><text class="cu-calendar-demo__btn__text">打开 multiple 面板</text></view>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">multiple 允许多选，maxCount 限 3 天；选满后其余日期立刻转不可选，已选的可再点取消，确认回显升序时间戳数组。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">区间</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-calendar-demo__row">
+						<view class="cu-calendar-demo__btn" @tap="openRange"><text class="cu-calendar-demo__btn__text">打开 range 面板</text></view>
+						<view class="cu-calendar-demo__btn" @tap="openRangeSame"><text class="cu-calendar-demo__btn__text">allowSameDay=true 档</text></view>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">先点起点标「开始」、再点终点标「结束」，两点之间为浅蓝连续档；先点月末再点月初会自动互换。只选起点时确认按钮变灰。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">最长区间</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-calendar-demo__row">
+						<view class="cu-calendar-demo__btn" @tap="openMaxRange"><text class="cu-calendar-demo__btn__text">range 且 maxRange=7</text></view>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">maxRange 限 7 天，超出时按 showRangePrompt 弹提示。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">农历</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-calendar-demo__row">
+						<view class="cu-calendar-demo__btn" @tap="openLunar"><text class="cu-calendar-demo__btn__text">打开 showLunar 面板</text></view>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">showLunar 为真时在日期下方补农历。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">只读</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-calendar-demo__row">
+						<view class="cu-calendar-demo__btn" @tap="openReadonly"><text class="cu-calendar-demo__btn__text">打开 readonly 面板</text></view>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">readonly 只读、不显示标题栏、不要确认按钮三项一起关。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">自定义标注</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-calendar-demo__row">
+						<view class="cu-calendar-demo__btn" @tap="openCustom"><text class="cu-calendar-demo__btn__text">打开 customList 面板</text></view>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customList 给指定日期加下方标注，另配月份水印。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">退化</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-calendar-demo__row">
+						<view class="cu-calendar-demo__btn" @tap="openBad"><text class="cu-calendar-demo__btn__text">min 晚于 max 退化档</text></view>
+						<view class="cu-calendar-demo__btn" @tap="openColor"><text class="cu-calendar-demo__btn__text">color+round 档</text></view>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">minDate 晚于 maxDate 的异常档，附自定义主色与圆角。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">文案 / 排版</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-calendar-demo__row">
+						<view class="cu-calendar-demo__btn" @tap="openLabels"><text class="cu-calendar-demo__btn__text">自定义文案 + 行高</text></view>
+						<view class="cu-calendar-demo__btn" @tap="openPromptText"><text class="cu-calendar-demo__btn__text">自定义 rangePrompt</text></view>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="cu-calendar-demo__row">
+						<view class="cu-calendar-demo__btn" @tap="openSilentRange"><text class="cu-calendar-demo__btn__text">showRangePrompt=false</text></view>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">startText、endText、rowHeight、confirmText、confirmDisabledText、rangePrompt 六项。</text>
+			</view>
+		</view>
+
+		<cu-calendar :show="showSingle" @confirm="onSingleConfirm" @close="onSingleClose"></cu-calendar>
+		<cu-calendar :show="showMulti" mode="multiple" :maxCount="3" :defaultDate="multiDefault" title="多选（上限 3 天）" @confirm="onMultiConfirm" @close="onMultiClose"></cu-calendar>
+		<cu-calendar :show="showRange" mode="range" :defaultDate="rangeDefault" title="区间选择（先起点后终点）" @confirm="onRangeConfirm" @close="onRangeClose"></cu-calendar>
+		<cu-calendar :show="showRangeSame" mode="range" :allowSameDay="true" title="区间 + allowSameDay" @confirm="onRangeConfirm" @close="onRangeClose"></cu-calendar>
+		<cu-calendar :show="showMaxRange" mode="range" :maxRange="7" title="maxRange = 7 天" @confirm="onMaxRangeConfirm" @close="onMaxRangeClose"></cu-calendar>
+		<cu-calendar :show="showLunarPanel" :showLunar="true" :showMark="true" mode="range" title="农历 + 月份水印" @confirm="onLunarConfirm" @close="onLunarClose"></cu-calendar>
+		<cu-calendar :show="showReadonly" :readonly="true" :showTitle="false" :showConfirm="false" :showMark="false" :defaultDate="roDefault" @confirm="onReadonlyConfirm" @close="onReadonlyClose"></cu-calendar>
+		<cu-calendar :show="showCustom" :customList="customList" :showMark="true" :showLunar="true" :monthNum="2" :formatter="emptyFormatter" title="customList 标注" @confirm="onCustomConfirm" @close="onCustomClose"></cu-calendar>
+		<cu-calendar :show="showBad" :minDate="badMin" :maxDate="badMax" title="minDate 晚于 maxDate" @confirm="onBadConfirm" @close="onBadClose"></cu-calendar>
+		<cu-calendar :show="showColor" :color="myColor" :round="true" mode="range" :monthNum="4" title="自定义主色 + 圆角" @confirm="onColorConfirm" @close="onColorClose"></cu-calendar>
+		<cu-calendar :show="showLabels" mode="range" :startText="'入住'" :endText="'离店'" :rowHeight="96" :confirmText="'选好了'" :confirmDisabledText="'请再选一天'" title="自定义文案与行高" @confirm="onLabelsConfirm" @close="onLabelsClose"></cu-calendar>
+		<cu-calendar :show="showPromptText" mode="range" :maxRange="3" :rangePrompt="'最多可选 3 天（自定义文案）'" title="自定义 rangePrompt" @confirm="onLabelsConfirm" @close="onLabelsClose"></cu-calendar>
+		<cu-calendar :show="showSilentRange" mode="range" :maxRange="3" :showRangePrompt="false" title="showRangePrompt = false" @confirm="onLabelsConfirm" @close="onLabelsClose"></cu-calendar>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现 v2.0.38 的日历选择器（28 条 props + 编码基线强制 mixin 4 条 = defineProps 32 条；emits 2 条 confirm/close，取自 `grep -n '$emit' u-calendar.vue` 的实测命中；0 个 slot）。本件是弹层日历：点各节的按钮打开面板，选完点底部确认，页面下方回显 @confirm 收到的原始值与形态（时间戳 / 数组 / 对象三种，对应 PRD §3.10 规则 18）。农历静态表内联在组件 script 段（1900—2100 共 201 项）。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-calendar 演示页（波次 4 · T4-C）。路由登记与 pages/integrate/all.uvue 挂载由包收尾步做，本页只出样张。
+	// 版式照 pages/base/cu-code.uvue：根 scroll-view + 绿底「演示效果」色带 + 组头色条（theme/demo-page.scss），类名一律本页前缀 cu-calendar-demo。
+	// 本页零 hex：color 档的样张用 CSS 函数式色（rgb），不用十六进制字面量（编码基线 §6 第 2 条，注释里也不许贴）。
+	// 布尔 prop 一律用绑定语法 + 声明名原样（:allowSameDay="true"，编码基线 §3 第 4 条），不用连字符名也不写 xxx="{{ true }}"。
+	// 组件走 uni_modules 的 easycom 自动注册（本页不写 import，同 pages/base/cu-code.uvue；组件内部的显式 import 在件内）。
+
+	const DAY_MS = 86400000
+
+	// 把毫秒时间戳折成 'YYYY-M-D' 便于真机判读（只用于回显文本，不参与组件内部计算）
+	function fmtTs(ts: number): string {
+		if (ts <= 0) { return '无' }
+		const d = new Date(ts)
+		return d.getFullYear().toString() + '-' + (d.getMonth() + 1).toString() + '-' + d.getDate().toString()
+	}
+
+	// 今天的零点毫秒数：各档的 defaultDate / customList / 退化档边界都从它推，避免把年份写死在样张里
+	function todayTs(): number {
+		const now = new Date()
+		return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0).getTime()
+	}
+
+	const baseTs = todayTs()
+
+	const showSingle = ref(false)
+	const showMulti = ref(false)
+	const showRange = ref(false)
+	const showRangeSame = ref(false)
+	const showMaxRange = ref(false)
+	const showLunarPanel = ref(false)
+	const showReadonly = ref(false)
+	const showCustom = ref(false)
+	const showBad = ref(false)
+	const showColor = ref(false)
+	const showLabels = ref(false)
+	const showPromptText = ref(false)
+	const showSilentRange = ref(false)
+
+	// 规则 8：multiple 预置两天（数组形态）；越界的值由组件按异常表第一行忽略
+	// Array<any> 与组件声明的 Array 型 prop 默认工厂 `(): Array<any> => []` 同档（编码基线 §3 第 3 条），不写 Array<number> 以免元素类型推断打架
+	const multiDefault: Array<any> = [baseTs + DAY_MS, baseTs + DAY_MS * 2]
+	// 规则 8：range 传两个值即起止
+	const rangeDefault: Array<any> = [baseTs + DAY_MS * 3, baseTs + DAY_MS * 6]
+	const roDefault: Array<any> = [baseTs]
+
+	// 规则 12：customList 元素形态 { date, text, topInfo, bottomInfo, disabled }；这里四条分别占一个分支
+	const customList: Array<any> = [
+		{ date: baseTs + DAY_MS * 2, topInfo: '会议', bottomInfo: '可选', text: '标注' },
+		{ date: baseTs + DAY_MS * 3, disabled: true },
+		{ date: baseTs + DAY_MS * 9, bottomInfo: '截止' },
+		{ date: baseTs - DAY_MS * 30, topInfo: '越界项' }
+	]
+
+	// 函数型 prop 在本仓不执行（编码契约第 4 条）⇒ 这里传空对象占位，只为演示「声明了也不生效」
+	const emptyFormatter: UTSJSONObject = {}
+
+	// 异常表第五行：minDate 晚于 maxDate ⇒ 以 minDate 为准只渲染那一个月 + console.warn
+	const badMin = baseTs + DAY_MS * 60
+	const badMax = baseTs + DAY_MS * 20
+
+	// 本页零 hex（编码基线 §6 第 2 条，注释里也不许贴）⇒ color 档的样张用 CSS 函数式色，不写十六进制
+	const myColor = 'rgb(230, 126, 34)'
+
+	const echoSingle = ref('第 1 节：未触发 @confirm')
+	const echoMulti = ref('第 2 节：未触发 @confirm')
+	const echoRange = ref('第 3 节：未触发 @confirm')
+	const echoMaxRange = ref('第 4 节：未触发 @confirm')
+	const echoLunar = ref('第 5 节：未触发 @confirm')
+	const echoReadonly = ref('第 6 节：未触发 @close（readonly 档本就没有确认按钮）')
+	const echoCustom = ref('第 7 节：未触发 @confirm')
+	const echoBad = ref('第 8 节：未触发 @confirm')
+	const echoLabels = ref('第 9 节：未触发 @confirm')
+
+	function openSingle() { showSingle.value = true }
+	function openMulti() { showMulti.value = true }
+	function openRange() { showRange.value = true }
+	function openRangeSame() { showRangeSame.value = true }
+	function openMaxRange() { showMaxRange.value = true }
+	function openLunar() { showLunarPanel.value = true }
+	function openReadonly() { showReadonly.value = true }
+	function openCustom() { showCustom.value = true }
+	function openBad() { showBad.value = true }
+	function openColor() { showColor.value = true }
+	function openLabels() { showLabels.value = true }
+	function openPromptText() { showPromptText.value = true }
+	function openSilentRange() { showSilentRange.value = true }
+
+	// 规则 18：三种 mode 的回传形态不同 ⇒ 三个处理函数分别标注类型，方便真机判读「形态对不对」
+	// single ⇒ 时间戳
+	function onSingleConfirm(ts: number) {
+		showSingle.value = false
+		echoSingle.value = '@confirm 形态=时间戳 ⇒ ' + ts.toString() + '（' + fmtTs(ts) + '）'
+	}
+
+	// multiple ⇒ 时间戳数组
+	function onMultiConfirm(list: Array<any>) {
+		showMulti.value = false
+		let s = ''
+		for (let i = 0; i < list.length; i++) {
+			if (i > 0) { s = s + ', ' }
+			s = s + fmtTs(parseInt('' + list[i]))
+		}
+		echoMulti.value = '@confirm 形态=数组 ⇒ 共 ' + list.length.toString() + ' 天 [' + s + ']'
+	}
+
+	// range ⇒ { start, end, range: 天数 }
+	function onRangeConfirm(obj: UTSJSONObject) {
+		showRange.value = false
+		showRangeSame.value = false
+		const a = obj.getNumber('start')
+		const b = obj.getNumber('end')
+		const r = obj.getNumber('range')
+		let s = '无'
+		if (r != null) { s = r.toString() }
+		echoRange.value = '@confirm 形态=对象 ⇒ start ' + (a == null ? 'null' : fmtTs(a)) + ' / end ' + (b == null ? 'null' : fmtTs(b)) + ' / range=' + s + ' 天'
+	}
+
+	function onMaxRangeConfirm(obj: UTSJSONObject) {
+		showMaxRange.value = false
+		const r = obj.getNumber('range')
+		let s = '无'
+		if (r != null) { s = r.toString() }
+		echoMaxRange.value = '@confirm ⇒ range=' + s + ' 天（必须 ≤ 7，且超限时根本走不到这里，见第 4 节判据）'
+	}
+
+	function onLunarConfirm(obj: UTSJSONObject) {
+		showLunarPanel.value = false
+		const a = obj.getNumber('start')
+		echoLunar.value = '@confirm ⇒ start = ' + (a == null ? 'null' : fmtTs(a)) + '（农历读数请看面板每一行的下方那格）'
+	}
+
+	// readonly 档：点日期格不该有任何回显，只可能收到 @close
+	function onReadonlyConfirm(ts: number) {
+		echoReadonly.value = '@confirm 被触发（不该发生，showConfirm=false 时无按钮）⇒ ' + ts.toString()
+	}
+
+	// 第 7 节是 single 档（未传 mode）⇒ 回传的仍是时间戳
+	function onCustomConfirm(ts: number) {
+		showCustom.value = false
+		echoCustom.value = '@confirm 形态=时间戳 ⇒ ' + ts.toString() + '（' + fmtTs(ts) + '）；标注项请看面板上数字上下那两行小字'
+	}
+
+	function onBadConfirm(ts: number) {
+		showBad.value = false
+		echoBad.value = '@confirm ⇒ ' + ts.toString() + '（本档的硬判据是 logcat 里那条 minDate 晚于 maxDate 的 warn）'
+	}
+
+	function onColorConfirm(obj: UTSJSONObject) {
+		showColor.value = false
+		const a = obj.getNumber('start')
+		echoBad.value = '第 8 节右档 @confirm ⇒ start = ' + (a == null ? 'null' : fmtTs(a))
+	}
+
+	// 第 9 节三档共用：range 形态回传 { start, end, range }
+	function onLabelsConfirm(obj: UTSJSONObject) {
+		showLabels.value = false
+		showPromptText.value = false
+		showSilentRange.value = false
+		const a = obj.getNumber('start')
+		const b = obj.getNumber('end')
+		const r = obj.getNumber('range')
+		let s = '无'
+		if (r != null) { s = r.toString() }
+		echoLabels.value = '@confirm ⇒ start ' + (a == null ? 'null' : fmtTs(a)) + ' / end ' + (b == null ? 'null' : fmtTs(b)) + ' / range=' + s + ' 天'
+	}
+
+	function onSingleClose() { showSingle.value = false }
+	function onMultiClose() { showMulti.value = false }
+	function onRangeClose() { showRange.value = false }
+	function onMaxRangeClose() { showMaxRange.value = false }
+	function onLunarClose() { showLunarPanel.value = false }
+	function onReadonlyClose() { showReadonly.value = false }
+	function onCustomClose() { showCustom.value = false }
+	function onBadClose() { showBad.value = false }
+	function onColorClose() { showColor.value = false }
+	// 第 9 节三档共用 @close
+	function onLabelsClose() {
+		showLabels.value = false
+		showPromptText.value = false
+		showSilentRange.value = false
+	}
+</script>
+
+<style lang="scss" scoped>
+	/* 组件自包含：只引 token，不依赖 base.css / layout.css / icon.css 的任何全局类 */
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-calendar-demo {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+	.cu-calendar-demo__section__title {
+		margin-bottom: $cu-space-sm;
+		font-size: $cu-font-size-md;
+		color: $cu-text-main;
+	}
+
+	.cu-calendar-demo__t {
+		flex-shrink: 1;
+	}
+
+	/* 组件横排：App 端 flex 默认列向，必须显式 row（同 pages/base/cu-code.uvue 的 __row 口径） */
+	.cu-calendar-demo__row {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		flex-shrink: 0;
+		margin-top: $cu-space-xs;
+	}
+
+	/* 自绘开面板按钮：本页不引 cu-button，样张只依赖 token（编码基线 §6 组件自包含） */
+	.cu-calendar-demo__btn {
+		display: flex;
+		flex-direction: row;
+		justify-content: center;
+		align-items: center;
+		flex-shrink: 0;
+		height: 70rpx;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+		margin-right: $cu-space-sm;
+		border-radius: $cu-radius-md;
+		background-color: $cu-bg-control;
+	}
+
+	.cu-calendar-demo__btn__text {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.cu-calendar-demo__echo {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-main;
+		flex-shrink: 1;
+	}
+
+	.demo__note {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+</style>

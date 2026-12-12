@@ -1,0 +1,448 @@
+<template>
+	<view class="cu-shop-user-header" :class="rootClass" :style="[customStyle]">
+		<view class="cu-shop-user-header__bg">
+			<slot name="background"></slot>
+		</view>
+
+		<view v-if="props.loading" class="cu-shop-user-header__loading">
+			<cu-loading-icon :show="true" mode="circle" :size="28" :vertical="true" :text="loadingText"></cu-loading-icon>
+		</view>
+
+		<view v-else class="cu-shop-user-header__inner">
+			<view class="cu-shop-user-header__top">
+				<view class="cu-shop-user-header__avatar" hover-class="cu-shop-user-header__avatar--hover" @tap="onAvatar">
+					<image v-if="avatar != ''" class="cu-shop-user-header__avatar-img" :src="avatar" mode="aspectFill"></image>
+					<text v-else class="cu-shop-user-header__avatar-ph">{{ avatarText }}</text>
+				</view>
+
+				<view class="cu-shop-user-header__profile">
+					<view class="cu-shop-user-header__name-row">
+						<text v-if="props.loggedIn" class="cu-shop-user-header__name">{{ displayName }}</text>
+						<cu-button v-else type="warning" size="mini" plain :text="loginText" @click="onLogin"></cu-button>
+						<view v-if="showBadge" class="cu-shop-user-header__member"
+							hover-class="cu-shop-user-header__member--hover" @tap.stop="onMember">
+							<cu-tag type="warning" size="mini" :text="memberName"></cu-tag>
+						</view>
+					</view>
+					<text class="cu-shop-user-header__sub">{{ subText }}</text>
+				</view>
+
+				<view class="cu-shop-user-header__extra">
+					<slot name="extra"></slot>
+				</view>
+				<view class="cu-shop-user-header__setting" hover-class="cu-shop-user-header__setting--hover" @tap="onSetting">
+					<text class="cu-shop-user-header__setting-t">{{ settingText }}</text>
+				</view>
+			</view>
+
+			<view v-if="gridEntries.length > 0" class="cu-shop-user-header__entries">
+				<view v-for="(entry, index) in gridEntries" :key="index" class="cu-shop-user-header__entry"
+					hover-class="cu-shop-user-header__entry--hover" @tap="onEntry(entry)">
+					<view class="cu-shop-user-header__entry-icon">
+						<image v-if="iconOf(entry) != ''" class="cu-shop-user-header__entry-img" :src="iconOf(entry)"
+							mode="aspectFill"></image>
+						<view v-if="badgeOf(entry)" class="cu-shop-user-header__entry-badge">
+							<text class="cu-shop-user-header__entry-badge-t">{{ intText(countOf(entry)) }}</text>
+						</view>
+					</view>
+					<text class="cu-shop-user-header__entry-t">{{ titleOf(entry) }}</text>
+				</view>
+			</view>
+
+			<view v-if="hasAllEntry" class="cu-shop-user-header__all" hover-class="cu-shop-user-header__all--hover"
+				@tap="onAllOrders">
+				<text class="cu-shop-user-header__all-t">{{ allOrdersText }}</text>
+				<text class="cu-shop-user-header__all-arrow">›</text>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-user-header —— 账户头部（R11-1，方案 §6.9）。
+	// 契约：5 条数据 props（user / loggedIn / orderEntries / showMember / loading）+ 4 条 mixin；
+	//       事件 click-login / click-avatar / click-order{ entry } / click-member / click-setting；插槽 background、extra。
+	// 换算：背景图由 background 插槽给（静态门 S2 禁 background-image，本件不写任何 CSS 背景）；
+	//       会员标识用文字徽标（cu-tag），不引图标；订单入口宫格只取前 4 条非 all 项，code=all 的那条另走「全部订单」行；
+	//       未登录时昵称位改「登录 / 注册」入口，订单角标一律不渲染（卡面「隐藏订单入口数字」）。
+	// 字段口径：订单入口元素按字典 ShopOrderEntry 读 code / title / iconUrl / count（方案 §6.9 正文写的 text 与字典 title
+	//           取字典，理由见报告 §七-1：字典是字段名唯一真源，顺序固定「字典→JSON/Schema→组件」）。
+	// 手机号脱敏走 utils/address.uts 的 maskPhone，本件不自行拼接星号。
+	// 不请求接口、不持久化、不弹 toast；登录 / 会员 / 设置只 emit。
+	import CuTag from '@/uni_modules/colorui-x/components/cu-tag/cu-tag.uvue'
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import CuLoadingIcon from '@/uni_modules/colorui-x/components/cu-loading-icon/cu-loading-icon.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+	import { maskPhone } from '@/common/shop/utils/address.uts'
+	import { formatMoney } from '@/uni_modules/colorui-x/utils/number.uts'
+
+	const props = defineProps({
+		user: { type: Object, default: (): UTSJSONObject => ({}) },
+		loggedIn: { type: Boolean, default: false },
+		orderEntries: { type: Array, default: (): Array<any> => [] },
+		showMember: { type: Boolean, default: true },
+		loading: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['click-login', 'click-avatar', 'click-order', 'click-member', 'click-setting'])
+
+	const loginText = computed((): string => cuShopT('shop.userHeader.loginText'))
+
+	const loginHintText = computed((): string => cuShopT('shop.userHeader.loginHint'))
+
+	const settingText = computed((): string => cuShopT('shop.userHeader.settingText'))
+
+	const allEntryText = computed((): string => cuShopT('shop.userHeader.allOrdersText'))
+
+	const anonymousText = computed((): string => cuShopT('shop.userHeader.anonymousText'))
+
+	const avatarText = computed((): string => cuShopT('shop.userHeader.avatarText'))
+
+	const loadingText = computed((): string => cuShopT('shop.userHeader.loading'))
+
+	// UTS 不做前向引用：取数与格式化函数一律排在消费它们的 computed 之前。
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function intText(value: number): string {
+		return formatMoney(value, 0, false)
+	}
+
+	function codeOf(entry: any | null): string {
+		return toObj(entry).getString('code', '')
+	}
+
+	function titleOf(entry: any | null): string {
+		return toObj(entry).getString('title', '')
+	}
+
+	function iconOf(entry: any | null): string {
+		return toObj(entry).getString('iconUrl', '')
+	}
+
+	function countOf(entry: any | null): number {
+		return toObj(entry).getNumber('count', 0)
+	}
+
+	// 角标：字典写「0 不展示」，卡面另加「未登录隐藏数字」⇒ 两个条件都要满足。
+	function badgeOf(entry: any | null): boolean {
+		return props.loggedIn && countOf(entry) > 0
+	}
+
+	const node = computed((): UTSJSONObject => toObj(props.user))
+
+	const nickname = computed((): string => node.value.getString('nickname', ''))
+
+	const avatar = computed((): string => node.value.getString('avatar', ''))
+
+	const phone = computed((): string => node.value.getString('phone', ''))
+
+	const memberName = computed((): string => node.value.getString('memberName', ''))
+
+	const displayName = computed((): string => nickname.value != '' ? nickname.value : anonymousText.value)
+
+	const showBadge = computed((): boolean => props.showMember && memberName.value != '')
+
+	const subText = computed((): string => {
+		if (!props.loggedIn) {
+			return loginHintText.value
+		}
+		if (phone.value == '') {
+			return loginHintText.value
+		}
+		return maskPhone(phone.value)
+	})
+
+	// 宫格取前 4 条非 all 入口；code=all 的那条另行走「全部订单」行。
+	const gridEntries = computed((): Array<any> => {
+		const out: Array<any> = []
+		const list = props.orderEntries
+		for (let i = 0; i < list.length && i < 4; i++) {
+			const item = list[i]
+			// props.orderEntries 是 type: Array ⇒ 元素为 Any?；push 形参要非空，先收窄
+			if (item == null) {
+				continue
+			}
+			if (codeOf(item) == 'all') {
+				continue
+			}
+			out.push(item)
+		}
+		return out
+	})
+
+	const allEntry = computed((): any | null => {
+		const list = props.orderEntries
+		for (let i = 0; i < list.length; i++) {
+			if (codeOf(list[i]) == 'all') {
+				return list[i]
+			}
+		}
+		return null
+	})
+
+	const hasAllEntry = computed((): boolean => allEntry.value != null)
+
+	const allOrdersText = computed((): string => {
+		const title = titleOf(allEntry.value)
+		return title != '' ? title : allEntryText.value
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-user-header'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function onLogin(): void {
+		emit('click-login')
+	}
+
+	function onAvatar(): void {
+		emit('click-avatar')
+	}
+
+	function onSetting(): void {
+		emit('click-setting')
+	}
+
+	function onMember(): void {
+		emit('click-member')
+	}
+
+	function onEntry(entry: any | null): void {
+		const payload: UTSJSONObject = { entry: toObj(entry) }
+		emit('click-order', payload)
+	}
+
+	function onAllOrders(): void {
+		onEntry(allEntry.value)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-user-header {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+		border-radius: $shop-radius-lg;
+	}
+
+	.cu-shop-user-header__bg {
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		border-radius: $shop-radius-lg;
+		overflow: hidden;
+	}
+
+	.cu-shop-user-header__inner {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-user-header__loading {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-lg;
+		padding-bottom: $shop-space-lg;
+	}
+
+	.cu-shop-user-header__top {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-user-header__avatar {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 96rpx;
+		height: 96rpx;
+		flex-shrink: 0;
+		margin-right: $shop-space-sm;
+		border-radius: $shop-radius-circle;
+		background-color: $shop-bg-muted;
+		overflow: hidden;
+	}
+
+	.cu-shop-user-header__avatar--hover {
+		opacity: 0.85;
+	}
+
+	.cu-shop-user-header__avatar-img {
+		width: 96rpx;
+		height: 96rpx;
+	}
+
+	.cu-shop-user-header__avatar-ph {
+		font-size: $shop-font-lg;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-user-header__profile {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+	}
+
+	.cu-shop-user-header__name-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-user-header__name {
+		margin-right: $shop-space-xs;
+		font-size: $shop-font-xl;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-user-header__member {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-user-header__member--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-user-header__sub {
+		margin-top: 6rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-user-header__extra {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-shrink: 0;
+	}
+
+	.cu-shop-user-header__setting {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-shrink: 0;
+		padding-left: $shop-space-sm;
+	}
+
+	.cu-shop-user-header__setting--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-user-header__setting-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-user-header__entries {
+		display: flex;
+		flex-direction: row;
+		margin-top: $shop-space-base;
+	}
+
+	.cu-shop-user-header__entry {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		flex: 1;
+	}
+
+	.cu-shop-user-header__entry--hover {
+		opacity: 0.85;
+	}
+
+	.cu-shop-user-header__entry-icon {
+		position: relative;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 52rpx;
+		height: 52rpx;
+	}
+
+	.cu-shop-user-header__entry-img {
+		width: 48rpx;
+		height: 48rpx;
+	}
+
+	.cu-shop-user-header__entry-badge {
+		position: absolute;
+		top: -8rpx;
+		right: -12rpx;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		min-width: 30rpx;
+		height: 30rpx;
+		padding-left: 6rpx;
+		padding-right: 6rpx;
+		border-radius: $shop-radius-round;
+		background-color: $shop-color-danger;
+	}
+
+	.cu-shop-user-header__entry-badge-t {
+		font-size: $shop-font-xs;
+		color: $shop-bg-surface;
+	}
+
+	.cu-shop-user-header__entry-t {
+		margin-top: 8rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-user-header__all {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-top: $shop-space-sm;
+		padding-top: $shop-space-sm;
+		border-top-width: 1px;
+		border-top-style: solid;
+		border-top-color: $shop-border-light;
+	}
+
+	.cu-shop-user-header__all--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-user-header__all-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-user-header__all-arrow {
+		margin-left: 6rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+</style>

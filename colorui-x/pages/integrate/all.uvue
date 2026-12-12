@@ -1,0 +1,214 @@
+<template>
+	<scroll-view :class="'integrate ' + themeClass">
+		<cu-button text="primary 按钮" type="primary"></cu-button>
+		<cu-button text="hairline" type="error" :hairline="true" :plain="true"></cu-button>
+		<cu-button text="loading" type="primary" :loading="true"></cu-button>
+		<cu-tag text="tag" type="success"></cu-tag>
+		<cu-tag text="closable" :closable="true"></cu-tag>
+		<cu-cell-group title="分组标题">
+			<cu-cell title="标题" value="值" :isLink="true"></cu-cell>
+			<cu-cell title="带 label" label="说明文字"></cu-cell>
+		</cu-cell-group>
+			<cu-image></cu-image>
+		<cu-text></cu-text>
+		<cu-link></cu-link>
+		<cu-badge></cu-badge>
+		<cu-avatar></cu-avatar>
+		<cu-avatar-group></cu-avatar-group>
+		<cu-gap></cu-gap>
+		<cu-line></cu-line>
+		<cu-divider></cu-divider>
+		<cu-transition></cu-transition>
+		<cu-loading-icon></cu-loading-icon>
+		<cu-popup></cu-popup>
+		<cu-overlay></cu-overlay>
+		<cu-modal></cu-modal>
+		<cu-toast></cu-toast>
+		<cu-alert></cu-alert>
+		<cu-notify></cu-notify>
+		<cu-action-sheet></cu-action-sheet>
+		<cu-tooltip></cu-tooltip>
+		<cu-swipe-action></cu-swipe-action>
+		<cu-swipe-action-item></cu-swipe-action-item>
+		<cu-loading-page></cu-loading-page>
+		<cu-no-network></cu-no-network>
+		<cu-form></cu-form>
+		<cu-form-item></cu-form-item>
+		<cu-input></cu-input>
+		<cu-textarea></cu-textarea>
+		<cu-checkbox></cu-checkbox>
+		<cu-checkbox-group></cu-checkbox-group>
+		<cu-radio></cu-radio>
+		<cu-radio-group></cu-radio-group>
+		<cu-switch></cu-switch>
+		<cu-code-input></cu-code-input>
+		<cu-navbar></cu-navbar>
+		<cu-tabbar></cu-tabbar>
+		<cu-tabbar-item></cu-tabbar-item>
+		<cu-tabs></cu-tabs>
+		<cu-tabs-item></cu-tabs-item>
+		<cu-subsection></cu-subsection>
+		<cu-index-list></cu-index-list>
+		<cu-index-item></cu-index-item>
+		<cu-index-anchor></cu-index-anchor>
+		<cu-back-top></cu-back-top>
+		<cu-sticky></cu-sticky>
+		<cu-list></cu-list>
+		<cu-list-item></cu-list-item>
+		<cu-scroll-list></cu-scroll-list>
+		<cu-collapse></cu-collapse>
+		<cu-collapse-item></cu-collapse-item>
+		<cu-grid></cu-grid>
+		<cu-grid-item></cu-grid-item>
+		<cu-steps></cu-steps>
+		<cu-steps-item></cu-steps-item>
+		<cu-notice-bar></cu-notice-bar>
+		<cu-row-notice></cu-row-notice>
+		<cu-column-notice></cu-column-notice>
+		<cu-count-down></cu-count-down>
+		<cu-count-to></cu-count-to>
+		<cu-skeleton></cu-skeleton>
+		<cu-empty></cu-empty>
+		<cu-read-more></cu-read-more>
+		<cu-album></cu-album>
+		<cu-swiper></cu-swiper>
+		<cu-swiper-indicator></cu-swiper-indicator>
+		<cu-parse></cu-parse>
+		<cu-capsule></cu-capsule>
+		<cu-card></cu-card>
+		<cu-progress></cu-progress>
+		<cu-timeline></cu-timeline>
+		<cu-timeline-item></cu-timeline-item>
+		<cu-chat></cu-chat>
+		<cu-custom></cu-custom>
+		<cu-number-box></cu-number-box>
+		<cu-toolbar></cu-toolbar>
+		<cu-search></cu-search>
+		<cu-rate></cu-rate>
+		<cu-slider></cu-slider>
+		<cu-picker></cu-picker>
+		<cu-datetime-picker></cu-datetime-picker>
+		<cu-dropdown></cu-dropdown>
+		<cu-dropdown-item></cu-dropdown-item>
+		<cu-calendar></cu-calendar>
+		<cu-upload></cu-upload>
+		<cu-code></cu-code>
+		<cu-cascader></cu-cascader>
+		<cu-number-keyboard></cu-number-keyboard>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	import CuButton from '../../uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import CuTag from '../../uni_modules/colorui-x/components/cu-tag/cu-tag.uvue'
+	import CuCell from '../../uni_modules/colorui-x/components/cu-cell/cu-cell.uvue'
+	import CuCellGroup from '../../uni_modules/colorui-x/components/cu-cell-group/cu-cell-group.uvue'
+	import CuImage from '../../uni_modules/colorui-x/components/cu-image/cu-image.uvue'
+	import CuText from '../../uni_modules/colorui-x/components/cu-text/cu-text.uvue'
+	import CuLink from '../../uni_modules/colorui-x/components/cu-link/cu-link.uvue'
+	import CuBadge from '../../uni_modules/colorui-x/components/cu-badge/cu-badge.uvue'
+	import CuAvatar from '../../uni_modules/colorui-x/components/cu-avatar/cu-avatar.uvue'
+	import CuAvatarGroup from '../../uni_modules/colorui-x/components/cu-avatar-group/cu-avatar-group.uvue'
+	import CuGap from '../../uni_modules/colorui-x/components/cu-gap/cu-gap.uvue'
+	import CuLine from '../../uni_modules/colorui-x/components/cu-line/cu-line.uvue'
+	import CuDivider from '../../uni_modules/colorui-x/components/cu-divider/cu-divider.uvue'
+	import CuTransition from '../../uni_modules/colorui-x/components/cu-transition/cu-transition.uvue'
+	import CuLoadingIcon from '../../uni_modules/colorui-x/components/cu-loading-icon/cu-loading-icon.uvue'
+	import CuPopup from '../../uni_modules/colorui-x/components/cu-popup/cu-popup.uvue'
+	import CuOverlay from '../../uni_modules/colorui-x/components/cu-overlay/cu-overlay.uvue'
+	import CuModal from '../../uni_modules/colorui-x/components/cu-modal/cu-modal.uvue'
+	import CuToast from '../../uni_modules/colorui-x/components/cu-toast/cu-toast.uvue'
+	import CuAlert from '../../uni_modules/colorui-x/components/cu-alert/cu-alert.uvue'
+	import CuNotify from '../../uni_modules/colorui-x/components/cu-notify/cu-notify.uvue'
+	import CuActionSheet from '../../uni_modules/colorui-x/components/cu-action-sheet/cu-action-sheet.uvue'
+	import CuTooltip from '../../uni_modules/colorui-x/components/cu-tooltip/cu-tooltip.uvue'
+	import CuSwipeAction from '../../uni_modules/colorui-x/components/cu-swipe-action/cu-swipe-action.uvue'
+	import CuSwipeActionItem from '../../uni_modules/colorui-x/components/cu-swipe-action-item/cu-swipe-action-item.uvue'
+	import CuLoadingPage from '../../uni_modules/colorui-x/components/cu-loading-page/cu-loading-page.uvue'
+	import CuNoNetwork from '../../uni_modules/colorui-x/components/cu-no-network/cu-no-network.uvue'
+	import CuForm from '../../uni_modules/colorui-x/components/cu-form/cu-form.uvue'
+	import CuFormItem from '../../uni_modules/colorui-x/components/cu-form-item/cu-form-item.uvue'
+	import CuInput from '../../uni_modules/colorui-x/components/cu-input/cu-input.uvue'
+	import CuTextarea from '../../uni_modules/colorui-x/components/cu-textarea/cu-textarea.uvue'
+	import CuCheckbox from '../../uni_modules/colorui-x/components/cu-checkbox/cu-checkbox.uvue'
+	import CuCheckboxGroup from '../../uni_modules/colorui-x/components/cu-checkbox-group/cu-checkbox-group.uvue'
+	import CuRadio from '../../uni_modules/colorui-x/components/cu-radio/cu-radio.uvue'
+	import CuRadioGroup from '../../uni_modules/colorui-x/components/cu-radio-group/cu-radio-group.uvue'
+	import CuSwitch from '../../uni_modules/colorui-x/components/cu-switch/cu-switch.uvue'
+	import CuCodeInput from '../../uni_modules/colorui-x/components/cu-code-input/cu-code-input.uvue'
+	import CuNavbar from '../../uni_modules/colorui-x/components/cu-navbar/cu-navbar.uvue'
+	import CuTabbar from '../../uni_modules/colorui-x/components/cu-tabbar/cu-tabbar.uvue'
+	import CuTabbarItem from '../../uni_modules/colorui-x/components/cu-tabbar-item/cu-tabbar-item.uvue'
+	import CuTabs from '../../uni_modules/colorui-x/components/cu-tabs/cu-tabs.uvue'
+	import CuTabsItem from '../../uni_modules/colorui-x/components/cu-tabs-item/cu-tabs-item.uvue'
+	import CuSubsection from '../../uni_modules/colorui-x/components/cu-subsection/cu-subsection.uvue'
+	import CuIndexList from '../../uni_modules/colorui-x/components/cu-index-list/cu-index-list.uvue'
+	import CuIndexItem from '../../uni_modules/colorui-x/components/cu-index-item/cu-index-item.uvue'
+	import CuIndexAnchor from '../../uni_modules/colorui-x/components/cu-index-anchor/cu-index-anchor.uvue'
+	import CuBackTop from '../../uni_modules/colorui-x/components/cu-back-top/cu-back-top.uvue'
+	import CuSticky from '../../uni_modules/colorui-x/components/cu-sticky/cu-sticky.uvue'
+	import CuList from '../../uni_modules/colorui-x/components/cu-list/cu-list.uvue'
+	import CuListItem from '../../uni_modules/colorui-x/components/cu-list-item/cu-list-item.uvue'
+	import CuScrollList from '../../uni_modules/colorui-x/components/cu-scroll-list/cu-scroll-list.uvue'
+	import CuCollapse from '../../uni_modules/colorui-x/components/cu-collapse/cu-collapse.uvue'
+	import CuCollapseItem from '../../uni_modules/colorui-x/components/cu-collapse-item/cu-collapse-item.uvue'
+	import CuGrid from '../../uni_modules/colorui-x/components/cu-grid/cu-grid.uvue'
+	import CuGridItem from '../../uni_modules/colorui-x/components/cu-grid-item/cu-grid-item.uvue'
+	import CuSteps from '../../uni_modules/colorui-x/components/cu-steps/cu-steps.uvue'
+	import CuStepsItem from '../../uni_modules/colorui-x/components/cu-steps-item/cu-steps-item.uvue'
+	import CuNoticeBar from '../../uni_modules/colorui-x/components/cu-notice-bar/cu-notice-bar.uvue'
+	import CuRowNotice from '../../uni_modules/colorui-x/components/cu-row-notice/cu-row-notice.uvue'
+	import CuColumnNotice from '../../uni_modules/colorui-x/components/cu-column-notice/cu-column-notice.uvue'
+	import CuCountDown from '../../uni_modules/colorui-x/components/cu-count-down/cu-count-down.uvue'
+	import CuCountTo from '../../uni_modules/colorui-x/components/cu-count-to/cu-count-to.uvue'
+	import CuSkeleton from '../../uni_modules/colorui-x/components/cu-skeleton/cu-skeleton.uvue'
+	import CuEmpty from '../../uni_modules/colorui-x/components/cu-empty/cu-empty.uvue'
+	import CuReadMore from '../../uni_modules/colorui-x/components/cu-read-more/cu-read-more.uvue'
+	import CuAlbum from '../../uni_modules/colorui-x/components/cu-album/cu-album.uvue'
+	import CuSwiper from '../../uni_modules/colorui-x/components/cu-swiper/cu-swiper.uvue'
+	import CuSwiperIndicator from '../../uni_modules/colorui-x/components/cu-swiper-indicator/cu-swiper-indicator.uvue'
+	import CuParse from '../../uni_modules/colorui-x/components/cu-parse/cu-parse.uvue'
+	import CuCapsule from '../../uni_modules/colorui-x/components/cu-capsule/cu-capsule.uvue'
+	import CuCard from '../../uni_modules/colorui-x/components/cu-card/cu-card.uvue'
+	import CuProgress from '../../uni_modules/colorui-x/components/cu-progress/cu-progress.uvue'
+	import CuTimeline from '../../uni_modules/colorui-x/components/cu-timeline/cu-timeline.uvue'
+	import CuTimelineItem from '../../uni_modules/colorui-x/components/cu-timeline-item/cu-timeline-item.uvue'
+	import CuChat from '../../uni_modules/colorui-x/components/cu-chat/cu-chat.uvue'
+	import CuCustom from '../../uni_modules/colorui-x/components/cu-custom/cu-custom.uvue'
+	import CuNumberBox from '../../uni_modules/colorui-x/components/cu-number-box/cu-number-box.uvue'
+	import CuToolbar from '../../uni_modules/colorui-x/components/cu-toolbar/cu-toolbar.uvue'
+	import CuSearch from '../../uni_modules/colorui-x/components/cu-search/cu-search.uvue'
+	import CuRate from '../../uni_modules/colorui-x/components/cu-rate/cu-rate.uvue'
+	import CuSlider from '../../uni_modules/colorui-x/components/cu-slider/cu-slider.uvue'
+	import CuPicker from '../../uni_modules/colorui-x/components/cu-picker/cu-picker.uvue'
+	import CuDatetimePicker from '../../uni_modules/colorui-x/components/cu-datetime-picker/cu-datetime-picker.uvue'
+	import CuDropdown from '../../uni_modules/colorui-x/components/cu-dropdown/cu-dropdown.uvue'
+	import CuDropdownItem from '../../uni_modules/colorui-x/components/cu-dropdown-item/cu-dropdown-item.uvue'
+	import CuCalendar from '../../uni_modules/colorui-x/components/cu-calendar/cu-calendar.uvue'
+	import CuUpload from '../../uni_modules/colorui-x/components/cu-upload/cu-upload.uvue'
+	import CuCode from '../../uni_modules/colorui-x/components/cu-code/cu-code.uvue'
+import CuCascader from '../../uni_modules/colorui-x/components/cu-cascader/cu-cascader.uvue'
+import CuNumberKeyboard from '../../uni_modules/colorui-x/components/cu-number-keyboard/cu-number-keyboard.uvue'
+</script>
+
+<style lang="scss">
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	/* 根节点是 scroll-view 时必须给 flex: 1，否则高度被内容撑开、不受视口约束 → 整页不能滚动
+	   （5 张调试页同因实测，docs/04-测试与验收/实测记录/真机实测-调试台.md 第 4 节第 5 项）。
+	   原来的 display:flex/flex-direction:column 去掉：scroll-view 内子节点默认纵向排布，不需要 flex 容器。 */
+	.integrate {
+		flex: 1;
+		padding: 20rpx;
+		background-color: $cu-bg-page;
+	}
+</style>

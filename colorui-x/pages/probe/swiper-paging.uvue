@@ -1,0 +1,135 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass" direction="vertical" style="flex: 1">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 37 · V1 裸 swiper 对照</text>
+				<cu-tag text="待补结论" type="warning" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：裸 swiper 三张 slide</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：一格只见一色即分页正常</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/_shots/w2r/swiper-paging.png · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<text class="probe__t">目的：cu-swiper 的三条 slide 并排同屏（_shots/w2/cu-swiper.png）。在生产组件上试过两次均被否证：
+			① __item 的 flex:1 → width:100%+flex-shrink:0（_shots/w2r 仍三张同屏，只是变不等宽）；
+			② 删根节点 align-items: center（_shots/w2r 仍三张同屏）。本页一次隔离剩余四个变量。
+			判读：每格应「一次只见一种颜色」；若见三色并排即该写法下 swiper 未分页。</text>
+
+		<text class="probe__h">V1 对照件：裸 swiper + 3 个裸 swiper-item，只给 class 高度，零绑定</text>
+		<swiper class="probe__sw">
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<view class="probe__slide" :class="cls(n)"></view>
+			</swiper-item>
+		</swiper>
+
+		<text class="probe__h">V2 = V1 + :current-item-id="" 空串（cu-swiper 有这一条，对照件没有）</text>
+		<swiper class="probe__sw" :current-item-id="emptyId">
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<view class="probe__slide" :class="cls(n)"></view>
+			</swiper-item>
+		</swiper>
+
+		<text class="probe__h">V3 = V1 + 内联 :style 给高度（cu-swiper 的 boxStyle 走内联，对照件走 class）</text>
+		<swiper class="probe__sw" :style="'height:200rpx;'">
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<view class="probe__slide" :class="cls(n)"></view>
+			</swiper-item>
+		</swiper>
+
+		<text class="probe__h">V4 = cu-swiper 的完整绑定集（indicator-dots/autoplay/circular/interval/duration/current/current-item-id/@change）</text>
+		<swiper
+			class="probe__sw"
+			:style="'height:200rpx;'"
+			:indicator-dots="false"
+			:autoplay="false"
+			:circular="false"
+			:interval="3000"
+			:duration="300"
+			:current="0"
+			:current-item-id="emptyId"
+			@change="onNothing"
+		>
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<view class="probe__slide" :class="cls(n)"></view>
+			</swiper-item>
+		</swiper>
+
+		<text class="probe__h">V5 = V1 的写法，但 swiper-item 上挂 class 且该类声明 flex: 1（复现 cu-swiper 的 __item）</text>
+		<swiper class="probe__sw">
+			<swiper-item v-for="(i, n) in idxs" :key="n" class="probe__item">
+				<view class="probe__slide" :class="cls(n)"></view>
+			</swiper-item>
+		</swiper>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// swiper 分页语义探针（波次 2 真机验收遗留项）——见页头说明，判读靠「一格只见一色」
+	const idxs: number[] = [0, 1, 2]
+	const emptyId: string = ''
+
+	function cls(n: number): string {
+		if (n == 0) { return ' probe__slide--a' }
+		if (n == 1) { return ' probe__slide--b' }
+		return ' probe__slide--c'
+	}
+
+	function onNothing(_e: UniSwiperChangeEvent) {}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-base;
+		background-color: $cu-bg-surface;
+	}
+
+	.probe__t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.probe__h {
+		margin-top: $cu-space-sm;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.probe__sw {
+		height: 200rpx;
+	}
+
+	.probe__item {
+		flex: 1;
+	}
+
+	.probe__slide {
+		width: 100%;
+		height: 100%;
+	}
+
+	.probe__slide--a {
+		background-color: red;
+	}
+
+	.probe__slide--b {
+		background-color: green;
+	}
+
+	.probe__slide--c {
+		background-color: blue;
+	}
+</style>

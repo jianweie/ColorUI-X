@@ -1,0 +1,966 @@
+// 电商数据字典的 UTS 类型别名（R0-C3）：42 实体 + 53 嵌套 = 95 个 export type。
+// 源：docs/01-交付与接入/电商数据字典.md（R0-C1），字段顺序与字典一致，全部必填，无 `?`；枚举字段只声明 string + 组名注释。
+// 组件运行时按 UTSJSONObject 读取，不在这里做转换；B11 附录 7 项不进本文件。
+
+export type ShopGoods = {
+	id: string
+	title: string
+	subtitle: string
+	imageUrl: string
+	images: string[]
+	priceFen: number
+	originPriceFen: number
+	status: string // 枚举 goods.status，取值见字典
+	stock: number
+	salesCount: number
+	rating: number
+	commentCount: number
+	tags: ShopTag[] // 枚举 goods.tag.type，取值见字典
+	promotions: ShopPromotion[] // 枚举 goods.promotion.type，取值见字典
+	shop: ShopShop
+	favorited: boolean
+	deliveryFeeFen: number
+}
+
+export type ShopSku = {
+	id: string
+	goodsId: string
+	priceFen: number
+	originPriceFen: number
+	stock: number
+	imageUrl: string
+	groups: ShopSkuGroup[]
+	items: ShopSkuItem[]
+}
+
+export type ShopCart = {
+	id: string
+	items: ShopCartItem[]
+	totalCount: number
+	checkedCount: number
+	checkedFen: number
+	allChecked: boolean
+	invalidCount: number
+}
+
+export type ShopOrder = {
+	id: string
+	orderNo: string
+	status: string // 枚举 order.status，取值见字典
+	statusText: string
+	shop: ShopShop
+	items: ShopOrderItem[]
+	amounts: ShopOrderAmounts
+	address: ShopAddress
+	payment: ShopOrderPayment
+	delivery: ShopOrderDelivery
+	invoice: ShopOrderInvoice
+	actions: ShopOrderAction[] // 枚举 order.action，取值见字典
+	remark: string
+	afterSaleId: string
+	afterSaleDeadline: string
+	countdownMs: number
+	createdAt: string
+	paidAt: string
+	shippedAt: string
+	finishedAt: string
+	closedAt: string
+}
+
+export type ShopAfterSale = {
+	id: string
+	afterSaleNo: string
+	orderId: string
+	orderItemIds: string[]
+	type: string // 枚举 after-sale.type，取值见字典
+	status: string // 枚举 after-sale.status，取值见字典
+	reasonCode: string // 枚举 after-sale.reason，取值见字典
+	description: string
+	evidenceUrls: string[]
+	refundFen: number
+	contactPhone: string
+	items: ShopAfterSaleItem[]
+	amounts: ShopAfterSaleAmounts
+	steps: ShopAfterSaleNode[]
+	returnLogistics: ShopReturnLogistics
+	createdAt: string
+	updatedAt: string
+}
+
+export type ShopAddress = {
+	id: string
+	name: string
+	phone: string
+	province: string
+	city: string
+	district: string
+	street: string
+	detail: string
+	regionIds: string[]
+	isDefault: boolean
+	tag: string // 枚举 address.tag，取值见字典
+}
+
+export type ShopLogistics = {
+	id: string
+	orderId: string
+	carrierCode: string
+	carrierName: string
+	trackingNo: string
+	status: string // 枚举 logistics.status，取值见字典
+	phone: string
+	latestText: string
+	latestAt: string
+	nodes: ShopLogisticsNode[]
+}
+
+export type ShopDelivery = {
+	id: string
+	orderId: string
+	type: string // 枚举 delivery.type，取值见字典
+	feeFen: number
+	estimatedAt: string
+	addressId: string
+	dates: ShopDeliveryDate[]
+}
+
+export type ShopChat = {
+	id: string
+	sessionId: string
+	serviceName: string
+	messages: ShopChatMessage[]
+	hasMore: boolean
+	unread: number
+}
+
+export type ShopShopDetail = {
+	id: string
+	name: string
+	logoUrl: string
+	coverUrl: string
+	description: string
+	rating: number
+	followers: number
+	goodsCount: number
+	status: string // 枚举 shop.status，取值见字典
+	followed: boolean
+}
+
+export type ShopReview = {
+	id: string
+	goodsId: string
+	orderItemId: string
+	userName: string
+	avatar: string
+	score: number
+	content: string
+	images: string[]
+	skuText: string
+	anonymous: boolean
+	status: string // 枚举 review.status，取值见字典
+	tags: ShopReviewTag[] // 枚举 review.tag.type，取值见字典
+	appendContent: string
+	appendImages: string[]
+	appendAt: string
+	reply: string
+	replyAt: string
+	likeCount: number
+	liked: boolean
+	createdAt: string
+}
+
+export type ShopCheckout = {
+	id: string
+	type: string // 枚举 checkout.type，取值见字典
+	items: ShopOrderItem[]
+	address: ShopAddress
+	delivery: ShopDelivery
+	selectedCouponId: string
+	pointsAvailable: number
+	pointsUsed: number
+	deductFen: number
+	amounts: ShopOrderAmounts
+	agreements: ShopAgreement[]
+	invoice: ShopInvoiceSelection
+	remark: string
+}
+
+export type ShopUser = {
+	id: string
+	nickname: string
+	avatar: string
+	phone: string
+	memberLevel: string // 枚举 member.level，取值见字典
+	memberName: string
+	memberGrowth: number
+	memberNextGrowth: number
+	entries: ShopOrderEntry[]
+}
+
+export type ShopMember = {
+	id: string
+	level: string // 枚举 member.level，取值见字典
+	name: string
+	growth: number
+	nextGrowth: number
+	benefits: string[]
+	upgradeTip: string
+	renewText: string
+	expireAt: string
+}
+
+export type ShopInvoice = {
+	id: string
+	orderId: string
+	type: string // 枚举 invoice.type，取值见字典
+	titleType: string // 枚举 invoice.title-type，取值见字典
+	title: string
+	taxNo: string
+	amountFen: number
+	invoiceNo: string
+	invoiceCode: string
+	status: string // 枚举 invoice.status，取值见字典
+	email: string
+	issuedAt: string
+	rejectReason: string
+	downloadUrl: string
+}
+
+export type ShopCategory = {
+	id: string
+	name: string
+	iconUrl: string
+	imageUrl: string
+	level: number
+	parentId: string
+	sort: number
+	goodsCount: number
+}
+
+export type ShopFilterGroup = {
+	id: string
+	title: string
+	type: string
+	options: string[]
+	values: string[]
+	selected: string[]
+	isMultiple: boolean
+	isExpanded: boolean
+	minFen: number
+	maxFen: number
+	isCustomPrice: boolean
+}
+
+export type ShopSearchData = {
+	keyword: string
+	histories: string[]
+	hotWords: string[]
+	isHistoryVisible: boolean
+	isHistoryCollapsed: boolean
+	maxHistory: number
+}
+
+export type ShopSearchSuggestItem = {
+	id: string
+	text: string
+	type: string // 枚举 search.suggest.type，取值见字典
+	highlight: string
+}
+
+export type ShopQa = {
+	goodsId: string
+	questions: ShopQaQuestion[]
+	total: number
+	hasMore: boolean
+	canAsk: boolean
+}
+
+export type ShopComment = {
+	id: string
+	reviewId: string
+	userName: string
+	avatar: string
+	score: number
+	content: string
+	images: string[]
+	videos: string[]
+	skuText: string
+	appendContent: string
+	appendImages: string[]
+	reply: string
+	likeCount: number
+	isLiked: boolean
+	createdAt: string
+	status: string // 枚举 review.status，取值见字典
+}
+
+export type ShopCoupon = {
+	id: string
+	title: string
+	type: string // 枚举 coupon.type，取值见字典
+	status: string // 枚举 coupon.status，取值见字典
+	amountFen: number
+	thresholdFen: number
+	tagText: string
+	validFrom: string
+	validTo: string
+	description: string
+	isReceived: boolean
+}
+
+export type ShopUserCoupon = {
+	id: string
+	coupon: ShopCoupon
+	status: string // 枚举 user-coupon.status，取值见字典
+	isUsable: boolean
+	reason: string
+	isBest: boolean
+	isSelected: boolean
+	discountFen: number
+	expiresAt: string
+}
+
+export type ShopPay = {
+	id: string
+	orderId: string
+	amountFen: number
+	status: string // 枚举 pay.status，取值见字典
+	methods: ShopPayMethod[]
+	selectedMethod: string
+	balanceFen: number
+	isAgreementChecked: boolean
+	paidAt: string
+	transactionNo: string
+}
+
+export type ShopPoints = {
+	available: number
+	expiring: number
+	expiringAt: string
+	total: number
+	hasMore: boolean
+}
+
+export type ShopWallet = {
+	id: string
+	balanceFen: number
+	frozenFen: number
+	updatedAt: string
+	canWithdraw: boolean
+	withdrawTip: string
+}
+
+export type ShopFavorite = {
+	id: string
+	type: string // 枚举 favorite.type，取值见字典
+	items: ShopFavoriteItem[]
+	total: number
+	isEditing: boolean
+	invalidCount: number
+}
+
+export type ShopHistory = {
+	id: string
+	groups: ShopHistoryGroup[]
+	total: number
+	isEditing: boolean
+}
+
+export type ShopMessageCenter = {
+	id: string
+	groups: ShopMessageGroup[]
+	unreadTotal: number
+	updatedAt: string
+}
+
+export type ShopConversation = {
+	id: string
+	type: string // 枚举 conversation.type，取值见字典
+	name: string
+	avatar: string
+	lastText: string
+	lastAt: string
+	unread: number
+	isPinned: boolean
+	isMuted: boolean
+}
+
+export type ShopDispute = {
+	id: string
+	afterSaleId: string
+	status: string // 枚举 dispute.status，取值见字典
+	messages: ShopDisputeMessage[]
+	canEscalate: boolean
+	canClose: boolean
+	escalatedAt: string
+	closedAt: string
+	createdAt: string
+}
+
+export type ShopDeliveryRange = {
+	id: string
+	address: ShopAddressRecognized
+	status: string // 枚举 delivery-range.status，取值见字典
+	feeFen: number
+	estimatedAt: string
+	tip: string
+	queriedAt: string
+}
+
+export type ShopInstallAppointment = {
+	id: string
+	orderId: string
+	status: string // 枚举 install.status，取值见字典
+	appointmentDate: string
+	slot: string
+	address: ShopAddress
+	contactName: string
+	contactPhone: string
+	remark: string
+	createdAt: string
+	updatedAt: string
+}
+
+export type ShopAgreement = {
+	id: string
+	type: string // 枚举 agreement.type，取值见字典
+	title: string
+	url: string
+	isRequired: boolean
+	isChecked: boolean
+}
+
+export type ShopReturnLogistics = {
+	id: string
+	afterSaleId: string
+	carrier: ShopCarrier
+	trackingNo: string
+	shippedAt: string
+	evidenceUrls: string[]
+	status: string // 枚举 return-logistics.status，取值见字典
+	submittedAt: string
+}
+
+export type ShopQuickEnterItem = {
+	id: string
+	title: string
+	iconUrl: string
+	url: string
+	badge: string
+	groupIndex: number
+}
+
+export type ShopEcard = {
+	id: string
+	title: string
+	coverUrl: string
+	denominationFen: number
+	customFen: number
+	minFen: number
+	maxFen: number
+	stepFen: number
+	quantity: number
+	totalFen: number
+	description: string
+}
+
+export type ShopInvoiceTitle = {
+	id: string
+	title: string
+	titleType: string // 枚举 invoice.title-type，取值见字典
+	type: string // 枚举 invoice.type，取值见字典
+	taxNo: string
+	bankName: string
+	bankAccount: string
+	companyAddress: string
+	companyPhone: string
+	status: string // 枚举 invoice.status，取值见字典
+	isDefault: boolean
+	createdAt: string
+}
+
+export type ShopReceiveInvoice = {
+	id: string
+	name: string
+	phone: string
+	province: string
+	city: string
+	district: string
+	detail: string
+	regionIds: string[]
+	isDefault: boolean
+	ext: ShopReceiveInvoiceExt
+	email: string
+}
+
+export type ShopService = {
+	id: string
+	type: string // 枚举 service.type，取值见字典
+	name: string
+	avatar: string
+	phone: string
+	isOnline: boolean
+	workTime: string
+	queueTip: string
+	rating: number
+}
+
+export type ShopVerifyCode = {
+	id: string
+	orderId: string
+	code: string
+	qrUrl: string
+	status: string // 枚举 verify-code.status，取值见字典
+	expiresAt: string
+	isRefreshable: boolean
+	brightnessTip: string
+}
+
+export type ShopReceipt = {
+	id: string
+	orderId: string
+	receiverName: string
+	receiverPhone: string
+	addressText: string
+	estimatedAt: string
+	status: string // 枚举 receipt.status，取值见字典
+	isConfirmable: boolean
+	confirmedAt: string
+}
+
+export type ShopTag = {
+	text: string
+	type: string // 枚举 goods.tag.type，取值见字典
+}
+
+export type ShopPromotion = {
+	type: string // 枚举 goods.promotion.type，取值见字典
+	text: string
+	amountFen: number
+	thresholdFen: number
+}
+
+export type ShopShop = {
+	id: string
+	name: string
+	logoUrl: string
+}
+
+export type ShopSkuGroup = {
+	id: string
+	name: string
+	values: ShopSkuValue[]
+}
+
+export type ShopSkuValue = {
+	id: string
+	text: string
+	imageUrl: string
+	isSelected: boolean
+	isDisabled: boolean
+}
+
+export type ShopSkuItem = {
+	id: string
+	groupId: string
+	valueIds: string[]
+	stock: number
+	priceFen: number
+	imageUrl: string
+	isDisabled: boolean
+}
+
+export type ShopCartItem = {
+	id: string
+	goodsId: string
+	skuId: string
+	title: string
+	imageUrl: string
+	skuText: string
+	priceFen: number
+	originPriceFen: number
+	quantity: number
+	stock: number
+	isChecked: boolean
+	isInvalid: boolean
+	invalidReason: string
+	shopId: string
+	shopName: string
+	promotionText: string
+}
+
+export type ShopOrderItem = {
+	id: string
+	goodsId: string
+	skuId: string
+	title: string
+	imageUrl: string
+	skuText: string
+	priceFen: number
+	quantity: number
+	refundStatus: string
+	isReviewed: boolean
+	afterSaleId: string
+}
+
+export type ShopOrderAmounts = {
+	goodsFen: number
+	freightFen: number
+	discountFen: number
+	couponFen: number
+	pointsFen: number
+	taxFen: number
+	payableFen: number
+	paidFen: number
+	refundedFen: number
+}
+
+export type ShopOrderPayment = {
+	method: string // 枚举 order.payment.method，取值见字典
+	amountFen: number
+	paidAt: string
+	transactionNo: string
+}
+
+export type ShopOrderDelivery = {
+	type: string // 枚举 delivery.type，取值见字典
+	feeFen: number
+	carrierName: string
+	trackingNo: string
+	estimatedAt: string
+}
+
+export type ShopOrderAction = {
+	code: string // 枚举 order.action，取值见字典
+	text: string
+	isPrimary: boolean
+	isDisabled: boolean
+}
+
+export type ShopOrderInvoice = {
+	type: string // 枚举 invoice.type，取值见字典
+	titleType: string // 枚举 invoice.title-type，取值见字典
+	title: string
+	taxNo: string
+	status: string // 枚举 invoice.status，取值见字典
+	amountFen: number
+}
+
+export type ShopAfterSaleItem = {
+	orderItemId: string
+	goodsId: string
+	title: string
+	imageUrl: string
+	skuText: string
+	priceFen: number
+	quantity: number
+	refundFen: number
+}
+
+export type ShopAfterSaleAmounts = {
+	goodsFen: number
+	freightFen: number
+	discountFen: number
+	refundedFen: number
+	refundableFen: number
+	actualFen: number
+}
+
+export type ShopAfterSaleNode = {
+	code: string
+	title: string
+	text: string
+	createdAt: string
+}
+
+export type ShopEvidence = {
+	type: string // 枚举 evidence.type，取值见字典
+	url: string
+	thumbnailUrl: string
+}
+
+export type ShopCarrier = {
+	code: string
+	name: string
+	phone: string
+	logoUrl: string
+}
+
+export type ShopLogisticsNode = {
+	id: string
+	status: string // 枚举 logistics.status，取值见字典
+	text: string
+	address: string
+	createdAt: string
+}
+
+export type ShopPickupPoint = {
+	id: string
+	name: string
+	address: string
+	distance: number
+	phone: string
+	workTime: string
+	isSelected: boolean
+}
+
+export type ShopDeliveryDate = {
+	date: string
+	label: string
+	week: string
+	isDisabled: boolean
+	slots: ShopDeliverySlot[]
+}
+
+export type ShopDeliverySlot = {
+	id: string
+	text: string
+	startAt: string
+	endAt: string
+	feeFen: number
+	isAvailable: boolean
+	disabledReason: string
+}
+
+export type ShopChatSession = {
+	id: string
+	name: string
+	avatar: string
+	isOnline: boolean
+	lastText: string
+	lastAt: string
+	unread: number
+}
+
+export type ShopChatMessage = {
+	id: string
+	type: string // 枚举 chat.message.type，取值见字典
+	direction: string // 枚举 chat.message.direction，取值见字典
+	status: string // 枚举 chat.message.status，取值见字典
+	content: string
+	imageUrl: string
+	goods: ShopGoods
+	order: ShopOrder
+	systemText: string
+	createdAt: string
+	sender: ShopChatSender
+}
+
+export type ShopChatSender = {
+	id: string
+	name: string
+	avatar: string
+	role: string // 枚举 chat.sender.role，取值见字典
+}
+
+export type ShopReceiveInvoiceExt = {
+	key: string
+	label: string
+	value: string
+}
+
+export type ShopResultDetail = {
+	label: string
+	value: string
+}
+
+export type ShopInstallment = {
+	periods: number
+	amountFen: number
+	feeFen: number
+	text: string
+}
+
+export type ShopAmountRow = {
+	type: string // 枚举 amount.row.type，取值见字典
+	label: string
+	amountFen: number
+	isEmphasized: boolean
+	formula: string
+}
+
+export type ShopGoodsMedia = {
+	type: string // 枚举 goods.media.type，取值见字典
+	url: string
+	coverUrl: string
+	duration: number
+}
+
+export type ShopServicePromise = {
+	type: string // 枚举 goods.promise.type，取值见字典
+	text: string
+	description: string
+}
+
+export type ShopReviewSummary = {
+	score: number
+	total: number
+	goodRate: number
+	tags: ShopReviewTag[]
+	latest: ShopReview
+}
+
+export type ShopReviewTag = {
+	text: string
+	type: string // 枚举 review.tag.type，取值见字典
+	count: number
+}
+
+export type ShopParamGroup = {
+	title: string
+	items: ShopParamItem[]
+}
+
+export type ShopParamItem = {
+	label: string
+	value: string
+	isCopyable: boolean
+}
+
+export type ShopSortOption = {
+	value: string // 枚举 goods.sort.type，取值见字典
+	label: string
+	isActive: boolean
+}
+
+export type ShopGoodsActions = {
+	isFavorited: boolean
+	cartCount: number
+	isServiceEnabled: boolean
+	isBuyEnabled: boolean
+}
+
+export type ShopOrderProgress = {
+	nodes: ShopOrderProgressNode[]
+	currentIndex: number
+	exceptionText: string
+}
+
+export type ShopOrderProgressNode = {
+	code: string // 枚举 order.progress.code，取值见字典
+	title: string
+	text: string
+	createdAt: string
+	isActive: boolean
+}
+
+export type ShopOrderEntry = {
+	code: string // 枚举 order.entry.code，取值见字典
+	title: string
+	iconUrl: string
+	count: number
+}
+
+export type ShopDisputeMessage = {
+	id: string
+	role: string // 枚举 dispute.role，取值见字典
+	text: string
+	evidenceUrls: string[]
+	createdAt: string
+}
+
+export type ShopMessageGroup = {
+	type: string // 枚举 message.type，取值见字典
+	title: string
+	iconUrl: string
+	unread: number
+	latestText: string
+	latestAt: string
+	items: ShopMessageItem[]
+}
+
+export type ShopRatingTag = {
+	code: string // 枚举 service.rating.tag，取值见字典
+	text: string
+	isSelected: boolean
+}
+
+export type ShopServiceRating = {
+	score: number
+	tags: ShopRatingTag[]
+	content: string
+	isAnonymous: boolean
+}
+
+export type ShopServiceMessage = {
+	id: string
+	title: string
+	content: string
+	createdAt: string
+	unread: number
+}
+
+export type ShopHistoryGroup = {
+	date: string
+	label: string
+	items: ShopHistoryItem[]
+}
+
+export type ShopHistoryItem = {
+	id: string
+	goodsId: string
+	title: string
+	imageUrl: string
+	priceFen: number
+	visitedAt: string
+}
+
+export type ShopMessageItem = {
+	id: string
+	type: string // 枚举 message.type，取值见字典
+	title: string
+	content: string
+	status: string // 枚举 message.status，取值见字典
+	createdAt: string
+	url: string
+}
+
+export type ShopQaQuestion = {
+	id: string
+	question: string
+	answer: string
+	askerName: string
+	answeredAt: string
+	status: string // 枚举 qa.status，取值见字典
+	helpfulCount: number
+}
+
+export type ShopFavoriteItem = {
+	id: string
+	type: string // 枚举 favorite.type，取值见字典
+	targetId: string
+	title: string
+	imageUrl: string
+	priceFen: number
+	isInvalid: boolean
+	invalidReason: string
+}
+
+export type ShopAddressRecognized = {
+	name: string
+	phone: string
+	province: string
+	city: string
+	district: string
+	street: string
+	detail: string
+	isSuccess: boolean
+}
+
+export type ShopInvoiceSelection = {
+	type: string // 枚举 invoice.select.type，取值见字典
+	content: string // 枚举 invoice.content，取值见字典
+	titleId: string
+	receiveInvoiceId: string
+	email: string
+}
+
+export type ShopPayMethod = {
+	code: string // 枚举 order.payment.method，取值见字典
+	name: string
+	iconUrl: string
+	balanceFen: number
+	isDisabled: boolean
+	disabledReason: string
+	isRecommended: boolean
+}

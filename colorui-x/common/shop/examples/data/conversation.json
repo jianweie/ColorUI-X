@@ -1,0 +1,11 @@
+{
+	"id": "conversation-3001",
+	"type": "shop",
+	"name": "南山田舍旗舰店",
+	"avatar": "https://picsum.photos/seed/shop-1001/80/80",
+	"lastText": "您的包裹已发出，预计明天送达",
+	"lastAt": "2026-10-30T18:20:00+08:00",
+	"unread": 2,
+	"isPinned": true,
+	"isMuted": false
+}

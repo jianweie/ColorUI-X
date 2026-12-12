@@ -1,0 +1,249 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（折叠 1 行）</text></view>
+					<view class="shop-demo__btn" @tap="applyTwoVisible"><text class="shop-demo__btn-t">maxVisible=2</text></view>
+					<view class="shop-demo__btn" @tap="applyNoExpand"><text class="shop-demo__btn-t">不可展开</text></view>
+					<view class="shop-demo__btn" @tap="applyMore"><text class="shop-demo__btn-t">查看全部商品</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空态（0 件）</text></view>
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（3 行 / 长文案）</text></view>
+					<view class="shop-demo__btn" @tap="applyExtra"><text class="shop-demo__btn-t">extra 插槽</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">默认档取 mockCheckout()：items 2 行（数量 2 + 1），totalCount 传 3、totalFen 取 amounts.goodsFen=29200；边界档取 mockCheckoutBoundary()（items 3 行，含长标题与售后中商品，totalCount 传 4）。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">「展开 / 收起」只切组件内部状态并发 expand（无载荷）；点商品行发 clickItem { item, index }；「查看全部商品」发 clickMore。金额与件数只展示不重算。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">插槽</text>
+				<text class="shop-demo__p">extra 档在商品列表下方追加一行宿主内容；其余档位插槽为空。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-order-goods-preview :items="items" :maxVisible="maxVisible" :totalCount="totalCount"
+						:totalFen="totalFen" :expandable="expandable" :showMore="showMore" @expand="onExpand"
+						@clickItem="onClickItem" @clickMore="onClickMore">
+						<template #extra>
+							<view v-if="extraOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">extra 插槽：商家已为每个商品单独包装</text>
+							</view>
+						</template>
+					</cu-shop-order-goods-preview>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R4-2 演示页：order-goods-preview（默认 / maxVisible=2 / 不可展开 / showMore / 空态 / 边界 / extra 插槽 / 暗黑 / 品牌色）。
+	// 件数与金额只读 mockCheckout*()，不修改 mock 对象。
+	import CuShopOrderGoodsPreview from '@/pages/shop/components/cu-shop-order-goods-preview/cu-shop-order-goods-preview.uvue'
+	import { mockCheckout, mockCheckoutBoundary } from '@/common/shop/examples/mock/index.uts'
+
+	const checkout = mockCheckout()
+	const checkoutAmounts = checkout.getJSON('amounts')!
+	const checkoutItems = checkout.getArray('items')! as Array<any>
+	const boundaryCheckout = mockCheckoutBoundary()
+	const boundaryAmounts = boundaryCheckout.getJSON('amounts')!
+	const boundaryItems = boundaryCheckout.getArray('items')! as Array<any>
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const items = ref<Array<any>>(checkoutItems)
+	const maxVisible = ref<number>(1)
+	const totalCount = ref<number>(3)
+	const totalFen = ref<number>(checkoutAmounts.getNumber('goodsFen', 0))
+	const expandable = ref<boolean>(true)
+	const showMore = ref<boolean>(false)
+	const extraOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		items.value = checkoutItems
+		maxVisible.value = 1
+		totalCount.value = 3
+		totalFen.value = checkoutAmounts.getNumber('goodsFen', 0)
+		expandable.value = true
+		showMore.value = false
+		extraOn.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认（折叠 1 行，可展开）'
+	}
+
+	function applyTwoVisible(): void {
+		resetAll()
+		maxVisible.value = 2
+		echoText.value = '档位：maxVisible=2（两行全显，无展开入口）'
+	}
+
+	function applyNoExpand(): void {
+		resetAll()
+		expandable.value = false
+		echoText.value = '档位：不可展开（expandable=false）'
+	}
+
+	function applyMore(): void {
+		resetAll()
+		showMore.value = true
+		echoText.value = '档位：查看全部商品（showMore=true）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		const emptyItems: Array<any> = []
+		items.value = emptyItems
+		totalCount.value = 0
+		totalFen.value = 0
+		echoText.value = '档位：空态（0 件）'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		items.value = boundaryItems
+		totalCount.value = 4
+		totalFen.value = boundaryAmounts.getNumber('goodsFen', 0)
+		echoText.value = '档位：边界（3 行长文案 / totalCount=4）'
+	}
+
+	function applyExtra(): void {
+		resetAll()
+		extraOn.value = true
+		echoText.value = '档位：extra 插槽'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function onExpand(): void {
+		echoText.value = 'expand（组件内部状态已切换）'
+	}
+
+	function onClickItem(payload: UTSJSONObject): void {
+		const item = payload.getJSON('item')
+		const index = payload.getNumber('index', 0)
+		const title = item == null ? '' : item.getString('title', '')
+		echoText.value = 'clickItem（index=' + index.toString() + '，' + title + '）'
+	}
+
+	function onClickMore(): void {
+		echoText.value = 'clickMore'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

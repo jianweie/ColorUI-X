@@ -1,0 +1,219 @@
+{
+	"openapi": "3.1.0",
+	"info": {
+		"title": "ColorUI Shop X Mock API",
+		"version": "0.10.0"
+	},
+	"servers": [
+		{ "url": "http://127.0.0.1:8787" }
+	],
+	"paths": {
+		"/invoice-titles": {
+			"get": {
+				"operationId": "listInvoiceTitles",
+				"summary": "发票抬头列表",
+				"x-used-by": ["invoice-title-list", "invoice-selector"],
+				"responses": {
+					"200": {
+						"description": "发票抬头列表",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": ["items", "page", "pageSize", "total", "hasMore"],
+									"properties": {
+										"items": { "type": "array", "items": { "$ref": "../schema/invoice-title.schema.json" } },
+										"page": { "type": "integer" },
+										"pageSize": { "type": "integer" },
+										"total": { "type": "integer" },
+										"hasMore": { "type": "boolean" }
+									}
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"operationId": "saveInvoiceTitle",
+				"summary": "保存发票抬头",
+				"x-used-by": ["invoice-title-edit"],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/ShopInvoiceTitleSave" }
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "发票抬头",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/invoice-title.schema.json" }
+							}
+						}
+					},
+					"400": {
+						"description": "参数不合法（INVALID_PARAM）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/receive-invoices": {
+			"get": {
+				"operationId": "listReceiveInvoices",
+				"summary": "收票人列表",
+				"x-used-by": ["receive-invoice-list", "invoice-selector"],
+				"responses": {
+					"200": {
+						"description": "收票人列表",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": ["items", "page", "pageSize", "total", "hasMore"],
+									"properties": {
+										"items": { "type": "array", "items": { "$ref": "../schema/receive-invoice.schema.json" } },
+										"page": { "type": "integer" },
+										"pageSize": { "type": "integer" },
+										"total": { "type": "integer" },
+										"hasMore": { "type": "boolean" }
+									}
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"operationId": "saveReceiveInvoice",
+				"summary": "保存收票人",
+				"x-used-by": ["receive-invoice-edit"],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/ShopReceiveInvoiceSave" }
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "收票人",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/receive-invoice.schema.json" }
+							}
+						}
+					},
+					"400": {
+						"description": "参数不合法（INVALID_PARAM）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/invoice-options": {
+			"get": {
+				"operationId": "getInvoiceOptions",
+				"summary": "订单开票选项",
+				"x-used-by": ["invoice-selector"],
+				"parameters": [
+					{ "name": "orderId", "in": "query", "required": true, "schema": { "type": "string", "minLength": 1, "maxLength": 64 } }
+				],
+				"responses": {
+					"200": {
+						"description": "开票选择",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/common.schema.json#/$defs/ShopInvoiceSelection" }
+							}
+						}
+					},
+					"404": {
+						"description": "订单不存在（NOT_FOUND）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/invoices/{orderId}": {
+			"get": {
+				"operationId": "getInvoice",
+				"summary": "订单发票详情",
+				"x-used-by": ["invoice-detail"],
+				"parameters": [
+					{ "name": "orderId", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } }
+				],
+				"responses": {
+					"200": {
+						"description": "发票",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/invoice.schema.json" }
+							}
+						}
+					},
+					"404": {
+						"description": "发票或订单不存在（NOT_FOUND）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		}
+	},
+	"components": {
+		"schemas": {
+			"ErrorEnvelope": { "$ref": "../schema/common.schema.json#/$defs/ErrorEnvelope" },
+			"ShopInvoice": { "$ref": "../schema/invoice.schema.json" },
+			"ShopInvoiceTitle": { "$ref": "../schema/invoice-title.schema.json" },
+			"ShopReceiveInvoice": { "$ref": "../schema/receive-invoice.schema.json" },
+			"ShopInvoiceSelection": { "$ref": "../schema/common.schema.json#/$defs/ShopInvoiceSelection" },
+			"ShopReceiveInvoiceExt": { "$ref": "../schema/common.schema.json#/$defs/ShopReceiveInvoiceExt" },
+			"ShopInvoiceTitleSave": {
+				"type": "object",
+				"required": ["type", "titleType", "title", "taxNo", "content", "email"],
+				"additionalProperties": false,
+				"properties": {
+					"type": { "type": "string", "enum": ["normal", "special"] },
+					"titleType": { "type": "string", "enum": ["personal", "company"] },
+					"title": { "type": "string", "minLength": 1, "maxLength": 120 },
+					"taxNo": { "type": "string", "maxLength": 40 },
+					"content": { "type": "string", "enum": ["detail", "category"] },
+					"email": { "type": "string", "maxLength": 120 }
+				}
+			},
+			"ShopReceiveInvoiceSave": {
+				"type": "object",
+				"required": ["name", "phone", "regionIds", "detail", "extends"],
+				"additionalProperties": false,
+				"properties": {
+					"name": { "type": "string", "minLength": 1, "maxLength": 60 },
+					"phone": { "type": "string", "minLength": 1, "maxLength": 30 },
+					"regionIds": { "type": "array", "items": { "type": "string" } },
+					"detail": { "type": "string", "minLength": 1, "maxLength": 300 },
+					"extends": { "type": "array", "items": { "$ref": "../schema/common.schema.json#/$defs/ShopReceiveInvoiceExt" } }
+				}
+			}
+		}
+	}
+}

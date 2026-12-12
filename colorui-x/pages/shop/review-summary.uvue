@@ -1,0 +1,160 @@
+<template>
+	<scroll-view class="shop-demo" direction="vertical">
+		<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">默认</text>
+			<view class="shop-demo__stage">
+				<cu-shop-review-summary :summary="dSummary" :tags="dTags" :activeTag="''"
+					@clickTag="onTag" @clickAll="onAll" @clickReview="onReview" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">空态</text>
+			<view class="shop-demo__stage">
+				<cu-shop-review-summary :summary="eSummary" :tags="eTags" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">长文本（边界数据 + 9 个标签触发「更多」）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-review-summary :summary="bSummary" :tags="bTags" :activeTag="activeTag"
+					@clickTag="onTag" @clickAll="onAll" @clickReview="onReview" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">错误（本件无 error prop，以零值数据代替）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-review-summary :summary="rSummary" :tags="rTags" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">加载</text>
+			<view class="shop-demo__stage">
+				<cu-shop-review-summary :summary="dSummary" :tags="dTags" :loading="true" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">暗黑</text>
+			<view class="cu-theme-dark shop-demo__stage">
+				<cu-shop-review-summary :summary="dSummary" :tags="dTags" :activeTag="''"
+					@clickTag="onTag" @clickAll="onAll" @clickReview="onReview" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">品牌色</text>
+			<view class="cu-brand-pink shop-demo__stage">
+				<cu-shop-review-summary :summary="dSummary" :tags="dTags" :activeTag="''"
+					@clickTag="onTag" @clickAll="onAll" @clickReview="onReview" />
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// R3-1 演示页：review-summary（summary 取字典示例值 4.8 / 356 / 98，latest 取 mockReview()；
+	// 边界档把 mockReview() 与 mockReviewBoundary() 的标签拼到 9 个以触发「更多」）。
+	import CuShopReviewSummary from '@/pages/shop/components/cu-shop-review-summary/cu-shop-review-summary.uvue'
+	import { mockReview, mockReviewBoundary, mockReviewError } from '@/common/shop/examples/mock/index.uts'
+
+	function buildSummary(score: number, total: number, goodRate: number): UTSJSONObject {
+		const out: UTSJSONObject = { score: score, total: total, goodRate: goodRate }
+		return out
+	}
+
+	function buildSummaryWithLatest(score: number, total: number, goodRate: number,
+		latest: UTSJSONObject): UTSJSONObject {
+		const out: UTSJSONObject = { score: score, total: total, goodRate: goodRate, latest: latest }
+		return out
+	}
+
+	function buildNineTags(): Array<any> {
+		const out: Array<any> = []
+		const base = mockReview().getArray('tags')
+		if (base != null) {
+			for (let i = 0; i < base.length; i++) {
+				if (out.length >= 9) {
+					break
+				}
+				out.push(base[i] as any)
+			}
+		}
+		const extra = mockReviewBoundary().getArray('tags')
+		if (extra != null) {
+			for (let i = 0; i < extra.length; i++) {
+				if (out.length >= 9) {
+					break
+				}
+				out.push(extra[i] as any)
+			}
+		}
+		return out
+	}
+
+	const echoText = ref<string>('—')
+	const activeTag = ref<string>('')
+	const dSummary = ref<UTSJSONObject>(buildSummaryWithLatest(4.8, 356, 98, mockReview()))
+	const dTags = ref<Array<any>>(mockReview().getArray('tags')! as Array<any>)
+	const eSummary = ref<UTSJSONObject>(buildSummary(0, 0, 0))
+	const eTags = ref<Array<any>>([])
+	const bSummary = ref<UTSJSONObject>(buildSummaryWithLatest(4.8, 356, 98, mockReviewBoundary()))
+	const bTags = ref<Array<any>>(buildNineTags() as Array<any>)
+	const rSummary = ref<UTSJSONObject>(buildSummary(0, 0, 0))
+	const rTags = ref<Array<any>>(mockReviewError().getArray('tags')! as Array<any>)
+
+	function onTag(p: UTSJSONObject): void {
+		const tag = p.getJSON('tag')
+		if (tag != null) {
+			activeTag.value = tag.getString('text', '')
+		}
+		echoText.value = 'clickTag ' + JSON.stringify(p)
+	}
+
+	function onAll(): void {
+		echoText.value = 'clickAll'
+	}
+
+	function onReview(p: UTSJSONObject): void {
+		echoText.value = 'clickReview ' + JSON.stringify(p)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-demo {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__stage {
+		display: flex;
+		flex-direction: column;
+	}
+</style>

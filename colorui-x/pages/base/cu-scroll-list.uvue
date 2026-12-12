@@ -1,0 +1,250 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" scroll-y="true" style="flex: 1">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">横滑列表</text>
+				<text class="demo__sub">可横向滑动的列表容器</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-scroll-list</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">指示器默认显示，轨道宽 50、滑块宽 20。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">关闭指示器</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-scroll-list :indicator="false">
+						<view v-for="(t, i) in eight" :key="i" class="demo__scroll-item">
+							<text class="demo__scroll-text">{{ t }}</text>
+						</view>
+					</cu-scroll-list>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">indicator 为假时指示器整块不渲染。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">指示器尺寸</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-scroll-list :indicatorWidth="200" :indicatorBarWidth="80">
+						<view v-for="(t, i) in eight" :key="i" class="demo__scroll-item demo__scroll-item--narrow"><text class="demo__scroll-text">{{ t }}</text></view>
+					</cu-scroll-list>
+					<view class="cux-sec__gap"></view>
+					<cu-scroll-list :indicatorWidth="0" :indicatorBarWidth="0">
+						<view v-for="(t, i) in eight" :key="i" class="demo__scroll-item demo__scroll-item--narrow"><text class="demo__scroll-text">{{ t }}</text></view>
+					</cu-scroll-list>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">轨道宽与滑块宽的各档取值，含边界。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">指示器颜色</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-scroll-list indicatorColor="#39b54a" indicatorActiveColor="#e54d42">
+						<view v-for="(t, i) in eight" :key="i" class="demo__scroll-item demo__scroll-item--narrow"><text class="demo__scroll-text">{{ t }}</text></view>
+					</cu-scroll-list>
+					<view class="cux-sec__gap"></view>
+					<cu-scroll-list>
+						<view v-for="(t, i) in eight" :key="i" class="demo__scroll-item demo__scroll-item--narrow"><text class="demo__scroll-text">{{ t }}</text></view>
+					</cu-scroll-list>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">indicatorColor 与 indicatorActiveColor 走内联，不进页面样式表。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">指示器样式</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-scroll-list :indicatorStyle="indStyle">
+						<view v-for="(t, i) in eight" :key="i" class="demo__scroll-item demo__scroll-item--narrow"><text class="demo__scroll-text">{{ t }}</text></view>
+					</cu-scroll-list>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">indicatorStyle 为对象形式，落在指示器外层。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">边界</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-scroll-list></cu-scroll-list>
+					<view class="cux-sec__gap"></view>
+					<cu-scroll-list :indicator="false">
+						<view v-for="(t, i) in twenty" :key="i" class="demo__scroll-item"><text class="demo__scroll-text">{{ t }}</text></view>
+					</cu-scroll-list>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">空插槽与二十项长列表两种。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">自定义 / 未消费</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-scroll-list :customStyle="rootStyle" customClass="demo__custom-scroll" url="/pages/debug/tag" linkType="navigateTo">
+						<view class="demo__scroll-item"><text class="demo__scroll-text">根节点吃到 customStyle 与 customClass</text></view>
+						<view class="demo__scroll-item"><text class="demo__scroll-text">传 url 也不跳转（参考实现本件无 @tap）</text></view>
+					</cu-scroll-list>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customStyle 与 customClass 叠加；url 与 linkType 不消费。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现 v2.0 的横向滚动列表（10 条 props、2 条 emits、默认 slot）。滚动本体是 scroll-view scroll-x；指示器保留轨道 + 滑块两层真实节点。⚠ 指示条只保留宽度与激活色，不随滚动位移（组件 :54-55）；需要真实进度请页面自绘</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-scroll-list demo（波次 2 批次 E1）
+	// 取证：components/cu-scroll-list/cu-scroll-list.uvue:25-38（10 条 props）、:41（emits 2 条）、:47-58（三条内联 style computed）
+
+	const echoSide = ref('尚未滑到左右两端')
+
+	const eight = computed((): string[] => {
+		return ['分类一', '分类二', '分类三', '分类四', '分类五', '分类六', '分类七', '分类八']
+	})
+
+	const twenty = computed((): string[] => {
+		return ['项 1', '项 2', '项 3', '项 4', '项 5', '项 6', '项 7', '项 8', '项 9', '项 10', '项 11', '项 12', '项 13', '项 14', '项 15', '项 16', '项 17', '项 18', '项 19', '项 20']
+	})
+
+	const indStyle: UTSJSONObject = { 'margin-top': '10rpx' }
+
+	const rootStyle: UTSJSONObject = { 'padding-bottom': '0rpx' }
+
+	function onLeft() {
+		echoSide.value = '收到 left（滑到最左，scrolltoupper）'
+	}
+
+	function onRight() {
+		echoSide.value = '收到 right（滑到最右，scrolltolower）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.demo__echo {
+		margin-left: $cu-space-base;
+		margin-right: $cu-space-base;
+		margin-bottom: $cu-space-sm;
+		padding: $cu-space-sm;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+		background-color: $cu-bg-skeleton;
+		border-radius: $cu-radius-base;
+	}
+
+	/* slot 内容归使用者作用域：滚动容器里每一项必须自己写 flex-shrink: 0 */
+	.demo__scroll-item {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		width: 200rpx;
+		height: 160rpx;
+		margin-left: $cu-space-xs;
+		margin-right: $cu-space-xs;
+		background-color: $cu-bg-page;
+		border-radius: $cu-radius-base;
+		flex-shrink: 0;
+	}
+
+	.demo__scroll-item--narrow {
+		width: 140rpx;
+		height: 120rpx;
+	}
+
+	.demo__scroll-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+		flex-shrink: 0;
+	}
+
+
+	.demo__custom-scroll {
+		background-color: $cu-bg-grey-light;
+	}
+</style>

@@ -1,0 +1,29 @@
+[
+  {
+    "id": "t-001",
+    "name": "浏览会场 30 秒",
+    "desc": "进入任意会场停留 30 秒",
+    "times": 0,
+    "maxTimes": 1,
+    "status": "todo",
+    "actionText": "去完成"
+  },
+  {
+    "id": "t-002",
+    "name": "分享活动给好友",
+    "desc": "每日最多分享 3 次",
+    "times": 1,
+    "maxTimes": 3,
+    "status": "doing",
+    "actionText": "继续"
+  },
+  {
+    "id": "t-003",
+    "name": "签到领积分",
+    "desc": "每日签到得 10 积分",
+    "times": 1,
+    "maxTimes": 1,
+    "status": "done",
+    "actionText": ""
+  }
+]

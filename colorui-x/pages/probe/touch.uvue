@@ -1,0 +1,162 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 18 · 触摸事件链路</text>
+				<cu-tag text="已取证" type="success" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：touchstart/move/end 计数与坐标</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：三类事件均回调、坐标有值</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/T4-P0.md · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<text class="probe__title">探针③ 触摸链路：@touchstart / @touchmove / @touchend 是否回调、touches 坐标是否有值</text>
+
+		<text class="probe__read">start 计数 = {{ startCount }}</text>
+		<text class="probe__read">move 计数 = {{ moveCount }}</text>
+		<text class="probe__read">end 计数 = {{ endCount }}</text>
+		<text class="probe__read">{{ coordText }}</text>
+
+		<view class="probe__pad" @touchstart="onTouchStart" @touchmove="onTouchMove" @touchend="onTouchEnd">
+			<text class="probe__pad__t">按住这块横向拖动 200px 以上再抬手</text>
+		</view>
+
+		<view class="probe__tap" @tap="onTapCount">
+			<text class="probe__tap__t">对照组：点我，tap 计数</text>
+		</view>
+		<text class="probe__read">tap 计数 = {{ tapCount }}</text>
+
+		<text class="probe__note">判据：在上面的色块里横向拖动 200px 的过程中 move 计数 ≥ 10 且坐标单调变化 ⇒ 判「支持拖动」（cu-slider / cu-rate 可做触摸档，cu-swipe-action-item、cu-index-list、cu-tabbar、cu-no-network 四件的既有触摸缺口也能补）；只有 start 动、move 恒为 0 ⇒ 判「不支持拖动」（那两件降级为点击定位档，仍要交付）；三行 touch 计数全为 0 而 tap 计数能动 ⇒ 判「不回调 touch」（对照组的用处就在这里：它证明事件区接得到东西、只是 touch 不回调，不是页面没挂载）；连 tap 也不动 ⇒ 页面未挂载，本次取证无效要重跑。坐标读数后面带的 via touches / via changedTouches 就是「哪个字段有值」的标记，日志里同一行原文是第二路证据。</text>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// T4-P0 探针③（波次 4 可行性探针包）：App-uvue 的触摸事件链路与 touches 坐标字段
+	// 真源：`docs/02-方案与决策/PRD-ColorUI-X-v1.1-表单进阶包F9.md` §3.1 表第 ③ 行与「交互流程」1-5 步；`docs/03-规则与台账/开发推进表-ColorUI-X-v1.0.md` §12.4 探针③ 行
+	// 本仓现状：`@tap`（编码基线 §8 第 1 条）与 `@longpress`（§8 第 4 条，2026-10-19 真机通过）已实测；`@touchstart`/`@touchmove`/`@touchend` 与 `event.touches` 零实测（§8 第 4 条明写「零实测」）
+	// 结论归属：判「支持」⇒ cu-slider / cu-rate 做触摸档 + 既有 4 件缺口可补（PRD §3.1 业务规则 6 的反面）；判「不支持拖动」⇒ 那两件降级为点击定位档，仍交付
+	// 本页只验触摸这一件事：无装饰件、无组件、不引任何全局工具对象或第三方库；为跑通而换 API 属禁止（PRD §3.1 异常表第 1 行），取不到值就让读数直说取不到
+	const startCount = ref(0)
+	const moveCount = ref(0)
+	const endCount = ref(0)
+	const tapCount = ref(0)
+	const coordText = ref('最近坐标 = 尚未收到任何 touch 回调')
+
+	// 两路各试一次：touches（按下与移动时有值）与 changedTouches（抬手时仍有值），哪组拿到值显示哪组，并把来源标记写进读数与日志
+	// 事件形参按 SDK 声明收口（不是发明 API）：types/native/UniTouchEvent.d.ts:48/52 的 touches/changedTouches: UniTouch[]，
+	// UniTouch.clientX/clientY 本身是 number（:10/:14），不需要再 as；写成 any 会在 kotlin 侧报「找不到名称」（轮 77 对 picker-view 实测）
+	function readCoord(e: UniTouchEvent, name: string) {
+		let src: string = '两组都取不到值（touches 与 changedTouches 均为空）'
+		let cx: number = -1
+		let cy: number = -1
+		if (e.touches.length > 0) {
+			cx = e.touches[0].clientX
+			cy = e.touches[0].clientY
+			src = 'via touches'
+		} else if (e.changedTouches.length > 0) {
+			cx = e.changedTouches[0].clientX
+			cy = e.changedTouches[0].clientY
+			src = 'via changedTouches'
+		}
+		coordText.value = '最近坐标 x=' + cx.toString() + ' y=' + cy.toString() + '（' + src + '）'
+		console.log('probe-touch ' + name + ' ' + src + ' x=' + cx.toString() + ' y=' + cy.toString())
+	}
+
+	function onTouchStart(e: UniTouchEvent) {
+		startCount.value = startCount.value + 1
+		console.log('probe-touch touchstart 第 ' + startCount.value.toString() + ' 次')
+		readCoord(e, 'touchstart')
+	}
+
+	function onTouchMove(e: UniTouchEvent) {
+		moveCount.value = moveCount.value + 1
+		console.log('probe-touch touchmove 第 ' + moveCount.value.toString() + ' 次')
+		readCoord(e, 'touchmove')
+	}
+
+	function onTouchEnd(e: UniTouchEvent) {
+		endCount.value = endCount.value + 1
+		console.log('probe-touch touchend 第 ' + endCount.value.toString() + ' 次')
+		readCoord(e, 'touchend')
+	}
+
+	// 阴性对照组：@tap 本仓已实测通过，用它把「页面没挂载 / 事件区没接住」这个他因排掉
+	function onTapCount() {
+		tapCount.value = tapCount.value + 1
+		console.log('probe-touch tap 第 ' + tapCount.value.toString() + ' 次')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		flex: 1;
+		background-color: $cu-bg-page;
+		padding-top: $cu-space-sm;
+		padding-bottom: $cu-space-xl;
+	}
+
+	.probe__title {
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+		margin: 0 24rpx 10rpx 24rpx;
+	}
+
+	.probe__read {
+		font-size: $cu-font-size-md;
+		line-height: 44rpx;
+		color: $cu-text-main;
+		margin: 0 24rpx 0 24rpx;
+	}
+
+	/* 被拖的色块：尺寸是判据本身（300rpx ≈ 525 设备像素，1rpx ≈ 1.749px，HONOR PGT-AN10 1312 宽），故显式定值 */
+	.probe__pad {
+		width: 300rpx;
+		height: 200rpx;
+		flex-shrink: 0;
+		margin: 20rpx 24rpx 0 24rpx;
+		padding: 16rpx;
+		background-color: $cu-color-blue;
+		border-radius: $cu-radius-md;
+	}
+
+	.probe__pad__t {
+		font-size: $cu-font-size-sm;
+		line-height: 36rpx;
+		color: $cu-color-white;
+	}
+
+	/* 对照组：只证明事件区接得到东西，色块与拖动能否动无关 */
+	.probe__tap {
+		height: 120rpx;
+		flex-shrink: 0;
+		margin: 20rpx 24rpx 0 24rpx;
+		padding: 16rpx;
+		background-color: $cu-color-green;
+		border-radius: $cu-radius-md;
+	}
+
+	.probe__tap__t {
+		font-size: $cu-font-size-sm;
+		line-height: 36rpx;
+		color: $cu-color-white;
+	}
+
+	.probe__note {
+		font-size: $cu-font-size-sm;
+		line-height: 36rpx;
+		color: $cu-text-placeholder;
+		margin: 20rpx 24rpx 0 24rpx;
+	}
+</style>

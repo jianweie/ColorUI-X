@@ -1,0 +1,44 @@
+// 地址纯计算（R6-C，方案 §6.8 address-recognize / delivery-range）：只读入参，不读 store、不调平台 API、不返回 UI 文案。
+
+function partOf(address: UTSJSONObject, key: string): string {
+	return address.getString(key, '')
+}
+
+// 省 / 市 / 区 / 街道 / 详址按序直连；缺键或空串自然跳过，不插分隔符。
+export function formatAddress(address: UTSJSONObject): string {
+	return partOf(address, 'province') + partOf(address, 'city') + partOf(address, 'district') + partOf(address, 'street') + partOf(address, 'detail')
+}
+
+export function maskPhone(phone: string): string {
+	if (phone.length != 11) {
+		return phone
+	}
+	return phone.substring(0, 3) + '****' + phone.substring(7)
+}
+
+function allDigits(text: string): boolean {
+	for (let i = 0; i < text.length; i++) {
+		const ch = text.charAt(i)
+		if (ch < '0' || ch > '9') {
+			return false
+		}
+	}
+	return true
+}
+
+export function isValidPhone(phone: string): boolean {
+	if (phone.length != 11) {
+		return false
+	}
+	if (phone.charAt(0) != '1') {
+		return false
+	}
+	return allDigits(phone)
+}
+
+export function isValidPostalCode(code: string): boolean {
+	if (code.length != 6) {
+		return false
+	}
+	return allDigits(code)
+}

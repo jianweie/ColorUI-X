@@ -1,0 +1,187 @@
+<template>
+	<scroll-view :class="'cp ' + themeClass" direction="vertical">
+		<cu-shop-config-provider :locale="locale" :currencySymbol="currencySymbol" :dateFormat="dateFormat" :defaultImage="defaultImage">
+			<view class="cp__body">
+				<text class="cp__title">全局配置（R0-2）</text>
+				<text class="cp__desc">四组配置即时生效，回显取自共享 store；本页无业务数据面，六档豁免。</text>
+
+				<view class="cp__group">
+					<text class="cp__label">主题与品牌色</text>
+					<text class="cp__desc">provider 内文字与主色按钮随模式/品牌切换。</text>
+					<view class="cp__row">
+						<view class="cp__btn" @tap="setMode('light')"><text class="cp__btn-t">亮色</text></view>
+						<view class="cp__btn" @tap="setMode('dark')"><text class="cp__btn-t">深色</text></view>
+						<view class="cp__btn" @tap="setBrand('pink')"><text class="cp__btn-t">品牌 pink</text></view>
+						<view class="cp__btn" @tap="setBrand('blue')"><text class="cp__btn-t">恢复蓝</text></view>
+					</view>
+					<view class="cp__primary"><cu-button type="primary" text="主色按钮"></cu-button></view>
+					<text class="cp__echo">当前 themeClass = {{ themeText }}</text>
+				</view>
+
+				<view class="cp__group">
+					<text class="cp__label">语言</text>
+					<view class="cp__row">
+						<view class="cp__btn" @tap="setLocale('zh-Hans')"><text class="cp__btn-t">中文</text></view>
+						<view class="cp__btn" @tap="setLocale('en')"><text class="cp__btn-t">English</text></view>
+					</view>
+					<text class="cp__echo">当前 locale = {{ localeText }}</text>
+				</view>
+
+				<view class="cp__group">
+					<text class="cp__label">货币</text>
+					<view class="cp__row">
+						<view class="cp__btn" @tap="setCurrency('¥')"><text class="cp__btn-t">¥</text></view>
+						<view class="cp__btn" @tap="setCurrency('$')"><text class="cp__btn-t">$</text></view>
+						<view class="cp__btn" @tap="setCurrency('€')"><text class="cp__btn-t">€</text></view>
+					</view>
+					<text class="cp__echo">当前 currencySymbol = {{ currencyText }}</text>
+				</view>
+
+				<view class="cp__group">
+					<text class="cp__label">日期格式</text>
+					<view class="cp__row">
+						<view class="cp__btn" @tap="setDateFormat('YYYY-MM-DD HH:mm')"><text class="cp__btn-t">YYYY-MM-DD HH:mm</text></view>
+						<view class="cp__btn" @tap="setDateFormat('YYYY/MM/DD')"><text class="cp__btn-t">YYYY/MM/DD</text></view>
+					</view>
+					<text class="cp__echo">当前 dateFormat = {{ dateText }}</text>
+				</view>
+
+				<view class="cp__group">
+					<text class="cp__label">默认图</text>
+					<view class="cp__row">
+						<view class="cp__btn" @tap="setDefaultImage('')"><text class="cp__btn-t">空</text></view>
+						<view class="cp__btn" @tap="setDefaultImage(defaultImageUrl)"><text class="cp__btn-t">占位 URL</text></view>
+					</view>
+					<text class="cp__echo">当前 defaultImage = {{ imageText }}</text>
+				</view>
+
+				<view class="cp__group">
+					<text class="cp__label">词条实时结果</text>
+					<text class="cp__echo">cuShopT('shop.common.confirm') = {{ confirmText }}</text>
+				</view>
+			</view>
+		</cu-shop-config-provider>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// R0-2 演示页：四组配置写 store + 回显；不引入金额工具或 mock 数据（R0-3 起才有）。
+	import CuShopConfigProvider from '@/pages/shop/components/cu-shop-config-provider/cu-shop-config-provider.uvue'
+	import CuButton from '../../uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+	import { shopCurrencySymbol, shopDateFormat, shopDefaultImage } from '@/common/shop/store/shop-config.uts'
+	import { cuLocale } from '../../uni_modules/colorui-x/store/locale.uts'
+	import { cuThemeRootClass, cuThemeMode, cuThemeBrand, setThemeMode, setThemeBrand, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	const defaultImageUrl = 'https://picsum.photos/seed/shop-config-default/120/120'
+
+	const locale = ref<string>('zh-Hans')
+	const currencySymbol = ref<string>('¥')
+	const dateFormat = ref<string>('YYYY-MM-DD HH:mm')
+	const defaultImage = ref<string>('')
+
+	const localeText = computed((): string => cuLocale.value)
+	const currencyText = computed((): string => shopCurrencySymbol.value)
+	const dateText = computed((): string => shopDateFormat.value)
+	const imageText = computed((): string => shopDefaultImage.value == '' ? '（空）' : shopDefaultImage.value)
+	const confirmText = computed((): string => cuShopT('shop.common.confirm'))
+	const themeClass = computed((): string => cuThemeRootClass())
+	const themeText = computed((): string => cuThemeRootClass() + ' / mode=' + cuThemeMode.value + ' / brand=' + cuThemeBrand.value)
+
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+
+	function setMode(v: string): void {
+		setThemeMode(v)
+		applyThemeNavigationBar()
+	}
+
+	function setBrand(v: string): void {
+		setThemeBrand(v)
+	}
+
+	function setLocale(v: string): void {
+		locale.value = v
+	}
+
+	function setCurrency(v: string): void {
+		currencySymbol.value = v
+	}
+
+	function setDateFormat(v: string): void {
+		dateFormat.value = v
+	}
+
+	function setDefaultImage(v: string): void {
+		defaultImage.value = v
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.cp {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.cp__body {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-base;
+	}
+
+	.cp__title {
+		font-size: $cu-font-size-xl;
+		color: $cu-text-main;
+	}
+
+	.cp__desc {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.cp__group {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+		border-radius: $cu-radius-base;
+	}
+
+	.cp__label {
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+	}
+
+	.cp__row {
+		display: flex;
+		flex-direction: row;
+		margin-top: $cu-space-xs;
+	}
+
+	.cp__btn {
+		margin-right: $cu-space-xs;
+		padding: $cu-space-xs $cu-space-sm;
+		background-color: $cu-bg-page;
+		border-radius: $cu-radius-base;
+	}
+
+	.cp__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.cp__echo {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.cp__primary {
+		margin-top: $cu-space-xs;
+	}
+</style>

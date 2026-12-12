@@ -1,0 +1,253 @@
+<template>
+	<view :class="rootClass" :style="[props.customStyle]">
+		<view class="cu-shop-refund-summary__header">
+			<text class="cu-shop-refund-summary__title">{{ titleText }}</text>
+			<text v-if="!consistent" class="cu-shop-refund-summary__mismatch">{{ mismatchText }}</text>
+		</view>
+		<view class="cu-shop-refund-summary__rows">
+			<view class="cu-shop-refund-summary__row">
+				<text class="cu-shop-refund-summary__label">{{ goodsLabel }}</text>
+				<text class="cu-shop-refund-summary__value">{{ goodsText }}</text>
+			</view>
+			<view class="cu-shop-refund-summary__row">
+				<text class="cu-shop-refund-summary__label">{{ freightLabel }}</text>
+				<text class="cu-shop-refund-summary__value">{{ freightText }}</text>
+			</view>
+			<view class="cu-shop-refund-summary__row">
+				<text class="cu-shop-refund-summary__label">{{ discountLabel }}</text>
+				<text class="cu-shop-refund-summary__value">{{ discountText }}</text>
+			</view>
+			<view class="cu-shop-refund-summary__row">
+				<text class="cu-shop-refund-summary__label">{{ refundedLabel }}</text>
+				<text class="cu-shop-refund-summary__value">{{ refundedText }}</text>
+			</view>
+			<view class="cu-shop-refund-summary__row cu-shop-refund-summary__row--total">
+				<text class="cu-shop-refund-summary__label">{{ refundableLabel }}</text>
+				<text class="cu-shop-refund-summary__value cu-shop-refund-summary__value--strong">{{ refundableText }}</text>
+			</view>
+			<view class="cu-shop-refund-summary__row">
+				<text class="cu-shop-refund-summary__label">{{ refundLabel }}</text>
+				<text :class="refundValueClass">{{ refundText }}</text>
+			</view>
+		</view>
+		<view v-if="props.showFormula" class="cu-shop-refund-summary__formula">
+			<text class="cu-shop-refund-summary__formula-label">{{ formulaLabel }}</text>
+			<text class="cu-shop-refund-summary__formula-text">{{ formulaText }}</text>
+		</view>
+		<view v-if="props.showFormula && props.discountFen > 0" class="cu-shop-refund-summary__alloc">
+			<text class="cu-shop-refund-summary__alloc-label">{{ allocLabel }}</text>
+			<text class="cu-shop-refund-summary__alloc-text">{{ allocText }}</text>
+		</view>
+		<view class="cu-shop-refund-summary__extra"><slot name="extra"></slot></view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-refund-summary —— 退款金额明细（R8-2，方案 §6.5）。
+	// 契约：7 条数据 props + 4 条 mixin；无事件；插槽 extra。
+	// 不变量 goods + freight - discount - refunded = refundable 由 utils/after-sale.uts 的 isRefundConsistent 判定，
+	// 不成立只显示「金额待核对」红字、不替宿主重算；优惠分摊走 allocateDiscount，尾差落运费行。纯展示件，不弹轻提示。
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+	import { allocateDiscount, isRefundConsistent } from '@/common/shop/utils/after-sale.uts'
+
+	const props = defineProps({
+		goodsFen: { type: Number, default: 0 },
+		freightFen: { type: Number, default: 0 },
+		discountFen: { type: Number, default: 0 },
+		refundedFen: { type: Number, default: 0 },
+		refundableFen: { type: Number, default: 0 },
+		refundFen: { type: Number, default: 0 },
+		showFormula: { type: Boolean, default: true },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	function moneyOf(fen: number): string {
+		return formatFen(fen, true, shopCurrencySymbol.value)
+	}
+
+	function minusText(fen: number): string {
+		if (fen > 0) {
+			return '-' + moneyOf(fen)
+		}
+		return moneyOf(0)
+	}
+
+	const titleText = computed((): string => cuShopT('shop.refundSummary.title'))
+	const goodsLabel = computed((): string => cuShopT('shop.refundSummary.goods'))
+	const freightLabel = computed((): string => cuShopT('shop.refundSummary.freight'))
+	const discountLabel = computed((): string => cuShopT('shop.refundSummary.discount'))
+	const refundedLabel = computed((): string => cuShopT('shop.refundSummary.refunded'))
+	const refundableLabel = computed((): string => cuShopT('shop.refundSummary.refundable'))
+	const refundLabel = computed((): string => cuShopT('shop.refundSummary.refund'))
+	const formulaLabel = computed((): string => cuShopT('shop.refundSummary.formulaLabel'))
+	const allocLabel = computed((): string => cuShopT('shop.refundSummary.allocLabel'))
+	const mismatchText = computed((): string => cuShopT('shop.refundSummary.mismatch'))
+
+	const goodsText = computed((): string => moneyOf(props.goodsFen))
+	const freightText = computed((): string => moneyOf(props.freightFen))
+	const discountText = computed((): string => minusText(props.discountFen))
+	const refundedText = computed((): string => minusText(props.refundedFen))
+	const refundableText = computed((): string => moneyOf(props.refundableFen))
+	const refundText = computed((): string => moneyOf(props.refundFen))
+
+	const consistent = computed((): boolean => {
+		return isRefundConsistent(props.goodsFen, props.freightFen, props.discountFen, props.refundedFen, props.refundableFen)
+	})
+
+	const refundOver = computed((): boolean => props.refundFen > props.refundableFen)
+
+	const formulaText = computed((): string => {
+		return goodsText.value + ' + ' + freightText.value + ' - ' + moneyOf(props.discountFen) + ' - ' + moneyOf(props.refundedFen) + ' = ' + refundableText.value
+	})
+
+	const allocText = computed((): string => {
+		const alloc = allocateDiscount(props.goodsFen, props.freightFen, props.discountFen)
+		const goodsPart = cuShopTf('shop.refundSummary.allocGoods', 'amount', moneyOf(alloc.getNumber('goodsDiscountFen', 0)))
+		const freightPart = cuShopTf('shop.refundSummary.allocFreight', 'amount', moneyOf(alloc.getNumber('freightDiscountFen', 0)))
+		return goodsPart + ' · ' + freightPart
+	})
+
+	const refundValueClass = computed((): string => {
+		if (refundOver.value) {
+			return 'cu-shop-refund-summary__value cu-shop-refund-summary__value--danger'
+		}
+		return 'cu-shop-refund-summary__value'
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-refund-summary'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-refund-summary {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-refund-summary__header {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding-bottom: $shop-space-sm;
+		border-bottom-width: 1rpx;
+		border-bottom-style: solid;
+		border-bottom-color: $shop-border-light;
+	}
+
+	.cu-shop-refund-summary__title {
+		font-size: $shop-font-md;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-refund-summary__mismatch {
+		font-size: $shop-font-sm;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-refund-summary__rows {
+		display: flex;
+		flex-direction: column;
+		padding-top: $shop-space-xs;
+	}
+
+	.cu-shop-refund-summary__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-refund-summary__row--total {
+		margin-top: $shop-space-xs;
+		padding-top: $shop-space-sm;
+		border-top-width: 1rpx;
+		border-top-style: solid;
+		border-top-color: $shop-border-light;
+	}
+
+	.cu-shop-refund-summary__label {
+		font-size: $shop-font-base;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-refund-summary__value {
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-refund-summary__value--strong {
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-refund-summary__value--danger {
+		font-weight: $shop-font-weight-bold;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-refund-summary__formula {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		padding-top: $shop-space-sm;
+		border-top-width: 1rpx;
+		border-top-style: solid;
+		border-top-color: $shop-border-light;
+	}
+
+	.cu-shop-refund-summary__formula-label {
+		width: 110rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-refund-summary__formula-text {
+		flex: 1;
+		font-size: $shop-font-sm;
+		line-height: $shop-line-base;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-refund-summary__alloc {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		padding-top: $shop-space-xs;
+	}
+
+	.cu-shop-refund-summary__alloc-label {
+		width: 110rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-refund-summary__alloc-text {
+		flex: 1;
+		font-size: $shop-font-sm;
+		line-height: $shop-line-base;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-refund-summary__extra {
+		display: flex;
+		flex-direction: column;
+	}
+</style>

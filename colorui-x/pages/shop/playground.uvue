@@ -1,0 +1,926 @@
+<template>
+	<scroll-view :class="'shop-pg ' + themeClass" style="flex: 1" direction="vertical">
+		<cu-shop-config-provider :locale="locale" :currencySymbol="currencySymbol" :dateFormat="dateFormat" :defaultImage="defaultImage">
+			<view class="shop-pg__body">
+				<view class="shop-pg__head">
+					<text class="shop-pg__title">Shop 试玩台</text>
+					<text class="shop-pg__sub">R12-1 版：组件选择 / 实时预览 / 属性编辑器 / 事件日志 / 主题 / 数据档位 / 代码片段七段。属性与事件清单从 catalog 生成物读取，页面不写死字段表。</text>
+				</view>
+
+				<view class="shop-pg__group">
+					<text class="shop-pg__label">组件选择</text>
+					<view class="shop-pg__row">
+						<view v-for="(t, ti) in pgSlugs" :key="ti" :class="selClass(tab == ti, 'shop-pg__btn')" @tap="pickTab(ti)">
+							<text :class="selClass(tab == ti, 'shop-pg__btn-t')">{{ t }}</text>
+						</view>
+					</view>
+					<text class="shop-pg__echo">当前组件 = {{ currentSlug }}（非 mixin props 与事件全部显式绑定，属性编辑器只列 editable 项）</text>
+				</view>
+
+				<view class="shop-pg__group">
+					<text class="shop-pg__label">实时预览</text>
+					<text class="shop-pg__echo">弹层类（sku / address）默认不展开，用属性编辑器的 visible / show 开关开合。</text>
+
+					<view v-if="tab == 0" class="shop-pg__stage">
+						<cu-shop-goods-card :goods="pgGoods" :title="gcTitle" :price="gcPrice" :shopName="gcShopName" :showType="gcShowType" :titleLines="gcTitleLines" :imgTag="gcImgTag" :titleTag="gcTitleTag" :isNeedPrice="gcIsNeedPrice" :imgTagDirection="gcImgTagDirection" @click="onEvent('goods-card', 'click')" @clickShop="onEvent('goods-card', 'clickShop')" />
+					</view>
+
+					<view v-if="tab == 1" class="shop-pg__stage">
+						<cu-shop-sku :visible="skVisible" :goods="pgGoods" :sku="pgSkuData" :stepperMax="skStepperMax" :stepperMin="skStepperMin" :stepperTitle="skStepperTitle" :btnOptions="pgBtnOptions" :btnExtraText="skBtnExtraText" :buyText="skBuyText" :addCartText="skAddCartText" :confirmText="skConfirmText" @clickBtnOperate="onEventObj('sku', 'clickBtnOperate', $event)" @close="onEvent('sku', 'close')" @clickCloseIcon="onEvent('sku', 'clickCloseIcon')" @clickOverlay="onEvent('sku', 'clickOverlay')" @selectSku="onEventObj('sku', 'selectSku', $event)" @add="onEventNum('sku', 'add', $event)" @reduce="onEventNum('sku', 'reduce', $event)" @changeStepper="onEventNum('sku', 'changeStepper', $event)" @overLimit="onEventStr('sku', 'overLimit', $event)" />
+					</view>
+
+					<view v-if="tab == 2" class="shop-pg__stage">
+						<cu-shop-address :show="adShow" :selected="pgAddressSelected" :type="adType" :isShowCustomAddress="adIsShowCustomAddress" :existAddress="pgExistAddress" :loading="adLoading" :customAddressTitle="adCustomAddressTitle" :existAddressTitle="adExistAddressTitle" :customAndExistTitle="adCustomAndExistTitle" :height="adHeight" :defaultIcon="adDefaultIcon" :selectedIcon="adSelectedIcon" :closeBtnIcon="adCloseBtnIcon" :backBtnIcon="adBackBtnIcon" :bottom="adBottom" :regionData="pgRegionData" :closeOnClickOverlay="adCloseOnClickOverlay" @selected="onEventObj('address', 'selected', $event)" @close="onEventObj('address', 'close', $event)" @closeMask="onEventObj('address', 'closeMask', $event)" @switchModule="onEventObj('address', 'switchModule', $event)" @change="onEventObj('address', 'change', $event)" @clickItem="onEventObj('address', 'clickItem', $event)" @tabChecked="onEventStr('address', 'tabChecked', $event)" />
+					</view>
+
+					<view v-if="tab == 3" class="shop-pg__stage">
+						<cu-shop-order-card :order="pgOrder" :showActions="ocShowActions" :actions="pgOrderActions" :collapseAfter="ocCollapseAfter" :countdown="ocCountdown" :clickable="ocClickable" :loading="ocLoading" @click="onEventObj('order-card', 'click', $event)" @clickItem="onEventObj('order-card', 'clickItem', $event)" @clickAction="onEventObj('order-card', 'clickAction', $event)" @countdownFinish="onEventObj('order-card', 'countdownFinish', $event)" />
+					</view>
+
+					<view v-if="tab == 4" class="shop-pg__stage">
+						<cu-shop-chat-window :messages="pgChatMessages" :selfId="cwSelfId" :serviceName="cwServiceName" :loading="cwLoading" :hasMore="cwHasMore" :showInput="cwShowInput" :placeholder="cwPlaceholder" :keyboardHeight="cwKeyboardHeight" @send="onEventObj('chat-window', 'send', $event)" @load-more="onEvent('chat-window', 'load-more')" @retry-message="onEventObj('chat-window', 'retry-message', $event)" @click-message="onEventObj('chat-window', 'click-message', $event)" @click-image="onEventObj('chat-window', 'click-image', $event)" @scroll="onEventObj('chat-window', 'scroll', $event)" />
+					</view>
+
+					<view v-if="tab == 5" class="shop-pg__stage">
+						<cu-shop-member-card :member="pgMember" :showBenefits="mcShowBenefits" :showUpgrade="mcShowUpgrade" :loading="mcLoading" @click-benefit="onEventObj('member-card', 'click-benefit', $event)" @click-upgrade="onEvent('member-card', 'click-upgrade')" @click-renew="onEvent('member-card', 'click-renew')" />
+					</view>
+				</view>
+
+				<view class="shop-pg__group">
+					<text class="shop-pg__label">属性编辑器</text>
+					<text class="shop-pg__echo">boolean → cu-switch、number → cu-number-box、string → cu-input；数组 / 对象 / mixin 四类不进编辑器。</text>
+					<view v-for="(p, pi) in editableList" :key="pi" class="shop-pg__field">
+						<text class="shop-pg__field-k">{{ propLabel(p) }}</text>
+						<view class="shop-pg__field-c">
+							<cu-switch v-if="propKind(p) == 'boolean'" :value="boolOf(keyOf(p))" @change="onSwitch(keyOf(p), $event)"></cu-switch>
+							<cu-number-box v-if="propKind(p) == 'number'" :value="numOf(keyOf(p))" :min="0" :max="99999999" @change="onNumber(keyOf(p), $event)"></cu-number-box>
+							<cu-input v-if="propKind(p) == 'string'" :value="strOf(keyOf(p))" @change="onText(keyOf(p), $event)"></cu-input>
+						</view>
+					</view>
+				</view>
+
+				<view class="shop-pg__group">
+					<text class="shop-pg__label">数据档位</text>
+					<view class="shop-pg__row">
+						<view v-for="(d, di) in dataModeLabels" :key="di" :class="selClass(dataMode == di, 'shop-pg__btn')" @tap="pickDataMode(di)">
+							<text :class="selClass(dataMode == di, 'shop-pg__btn-t')">{{ d }}</text>
+						</view>
+					</view>
+					<text class="shop-pg__echo">正常 / 空 / 长文本 / 错误 = mock() / Empty() / Boundary() / Error()；无对应取数函数的件回落正常档。</text>
+				</view>
+
+				<view class="shop-pg__group">
+					<text class="shop-pg__label">事件日志</text>
+					<view class="shop-pg__row">
+						<view class="shop-pg__btn" @tap="clearEvents">
+							<text class="shop-pg__btn-t">清空</text>
+						</view>
+						<view class="shop-pg__btn" @tap="copyEvents">
+							<text class="shop-pg__btn-t">复制</text>
+						</view>
+					</view>
+					<text class="shop-pg__echo">共 {{ eventLogs.length }} 条（最多 50 条，新行在上）</text>
+					<view v-if="eventLogs.length == 0" class="shop-pg__empty">
+						<text class="shop-pg__empty-t">— 尚无事件，点上方预览区的组件 —</text>
+					</view>
+					<view v-for="(l, li) in eventLogs" :key="li" class="shop-pg__log">
+						<text class="shop-pg__log-t">{{ l }}</text>
+					</view>
+				</view>
+
+				<view class="shop-pg__group">
+					<text class="shop-pg__label">代码片段</text>
+					<view class="shop-pg__row">
+						<view class="shop-pg__btn" @tap="copySnippet">
+							<text class="shop-pg__btn-t">复制片段</text>
+						</view>
+					</view>
+					<view class="shop-pg__code">
+						<text class="shop-pg__code-t">{{ snippetText }}</text>
+					</view>
+				</view>
+
+				<view class="shop-pg__group">
+					<text class="shop-pg__label">主题模式</text>
+					<view class="shop-pg__row">
+						<view v-for="(m, mi) in modeList" :key="mi" :class="selClass(isMode(mi), 'shop-pg__btn')" @tap="pickMode(mi)">
+							<text :class="selClass(isMode(mi), 'shop-pg__btn-t')">{{ m }}</text>
+						</view>
+					</view>
+					<text class="shop-pg__label shop-pg__label--sub">品牌色</text>
+					<view class="shop-pg__row">
+						<view v-for="(b, bi) in brandList" :key="bi" class="shop-pg__brand" @tap="pickBrand(b)">
+							<view :class="brandDotClass(b)"></view>
+							<text class="shop-pg__brand-t">{{ brandLabels[bi] }}</text>
+						</view>
+					</view>
+				</view>
+
+				<view class="shop-pg__group">
+					<text class="shop-pg__label">语言</text>
+					<view class="shop-pg__row">
+						<view :class="selClass(isLocale('zh-Hans'), 'shop-pg__btn')" @tap="pickLocale('zh-Hans')">
+							<text :class="selClass(isLocale('zh-Hans'), 'shop-pg__btn-t')">中文</text>
+						</view>
+						<view :class="selClass(isLocale('en'), 'shop-pg__btn')" @tap="pickLocale('en')">
+							<text :class="selClass(isLocale('en'), 'shop-pg__btn-t')">English</text>
+						</view>
+					</view>
+					<text class="shop-pg__echo">cuShopT('shop.common.confirm') = {{ confirmText }}</text>
+				</view>
+
+				<view class="shop-pg__group">
+					<text class="shop-pg__label">货币</text>
+					<view class="shop-pg__row">
+						<view v-for="(s, si) in symbolList" :key="si" :class="selClass(isCurrency(s), 'shop-pg__btn')" @tap="pickCurrency(s)">
+							<text :class="selClass(isCurrency(s), 'shop-pg__btn-t')">{{ s }}</text>
+						</view>
+					</view>
+					<text class="shop-pg__echo">formatFen(12345678, true, currency) = {{ amountText }}</text>
+				</view>
+
+				<view class="shop-pg__group">
+					<text class="shop-pg__label">日期格式</text>
+					<view class="shop-pg__row">
+						<view v-for="(p, pi) in patternList" :key="pi" :class="selClass(isDate(p), 'shop-pg__btn')" @tap="pickDate(p)">
+							<text :class="selClass(isDate(p), 'shop-pg__btn-t')">{{ p }}</text>
+						</view>
+					</view>
+					<text class="shop-pg__echo">formatDate(now, dateFormat) = {{ dateSample }}</text>
+				</view>
+
+				<view class="shop-pg__sum">
+					<text class="shop-pg__label">当前配置摘要</text>
+					<text class="shop-pg__sum-line">locale = {{ localeText }}</text>
+					<text class="shop-pg__sum-line">currency = {{ currencyText }}</text>
+					<text class="shop-pg__sum-line">dateFormat = {{ dateFormatText }}</text>
+					<text class="shop-pg__sum-line">defaultImage = {{ imageText }}</text>
+				</view>
+			</view>
+		</cu-shop-config-provider>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import CuShopConfigProvider from '@/pages/shop/components/cu-shop-config-provider/cu-shop-config-provider.uvue'
+	import CuShopGoodsCard from '@/pages/shop/components/cu-shop-goods-card/cu-shop-goods-card.uvue'
+	import CuShopSku from '@/pages/shop/components/cu-shop-sku/cu-shop-sku.uvue'
+	import CuShopAddress from '@/pages/shop/components/cu-shop-address/cu-shop-address.uvue'
+	import CuShopOrderCard from '@/pages/shop-order/components/cu-shop-order-card/cu-shop-order-card.uvue'
+	import CuShopChatWindow from '@/pages/shop-order/components/cu-shop-chat-window/cu-shop-chat-window.uvue'
+	import CuShopMemberCard from '@/pages/shop-order/components/cu-shop-member-card/cu-shop-member-card.uvue'
+	// R12-1 试玩台：七段（组件选择 / 实时预览 / 属性编辑器 / 数据档位 / 事件日志 / 代码片段 / 主题语言货币日期配置）。
+	// 6 件试玩组件的 props 与 events 全部显式绑定（88 项），可编辑项清单从 catalog 生成物读取，页面不写死字段表；
+	// 标量值一律用显式 ref 承载，setScalar 走 slug + ':' + name 的 switch 分支（39 条，与 catalog editable 总数相等），
+	// 不用动态属性赋值（uni-app x 编译期无法保证响应式）。
+	import { cuThemeRootClass, cuThemeMode, cuThemeBrand, setThemeMode, setThemeBrand, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+	import { cuLocale, cuSetLocale } from '../../uni_modules/colorui-x/store/locale.uts'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+	import { shopCurrencySymbol, shopDateFormat, shopDefaultImage } from '@/common/shop/store/shop-config.uts'
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { formatDate } from '../../uni_modules/colorui-x/utils/date.uts'
+	import { shopCatalogJson } from '@/common/shop/examples/mock/catalog.generated.uts'
+	import { mockGoods, mockGoodsEmpty, mockGoodsBoundary, mockGoodsError, mockSku, mockSkuEmpty, mockSkuBoundary, mockSkuError, mockAddressList, mockAddressBoundary, mockAddressError, mockOrder, mockOrderEmpty, mockOrderBoundary, mockOrderError, mockChat, mockChatEmpty, mockChatBoundary, mockChatError, mockMember, mockMemberEmpty, mockMemberBoundary, mockMemberError } from '@/common/shop/examples/mock/index.uts'
+
+	// 三档外观与六种品牌色的顺序是契约（与 store/theme.uts 的 cuThemeModeList / cuThemeBrandList 一致）
+	const modeList: string[] = ['浅色', '深色', '跟随系统']
+	const modeKeys: string[] = ['light', 'dark', 'auto']
+	const brandList: string[] = ['blue', 'purple', 'cyan', 'green', 'orange', 'pink']
+	const brandLabels: string[] = ['蓝', '紫', '青', '绿', '橙', '粉']
+	const symbolList: string[] = ['¥', '$', '€']
+	const patternList: string[] = ['YYYY-MM-DD HH:mm', 'MM-DD HH:mm']
+
+	// 试玩台 6 件（每板块 1 件，覆盖卡片 / 弹窗 / 表单 / 列表 / 会话 / 会员六类形态；偏差登记见推进表 §11.1）
+	const pgSlugs: string[] = ['goods-card', 'sku', 'address', 'order-card', 'chat-window', 'member-card']
+	const dataModeLabels: string[] = ['正常', '空', '长文本', '错误']
+	// btnOptions / regionData / selected / actions 四件无 mock 取数源（见台账 230）：
+	// btnOptions 取组件演示页同值的操作码数组，其余三个取空数组（组件按内置口径回落）。
+	const btnCodes: Array<any> = ['confirm', 'cart', 'buy']
+	const emptyRows: Array<any> = []
+
+	const catalogRoot: UTSJSONObject = JSON.parseObject(shopCatalogJson)!
+	const catalogComponents: UTSJSONObject = catalogRoot.getJSON('components')!
+
+	const locale = ref<string>(cuLocale.value)
+	const currencySymbol = ref<string>(shopCurrencySymbol.value)
+	const dateFormat = ref<string>(shopDateFormat.value)
+	const defaultImage = ref<string>(shopDefaultImage.value)
+	const tab = ref<number>(0)
+	const dataMode = ref<number>(0)
+	const eventLogs = ref<Array<string>>([])
+
+	// —— 39 个 editable 标量（前 8 项进编辑器，超出项仍绑 ref 的默认值）——
+	const gcTitle = ref<string>('')
+	const gcPrice = ref<string>('')
+	const gcShopName = ref<string>('')
+	const gcShowType = ref<string>('full-line')
+	const gcTitleLines = ref<number>(2)
+	const gcImgTag = ref<string>('')
+	const gcTitleTag = ref<string>('')
+	const gcIsNeedPrice = ref<boolean>(true)
+	const gcImgTagDirection = ref<string>('top-left')
+	const skVisible = ref<boolean>(false)
+	const skStepperMax = ref<number>(99999)
+	const skStepperMin = ref<number>(1)
+	const skStepperTitle = ref<string>('')
+	const skBtnExtraText = ref<string>('')
+	const skBuyText = ref<string>('')
+	const skAddCartText = ref<string>('')
+	const skConfirmText = ref<string>('')
+	const adShow = ref<boolean>(false)
+	const adType = ref<string>('custom')
+	const adIsShowCustomAddress = ref<boolean>(true)
+	const adLoading = ref<boolean>(false)
+	const adCustomAddressTitle = ref<string>('')
+	const adExistAddressTitle = ref<string>('')
+	const adCustomAndExistTitle = ref<string>('')
+	const adHeight = ref<number>(200)
+	const adDefaultIcon = ref<string>('')
+	const adSelectedIcon = ref<string>('')
+	const adCloseBtnIcon = ref<string>('')
+	const adBackBtnIcon = ref<string>('')
+	const adBottom = ref<boolean>(false)
+	const adCloseOnClickOverlay = ref<boolean>(true)
+	const ocShowActions = ref<boolean>(true)
+	const ocCollapseAfter = ref<number>(3)
+	const ocCountdown = ref<number>(0)
+	const ocClickable = ref<boolean>(true)
+	const ocLoading = ref<boolean>(false)
+	const cwSelfId = ref<string>('user-1001')
+	const cwServiceName = ref<string>('')
+	const cwLoading = ref<boolean>(false)
+	const cwHasMore = ref<boolean>(false)
+	const cwShowInput = ref<boolean>(true)
+	const cwPlaceholder = ref<string>('')
+	const cwKeyboardHeight = ref<number>(0)
+	const mcShowBenefits = ref<boolean>(true)
+	const mcShowUpgrade = ref<boolean>(true)
+	const mcLoading = ref<boolean>(false)
+
+	const themeClass = computed((): string => cuThemeRootClass())
+	const confirmText = computed((): string => cuShopT('shop.common.confirm'))
+	const amountText = computed((): string => formatFen(12345678, true, shopCurrencySymbol.value))
+	const dateSample = computed((): string => formatDate(Date.now(), shopDateFormat.value))
+	const localeText = computed((): string => cuLocale.value)
+	const currencyText = computed((): string => shopCurrencySymbol.value)
+	const dateFormatText = computed((): string => shopDateFormat.value)
+	const imageText = computed((): string => shopDefaultImage.value == '' ? '（空）' : shopDefaultImage.value)
+	const currentSlug = computed((): string => pgSlugs[tab.value])
+
+	const pgGoods = computed((): UTSJSONObject => {
+		if (dataMode.value == 1) { return mockGoodsEmpty() }
+		if (dataMode.value == 2) { return mockGoodsBoundary() }
+		if (dataMode.value == 3) { return mockGoodsError() }
+		return mockGoods()
+	})
+	const pgSkuData = computed((): UTSJSONObject => {
+		if (dataMode.value == 1) { return mockSkuEmpty() }
+		if (dataMode.value == 2) { return mockSkuBoundary() }
+		if (dataMode.value == 3) { return mockSkuError() }
+		return mockSku()
+	})
+	const pgBtnOptions = computed((): Array<any> => btnCodes)
+	const pgAddressSelected = computed((): Array<any> => emptyRows)
+	const pgRegionData = computed((): Array<any> => emptyRows)
+	const pgOrderActions = computed((): Array<any> => emptyRows)
+	const pgExistAddress = computed((): Array<any> => {
+		if (dataMode.value == 1) { return mockAddressList(0) }
+		if (dataMode.value == 2) { return [mockAddressBoundary()] }
+		if (dataMode.value == 3) { return [mockAddressError()] }
+		return mockAddressList(3)
+	})
+	const pgOrder = computed((): UTSJSONObject => {
+		if (dataMode.value == 1) { return mockOrderEmpty() }
+		if (dataMode.value == 2) { return mockOrderBoundary() }
+		if (dataMode.value == 3) { return mockOrderError() }
+		return mockOrder()
+	})
+	const pgChatData = computed((): UTSJSONObject => {
+		if (dataMode.value == 1) { return mockChatEmpty() }
+		if (dataMode.value == 2) { return mockChatBoundary() }
+		if (dataMode.value == 3) { return mockChatError() }
+		return mockChat()
+	})
+	const pgChatMessages = computed((): Array<any> => {
+		const out: Array<any> = []
+		const raw = pgChatData.value.getArray('messages')
+		if (raw == null) { return out }
+		for (let i = 0; i < raw.length; i++) {
+			out.push(raw[i] as any)
+		}
+		return out
+	})
+	const pgMember = computed((): UTSJSONObject => {
+		if (dataMode.value == 1) { return mockMemberEmpty() }
+		if (dataMode.value == 2) { return mockMemberBoundary() }
+		if (dataMode.value == 3) { return mockMemberError() }
+		return mockMember()
+	})
+
+	// 编辑器清单：当前件 catalog 里 editable=true 的前 8 项
+	const editableList = computed((): Array<UTSJSONObject> => {
+		const out: Array<UTSJSONObject> = []
+		const comp = catalogComponents.getJSON(currentSlug.value)
+		if (comp == null) { return out }
+		const props = comp.getArray('props')
+		if (props == null) { return out }
+		for (let i = 0; i < props.length; i++) {
+			const p = props[i] as UTSJSONObject
+			if (p.getBoolean('editable', false)) {
+				out.push(p)
+				if (out.length >= 8) { break }
+			}
+		}
+		return out
+	})
+	function strOf(key: string): string {
+		if (key == 'goods-card:title') { return gcTitle.value }
+		if (key == 'goods-card:price') { return gcPrice.value }
+		if (key == 'goods-card:shopName') { return gcShopName.value }
+		if (key == 'goods-card:showType') { return gcShowType.value }
+		if (key == 'goods-card:imgTag') { return gcImgTag.value }
+		if (key == 'goods-card:titleTag') { return gcTitleTag.value }
+		if (key == 'sku:stepperTitle') { return skStepperTitle.value }
+		if (key == 'sku:btnExtraText') { return skBtnExtraText.value }
+		if (key == 'sku:buyText') { return skBuyText.value }
+		if (key == 'sku:addCartText') { return skAddCartText.value }
+		if (key == 'sku:confirmText') { return skConfirmText.value }
+		if (key == 'address:type') { return adType.value }
+		if (key == 'address:customAddressTitle') { return adCustomAddressTitle.value }
+		if (key == 'address:existAddressTitle') { return adExistAddressTitle.value }
+		if (key == 'address:customAndExistTitle') { return adCustomAndExistTitle.value }
+		if (key == 'chat-window:selfId') { return cwSelfId.value }
+		if (key == 'chat-window:serviceName') { return cwServiceName.value }
+		if (key == 'chat-window:placeholder') { return cwPlaceholder.value }
+		return ''
+	}
+
+	function boolOf(key: string): boolean {
+		if (key == 'goods-card:isNeedPrice') { return gcIsNeedPrice.value }
+		if (key == 'sku:visible') { return skVisible.value }
+		if (key == 'address:show') { return adShow.value }
+		if (key == 'address:isShowCustomAddress') { return adIsShowCustomAddress.value }
+		if (key == 'address:loading') { return adLoading.value }
+		if (key == 'order-card:showActions') { return ocShowActions.value }
+		if (key == 'order-card:clickable') { return ocClickable.value }
+		if (key == 'order-card:loading') { return ocLoading.value }
+		if (key == 'chat-window:loading') { return cwLoading.value }
+		if (key == 'chat-window:hasMore') { return cwHasMore.value }
+		if (key == 'chat-window:showInput') { return cwShowInput.value }
+		if (key == 'member-card:showBenefits') { return mcShowBenefits.value }
+		if (key == 'member-card:showUpgrade') { return mcShowUpgrade.value }
+		if (key == 'member-card:loading') { return mcLoading.value }
+		return false
+	}
+
+	function numOf(key: string): number {
+		if (key == 'goods-card:titleLines') { return gcTitleLines.value }
+		if (key == 'sku:stepperMax') { return skStepperMax.value }
+		if (key == 'sku:stepperMin') { return skStepperMin.value }
+		if (key == 'address:height') { return adHeight.value }
+		if (key == 'order-card:collapseAfter') { return ocCollapseAfter.value }
+		if (key == 'order-card:countdown') { return ocCountdown.value }
+		if (key == 'chat-window:keyboardHeight') { return cwKeyboardHeight.value }
+		return 0
+	}
+
+	function buildSnippet(slug: string): string {
+		const comp = catalogComponents.getJSON(slug)
+		if (comp == null) {
+			return '<cu-shop-' + slug + ' />'
+		}
+		let tag = '<cu-shop-' + slug
+		let used = 0
+		const props = comp.getArray('props')
+		if (props != null) {
+			for (let i = 0; i < props.length; i++) {
+				const p = props[i] as UTSJSONObject
+				if (!p.getBoolean('editable', false)) {
+					continue
+				}
+				if (used >= 8) {
+					break
+				}
+				used = used + 1
+				const name = p.getString('name', '')
+				tag = tag + ' :' + name + '="' + strOf(slug + ':' + name) + '"'
+			}
+		}
+		const events = comp.getArray('events')
+		if (events != null) {
+			for (let i = 0; i < events.length; i++) {
+				const e = events[i] as UTSJSONObject
+				tag = tag + ' @' + e.getString('name', '') + '="onEvent"'
+			}
+		}
+		const head = '// 数据 props 见 examples/snippets/' + slug + '.uvue.txt'
+		return head + '\n' + tag + ' />'
+	}
+
+	const snippetText = computed((): string => buildSnippet(currentSlug.value))
+
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+
+	function propName(p: UTSJSONObject): string {
+		return p.getString('name', '')
+	}
+
+	function propKind(p: UTSJSONObject): string {
+		return p.getString('kind', '')
+	}
+
+	function propLabel(p: UTSJSONObject): string {
+		return propName(p) + '（' + propKind(p) + '）'
+	}
+
+	// 复合键 = slug + ':' + prop 名，与 setScalar 的 switch 口径一致
+	function keyOf(p: UTSJSONObject): string {
+		return currentSlug.value + ':' + propName(p)
+	}
+
+
+
+
+	// 39 条分支 = 6 件 editable 项总数（推进表 R12-1 验收 4 用 shop-catalog.mjs --check 核对）
+	function parseNum(value: string): number {
+		const n = parseFloat(value)
+		if (isNaN(n)) {
+			return 0
+		}
+		return Math.round(n)
+	}
+
+	function setScalar(key: string, value: string) {
+		switch (key) {
+			case 'goods-card:title':
+				gcTitle.value = value
+				break
+			case 'goods-card:price':
+				gcPrice.value = value
+				break
+			case 'goods-card:shopName':
+				gcShopName.value = value
+				break
+			case 'goods-card:showType':
+				gcShowType.value = value
+				break
+			case 'goods-card:titleLines':
+				gcTitleLines.value = parseNum(value)
+				break
+			case 'goods-card:imgTag':
+				gcImgTag.value = value
+				break
+			case 'goods-card:titleTag':
+				gcTitleTag.value = value
+				break
+			case 'goods-card:isNeedPrice':
+				gcIsNeedPrice.value = value == 'true'
+				break
+			case 'sku:visible':
+				skVisible.value = value == 'true'
+				break
+			case 'sku:stepperMax':
+				skStepperMax.value = parseNum(value)
+				break
+			case 'sku:stepperMin':
+				skStepperMin.value = parseNum(value)
+				break
+			case 'sku:stepperTitle':
+				skStepperTitle.value = value
+				break
+			case 'sku:btnExtraText':
+				skBtnExtraText.value = value
+				break
+			case 'sku:buyText':
+				skBuyText.value = value
+				break
+			case 'sku:addCartText':
+				skAddCartText.value = value
+				break
+			case 'sku:confirmText':
+				skConfirmText.value = value
+				break
+			case 'address:show':
+				adShow.value = value == 'true'
+				break
+			case 'address:type':
+				adType.value = value
+				break
+			case 'address:isShowCustomAddress':
+				adIsShowCustomAddress.value = value == 'true'
+				break
+			case 'address:loading':
+				adLoading.value = value == 'true'
+				break
+			case 'address:customAddressTitle':
+				adCustomAddressTitle.value = value
+				break
+			case 'address:existAddressTitle':
+				adExistAddressTitle.value = value
+				break
+			case 'address:customAndExistTitle':
+				adCustomAndExistTitle.value = value
+				break
+			case 'address:height':
+				adHeight.value = parseNum(value)
+				break
+			case 'order-card:showActions':
+				ocShowActions.value = value == 'true'
+				break
+			case 'order-card:collapseAfter':
+				ocCollapseAfter.value = parseNum(value)
+				break
+			case 'order-card:countdown':
+				ocCountdown.value = parseNum(value)
+				break
+			case 'order-card:clickable':
+				ocClickable.value = value == 'true'
+				break
+			case 'order-card:loading':
+				ocLoading.value = value == 'true'
+				break
+			case 'chat-window:selfId':
+				cwSelfId.value = value
+				break
+			case 'chat-window:serviceName':
+				cwServiceName.value = value
+				break
+			case 'chat-window:loading':
+				cwLoading.value = value == 'true'
+				break
+			case 'chat-window:hasMore':
+				cwHasMore.value = value == 'true'
+				break
+			case 'chat-window:showInput':
+				cwShowInput.value = value == 'true'
+				break
+			case 'chat-window:placeholder':
+				cwPlaceholder.value = value
+				break
+			case 'chat-window:keyboardHeight':
+				cwKeyboardHeight.value = parseNum(value)
+				break
+			case 'member-card:showBenefits':
+				mcShowBenefits.value = value == 'true'
+				break
+			case 'member-card:showUpgrade':
+				mcShowUpgrade.value = value == 'true'
+				break
+			case 'member-card:loading':
+				mcLoading.value = value == 'true'
+				break
+			default:
+				break
+		}
+	}
+
+
+	function onSwitch(key: string, value: any | null) {
+		setScalar(key, value != null && (value as boolean) ? 'true' : 'false')
+	}
+
+	function onText(key: string, value: any | null) {
+		setScalar(key, value == null ? '' : (value as string))
+	}
+
+	function onNumber(key: string, payload: any | null) {
+		if (payload == null) {
+			return
+		}
+		setScalar(key, (payload as UTSJSONObject).getString('value', '0'))
+	}
+
+	function logEvent(slug: string, name: string, detail: string) {
+		const line = formatDate(Date.now(), 'HH:mm:ss') + ' ' + slug + '.' + name + (detail == '' ? '' : ' ' + detail)
+		const next: Array<string> = []
+		next.push(line)
+		const old = eventLogs.value
+		for (let i = 0; i < old.length && i < 49; i++) {
+			next.push(old[i])
+		}
+		eventLogs.value = next
+	}
+
+	function onEvent(slug: string, name: string) {
+		logEvent(slug, name, '')
+	}
+
+	function onEventObj(slug: string, name: string, payload: any | null) {
+		logEvent(slug, name, payload == null ? '' : JSON.stringify(payload))
+	}
+
+	function onEventNum(slug: string, name: string, payload: any | null) {
+		logEvent(slug, name, payload == null ? '' : (payload as number).toString())
+	}
+
+	function onEventStr(slug: string, name: string, payload: any | null) {
+		logEvent(slug, name, payload == null ? '' : (payload as string))
+	}
+
+	function clearEvents() {
+		eventLogs.value = []
+	}
+
+	function eventsText(): string {
+		const old = eventLogs.value
+		let out = ''
+		for (let i = 0; i < old.length; i++) {
+			out = out + old[i] + '\n'
+		}
+		return out
+	}
+
+	function copyEvents() {
+		uni.setClipboardData({ data: eventsText() })
+	}
+
+	function copySnippet() {
+		uni.setClipboardData({ data: snippetText.value })
+	}
+
+	// 片段只写 editable 标量（数组 / 对象 / mixin 不进片段）
+
+	function selClass(on: boolean, base: string): string {
+		return on ? base + ' ' + base + '--on' : base
+	}
+
+	function isMode(i: number): boolean {
+		return cuThemeMode.value == modeKeys[i]
+	}
+
+	function isLocale(v: string): boolean {
+		return locale.value == v
+	}
+
+	function isCurrency(s: string): boolean {
+		return currencySymbol.value == s
+	}
+
+	function isDate(p: string): boolean {
+		return dateFormat.value == p
+	}
+
+	function brandDotClass(b: string): string {
+		const cls = 'shop-pg__brand-dot shop-pg__brand-dot--' + b
+		if (cuThemeBrand.value == b) {
+			return cls + ' shop-pg__brand-dot--on'
+		}
+		return cls
+	}
+
+	function pickTab(i: number) {
+		tab.value = i
+	}
+
+	function pickDataMode(i: number) {
+		dataMode.value = i
+	}
+
+	function pickMode(i: number) {
+		setThemeMode(modeKeys[i])
+		applyThemeNavigationBar()
+	}
+
+	function pickBrand(b: string) {
+		setThemeBrand(b)
+	}
+
+	function pickLocale(v: string) {
+		locale.value = v
+		cuSetLocale(v)
+	}
+
+	function pickCurrency(s: string) {
+		currencySymbol.value = s
+	}
+
+	function pickDate(p: string) {
+		dateFormat.value = p
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-pg {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+	.shop-pg__body {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-base;
+	}
+
+	.shop-pg__head {
+		display: flex;
+		flex-direction: column;
+		margin-bottom: $cu-space-sm;
+	}
+
+	.shop-pg__title {
+		font-size: $cu-font-size-xl;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-pg__sub {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-pg__group {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		border-radius: $cu-radius-md;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-pg__label {
+		font-size: $cu-font-size-md;
+		color: $cu-text-main;
+	}
+
+	.shop-pg__label--sub {
+		margin-top: $cu-space-sm;
+	}
+
+	.shop-pg__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-pg__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: $cu-space-xs $cu-space-sm;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-pg__btn--on {
+		background-color: $cu-color-blue;
+	}
+
+	.shop-pg__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-pg__btn-t--on {
+		color: $cu-color-white;
+	}
+
+	.shop-pg__stage {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-pg__field {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $cu-space-xs;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+		border-bottom-width: 1rpx;
+		border-bottom-style: solid;
+		border-bottom-color: $cu-border-light;
+	}
+
+	.shop-pg__field-k {
+		width: 40%;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-pg__field-c {
+		display: flex;
+		flex-direction: row;
+		flex: 1;
+		align-items: center;
+	}
+
+	.shop-pg__log {
+		display: flex;
+		flex-direction: row;
+		margin-top: 4rpx;
+	}
+
+	.shop-pg__log-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-pg__empty {
+		display: flex;
+		flex-direction: row;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-pg__empty-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-pg__code {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-xs;
+		padding: $cu-space-sm;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-skeleton;
+	}
+
+	.shop-pg__code-t {
+		font-family: monospace;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-main;
+	}
+
+	.shop-pg__echo {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-pg__brand {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		width: 33.33%;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-pg__brand-dot {
+		width: 44rpx;
+		height: 44rpx;
+		border-width: 4rpx;
+		border-style: solid;
+		border-color: $cu-bg-surface;
+		border-radius: $cu-radius-circle;
+	}
+
+	.shop-pg__brand-dot--on {
+		border-color: $cu-text-main;
+	}
+
+	.shop-pg__brand-dot--blue {
+		background-color: $cu-color-blue;
+	}
+
+	.shop-pg__brand-dot--purple {
+		background-color: $cu-color-purple;
+	}
+
+	.shop-pg__brand-dot--cyan {
+		background-color: $cu-color-cyan;
+	}
+
+	.shop-pg__brand-dot--green {
+		background-color: $cu-color-green;
+	}
+
+	.shop-pg__brand-dot--orange {
+		background-color: $cu-color-orange;
+	}
+
+	.shop-pg__brand-dot--pink {
+		background-color: $cu-color-pink;
+	}
+
+	.shop-pg__brand-t {
+		margin-top: 4rpx;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-pg__sum {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		border-radius: $cu-radius-md;
+		background-color: $cu-bg-skeleton;
+	}
+
+	.shop-pg__sum-line {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+</style>

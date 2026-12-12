@@ -1,0 +1,235 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">单选组</text>
+				<text class="demo__sub">互斥选中管理</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-radio-group</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">排列</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-radio-group :value="cur" placement="row" @change="onPick">
+						<cu-radio name="r1" label="横向一"></cu-radio>
+						<cu-radio name="r2" label="横向二"></cu-radio>
+					</cu-radio-group>
+					<view class="cux-sec__gap"></view>
+					<cu-radio-group :value="cur" placement="column" @change="onPick">
+						<cu-radio name="c1" label="纵向一"></cu-radio>
+						<cu-radio name="c2" label="纵向二"></cu-radio>
+					</cu-radio-group>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">placement 横排与竖排两档。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">参数下发</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-radio-group :value="cur" shape="square" :size="18" activeColor="#0081ff" placement="column" @change="onPick">
+						<cu-radio name="n1" label="组 shape=square / size=18 下发 ⇒ 方形 36rpx"></cu-radio>
+						<cu-radio name="n2" label="点我选中后底色取组的 activeColor"></cu-radio>
+					</cu-radio-group>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">shape、size、activeColor 由组统一下发给子件。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">组级事件</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-radio-group :value="cur" placement="column" @change="onGroupChange" @input="onGroupInput">
+						<cu-radio name="g1" label="第一项"></cu-radio>
+						<cu-radio name="g2" label="第二项"></cu-radio>
+					</cu-radio-group>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">change 与 input 两条事件的真实触发。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">外部改值</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-radio-group :value="cur" placement="row" @change="onPick">
+						<cu-radio name="e1" label="受控项一"></cu-radio>
+						<cu-radio name="e2" label="受控项二"></cu-radio>
+					</cu-radio-group>
+					<view class="cux-sec__gap"></view>
+					<cu-button text="父级把 value 设为 e2" type="primary" @click="forceE2"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">页级改写 value，子件选中态跟着变。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">边界</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-radio-group placement="row"></cu-radio-group>
+					<view class="cux-sec__gap"></view>
+					<cu-radio-group :value="cur" placement="column" @change="onPick">
+						<cu-radio name="x1" label="value=zzz：本组没有任何项匹配，应全部未选中"></cu-radio>
+					</cu-radio-group>
+					<view class="cux-sec__gap"></view>
+					<cu-button text="把 value 设成组里不存在的 zzz" type="primary" @click="forceNone"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<cu-radio-group value="x2" placement="row">
+						<cu-radio name="x2" label="这是一段很长的单选文案用来观察组内换行与挤压表现表现表现"></cu-radio>
+						<cu-radio name="x3" label="短"></cu-radio>
+					</cu-radio-group>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">空组、取值不在子件里、超长文案三种。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">自定义样式</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-radio-group :value="cur" :customStyle="styleDemo" placement="column">
+						<cu-radio name="m1" label="customStyle 给外边距"></cu-radio>
+					</cu-radio-group>
+					<view class="cux-sec__gap"></view>
+					<cu-radio-group :value="cur" customClass="demo__custom-group" placement="column">
+						<cu-radio name="m2" label="customClass 追加到根类末位"></cu-radio>
+					</cu-radio-group>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customStyle 与 customClass 叠加生效。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">未消费项</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">已声明但未接线的条目。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现 v2.0.38 的单选框组（20 条 props / 2 条 emits）。本仓已用 provide/inject 接通父子通道：组持有唯一 value，子件读组值推导选中态、点击经注入回调回写；value / change / input 全部生效（限制 35 已关闭）。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-radio-group demo（波次 2 C2 批）—— 覆盖 20 条 props 与组级 value/change 的受控闭环
+	// 取证来源：components/cu-radio-group/cu-radio-group.uvue 模板 :1-5、props :21-48、provide :111-121
+	const cur = ref('r1')
+	const groupEcho = ref('（尚未触发组事件）')
+
+	function onPick(v: string) {
+		cur.value = v
+	}
+
+	function onGroupChange(v: string) {
+		groupEcho.value = '组的 @change 载荷 =「' + v + '」'
+	}
+
+	function onGroupInput(v: string) {
+		groupEcho.value = '组的 @input 载荷 =「' + v + '」'
+	}
+
+	function forceE2() {
+		cur.value = 'e2'
+	}
+
+	function forceNone() {
+		cur.value = 'zzz'
+	}
+
+	const styleDemo: UTSJSONObject = { 'margin-top': '20rpx', 'margin-bottom': '20rpx' }
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.demo__echo {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+
+	/* customClass 用例：给组根追加一圈品牌蓝描边 */
+	.demo__custom-group {
+		border-width: 1px;
+		border-style: solid;
+		border-color: $cu-color-blue;
+	}
+</style>

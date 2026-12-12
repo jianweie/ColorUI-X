@@ -1,0 +1,186 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认</text></view>
+					<view class="shop-demo__btn" @tap="applyActive"><text class="shop-demo__btn-t">已选</text></view>
+					<view class="shop-demo__btn" @tap="applyNoRange"><text class="shop-demo__btn-t">无精确区间</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空数据</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">日期与时段读 mockDelivery().dates（含 startAt/endAt）；无精确区间档把 startAt/endAt 清空做对照。精确区间只取 ISO 串第 12–16 位的时分，不换算时区。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">点可选时段发 select（当前时段对象）；禁用时段与禁用日的时段只置灰、不发事件；只按 isDisabled / isAvailable 渲染，不过滤过期。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-delivery-datetime-accurate :data="data" :activeKey="activeKey" @select="onSelect"></cu-shop-delivery-datetime-accurate>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R6-2 演示页：delivery-datetime-accurate（默认 / 已选 / 无精确区间 / 空数据 / 暗黑 / 品牌色）。
+	import CuShopDeliveryDatetimeAccurate from '@/pages/shop/components/cu-shop-delivery-datetime-accurate/cu-shop-delivery-datetime-accurate.uvue'
+	import { mockDelivery } from '@/common/shop/examples/mock/index.uts'
+
+	const baseDates = mockDelivery().getArray('dates')! as Array<any>
+	const emptyDates: Array<any> = []
+
+	function rangeFreeDates(): Array<any> {
+		const out: Array<any> = []
+		for (let i = 0; i < baseDates.length; i++) {
+			const copy = JSON.parseObject(JSON.stringify(baseDates[i]))!
+			const slots = copy.getArray('slots')! as Array<any>
+			for (let j = 0; j < slots.length; j++) {
+				const slot = slots[j] as UTSJSONObject
+				slot.set('startAt', '')
+				slot.set('endAt', '')
+			}
+			out.push(copy)
+		}
+		return out
+	}
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const data = ref<Array<any>>(baseDates)
+	const activeKey = ref<string>('')
+
+	function resetAll(): void {
+		themeClass.value = ''
+		data.value = baseDates
+		activeKey.value = ''
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认（日期 → 时段 → 精确区间）'
+	}
+
+	function applyActive(): void {
+		resetAll()
+		activeKey.value = 'slot-1101-1900'
+		echoText.value = '档位：已选 slot-1101-1900（加价 ¥5.00）'
+	}
+
+	function applyNoRange(): void {
+		resetAll()
+		data.value = rangeFreeDates()
+		echoText.value = '档位：无精确区间（startAt/endAt 为空，第三段不渲染）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		data.value = emptyDates
+		echoText.value = '档位：空数据'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function onSelect(item: UTSJSONObject): void {
+		echoText.value = 'select（' + item.getString('id', '') + ' · ' + item.getString('startAt', '') + '）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

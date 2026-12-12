@@ -1,0 +1,231 @@
+<template>
+	<cu-popup :show="props.show" mode="bottom" round="24rpx" :closeOnClickOverlay="props.closeOnClickOverlay"
+		:safeAreaInsetBottom="true" @close="onPopupClose" @open="onPopupOpen" @click="onPopupClick">
+		<view :class="rootClass" :style="[customStyle]">
+			<view class="cu-shop-order-remark__header">
+				<slot name="title">
+					<text class="cu-shop-order-remark__title">{{ titleText }}</text>
+				</slot>
+			</view>
+
+			<view class="cu-shop-order-remark__body">
+				<cu-textarea :value="remarkValue" :placeholder="placeholderText" :height="140" :maxlength="props.maxLength"
+					:count="true" border="none" @input="onTextInput"></cu-textarea>
+			</view>
+
+			<view v-if="props.recommendTags.length > 0" class="cu-shop-order-remark__tags">
+				<view class="cu-shop-order-remark__tag-title-row">
+					<slot name="tagTitle">
+						<text class="cu-shop-order-remark__tag-title">{{ tagTitleText }}</text>
+					</slot>
+				</view>
+				<view class="cu-shop-order-remark__tag-list">
+					<view v-for="(tag, index) in props.recommendTags" :key="index" class="cu-shop-order-remark__tag"
+						hover-class="cu-shop-order-remark__tag--hover" @tap="onTagTap(tag, index)">
+						<text class="cu-shop-order-remark__tag-t">{{ tagOf(tag) }}</text>
+					</view>
+				</view>
+			</view>
+
+			<view class="cu-shop-order-remark__footer">
+				<view class="cu-shop-order-remark__submit" hover-class="cu-shop-order-remark__submit--hover"
+					@tap="onSubmit">
+					<text class="cu-shop-order-remark__submit-t">{{ submitText }}</text>
+				</view>
+			</view>
+		</view>
+	</cu-popup>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-order-remark —— 订单备注（R5-1，参考 OrderRemark）。
+	// 契约：9 条数据 props（visible 改名 show）+ 4 条 mixin；事件 clickOverlay / close / open / change / clickTag{tag,index,remark} / submit。
+	// 推荐标签、字数限制、提交照参考读数；插槽 title / tagTitle。不请求接口、不持久化、不弹 toast。
+	import CuPopup from '@/uni_modules/colorui-x/components/cu-popup/cu-popup.uvue'
+	import CuTextarea from '@/uni_modules/colorui-x/components/cu-textarea/cu-textarea.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		show: { type: Boolean, default: false },
+		closeOnClickOverlay: { type: Boolean, default: true },
+		maxLength: { type: Number, default: 50 },
+		placeholderText: { type: String, default: '' },
+		title: { type: String, default: '' },
+		tagTitle: { type: String, default: '' },
+		remark: { type: String, default: '' },
+		submitText: { type: String, default: '' },
+		recommendTags: { type: Array, default: (): Array<any> => [] },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['clickOverlay', 'close', 'open', 'change', 'clickTag', 'submit'])
+
+	const remarkValue = ref<string>(props.remark)
+
+	watch((): string => props.remark, (val: string) => {
+		if (val != remarkValue.value) {
+			remarkValue.value = val
+		}
+	})
+
+	function tagOf(value: any | null): string {
+		if (value == null) {
+			return ''
+		}
+		return value as string
+	}
+
+	const titleText = computed((): string => props.title != '' ? props.title : cuShopT('shop.orderRemark.title'))
+
+	const tagTitleText = computed((): string => props.tagTitle != '' ? props.tagTitle : cuShopT('shop.orderRemark.tagTitle'))
+
+	const placeholderText = computed((): string => props.placeholderText != '' ? props.placeholderText : cuShopT('shop.orderRemark.placeholder'))
+
+	const submitText = computed((): string => props.submitText != '' ? props.submitText : cuShopT('shop.orderRemark.submit'))
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-order-remark'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function onTextInput(value: string): void {
+		remarkValue.value = value
+		emit('change', value)
+	}
+
+	function onTagTap(tag: any | null, index: number): void {
+		const text = tagOf(tag)
+		if (text != '') {
+			if (remarkValue.value == '') {
+				remarkValue.value = text
+			} else {
+				remarkValue.value = remarkValue.value + ' ' + text
+			}
+		}
+		const payload: UTSJSONObject = { tag: text, index: index, remark: remarkValue.value }
+		emit('clickTag', payload)
+		emit('change', remarkValue.value)
+	}
+
+	function onSubmit(): void {
+		emit('submit', remarkValue.value)
+	}
+
+	function onPopupClick(): void {
+		emit('clickOverlay', remarkValue.value)
+	}
+
+	function onPopupClose(): void {
+		emit('close', remarkValue.value)
+	}
+
+	function onPopupOpen(): void {
+		emit('open')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-order-remark {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-order-remark__header {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-bottom: $shop-space-sm;
+	}
+
+	.cu-shop-order-remark__title {
+		font-size: $shop-font-lg;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-order-remark__body {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-order-remark__tags {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-order-remark__tag-title-row {
+		display: flex;
+		flex-direction: row;
+	}
+
+	.cu-shop-order-remark__tag-title {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-order-remark__tag-list {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-order-remark__tag {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-right: $shop-space-xs;
+		margin-bottom: $shop-space-xs;
+		padding: 8rpx 20rpx;
+		border-radius: $shop-radius-round;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-order-remark__tag--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-order-remark__tag-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-order-remark__footer {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-base;
+	}
+
+	.cu-shop-order-remark__submit {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: 20rpx;
+		padding-bottom: 20rpx;
+		border-radius: $shop-radius-round;
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-order-remark__submit--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-order-remark__submit-t {
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: var(--cu-color-white, #ffffff);
+	}
+</style>

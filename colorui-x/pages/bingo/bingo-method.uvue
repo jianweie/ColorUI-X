@@ -1,0 +1,144 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 51 · ref 调组件方法（defineExpose）</text>
+				<cu-tag text="已取证" type="success" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：宿主用 ref 直接调组件 start / reset</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：页面侧与组件内计数一致（start 5/5、reset 3/3）即方法通道可用</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/Bingo-2026-10-30/README.md（P0-4 明细） · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<text class="probe__title">探针 P0-4：ref 调用组件方法（defineExpose）</text>
+
+		<view class="probe__card">
+			<cu-bingo-probe ref="probeRef"></cu-bingo-probe>
+		</view>
+
+		<view class="probe__row">
+			<view class="probe__btn" hover-class="probe__btn--on" @tap="callStart">
+				<text class="probe__btn-text">start()</text>
+			</view>
+			<view class="probe__btn" hover-class="probe__btn--on" @tap="callReset">
+				<text class="probe__btn-text">reset()</text>
+			</view>
+		</view>
+
+		<text class="probe__read">页面侧调用：start {{ pageStart }} · reset {{ pageReset }}</text>
+		<text class="probe__read">通道：{{ channelText }}</text>
+		<text class="probe__read">ref 实例：{{ refText }}</text>
+
+		<text class="probe__note">判据：点 start 5 次、reset 3 次后，组件内计数与页面侧计数均为 5 / 3；App 与 H5 两端结果一致。defineExpose 编译报错或 ref 取不到实例时，改 start-token prop 通道并登记。</text>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+	import CuBingoProbe from '@/pages/bingo/components/cu-bingo-probe/cu-bingo-probe.uvue'
+	import type { CuBingoProbeComponentPublicInstance } from '@/pages/bingo/components/cu-bingo-probe/cu-bingo-probe.uvue'
+
+	const themeClass = computed((): string => cuThemeRootClass())
+	const probeRef = ref<CuBingoProbeComponentPublicInstance | null>(null)
+	const pageStart = ref(0)
+	const pageReset = ref(0)
+	const channelText = ref('尚未调用')
+	const refText = ref('尚未获取')
+
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+
+	function probe(): CuBingoProbeComponentPublicInstance | null {
+		const inst = probeRef.value
+		refText.value = inst == null ? 'ref = null（取不到组件实例）' : '已取到组件实例'
+		return inst
+	}
+
+	function callStart(): void {
+		const inst = probe()
+		if (inst == null) {
+			channelText.value = 'ref 取不到实例，start 未调用'
+			return
+		}
+		pageStart.value++
+		inst.start()
+		channelText.value = 'ref + defineExpose 直接调用 start()（第 ' + pageStart.value.toString() + ' 次）'
+		console.log('probe-method start page=' + pageStart.value.toString())
+	}
+
+	function callReset(): void {
+		const inst = probe()
+		if (inst == null) {
+			channelText.value = 'ref 取不到实例，reset 未调用'
+			return
+		}
+		pageReset.value++
+		inst.reset()
+		channelText.value = 'ref + defineExpose 直接调用 reset()（第 ' + pageReset.value.toString() + ' 次）'
+		console.log('probe-method reset page=' + pageReset.value.toString())
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		flex: 1;
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+	.probe__title {
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+		margin: 20rpx 24rpx 10rpx 24rpx;
+	}
+
+	.probe__card {
+		margin: 12rpx 24rpx 0 24rpx;
+		padding: 24rpx;
+		background-color: $cu-bg-surface;
+		border-radius: 16rpx;
+	}
+
+	.probe__row {
+		display: flex;
+		flex-direction: row;
+		margin: 20rpx 24rpx 0 24rpx;
+	}
+
+	.probe__btn {
+		flex: 1;
+		height: 88rpx;
+		margin-right: 16rpx;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		background-color: $cu-color-blue;
+		border-radius: 12rpx;
+	}
+
+	.probe__btn--on {
+		opacity: 0.7;
+	}
+
+	.probe__btn-text {
+		font-size: 30rpx;
+		color: #ffffff;
+	}
+
+	.probe__read {
+		font-size: 28rpx;
+		color: $cu-text-main;
+		margin: 12rpx 24rpx 0 24rpx;
+	}
+
+	.probe__note {
+		font-size: 24rpx;
+		color: $cu-text-placeholder;
+		margin: 16rpx 24rpx 0 24rpx;
+	}
+</style>

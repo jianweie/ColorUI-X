@@ -1,0 +1,14 @@
+[
+	{ "id": "suggest-b1", "text": "山茶油 冷榨 一级压榨 500ml 家庭装 礼盒装 中秋送礼 企业团购 产地直发 🎁", "type": "suggest", "highlight": "山茶油" },
+	{ "id": "suggest-b2", "text": "野生菌 松茸 牛肝菌 冻干 鲜品 礼盒装 顺丰冷链", "type": "suggest", "highlight": "野生菌" },
+	{ "id": "hot-b1", "text": "Deep Forest Honey Gift Set 森林蜂蜜礼盒", "type": "hot", "highlight": "" },
+	{ "id": "hot-b2", "text": "中秋礼盒", "type": "hot", "highlight": "" },
+	{ "id": "hot-b3", "text": "当季新米 🍚", "type": "hot", "highlight": "" },
+	{ "id": "history-b1", "text": "菜籽油 非转基因 物理压榨", "type": "history", "highlight": "菜籽油" },
+	{ "id": "history-b2", "text": "土蜂蜜 百花蜜 巢蜜 500g 家庭装", "type": "history", "highlight": "" },
+	{ "id": "suggest-b3", "text": "腊肉 腊肠 烟熏 湖南特产 真空包装", "type": "suggest", "highlight": "腊肉" },
+	{ "id": "suggest-b4", "text": "明前绿茶 特级 礼盒装 250g", "type": "suggest", "highlight": "绿茶" },
+	{ "id": "hot-b4", "text": "松茸", "type": "hot", "highlight": "" },
+	{ "id": "history-b3", "text": "牛肝菌 冻干 煲汤", "type": "history", "highlight": "" },
+	{ "id": "suggest-b5", "text": "茶油 洗护 手工皂 天然成分", "type": "suggest", "highlight": "茶油" }
+]

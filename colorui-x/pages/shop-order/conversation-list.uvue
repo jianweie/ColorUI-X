@@ -1,0 +1,332 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空数据</text></view>
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（99+ / 免打扰）</text></view>
+					<view class="shop-demo__btn" @tap="applyError"><text class="shop-demo__btn-t">错误（零值数据）</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyLoading"><text class="shop-demo__btn-t">加载中</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+					<view class="shop-demo__btn" @tap="applySlots"><text class="shop-demo__btn-t">empty + item 插槽</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyNoSwipe"><text class="shop-demo__btn-t">关闭左滑</text></view>
+					<view class="shop-demo__btn" @tap="applyActive"><text class="shop-demo__btn-t">activeId 高亮</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">默认取 mockConversations()；空档为空数组；边界档在 mock 基础上追加一条 99+ 未读、一条免打扰（isMuted=true，字典未收该字段，见台账 206）与一条超长会话名；错误档取零值会话（name / lastText / lastAt 均为空）。本件只读 props，不请求接口。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">点会话发 select { conversation }；左滑「置顶 / 取消置顶」发 toggle-pin；左滑「删除」先弹 cu-modal 二次确认，确认后发 delete；空态点「重新加载」发 retry。时间显示 HH:mm / 昨天 / MM-DD。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-conversation-list :conversations="conversations" :activeId="activeId"
+						:showSwipe="showSwipe" :loading="loading" @select="onSelect" @delete="onDelete"
+						@toggle-pin="onTogglePin" @retry="onRetry">
+						<template #empty>
+							<view v-if="slotsOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">empty 插槽：暂无会话，去逛逛店铺吧</text>
+							</view>
+						</template>
+						<template #item="{ conversation, index }">
+							<view v-if="slotsOn" class="shop-demo__custom-row"
+								@tap="onSelectFromSlot(conversation, index)">
+								<text class="shop-demo__custom-t">item 插槽 #{{ index }}：{{ slotConvName(conversation) }}（未读 {{ slotConvUnread(conversation) }}）</text>
+							</view>
+						</template>
+					</cu-shop-conversation-list>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R9-1 演示页：conversation-list（默认 / 空 / 边界 / 错误 / 加载 / 暗黑 / 品牌色 / 两个插槽 / 关闭左滑 / activeId）。
+	import CuShopConversationList from '@/pages/shop-order/components/cu-shop-conversation-list/cu-shop-conversation-list.uvue'
+	import { mockConversations } from '@/common/shop/examples/mock/nested.uts'
+
+	const baseConversations: Array<any> = mockConversations()
+
+	// 插槽作用域变量在 UTS 模板里不保留类型（推断为 any），取字段经此两个函数转 UTSJSONObject。
+	function slotConvName(c: any | null): string {
+		if (c == null) {
+			return ''
+		}
+		return (c as UTSJSONObject).getString('name', '')
+	}
+
+	function slotConvUnread(c: any | null): string {
+		if (c == null) {
+			return '0'
+		}
+		return (c as UTSJSONObject).getNumber('unread', 0).toString()
+	}
+	const emptyConversations: Array<any> = []
+
+	const boundaryConversations: Array<any> = []
+	for (let i = 0; i < baseConversations.length; i++) {
+		boundaryConversations.push(baseConversations[i] as any)
+	}
+	const mutedConversation: UTSJSONObject = {
+		id: 'conversation-3005',
+		type: 'system',
+		name: '活动提醒',
+		avatar: '',
+		lastText: '您关注的商品补货了',
+		lastAt: '2026-10-25T08:30:00+08:00',
+		unread: 5,
+		isPinned: false,
+		isMuted: true
+	}
+	const longConversation: UTSJSONObject = {
+		id: 'conversation-3006',
+		type: 'shop',
+		name: '南山田舍旗舰店（官方企业店·旗舰体验中心）',
+		avatar: '',
+		lastText: '这是一条很长的最后一条消息，用来核对单行省略与右侧时间不被挤压',
+		lastAt: '2026-10-22T20:15:00+08:00',
+		unread: 0,
+		isPinned: false
+	}
+	boundaryConversations.push(mutedConversation)
+	boundaryConversations.push(longConversation)
+
+	const errorConversation: UTSJSONObject = {
+		id: 'conversation-bad',
+		type: 'shop',
+		name: '',
+		avatar: '',
+		lastText: '',
+		lastAt: '',
+		unread: 0,
+		isPinned: false
+	}
+	const errorConversations: Array<any> = [errorConversation]
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const conversations = ref<Array<any>>(baseConversations)
+	const activeId = ref<string>('')
+	const showSwipe = ref<boolean>(true)
+	const loading = ref<boolean>(false)
+	const slotsOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		conversations.value = baseConversations
+		activeId.value = ''
+		showSwipe.value = true
+		loading.value = false
+		slotsOn.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		conversations.value = emptyConversations
+		echoText.value = '档位：空数据（可点重新加载发 retry）'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		conversations.value = boundaryConversations
+		echoText.value = '档位：边界（120 未读显示 99+ / 免打扰红点 / 超长会话名）'
+	}
+
+	function applyError(): void {
+		resetAll()
+		conversations.value = errorConversations
+		echoText.value = '档位：错误（零值会话，name / lastText / lastAt 为空）'
+	}
+
+	function applyLoading(): void {
+		resetAll()
+		loading.value = true
+		echoText.value = '档位：加载中'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function applySlots(): void {
+		resetAll()
+		slotsOn.value = true
+		echoText.value = '档位：empty + item 插槽'
+	}
+
+	function applyNoSwipe(): void {
+		resetAll()
+		showSwipe.value = false
+		echoText.value = '档位：showSwipe=false（左滑不响应）'
+	}
+
+	function applyActive(): void {
+		resetAll()
+		activeId.value = 'conversation-3001'
+		echoText.value = '档位：activeId 高亮第一条'
+	}
+
+	function conversationOf(payload: UTSJSONObject): UTSJSONObject {
+		const obj = payload.getJSON('conversation')
+		if (obj == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return obj
+	}
+
+	function onSelect(payload: UTSJSONObject): void {
+		const conversation = conversationOf(payload)
+		echoText.value = 'select（' + conversation.getString('name', '') + '）'
+	}
+
+	function onDelete(payload: UTSJSONObject): void {
+		const conversation = conversationOf(payload)
+		echoText.value = 'delete（' + conversation.getString('name', '') + '）'
+	}
+
+	function onTogglePin(payload: UTSJSONObject): void {
+		const conversation = conversationOf(payload)
+		echoText.value = 'toggle-pin（' + conversation.getString('name', '') + ' · isPinned=' + conversation.getBoolean('isPinned', false).toString() + '）'
+	}
+
+	function onRetry(): void {
+		echoText.value = 'retry（宿主重新拉取会话）'
+	}
+
+	function onSelectFromSlot(conversation: any | null, index: any | null): void {
+		const idxText = index == null ? '' : (index as number).toString()
+		const nameText = conversation == null ? '' : (conversation as UTSJSONObject).getString('name', '')
+		echoText.value = 'item 插槽点按 #' + idxText + '（' + nameText + '）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-xl;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__custom-row {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		border-bottom-width: 1rpx;
+		border-bottom-style: solid;
+		border-bottom-color: $cu-border-light;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__custom-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

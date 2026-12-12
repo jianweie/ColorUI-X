@@ -1,0 +1,223 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">表单</text>
+				<text class="demo__sub">表单容器与提交入口</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-form</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">组合</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-form>
+						<cu-form-item label="姓名" :required="true" borderBottom="true">
+							<cu-input placeholder="请输入姓名" :value="name" @input="writeName" border="none"></cu-input>
+						</cu-form-item>
+						<cu-form-item label="手机号" :required="true" borderBottom="true">
+							<cu-input placeholder="type=number" type="number" :value="phone" @input="writePhone" border="none"></cu-input>
+						</cu-form-item>
+						<cu-form-item label="城市" labelPosition="top" borderBottom="true">
+							<cu-input placeholder="labelPosition=top 时整行转列向" :value="city" @input="writeCity" border="none"></cu-input>
+						</cu-form-item>
+						<cu-form-item label="备注" labelPosition="top" labelWidth="160rpx" borderBottom="true">
+							<cu-textarea placeholder="文本域走 cu-textarea" :value="remark" @input="writeRemark" :count="true" border="none"></cu-textarea>
+						</cu-form-item>
+					</cu-form>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">cu-form 套 cu-form-item，再套 cu-input 与 cu-textarea 的典型三层结构。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">校验器</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-form :model="model" :rules="rules">
+						<cu-form-item label="校验字段" prop="nickname" borderBottom="true">
+							<cu-input placeholder="留空后点下面的按钮" :value="nickname" @input="writeNickname" border="none"></cu-input>
+						</cu-form-item>
+					</cu-form>
+					<view class="cux-sec__gap"></view>
+					<cu-button text="（预期：无反应）触发校验" type="grey" @click="tryValidate"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">本仓未接通校验器，不猜参考实现的内部实现。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">级联属性</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-form errorType="toast" :borderBottom="false" labelPosition="top" :labelWidth="80" labelAlign="right" :labelStyle="labelStyleDemo">
+						<cu-form-item label="行内不重复声明">
+							<cu-input placeholder="form 上这六条当前对子件无效力（无 inject），子件走自带默认：left／90rpx／不画线" border="none"></cu-input>
+						</cu-form-item>
+						<cu-form-item label="行内重复声明" labelPosition="top" labelWidth="120rpx" borderBottom="true">
+							<cu-input placeholder="逐项在 cu-form-item 上显式绑定才是本批可用形态" border="none"></cu-input>
+						</cu-form-item>
+					</cu-form>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">errorType、borderBottom、labelPosition、labelWidth、labelAlign、labelStyle 六条从上一级下发到表单项的实际效力。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">空容器</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-form></cu-form>
+					<view class="cux-sec__gap"></view>
+					<cu-form :customStyle="styleDemo">
+						<cu-form-item label="customStyle" borderBottom="true">
+							<cu-input placeholder="根节点外边距 30rpx" border="none"></cu-input>
+						</cu-form-item>
+					</cu-form>
+					<view class="cux-sec__gap"></view>
+					<cu-form customClass="demo__custom-form">
+						<cu-form-item label="customClass">
+							<cu-input placeholder="根追加类：描边换成品牌蓝" border="none"></cu-input>
+						</cu-form-item>
+					</cu-form>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">空容器不渲染内容；customStyle 与 customClass 叠加生效。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">未消费项</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">已声明但未接线的 prop 逐条列出。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的表单容器：labelPosition、labelWidth、labelAlign、labelStyle、borderBottom、errorType 六条为级联属性；校验器未实现；无事件。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-form demo（波次 2 C1 批）—— 覆盖 12 条 props 的取值档位；组件零 emits、只有默认插槽
+	// 取证来源：components/cu-form/cu-form.uvue 模板 :2-5、props :14-35、rootClass :37-40
+	const name = ref('')
+	const phone = ref('')
+	const city = ref('')
+	const remark = ref('')
+	const nickname = ref('')
+
+	// model：参考实现契约是「需要验证字段的集合」（u-form/props.js:4-7，默认 () => ({})），本仓对象型一律 UTSJSONObject
+	const model: UTSJSONObject = { nickname: '' }
+
+	// rules：参考实现用 async-validator 的规则对象（u-form.vue:90-100），支持 required/message/trigger
+	const rules: UTSJSONObject = { nickname: [{ required: true, message: '请输入昵称', trigger: ['blur', 'change'] }] }
+
+	const labelStyleDemo: UTSJSONObject = { 'font-size': '30rpx' }
+
+	function writeName(v: string) {
+		name.value = v
+	}
+
+	function writePhone(v: string) {
+		phone.value = v
+	}
+
+	function writeCity(v: string) {
+		city.value = v
+	}
+
+	function writeRemark(v: string) {
+		remark.value = v
+	}
+
+	function writeNickname(v: string) {
+		nickname.value = v
+		// 原此处回写 model['nickname']（对象型 prop 的下行同步）：UTSJSONObject 的下标写入本仓零实测，
+		// 且校验器未接通、model 当前无消费者 ⇒ 不猜写法，登记在报告「需真机验证」
+	}
+
+	function tryValidate() {
+		// 校验器未接通：这里只做「确实没有任何校验发生」的可见对照，不猜实现（见第 2 节脚注）
+	}
+
+	const styleDemo: UTSJSONObject = { 'margin-top': '30rpx', 'margin-bottom': '30rpx' }
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.demo__note,
+	.demo__echo {
+		margin-top: $cu-space-xs;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.demo__custom-form {
+		border-width: 1px;
+		border-style: solid;
+		border-color: $cu-color-blue;
+	}
+</style>

@@ -1,0 +1,244 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（专票 / 企业）</text></view>
+					<view class="shop-demo__btn" @tap="applyPersonalNormal"><text class="shop-demo__btn-t">个人 + 普票（空）</text></view>
+					<view class="shop-demo__btn" @tap="applyCompanyNormal"><text class="shop-demo__btn-t">企业 + 普票（空，税号必填）</text></view>
+					<view class="shop-demo__btn" @tap="applyPersonalSpecial"><text class="shop-demo__btn-t">个人 + 专票</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（长文本 / 审批中）</text></view>
+					<view class="shop-demo__btn" @tap="applySlot"><text class="shop-demo__btn-t">bottom 插槽 + 自定义按钮</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">data 取 mockInvoiceTitle()；边界态取 mockInvoiceTitleBoundary()；空表单为 {}。invoiceType 取 normal / special，titleType 取 personal / company（props.titleType 优先于 data.titleType）。字段按实体 invoice-title 的 title / taxNo / companyAddress / companyPhone / bankName / bankAccount 读。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">每个输入框发 input { field, value }；提交按钮先按参考规则校验（抬头必填；专票另需注册地址 / 注册电话 / 开户行 / 银行账户；普票企业另需税号，专票税号只读不校验），再发 submit { valid, data, errors }，errors 为未通过字段名数组，不拦截提交也不弹 toast。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-invoice-title-edit :invoiceType="invoiceType" :data="data" :titleType="titleType"
+						:submitButtonText="submitButtonText" :buttonType="buttonType" :buttonDisabled="buttonDisabled"
+						@input="onInput" @submit="onSubmit">
+						<template #bottom>
+							<view v-if="slotsOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">bottom 插槽：可放「从微信导入抬头」等自定义入口</text>
+							</view>
+						</template>
+					</cu-shop-invoice-title-edit>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R10-1 演示页：invoice-title-edit（专票 / 个人普票 / 企业普票 / 个人专票四组合 + 边界 + 插槽 + 暗黑 + 品牌色）。
+	import CuShopInvoiceTitleEdit from '@/pages/shop-order/components/cu-shop-invoice-title-edit/cu-shop-invoice-title-edit.uvue'
+	import { mockInvoiceTitle, mockInvoiceTitleBoundary } from '@/common/shop/examples/mock/index.uts'
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const invoiceType = ref<string>('special')
+	const data = ref<UTSJSONObject>(mockInvoiceTitle())
+	const titleType = ref<string>('')
+	const submitButtonText = ref<string>('')
+	const buttonType = ref<string>('primary')
+	const buttonDisabled = ref<boolean>(false)
+	const slotsOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		invoiceType.value = 'special'
+		data.value = mockInvoiceTitle()
+		titleType.value = ''
+		submitButtonText.value = ''
+		buttonType.value = 'primary'
+		buttonDisabled.value = false
+		slotsOn.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认（专票 / 企业）'
+	}
+
+	function applyPersonalNormal(): void {
+		resetAll()
+		invoiceType.value = 'normal'
+		data.value = {}
+		titleType.value = 'personal'
+		echoText.value = '档位：个人 + 普票（空）'
+	}
+
+	function applyCompanyNormal(): void {
+		resetAll()
+		invoiceType.value = 'normal'
+		data.value = {}
+		titleType.value = 'company'
+		echoText.value = '档位：企业 + 普票（空，税号必填）'
+	}
+
+	function applyPersonalSpecial(): void {
+		resetAll()
+		invoiceType.value = 'special'
+		titleType.value = 'personal'
+		echoText.value = '档位：个人 + 专票'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		data.value = mockInvoiceTitleBoundary()
+		echoText.value = '档位：边界（长文本 / 审批中）'
+	}
+
+	function applySlot(): void {
+		resetAll()
+		slotsOn.value = true
+		submitButtonText.value = '保存并提交审批'
+		buttonType.value = 'warning'
+		echoText.value = '档位：bottom 插槽 + 自定义按钮'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function errorsText(value: any | null): string {
+		if (value == null) {
+			return '—'
+		}
+		const list = value as Array<any>
+		if (list.length == 0) {
+			return '—'
+		}
+		let text = ''
+		for (let i = 0; i < list.length; i++) {
+			if (i > 0) {
+				text += ','
+			}
+			text += '' + list[i]
+		}
+		return text
+	}
+
+	function onInput(payload: UTSJSONObject): void {
+		echoText.value = 'input（field=' + payload.getString('field', '') + '，value=' + payload.getString('value', '') + '）'
+	}
+
+	function onSubmit(payload: UTSJSONObject): void {
+		const flag = payload.getBoolean('valid', false) ? 'true' : 'false'
+		const form = payload.getJSON('data')
+		const title = form == null ? '' : form.getString('title', '')
+		echoText.value = 'submit（valid=' + flag + '，errors=' + errorsText(payload.getArray('errors')) + '，title=' + title + '）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

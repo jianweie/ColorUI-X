@@ -1,0 +1,15 @@
+{
+	"id": "return-5001",
+	"afterSaleId": "after-5001",
+	"carrier": {
+		"code": "SF",
+		"name": "顺丰速运",
+		"phone": "95338",
+		"logoUrl": ""
+	},
+	"trackingNo": "SF1234567890123",
+	"shippedAt": "2026-10-30T15:30:00+08:00",
+	"evidenceUrls": ["https://picsum.photos/seed/evidence-5003/600/800"],
+	"status": "submitted",
+	"submittedAt": "2026-10-30T15:35:00+08:00"
+}

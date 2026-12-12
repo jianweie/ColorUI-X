@@ -1,0 +1,393 @@
+<template>
+	<scroll-view :class="'shop-scene ' + themeClass" scroll-y direction="vertical">
+		<view class="shop-scene__head">
+			<text class="shop-scene__title">搜索结果</text>
+			<text class="shop-scene__sub">历史与热词 → 联想 → 排序条 → 筛选面板 → 结果瀑布流：搜索链路五件的连贯动线。</text>
+			<view class="shop-scene__switch">
+				<text class="shop-scene__switch-k">切换数据</text>
+				<view v-for="(t, ti) in modeLabels" :key="ti" :class="modeClass(ti)" @tap="pickMode(ti)">
+					<text :class="modeTextClass(ti)">{{ t }}</text>
+				</view>
+			</view>
+			<view class="shop-scene__switch">
+				<text class="shop-scene__switch-k">外观</text>
+				<view v-for="(t, ti) in themeLabels" :key="ti" :class="themeBtnClass(ti)" @tap="pickTheme(ti)">
+					<text :class="themeTextClass(ti)">{{ t }}</text>
+				</view>
+			</view>
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">搜索历史与热词</text>
+			<!-- hotWords 在 mock 里是字符串数组，组件要对象项：只做形态适配，文案全部来自 mock（见台账 230） -->
+			<cu-shop-search-history :recentSearchData="recentList" :searchDiscoverData="discoverList" :keyword="keyword" @clickSearchItem="onHistoryItem" @searchBarChange="onSearchChange" @clickSearchButton="onSearchButton" @clickBackIcon="onHistoryBack" @delete="onHistoryDelete" @deleteSingle="onHistoryDeleteSingle" @refresh="onHistoryRefresh" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">搜索联想</text>
+			<cu-shop-search-suggest :suggests="suggestList" :keyword="keyword" @select="onSuggestSelect" @clearHistory="onSuggestClear" @cancel="onSuggestCancel" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">排序条</text>
+			<cu-shop-sort-bar :showFilter="true" :filterCount="filterCount" @clickFilter="onSortFilter" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">筛选面板</text>
+			<text class="shop-scene__note">面板件默认不展开，点按钮开合。</text>
+			<view class="shop-scene__btn" @tap="showFilter = !showFilter">
+				<text class="shop-scene__btn-t">{{ showFilter ? '收起筛选面板' : '展开筛选面板' }}</text>
+			</view>
+			<!-- filter 实体是一组分区：价格档与非价格档分别抽取，页内不新增筛选项 -->
+			<cu-shop-goods-filter :visible="showFilter" :priceRanges="priceRanges" :filterAttrs="filterAttrs" @close="onFilterClose" @reset="onFilterReset" @confirm="onFilterConfirm" @select="onFilterSelect" @selectedAttrs="onFilterAttrs" @selectedPrice="onFilterPrice" @clickAddress="onFilterAddress" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">结果瀑布流</text>
+			<cu-shop-product-feed :data="feedData" @click="onFeedClick" @imageClick="onFeedImageClick" @scrollChange="onFeedScrollChange" @loadMore="onFeedLoadMore" @refresh="onFeedRefresh" />
+		</view>
+
+		<view class="shop-scene__echo">
+			<text class="shop-scene__echo-t">{{ echoText }}</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import CuShopSearchHistory from '@/pages/shop/components/cu-shop-search-history/cu-shop-search-history.uvue'
+	import CuShopSearchSuggest from '@/pages/shop/components/cu-shop-search-suggest/cu-shop-search-suggest.uvue'
+	import CuShopSortBar from '@/pages/shop/components/cu-shop-sort-bar/cu-shop-sort-bar.uvue'
+	import CuShopGoodsFilter from '@/pages/shop/components/cu-shop-goods-filter/cu-shop-goods-filter.uvue'
+	import CuShopProductFeed from '@/pages/shop/components/cu-shop-product-feed/cu-shop-product-feed.uvue'
+	// R12-1 场景页：搜索链路五件组合（search-history / search-suggest / sort-bar / goods-filter / product-feed）。
+	// 组件标签走 easycom，不 import 兄弟组件；数据只取 examples/mock 的现成函数，页内不构造业务数据。
+	import { mockSearch, mockSearchEmpty, mockSearchError, mockSearchSuggest, mockSearchSuggestEmpty, mockSearchSuggestError, mockFilter, mockFilterEmpty, mockFilterError, mockGoodsList, mockGoodsError } from '@/common/shop/examples/mock/index.uts'
+
+	import { cuThemeRootClass, cuThemeMode, setThemeMode, applyThemeNavigationBar } from '../../../uni_modules/colorui-x/store/theme.uts'
+
+	// 三档外观的顺序是契约（与 store/theme.uts 的 cuThemeModeList 一致）
+	const themeLabels: string[] = ['浅色', '深色', '跟随系统']
+	const themeKeys: string[] = ['light', 'dark', 'auto']
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	const modeLabels: string[] = ['正常', '空', '异常']
+	const mode = ref<number>(0)
+	const showFilter = ref<boolean>(false)
+	const echoText = ref<string>('—')
+	const keyword = ref<string>('')
+	const filterCount = ref<number>(0)
+
+	const searchData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockSearchEmpty() }
+		if (mode.value == 2) { return mockSearchError() }
+		return mockSearch()
+	})
+
+	const recentList = computed((): Array<any> => {
+		const out: Array<any> = []
+		const raw = searchData.value.getArray('histories')
+		if (raw == null) { return out }
+		for (let i = 0; i < raw.length; i++) {
+			out.push(raw[i] as any)
+		}
+		return out
+	})
+
+	const discoverList = computed((): Array<any> => {
+		const out: Array<any> = []
+		const raw = searchData.value.getArray('hotWords')
+		if (raw == null) { return out }
+		for (let i = 0; i < raw.length; i++) {
+			const word = raw[i]
+			if (word == null || typeof word != 'string') { continue }
+			const item: UTSJSONObject = { key: word as string }
+			out.push(item)
+		}
+		return out
+	})
+
+	const suggestList = computed((): Array<any> => {
+		if (mode.value == 1) { return mockSearchSuggestEmpty() }
+		if (mode.value == 2) { return mockSearchSuggestError() }
+		return mockSearchSuggest()
+	})
+
+	const filterSections = computed((): Array<any> => {
+		if (mode.value == 1) { return mockFilterEmpty() }
+		if (mode.value == 2) { return mockFilterError() }
+		return mockFilter()
+	})
+
+	function typeOf(value: any | null): string {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty.getString('type', '')
+		}
+		return (value as UTSJSONObject).getString('type', '')
+	}
+
+	const priceRanges = computed((): Array<any> => {
+		const out: Array<any> = []
+		const list = filterSections.value
+		for (let i = 0; i < list.length; i++) {
+			if (typeOf(list[i]) == 'price') {
+				out.push(list[i] as any)
+			}
+		}
+		return out
+	})
+
+	const filterAttrs = computed((): Array<any> => {
+		const out: Array<any> = []
+		const list = filterSections.value
+		for (let i = 0; i < list.length; i++) {
+			if (typeOf(list[i]) != 'price') {
+				out.push(list[i] as any)
+			}
+		}
+		return out
+	})
+
+	// 异常档无 mockGoodsListError()：空档给空数组，异常档给单条错误商品，与演示页同口径
+	const feedData = computed((): Array<any> => {
+		if (mode.value == 1) { return [] as Array<any> }
+		if (mode.value == 2) { return [mockGoodsError()] }
+		return mockGoodsList(6)
+	})
+
+
+	function pickMode(i: number) {
+		mode.value = i
+		echoText.value = '数据档位 = ' + modeLabels[i]
+	}
+
+	function modeClass(i: number): string {
+		return mode.value == i ? 'shop-scene__btn shop-scene__btn--on' : 'shop-scene__btn'
+	}
+
+	function modeTextClass(i: number): string {
+		return mode.value == i ? 'shop-scene__btn-t shop-scene__btn-t--on' : 'shop-scene__btn-t'
+	}
+	function themeIndex(): number {
+		const k = cuThemeMode.value
+		for (let i = 0; i < themeKeys.length; i++) {
+			if (themeKeys[i] == k) { return i }
+		}
+		return 2
+	}
+
+	function pickTheme(i: number) {
+		setThemeMode(themeKeys[i])
+		applyThemeNavigationBar()
+		echoText.value = '外观 = ' + themeLabels[i]
+	}
+
+	function themeBtnClass(i: number): string {
+		return themeIndex() == i ? 'shop-scene__btn shop-scene__btn--on' : 'shop-scene__btn'
+	}
+
+	function themeTextClass(i: number): string {
+		return themeIndex() == i ? 'shop-scene__btn-t shop-scene__btn-t--on' : 'shop-scene__btn-t'
+	}
+
+
+	function onHistoryItem(payload: UTSJSONObject) {
+		echoText.value = 'search-history.clickSearchItem ' + JSON.stringify(payload)
+	}
+
+	function onSearchChange(value: string) {
+		keyword.value = value
+		echoText.value = 'search-history.searchBarChange ' + value
+	}
+
+	function onSearchButton(value: string) {
+		keyword.value = value
+		echoText.value = 'search-history.clickSearchButton ' + value
+	}
+
+	function onHistoryBack() {
+		echoText.value = 'search-history.clickBackIcon'
+	}
+
+	function onHistoryDelete() {
+		echoText.value = 'search-history.delete'
+	}
+
+	function onHistoryDeleteSingle(payload: UTSJSONObject) {
+		echoText.value = 'search-history.deleteSingle ' + JSON.stringify(payload)
+	}
+
+	function onHistoryRefresh() {
+		echoText.value = 'search-history.refresh'
+	}
+
+	function onSuggestSelect(payload: UTSJSONObject) {
+		echoText.value = 'search-suggest.select ' + JSON.stringify(payload)
+	}
+
+	function onSuggestClear() {
+		echoText.value = 'search-suggest.clearHistory'
+	}
+
+	function onSuggestCancel() {
+		echoText.value = 'search-suggest.cancel'
+	}
+
+	function onSortFilter() {
+		showFilter.value = !showFilter.value
+		echoText.value = 'sort-bar.clickFilter'
+	}
+
+	function onFilterClose() {
+		showFilter.value = false
+		echoText.value = 'goods-filter.close'
+	}
+
+	function onFilterReset() {
+		filterCount.value = 0
+		echoText.value = 'goods-filter.reset'
+	}
+
+	function onFilterConfirm(payload: UTSJSONObject) {
+		showFilter.value = false
+		echoText.value = 'goods-filter.confirm ' + JSON.stringify(payload)
+	}
+
+	function onFilterSelect(payload: UTSJSONObject) {
+		echoText.value = 'goods-filter.select ' + JSON.stringify(payload)
+	}
+
+	function onFilterAttrs(payload: UTSJSONObject) {
+		echoText.value = 'goods-filter.selectedAttrs ' + JSON.stringify(payload)
+	}
+
+	function onFilterPrice(payload: UTSJSONObject) {
+		echoText.value = 'goods-filter.selectedPrice ' + JSON.stringify(payload)
+	}
+
+	function onFilterAddress() {
+		echoText.value = 'goods-filter.clickAddress'
+	}
+
+	function onFeedClick(payload: UTSJSONObject) {
+		echoText.value = 'product-feed.click ' + JSON.stringify(payload)
+	}
+
+	function onFeedImageClick(payload: UTSJSONObject) {
+		echoText.value = 'product-feed.imageClick ' + JSON.stringify(payload)
+	}
+
+	function onFeedScrollChange(offset: number) {
+		echoText.value = 'product-feed.scrollChange ' + offset.toString()
+	}
+
+	function onFeedLoadMore() {
+		echoText.value = 'product-feed.loadMore'
+	}
+
+	function onFeedRefresh() {
+		echoText.value = 'product-feed.refresh'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-scene {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-scene__head {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-base;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-scene__title {
+		font-size: $cu-font-size-xl;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__sub {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-scene__switch {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+		margin-top: $cu-space-sm;
+	}
+
+	.shop-scene__switch-k {
+		margin-right: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: $cu-space-xs $cu-space-sm;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-scene__btn--on {
+		background-color: $cu-color-blue;
+	}
+
+	.shop-scene__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__btn-t--on {
+		color: $cu-color-white;
+	}
+
+	.shop-scene__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-scene__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__note {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-scene__echo {
+		display: flex;
+		flex-direction: row;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-skeleton;
+	}
+
+	.shop-scene__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+</style>

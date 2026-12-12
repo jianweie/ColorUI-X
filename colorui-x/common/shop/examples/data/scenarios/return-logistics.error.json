@@ -1,0 +1,15 @@
+{
+	"id": "return-5001",
+	"afterSaleId": "",
+	"carrier": {
+		"code": "",
+		"name": "",
+		"phone": "",
+		"logoUrl": ""
+	},
+	"trackingNo": "",
+	"shippedAt": "",
+	"evidenceUrls": [],
+	"status": "",
+	"submittedAt": ""
+}

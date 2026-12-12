@@ -1,0 +1,17 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/search-suggest.schema.json",
+	"title": "ShopSearchSuggestItem[]",
+	"type": "array",
+	"items": {
+		"type": "object",
+		"required": ["id", "text", "type", "highlight"],
+		"additionalProperties": false,
+		"properties": {
+			"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+			"text": { "type": "string", "maxLength": 120 },
+			"type": { "type": "string", "enum": ["history", "hot", "suggest"] },
+			"highlight": { "type": "string", "maxLength": 120 }
+		}
+	}
+}

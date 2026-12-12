@@ -1,0 +1,10 @@
+<!-- cu-shop-refund-summary · 无业务数据，状态由宿主传入；复制到宿主页面即可 -->
+<script setup lang="uts">
+const goodsFen = ref(0)
+</script>
+
+<template>
+	<cu-shop-refund-summary :goods-fen="goodsFen" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

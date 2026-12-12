@@ -1,0 +1,91 @@
+<template>
+	<scroll-view class="shop-demo" direction="vertical">
+		<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">默认</text>
+			<cu-shop-agreement-check :checked="dChecked" :agreements="dDefault" @update:checked="onChecked" @clickLink="onLink" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">空态</text>
+			<cu-shop-agreement-check :checked="false" :agreements="dEmpty" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">长文本</text>
+			<cu-shop-agreement-check :checked="dChecked" :agreements="dBoundary" :required="true" @update:checked="onChecked" @clickLink="onLink" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">错误（error prop + 未勾选）</text>
+			<cu-shop-agreement-check :checked="false" :agreements="dError" :error="'请先阅读并勾选协议'" @clickLink="onLink" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">加载（本件无 loading prop，跳过）</text>
+			<cu-shop-agreement-check :checked="dChecked" :agreements="dDefault" @update:checked="onChecked" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">暗黑</text>
+			<view class="cu-theme-dark"><cu-shop-agreement-check :checked="dChecked" :agreements="dDefault" @update:checked="onChecked" /></view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">品牌色</text>
+			<view class="cu-brand-pink"><cu-shop-agreement-check :checked="dChecked" :agreements="dDefault" @update:checked="onChecked" /></view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// R1-1 演示页：agreement-check（协议数据来自 index.uts 的 mockAgreement*）；错误档走 error prop。
+	import CuShopAgreementCheck from '@/pages/shop/components/cu-shop-agreement-check/cu-shop-agreement-check.uvue'
+	import { mockAgreement, mockAgreementEmpty, mockAgreementBoundary, mockAgreementError } from '@/common/shop/examples/mock/index.uts'
+
+	const dDefault = ref(mockAgreement())
+	const dEmpty = ref(mockAgreementEmpty())
+	const dBoundary = ref(mockAgreementBoundary())
+	const dError = ref(mockAgreementError())
+	const dChecked = ref<boolean>(false)
+	const echoText = ref<string>('—')
+
+	function onChecked(p: UTSJSONObject): void {
+		dChecked.value = p.getBoolean('checked', false)
+		echoText.value = 'update:checked ' + JSON.stringify(p)
+	}
+
+	function onLink(p: UTSJSONObject): void {
+		echoText.value = 'clickLink ' + JSON.stringify(p)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-demo {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+</style>

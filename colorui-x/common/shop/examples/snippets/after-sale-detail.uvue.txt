@@ -1,0 +1,104 @@
+<!-- cu-shop-after-sale-detail · 样例数据已内联为片段内字面量，不依赖全量库示例数据，图片已本地化（片段不联网）；复制片段前请把本包 examples/assets/images/ 整个目录拷到宿主项目 static/cu-shop-images/ 下，片段内图片引用形如 /static/cu-shop-images/xxx.jpg；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref(JSON.parseObject(`
+{
+	"id": "after-5001",
+	"afterSaleNo": "AS202610300001",
+	"orderId": "1927364500123456789",
+	"orderItemIds": [
+		"1927364500123456790",
+		"1927364500123456791"
+	],
+	"type": "return-refund",
+	"status": "returning",
+	"reasonCode": "quality",
+	"description": "外包装破损，瓶身有裂纹，申请退货退款",
+	"evidenceUrls": [
+		"/static/cu-shop-images/evidence-5001_600x800.jpg",
+		"/static/cu-shop-images/evidence-5002_600x800.jpg"
+	],
+	"refundFen": 26000,
+	"contactPhone": "138****6688",
+	"items": [
+		{
+			"orderItemId": "1927364500123456790",
+			"goodsId": "goods-88001",
+			"title": "有机山茶油 500ml",
+			"imageUrl": "/static/cu-shop-images/goods-88001_200x200.jpg",
+			"skuText": "墨绿 / 500ml",
+			"priceFen": 12800,
+			"quantity": 1,
+			"refundFen": 12800
+		},
+		{
+			"orderItemId": "1927364500123456791",
+			"goodsId": "goods-88002",
+			"title": "高山云雾绿茶礼盒 250g",
+			"imageUrl": "/static/cu-shop-images/goods-88002_200x200.jpg",
+			"skuText": "礼盒装 / 250g",
+			"priceFen": 6800,
+			"quantity": 2,
+			"refundFen": 13600
+		}
+	],
+	"amounts": {
+		"goodsFen": 26400,
+		"freightFen": 800,
+		"discountFen": 1200,
+		"refundedFen": 0,
+		"refundableFen": 26000,
+		"actualFen": 0
+	},
+	"steps": [
+		{
+			"code": "pending",
+			"title": "待审核",
+			"text": "商家将在 48 小时内处理",
+			"createdAt": "2026-10-30T09:00:00+08:00"
+		},
+		{
+			"code": "approved",
+			"title": "待寄回",
+			"text": "审核通过，请填写退货物流",
+			"createdAt": "2026-10-30T11:00:00+08:00"
+		},
+		{
+			"code": "returning",
+			"title": "退货中",
+			"text": "顺丰速运 SF1234567890123 已寄出",
+			"createdAt": "2026-10-30T15:30:00+08:00"
+		}
+	],
+	"returnLogistics": {
+		"id": "return-5001",
+		"afterSaleId": "after-5001",
+		"carrier": {
+			"code": "SF",
+			"name": "顺丰速运",
+			"phone": "95338",
+			"logoUrl": ""
+		},
+		"trackingNo": "SF1234567890123",
+		"shippedAt": "2026-10-30T15:30:00+08:00",
+		"evidenceUrls": [
+			"/static/cu-shop-images/evidence-5003_600x800.jpg"
+		],
+		"status": "submitted",
+		"submittedAt": "2026-10-30T15:35:00+08:00"
+	},
+	"createdAt": "2026-10-30T09:00:00+08:00",
+	"updatedAt": "2026-10-30T15:35:00+08:00"
+}
+`)!)
+
+function onClickAction() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-after-sale-detail :detail="data" @click-action="onClickAction" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

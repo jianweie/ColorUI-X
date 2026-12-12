@@ -1,0 +1,273 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<view :class="boxClass" @tap="onClick">
+			<view v-if="labelText != ''" class="cu-shop-coupon__label">
+				<text class="cu-shop-coupon__label-t">{{ labelText }}</text>
+			</view>
+			<view :class="mainClass">
+				<view :class="priceClass">
+					<text v-if="pricePosition == 'back'" class="cu-shop-coupon__currency">{{ currencyText }}</text>
+					<text class="cu-shop-coupon__number">{{ priceText }}</text>
+					<text v-if="pricePosition == 'front'" class="cu-shop-coupon__currency">{{ currencyText }}</text>
+				</view>
+				<view :class="contentClass">
+					<text v-if="mainTitle != ''" class="cu-shop-coupon__main-title">{{ mainTitle }}</text>
+					<text v-if="subTitle != ''" class="cu-shop-coupon__sub-title">{{ subTitle }}</text>
+					<text v-if="timeRange != ''" class="cu-shop-coupon__time">{{ timeRange }}</text>
+				</view>
+				<text v-if="isReceived" class="cu-shop-coupon__used">{{ usedText }}</text>
+			</view>
+			<view class="cu-shop-coupon__btns" @tap.stop="onBtnClick">
+				<text :class="btnClass">{{ btnText }}</text>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-coupon —— 优惠券（R1-2，参考 Coupon，`_ref_api.md#cu-shop-coupon`）。
+	// 强制差异：couponStyle / couponMainStyle 由 mixin 的 customStyle / customClass 承担；usedIcon 删除，
+	// 已使用态显示词条 shop.coupon.used；券边界用 border + border-radius 组合，不出现 background-image。
+	// buttonProps 不透传（§7.1 第三方 props 整包透传禁令），按钮为纯 view。
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		type: { type: String, default: 'large' },
+		pricePosition: { type: String, default: 'back' },
+		couponData: { type: Object, default: (): UTSJSONObject => ({}) },
+		btnText: { type: String, default: '立即领取' },
+		isReceived: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['click', 'btnClick'])
+
+	// type: Object 的 prop 在 UTS 里推断为 Any，直接取字段编不过（getString/getJSON 找不到名称）。
+	// 统一经此函数转 UTSJSONObject 再取值。
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	const currencyText = computed((): string => shopCurrencySymbol.value)
+	const priceText = computed((): string => formatFen(toObj(props.couponData).getNumber('amountFen', 0), false, ''))
+	const mainTitle = computed((): string => toObj(props.couponData).getString('title', ''))
+	const subTitle = computed((): string => toObj(props.couponData).getString('description', ''))
+	const labelText = computed((): string => toObj(props.couponData).getString('tagText', ''))
+	const timeRange = computed((): string => {
+		const from = toObj(props.couponData).getString('validFrom', '')
+		const to = toObj(props.couponData).getString('validTo', '')
+		if (from.length < 10 || to.length < 10) {
+			return ''
+		}
+		return from.substring(0, 10) + ' ~ ' + to.substring(0, 10)
+	})
+	const usedText = computed((): string => cuShopT('shop.coupon.used'))
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-coupon'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	const boxClass = computed((): string => {
+		let cls = 'cu-shop-coupon__box'
+		if (props.type == 'small') {
+			cls += ' cu-shop-coupon__box--small'
+		}
+		return cls
+	})
+
+	const mainClass = computed((): string => {
+		let cls = 'cu-shop-coupon__main'
+		if (props.type == 'small') {
+			cls += ' cu-shop-coupon__main--small'
+		}
+		return cls
+	})
+
+	const priceClass = computed((): string => {
+		let cls = 'cu-shop-coupon__price'
+		if (props.type == 'small') {
+			cls += ' cu-shop-coupon__price--small'
+		}
+		return cls
+	})
+
+	const contentClass = computed((): string => {
+		let cls = 'cu-shop-coupon__content'
+		if (props.type == 'small') {
+			cls += ' cu-shop-coupon__content--small'
+		}
+		return cls
+	})
+
+	const btnClass = computed((): string => {
+		let cls = 'cu-shop-coupon__btn-t'
+		if (props.isReceived) {
+			cls += ' cu-shop-coupon__btn-t--disabled'
+		}
+		return cls
+	})
+
+	function onClick(): void {
+		const payload: UTSJSONObject = { coupon: props.couponData }
+		emit('click', payload)
+	}
+
+	function onBtnClick(): void {
+		const payload: UTSJSONObject = { coupon: props.couponData }
+		emit('btnClick', payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-coupon {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-coupon__box {
+		display: flex;
+		flex-direction: row;
+		position: relative;
+		background-color: $shop-bg-surface;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $shop-color-danger;
+		border-radius: $shop-radius-lg;
+		overflow: hidden;
+	}
+
+	.cu-shop-coupon__box--small {
+		flex-direction: row;
+	}
+
+	.cu-shop-coupon__label {
+		display: flex;
+		flex-direction: row;
+		position: absolute;
+		top: 0;
+		left: 0;
+		padding-left: $shop-space-xs;
+		padding-right: $shop-space-xs;
+		background-color: $shop-color-danger;
+		border-bottom-right-radius: $shop-radius-base;
+	}
+
+	.cu-shop-coupon__label-t {
+		font-size: $shop-font-xs;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-coupon__main {
+		display: flex;
+		flex-direction: row;
+		flex: 1;
+		align-items: center;
+		padding: $shop-space-sm;
+	}
+
+	.cu-shop-coupon__main--small {
+		flex-direction: column;
+		justify-content: center;
+	}
+
+	.cu-shop-coupon__price {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-end;
+		margin-right: $shop-space-sm;
+	}
+
+	.cu-shop-coupon__price--small {
+		margin-right: 0;
+		justify-content: center;
+	}
+
+	.cu-shop-coupon__currency {
+		font-size: $shop-font-sm;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-coupon__number {
+		font-size: $shop-font-xl;
+		font-weight: $shop-font-weight-bold;
+		line-height: $shop-line-tight;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-coupon__content {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		overflow: hidden;
+	}
+
+	.cu-shop-coupon__content--small {
+		align-items: center;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-coupon__main-title {
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-coupon__sub-title {
+		margin-top: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-coupon__time {
+		margin-top: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-coupon__used {
+		margin-left: $shop-space-sm;
+		padding-left: $shop-space-xs;
+		padding-right: $shop-space-xs;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $shop-text-placeholder;
+		border-radius: $shop-radius-round;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-coupon__btns {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-left: $shop-space-sm;
+		padding-right: $shop-space-sm;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-coupon__btn-t {
+		font-size: $shop-font-sm;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-coupon__btn-t--disabled {
+		color: $shop-text-placeholder;
+	}
+</style>

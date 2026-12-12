@@ -1,0 +1,420 @@
+<template>
+	<scroll-view :class="'cu-page detail-bg ' + themeClass + ' ' + styleClass" style="flex: 1" direction="vertical">
+		<view class="head">
+			<text class="head__title">摇一摇</text>
+			<view class="head__pill"><text class="head__pill-t">cu-bingo-luck-shake</text></view>
+			<text class="head__desc">点击或程序 shake() 累计次数，达到 shake-count 后上下两半分离、奖品淡入。App 端不接传感器，不会自动感知真实摇动。</text>
+		</view>
+
+		<view class="stage">
+			<cu-bingo-luck-shake
+				ref="shakeRef"
+				:prize-list="prizeList"
+				:prize-index="prizeIndex"
+				:top-image="topImage"
+				:bottom-image="bottomImage"
+				width="240px"
+				height="180px"
+				:shake-count="shakeCount"
+				shake-distance="12px"
+				:shake-duration="120"
+				:reveal-duration="revealDuration"
+				:auto-start="autoStart"
+				@start="onStart"
+				@hit="onHit"
+				@end="onEnd"
+			></cu-bingo-luck-shake>
+		</view>
+
+		<view class="card">
+			<view class="grp">
+				<view class="grp__dot"></view>
+				<text class="grp__t">运行</text>
+				<text class="grp__n">下标 / 次数 / 分离 / 自动</text>
+			</view>
+			<view class="btnrow">
+				<view class="btnrow__main">
+					<cu-button type="primary" text="开始" :customStyle="btnWideStyle" @click="callStart"></cu-button>
+				</view>
+				<cu-button type="info" size="small" plain text="重置" @click="callReset"></cu-button>
+				<view class="btnrow__gap"></view>
+				<cu-button type="info" size="small" plain text="程序 shake()" @click="callShake"></cu-button>
+			</view>
+			<view class="btnrow" style="margin-top: 16rpx">
+				<cu-button type="info" size="small" plain text="shake ×5 连发" @click="callShake5"></cu-button>
+				<view class="btnrow__gap"></view>
+				<cu-button type="info" size="small" plain :text="imageButtonText" @click="toggleImage"></cu-button>
+			</view>
+
+			<text class="lbl">中奖下标（prize-index）</text>
+			<view class="chips">
+				<view v-for="(lb, i) in indexLabels" :key="i"
+					:class="'chips__i' + (i == indexCurrent ? ' chips__i--on' : '')"
+					hover-class="chips__i--hover" @tap="onIndexChange(i)">
+					<text :class="'chips__t' + (i == indexCurrent ? ' chips__t--on' : '')">{{ lb }}</text>
+				</view>
+			</view>
+
+			<view class="rowline">
+				<text class="rowline__lbl">开奖次数</text>
+				<view class="seg seg--fill">
+					<view v-for="(lb, i) in countLabels" :key="i"
+						:class="'seg__i' + (i == countCurrent ? ' seg__i--on' : '')"
+						hover-class="seg__i--hover" @tap="onCountChange(i)">
+						<text :class="'seg__t' + (i == countCurrent ? ' seg__t--on' : '')">{{ lb }}</text>
+					</view>
+				</view>
+			</view>
+			<view class="rowline">
+				<text class="rowline__lbl">分离时长</text>
+				<view class="seg seg--fill">
+					<view v-for="(lb, i) in revealLabels" :key="i"
+						:class="'seg__i' + (i == revealCurrent ? ' seg__i--on' : '')"
+						hover-class="seg__i--hover" @tap="onRevealChange(i)">
+						<text :class="'seg__t' + (i == revealCurrent ? ' seg__t--on' : '')">{{ lb }}</text>
+					</view>
+				</view>
+			</view>
+			<view class="rowline">
+				<text class="rowline__lbl">自动开始</text>
+				<view class="seg seg--fill">
+					<view v-for="(lb, i) in autoLabels" :key="i"
+						:class="'seg__i' + (i == autoCurrent ? ' seg__i--on' : '')"
+						hover-class="seg__i--hover" @tap="onAutoChange(i)">
+						<text :class="'seg__t' + (i == autoCurrent ? ' seg__t--on' : '')">{{ lb }}</text>
+					</view>
+				</view>
+			</view>
+		</view>
+
+		<view class="card">
+			<view class="grp">
+				<view class="grp__dot"></view>
+				<text class="grp__t">外观</text>
+				<text class="grp__n">风格 / 主题 / 品牌色</text>
+			</view>
+			<text class="lbl">风格（A–F）</text>
+			<view class="seg">
+				<view v-for="(lb, i) in styleLabels" :key="i"
+					:class="'seg__i' + (i == styleCurrent ? ' seg__i--on' : '')"
+					hover-class="seg__i--hover" @tap="onStyleChange(i)">
+					<text :class="'seg__t' + (i == styleCurrent ? ' seg__t--on' : '')">{{ lb }}</text>
+				</view>
+			</view>
+			<view class="rowline">
+				<text class="rowline__lbl">主题</text>
+				<view class="seg seg--fill">
+					<view v-for="(lb, i) in themeLabels" :key="i"
+						:class="'seg__i' + (i == themeCurrent ? ' seg__i--on' : '')"
+						hover-class="seg__i--hover" @tap="onThemeChange(i)">
+						<text :class="'seg__t' + (i == themeCurrent ? ' seg__t--on' : '')">{{ lb }}</text>
+					</view>
+				</view>
+			</view>
+			<view class="rowline">
+				<text class="rowline__lbl">品牌色</text>
+				<view class="seg seg--fill">
+					<view v-for="(lb, i) in brandLabels" :key="i"
+						:class="'seg__i' + (i == brandCurrent ? ' seg__i--on' : '')"
+						hover-class="seg__i--hover" @tap="onBrandChange(i)">
+						<text :class="'seg__t' + (i == brandCurrent ? ' seg__t--on' : '')">{{ lb }}</text>
+					</view>
+				</view>
+			</view>
+		</view>
+
+		<view class="logs">
+			<text class="logs__title">事件日志（最近 5 条）</text>
+			<text class="logs__count">start {{ startCount }} · hit {{ hitCount }} · end {{ endCount }}</text>
+			<text v-for="item in logs" :key="item.id" class="logs__line">{{ item.text }}</text>
+			<text v-if="logs.length == 0" class="logs__line">（暂无事件）</text>
+		</view>
+
+		<view class="card card--last">
+			<view class="grp">
+				<view class="grp__dot"></view>
+				<text class="grp__t">备注</text>
+			</view>
+			<text class="spec">240×180px · 5 次（默认）· 抖动 120ms 往返 · 分离默认 600ms（可切 2400ms 慢放）· 无 PNG 时上半金色 / 下半橙色色块</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import {
+		cuThemeRootClass,
+		applyThemeNavigationBar,
+		cuThemeIsDark,
+		cuThemeBrand,
+		setThemeMode,
+		setThemeBrand
+	} from '../../uni_modules/colorui-x/store/theme.uts'
+	import { cuBingoStyleList, cuBingoStyle, cuBingoStyleRootClass, setBingoStyle } from '@/pages/bingo/store/style.uts'
+	import type { CuBingoLuckShakeComponentPublicInstance } from '@/pages/bingo/components/cu-bingo-luck-shake/cu-bingo-luck-shake.uvue'
+	import examplePrizesJson from '@/pages/bingo/examples/data/prizes.json'
+
+	const themeClass = computed((): string => cuThemeRootClass())
+	const styleClass = computed((): string => cuBingoStyleRootClass())
+	const styleLabels: string[] = ['A 扁平', 'B 软 3D', 'C 线性', 'D 国潮', 'E 霓虹', 'F 黑金']
+	const styleCurrent = computed((): number => {
+		const i = cuBingoStyleList.indexOf(cuBingoStyle.value)
+		if (i < 0) { return 0 }
+		return i
+	})
+
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+
+	const shakeRef = ref<CuBingoLuckShakeComponentPublicInstance | null>(null)
+
+	// 宿主负责页面隐藏时复位：组件只在卸载时清定时器，页面入栈不会卸载
+	onHide(() => {
+		const inst = shakeRef.value
+		if (inst == null) { return }
+		inst.reset()
+	})
+
+	// 数据源：示例 JSON 前 8 条，与页面 0–7 的 prize-index 档位一致
+	const prizeList: UTSJSONObject[] = (examplePrizesJson as UTSJSONObject[]).slice(0, 8)
+	const prizeIndex = ref(-1)
+	const btnWideStyle: UTSJSONObject = { width: '100%' }
+	const indexLabels: string[] = ['随机', '0', '1', '2', '3', '4', '5', '6', '7']
+	const indexCurrent = computed((): number => prizeIndex.value + 1)
+
+	const withImage = ref(false)
+	const topImage = computed((): string => {
+		if (withImage.value) { return '/static/bingo/prop-giftbox-lid.png' }
+		return ''
+	})
+	const bottomImage = computed((): string => {
+		if (withImage.value) { return '/static/bingo/prop-giftbox-open.png' }
+		return ''
+	})
+	const imageButtonText = computed((): string => {
+		if (withImage.value) { return '切到无图' }
+		return '切到有图'
+	})
+
+	const shakeCount = ref(5)
+	const countLabels: string[] = ['3 次', '5 次', '8 次']
+	const countValues: number[] = [3, 5, 8]
+	const countCurrent = computed((): number => {
+		const i = countValues.indexOf(shakeCount.value)
+		if (i < 0) { return 1 }
+		return i
+	})
+
+	const revealDuration = ref(600)
+	const revealLabels: string[] = ['600ms', '2400ms']
+	const revealValues: number[] = [600, 2400]
+	const revealCurrent = computed((): number => {
+		if (revealDuration.value == revealValues[1]) { return 1 }
+		return 0
+	})
+
+	const autoStart = ref(true)
+	const autoLabels: string[] = ['开', '关']
+	const autoCurrent = computed((): number => {
+		if (autoStart.value) { return 0 }
+		return 1
+	})
+
+	const themeLabels: string[] = ['浅色', '深色']
+	const themeCurrent = computed((): number => {
+		if (cuThemeIsDark()) { return 1 }
+		return 0
+	})
+	const brandLabels: string[] = ['蓝', '粉', '青', '绿', '橙', '紫']
+	const brandValues: string[] = ['blue', 'pink', 'cyan', 'green', 'orange', 'purple']
+	const brandCurrent = computed((): number => {
+		const i = brandValues.indexOf(cuThemeBrand.value)
+		if (i < 0) { return 0 }
+		return i
+	})
+
+	class LogLine {
+		id: number = 0
+		text: string = ''
+	}
+
+	const logs = ref<LogLine[]>([])
+	const logSeq = ref(0)
+	const startCount = ref(0)
+	const hitCount = ref(0)
+	const endCount = ref(0)
+
+	function pushLog(name: string, payload: UTSJSONObject): void {
+		const entry = new LogLine()
+		entry.id = logSeq.value++
+		entry.text = name + ' ' + JSON.stringify(payload)
+		const next: LogLine[] = [entry]
+		for (let i = 0; i < logs.value.length && next.length < 5; i++) {
+			next.push(logs.value[i])
+		}
+		logs.value = next
+	}
+
+	function onStart(payload: UTSJSONObject): void {
+		startCount.value++
+		pushLog('start', payload)
+	}
+
+	function onHit(payload: UTSJSONObject): void {
+		hitCount.value++
+		pushLog('hit', payload)
+	}
+
+	function onEnd(payload: UTSJSONObject): void {
+		endCount.value++
+		pushLog('end', payload)
+	}
+
+	function callStart(): void {
+		const inst = shakeRef.value
+		if (inst == null) { return }
+		inst.start()
+	}
+
+	function callReset(): void {
+		const inst = shakeRef.value
+		if (inst == null) { return }
+		inst.reset()
+	}
+
+	function callShake(): void {
+		const inst = shakeRef.value
+		if (inst == null) { return }
+		inst.shake()
+	}
+
+	function callShake5(): void {
+		const inst = shakeRef.value
+		if (inst == null) { return }
+		for (let i = 0; i < 5; i++) { inst.shake() }
+	}
+
+	function toggleImage(): void {
+		withImage.value = !withImage.value
+	}
+
+	function onIndexChange(index: number): void {
+		prizeIndex.value = index - 1
+	}
+
+	function onCountChange(index: number): void {
+		if (index < 0 || index >= countValues.length) { return }
+		callReset()
+		shakeCount.value = countValues[index]
+	}
+
+	function onRevealChange(index: number): void {
+		if (index < 0 || index >= revealValues.length) { return }
+		callReset()
+		revealDuration.value = revealValues[index]
+	}
+
+	function onAutoChange(index: number): void {
+		callReset()
+		autoStart.value = index == 0
+	}
+
+	function onStyleChange(index: number): void {
+		if (index < 0 || index >= cuBingoStyleList.length) { return }
+		setBingoStyle(cuBingoStyleList[index])
+	}
+
+	function onThemeChange(index: number): void {
+		if (index == 1) {
+			setThemeMode('dark')
+		} else {
+			setThemeMode('light')
+		}
+	}
+
+	function onBrandChange(index: number): void {
+		if (index < 0 || index >= brandValues.length) { return }
+		setThemeBrand(brandValues[index])
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import './detail.scss';
+
+	.head {
+		display: flex;
+		flex-direction: column;
+		margin: 24rpx 24rpx 0 24rpx;
+	}
+
+	.head__title {
+		font-size: 40rpx;
+		color: $cu-text-main;
+	}
+
+	.head__pill {
+		margin-top: 10rpx;
+		display: flex;
+		flex-direction: row;
+	}
+
+	.head__pill-t {
+		padding: 4rpx 14rpx;
+		font-size: $cu-font-size-xs;
+		color: $cu-color-blue;
+		background-color: $cu-bg-blue-light;
+		border-radius: $cu-radius-base;
+	}
+
+	.head__desc {
+		margin-top: 12rpx;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.stage {
+		margin: 20rpx 24rpx 0 24rpx;
+		padding: 30rpx 20rpx;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		background-color: var(--cu-bingo-card, #ffffff);
+		border-width: 1px;
+		border-style: solid;
+		border-color: var(--cu-bingo-line, #dddddd);
+		border-radius: 16rpx;
+	}
+
+	.logs {
+		margin: 20rpx 24rpx 0 24rpx;
+		padding: 24rpx;
+		display: flex;
+		flex-direction: column;
+		background-color: var(--cu-bingo-card, #ffffff);
+		border-radius: 16rpx;
+	}
+
+	.logs__title {
+		font-size: $cu-font-size-md;
+		color: $cu-text-main;
+	}
+
+	.logs__count {
+		margin-top: 8rpx;
+		font-size: $cu-font-size-sm;
+		color: $cu-color-blue;
+	}
+
+	.logs__line {
+		margin-top: 8rpx;
+		font-size: 24rpx;
+		color: $cu-text-placeholder;
+	}
+
+	.spec {
+		font-size: 24rpx;
+		color: $cu-text-placeholder;
+	}
+</style>

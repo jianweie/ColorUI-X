@@ -1,0 +1,1 @@
+<cu-promo-coupon :value="20" :threshold="199" status="available" skin="red" />

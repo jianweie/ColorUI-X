@@ -1,0 +1,410 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" scroll-y="true">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">评分</text>
+				<text class="demo__sub">星形评分，支持半星、只读、禁用与拖动评分</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-rate</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-rate :value="vBase" @change="onBaseChange"></cu-rate>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">默认星数与分数，点星后实时回显变更值。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">半星</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-rate :value="vHalf" :allowHalf="true" @change="onHalfChange"></cu-rate>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">allowHalf 为真时点第 3 颗左半边应得 2.5。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">只读</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-rate :readonly="true" :value="3" @change="onReadonlyChange"></cu-rate>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">readonly 为真时点任意星亮星数不变，也不触发变更事件。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">禁用</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-rate :disabled="true" :value="4" @change="onDisabledChange"></cu-rate>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">不响应点击，亮星换成降饱和的禁用色，与只读档必须有视觉区分。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">拖动</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-rate :value="vDrag" :touchable="true" @change="onDragChange"></cu-rate>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">touchable 为真时拖动实时预览，抬手才提交。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">下限</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-rate :value="vMin" :minCount="3" @change="onMinChange"></cu-rate>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">低于 minCount 时按该值记。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">星数边界</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-rate :count="10" :value="7"></cu-rate>
+					<view class="cux-sec__gap"></view>
+					<cu-rate :count="3" :value="2"></cu-rate>
+					<view class="cux-sec__gap"></view>
+					<cu-rate :count="0" :value="2" @change="onCountZeroChange"></cu-rate>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">非默认星数与小于等于 0 时按 5 处理并告警。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">取值越界</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-rate :value="9" :count="5" @change="onOverChange"></cu-rate>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">value 越界时夹到边界并补发一次变更事件。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">尺寸 / 间距</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-rate :value="3" :size="18"></cu-rate>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">默认走 token 档，非默认走内联，需真机量方位。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+					<text class="demo__section__title cux-sec__t">颜色</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-rate :value="4" activeColor="orange" inactiveColor="gray"></cu-rate>
+					<view class="cux-sec__gap"></view>
+					<cu-rate :value="4" activeColor="gold" inactiveColor="lightgray"></cu-rate>
+					<view class="cux-sec__gap"></view>
+					<cu-rate :value="4" activeColor="" inactiveColor=""></cu-rate>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">四个色值 prop 非空走内联，空串落 token 档。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">11</text></view>
+					<text class="demo__section__title cux-sec__t">字符图标</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-rate :value="3"></cu-rate>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">activeIcon 与 inactiveIcon 只接受字符，字体字形降级。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">12</text></view>
+					<text class="demo__section__title cux-sec__t">样式通道</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-rate :value="3" :customStyle="styleOuter" class="cu-rate-demo--framed"></cu-rate>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">样式叠加通道与宿主侧的行为约定。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">13</text></view>
+					<text class="demo__section__title cux-sec__t">不做的事</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-rate :value="vLoop" :count="5" :allowHalf="true" @change="onLoopChange"></cu-rate>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">兼容位、表单校验、动画三项未做。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">14</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现 v2.0.38 的评分（实测 13 条 props / 1 条 emit change，契约真源 components/u-rate/props.js:2-69 与 libs/config/props/rate.js:13-24；readonly 在 config 表里缺键，默认值退回收 JSDoc u-rate.vue:91）。本仓 defineProps 共 17 条 = 13 + 编码基线 §3 第 5 条的 mixin 4 条。图标受阻塞项 B5（限制说明 第 17 条）⇒ activeIcon / inactiveIcon 走字符档、默认 ★ / ☆（PRD §3.5 规则 7）。触摸链路按探针③判「支持」实现真拖动（pages/probe/touch.uvue，2026-10-21）。布尔 prop 一律 :x="true" / :x="false"；本页传色一律 CSS 具名色、不出现十六进制（先例 pages/base/cu-search.uvue:165）。@change 载荷是分值（number），本页用 toScoreText 去掉整星档的小数尾巴。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-rate demo 页（《开发推进表》§12.5 T4-A / §12.3 ③ 第 3 步）
+	// 覆盖 PRD §6.3 的 M-06（第 2 组）与 M-07（第 3 组），另补默认档 / 禁用档 / touchable 拖动档 / minCount 与 count 与 value 三组边界 / size 与 gutter / 色 prop / 字符档图标 / 样式通道 / 连续交互
+	// 示例数 13 组、38 个实例 ≥ 3（推进表 §12.3 ③ 第 3 条）；版式沿用 pages/base 既有各页约定（theme/demo-page.scss 色带与组头；表单族 = 绿色条）
+	// 取证来源：components/cu-rate/cu-rate.uvue props :38-72、computed :103-181、函数 :186-362、watch :365-385、onMounted :388-391、样式 :394-466
+	// 本页出现的颜色字面量全是「使用者传给组件的色值 prop」，不是页面 <style> 段的色值（编码基线 §6.2 的唯一例外形态）；一律 CSS 具名色，同 pages/base/cu-search.uvue:165
+	// 组件间引用走显式 import 的口径只约束组件文件；页面侧仍靠 easycom 自动注册（既有 78 张页同形）
+
+	// 第 1 组：默认档的受控值与 @change 回显
+	const vBase = ref(1)
+	const baseStatus = ref('尚未收到 @change')
+
+	// 第 2 组：M-06 fixture —— allowHalf=true + count=5（PRD §6.3 表第 6 行原文配置）
+	const vHalf = ref(1)
+	const halfStatus = ref('尚未点击')
+
+	// 第 3 组：M-07 fixture —— readonly=true（PRD §6.3 表第 7 行）
+	const readonlyStatus = ref('尚未点击（只读档不应有事件）')
+
+	// 第 4 组：禁用档事件回显
+	const disabledStatus = ref('尚未点击（禁用档不应有事件）')
+
+	// 第 5 组：touchable 两条路的分值与提交次数（拖动档的判据就落在次数上）
+	const vDrag = ref(1)
+	const dragCount = ref(0)
+	const dragStatus = ref('请在星条上横向拖动后抬手')
+	const vNoDrag = ref(1)
+	const noDragCount = ref(0)
+	const vDragHalf = ref(1)
+	const dragHalfCount = ref(0)
+
+	// 第 6 组：minCount 边界
+	const vMin = ref(3)
+	const minStatus = ref('尚未点击')
+	const vZero = ref(2)
+
+	// 第 8 组：value 越界（异常表第 1/2 行）
+	const overStatus = ref(0)
+	const negStatus = ref(0)
+
+	// 第 9 组：无自定义状态（size / gutter 由 prop 字面量直给）
+
+	// 第 12 组：两条使用者侧样式通道的对照（customStyle 走 E 格通道、页面类走 B 格通道，编码基线 §5 第 8 条）
+	const styleOuter: UTSJSONObject = { 'margin': '10rpx', 'backgroundColor': 'gray' }
+
+	// 第 13 组：连续交互与宿主清零
+	const vLoop = ref(2)
+	const loopCount = ref(0)
+	const loopStatus = ref('尚未点击')
+
+	// 分值回显格式化：整星档去掉 .0 尾巴（2.0 → 2，2.5 原样）。UTS 的 number 在 kotlin 侧是 Double，
+	// 直接 toString 会出「2.0」⇒ 整档走 toFixed(0)（同包先例 cu-slider:158 / cu-number-box:138，本仓 toFixed 已列需真机验证项，见 cu-count-to:13）
+	function toScoreText(v: number): string {
+		if (v == Math.floor(v)) { return v.toFixed(0) }
+		return v.toString()
+	}
+
+	function onBaseChange(v: number) {
+		vBase.value = v
+		baseStatus.value = '@change 载荷=「' + toScoreText(v) + '」'
+	}
+
+	function presetBase() {
+		vBase.value = 4
+		baseStatus.value = '宿主已把 value 改写为 4'
+	}
+
+	function onHalfChange(v: number) {
+		vHalf.value = v
+		halfStatus.value = '@change 载荷=「' + toScoreText(v) + '」（M-06 点第 3 颗左半边应为 2.5）'
+	}
+
+	function onReadonlyChange(v: number) {
+		// M-07 判据之二：这条分支在正确实现下不应被执行，被执行即缺陷
+		readonlyStatus.value = '⚠ 只读档发出了 @change（载荷 ' + toScoreText(v) + '），属缺陷'
+	}
+
+	function onDisabledChange(v: number) {
+		disabledStatus.value = '⚠ 禁用档发出了 @change（载荷 ' + toScoreText(v) + '），属缺陷'
+	}
+
+	function onDragChange(v: number) {
+		vDrag.value = v
+		dragCount.value = dragCount.value + 1
+		dragStatus.value = '抬手提交完成'
+	}
+
+	function onNoDragChange(v: number) {
+		vNoDrag.value = v
+		noDragCount.value = noDragCount.value + 1
+	}
+
+	function onDragHalfChange(v: number) {
+		vDragHalf.value = v
+		dragHalfCount.value = dragHalfCount.value + 1
+	}
+
+	function onMinChange(v: number) {
+		vMin.value = v
+		minStatus.value = '@change 载荷=「' + toScoreText(v) + '」（应 ≥ 3）'
+	}
+
+	function onZeroChange(v: number) {
+		vZero.value = v
+	}
+
+	function onCountZeroChange(v: number) {
+		// 规则 4 的判据：count=0 按 5 渲染，但不应因此补发 @change（域内值不变）
+		console.log('cu-rate-demo count=0 档收到 @change 载荷 ' + toScoreText(v))
+	}
+
+	function onOverChange(v: number) {
+		overStatus.value = v
+	}
+
+	function onNegChange(v: number) {
+		negStatus.value = v
+	}
+
+	function onLoopChange(v: number) {
+		vLoop.value = v
+		loopCount.value = loopCount.value + 1
+		loopStatus.value = '最近一次 @change 载荷=「' + toScoreText(v) + '」'
+	}
+
+	function resetLoop() {
+		vLoop.value = 0
+		loopStatus.value = '宿主已把 value 清零'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.cu-rate-demo__echo {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.cu-rate-demo__note {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	/* 第 12 组用：给「组件标签上的页面类」一个可判读的装饰（B 格通道实测可落到组件根，编码基线 §5 第 8 条） */
+	.cu-rate-demo--framed {
+		padding: $cu-space-xs;
+		background-color: $cu-bg-grey-light;
+	}
+</style>

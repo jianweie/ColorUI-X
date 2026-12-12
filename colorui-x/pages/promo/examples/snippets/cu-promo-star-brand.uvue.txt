@@ -1,0 +1,1 @@
+<cu-promo-star-brand :col="2" :items="items" />

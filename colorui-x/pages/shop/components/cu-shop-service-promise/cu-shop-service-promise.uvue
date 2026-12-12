@@ -1,0 +1,178 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<view class="cu-shop-service-promise__tags">
+			<view v-for="(item, index) in visibleItems" :key="index" class="cu-shop-service-promise__tag"
+				:hover-class="tagHoverClass" @tap="onTagTap(item, index)">
+				<text class="cu-shop-service-promise__tag-t">{{ tagText(item) }}</text>
+			</view>
+			<view v-if="hiddenCount > 0" class="cu-shop-service-promise__more"
+				hover-class="cu-shop-service-promise__more--hover" @tap="onMoreTap">
+				<text class="cu-shop-service-promise__more-t">{{ moreText }}</text>
+			</view>
+		</view>
+		<view class="cu-shop-service-promise__extra">
+			<slot name="extra"></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-service-promise —— 服务保障（R3-1，自研，方案 §6.2）。
+	// 契约：3 props + 4 条 mixin；事件 click { promise, index }、more；插槽 extra。
+	// 规则：一行标签，超出 maxVisible 折叠为「更多 ›」；点击只 emit，说明弹层由宿主用 cu-popup；
+	// 标签文案超 8 字截断；不请求、不持久化、不弹 toast。
+	// 字段口径按字典 ShopServicePromise（type / text / description），不按方案 §6.2 的 code / desc（台账 154）。
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		promises: { type: Array, default: (): Array<any> => [] },
+		maxVisible: { type: Number, default: 4 },
+		showDetail: { type: Boolean, default: true },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['click', 'more'])
+
+	const expanded = ref<boolean>(false)
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function tagText(value: any | null): string {
+		const raw = toObj(value).getString('text', '')
+		if (raw.length > 8) {
+			return raw.substring(0, 8) + '…'
+		}
+		return raw
+	}
+
+	const limit = computed((): number => (props.maxVisible > 0 ? props.maxVisible : 1))
+
+	const visibleItems = computed((): Array<any> => {
+		if (expanded.value) {
+			// type: Array 的 prop 是 UTSArray<Any?>，computed 声明为 Array<any> 需显式断言
+			return props.promises as Array<any>
+		}
+		const out: Array<any> = []
+		for (let i = 0; i < props.promises.length; i++) {
+			if (out.length >= limit.value) {
+				break
+			}
+			const row = props.promises[i]
+			// props.promises 是 type: Array ⇒ 元素为 Any?；push 形参要非空，先收窄
+			if (row != null) {
+				out.push(row)
+			}
+		}
+		return out
+	})
+
+	const hiddenCount = computed((): number => {
+		if (expanded.value) {
+			return 0
+		}
+		const rest = props.promises.length - limit.value
+		return rest > 0 ? rest : 0
+	})
+
+	const moreText = computed((): string => cuShopT('shop.servicePromise.more') + ' ›')
+
+	const tagHoverClass = computed((): string => (props.showDetail ? 'cu-shop-service-promise__tag--hover' : ''))
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-service-promise'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function onTagTap(item: any | null, index: number): void {
+		if (!props.showDetail) {
+			return
+		}
+		const payload: UTSJSONObject = { promise: toObj(item), index: index }
+		emit('click', payload)
+	}
+
+	function onMoreTap(): void {
+		expanded.value = true
+		emit('more')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-service-promise {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		padding: $shop-space-sm;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-service-promise__tags {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+	}
+
+	.cu-shop-service-promise__tag {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-right: $shop-space-xs;
+		margin-bottom: 6rpx;
+		padding-left: $shop-space-xs;
+		padding-right: $shop-space-xs;
+		padding-top: 4rpx;
+		padding-bottom: 4rpx;
+		border-radius: $shop-radius-base;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $shop-border-light;
+	}
+
+	.cu-shop-service-promise__tag--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-service-promise__tag-t {
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-service-promise__more {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-left: $shop-space-xs;
+		padding-right: $shop-space-xs;
+		padding-top: 4rpx;
+		padding-bottom: 4rpx;
+	}
+
+	.cu-shop-service-promise__more--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-service-promise__more-t {
+		font-size: $shop-font-xs;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-service-promise__extra {
+		display: flex;
+		flex-direction: column;
+	}
+</style>

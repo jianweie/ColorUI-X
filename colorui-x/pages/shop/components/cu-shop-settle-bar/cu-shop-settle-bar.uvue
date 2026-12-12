@@ -1,0 +1,318 @@
+<template>
+	<view :class="rootClass">
+		<view v-if="props.placeholder" :class="placeholderClass"></view>
+		<view :class="barClass" :style="[customStyle]">
+			<view class="cu-shop-settle-bar__tip">
+				<slot name="tip"></slot>
+			</view>
+			<view class="cu-shop-settle-bar__row">
+				<view class="cu-shop-settle-bar__prefix">
+					<slot name="prefix">
+						<cu-checkbox :checked="props.isCheckedAll" :label="selectAllText"
+							@change="onSelectAllChange"></cu-checkbox>
+					</slot>
+				</view>
+				<view :class="totalWrapClass">
+					<slot name="total">
+						<view :class="totalRowClass">
+							<text class="cu-shop-settle-bar__label">{{ totalLabel }}</text>
+							<text class="cu-shop-settle-bar__value">{{ totalValue }}</text>
+						</view>
+					</slot>
+					<view class="cu-shop-settle-bar__extra">
+						<slot name="extra"></slot>
+					</view>
+				</view>
+				<view class="cu-shop-settle-bar__btn-wrap">
+					<slot name="button">
+						<view :class="buttonClass" hover-class="cu-shop-settle-bar__btn--hover"
+							@tap="onButtonTap">
+							<text :class="buttonTextClass">{{ buttonTextShown }}</text>
+						</view>
+					</slot>
+				</view>
+			</view>
+			<view class="cu-shop-settle-bar__footer">
+				<slot name="footer"></slot>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-settle-bar —— 结算栏（R4-1，参考 SettleBar，`_ref_api.md#cu-shop-settle-bar`）。
+	// 契约：12 条数据 props + 4 条 mixin；事件 clickButton、selectAll(checked)；
+	//       6 个 customXxx 改具名插槽：customSelectAll → prefix、customWarning → tip、customTotal → total、
+	//       customTotalPrice → extra、customTotalExtra → footer、customButton → button。
+	// 强制差异：total 改 totalFen（number，分）；position: fixed 贴底，placeholder=true 时补主行等高占位；
+	//       金额只展示不重算；按钮 disabled / loading 时点击被拦，不发 clickButton；不请求接口、不持久化、不弹 toast。
+	import CuCheckbox from '@/uni_modules/colorui-x/components/cu-checkbox/cu-checkbox.uvue'
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+
+	const props = defineProps({
+		totalFen: { type: Number, default: 0 },
+		totalText: { type: String, default: '合计' },
+		totalAlign: { type: String, default: 'right' },
+		settleButtonText: { type: String, default: '去结算' },
+		disabled: { type: Boolean, default: false },
+		loading: { type: Boolean, default: false },
+		safeAreaInsetBottom: { type: Boolean, default: true },
+		placeholder: { type: Boolean, default: false },
+		settleCount: { type: Number, default: 0 },
+		showZero: { type: Boolean, default: true },
+		noCount: { type: Boolean, default: false },
+		isCheckedAll: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['clickButton', 'selectAll'])
+
+	const totalLabel = computed((): string => {
+		if (props.totalText == '合计') {
+			return cuShopT('shop.settleBar.total')
+		}
+		return props.totalText
+	})
+
+	const totalValue = computed((): string => {
+		return formatFen(props.totalFen, true, shopCurrencySymbol.value)
+	})
+
+	const selectAllText = computed((): string => cuShopT('shop.settleBar.selectAll'))
+
+	const settleLabel = computed((): string => {
+		if (props.settleButtonText == '去结算') {
+			return cuShopT('shop.settleBar.settle')
+		}
+		return props.settleButtonText
+	})
+
+	const countSuffix = computed((): string => {
+		if (props.noCount) {
+			return ''
+		}
+		if (props.settleCount <= 0 && !props.showZero) {
+			return ''
+		}
+		return cuShopTf('shop.settleBar.count', 'n', props.settleCount.toString())
+	})
+
+	const buttonTextShown = computed((): string => {
+		if (props.loading) {
+			return cuShopT('shop.settleBar.loading')
+		}
+		return settleLabel.value + countSuffix.value
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-settle-bar'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	const barClass = computed((): string => {
+		let cls = 'cu-shop-settle-bar__bar'
+		if (props.safeAreaInsetBottom) {
+			cls += ' cu-shop-settle-bar__bar--safe'
+		}
+		return cls
+	})
+
+	const placeholderClass = computed((): string => {
+		let cls = 'cu-shop-settle-bar__placeholder'
+		if (props.safeAreaInsetBottom) {
+			cls += ' cu-shop-settle-bar__placeholder--safe'
+		}
+		return cls
+	})
+
+	const totalWrapClass = computed((): string => {
+		let cls = 'cu-shop-settle-bar__total'
+		if (props.totalAlign == 'left') {
+			cls += ' cu-shop-settle-bar__total--left'
+		}
+		return cls
+	})
+
+	const totalRowClass = computed((): string => {
+		let cls = 'cu-shop-settle-bar__total-row'
+		if (props.totalAlign == 'left') {
+			cls += ' cu-shop-settle-bar__total-row--left'
+		}
+		return cls
+	})
+
+	const buttonClass = computed((): string => {
+		let cls = 'cu-shop-settle-bar__btn'
+		if (props.disabled || props.loading) {
+			cls += ' cu-shop-settle-bar__btn--disabled'
+		}
+		return cls
+	})
+
+	const buttonTextClass = computed((): string => {
+		let cls = 'cu-shop-settle-bar__btn-t'
+		if (props.disabled || props.loading) {
+			cls += ' cu-shop-settle-bar__btn-t--disabled'
+		}
+		return cls
+	})
+
+	function onSelectAllChange(checked: boolean): void {
+		emit('selectAll', checked)
+	}
+
+	function onButtonTap(): void {
+		if (props.disabled || props.loading) {
+			return
+		}
+		emit('clickButton')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-settle-bar {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
+
+	.cu-shop-settle-bar__bar {
+		position: fixed;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		z-index: $shop-z-bar;
+		display: flex;
+		flex-direction: column;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-settle-bar__bar--safe {
+		padding-bottom: env(safe-area-inset-bottom);
+	}
+
+	.cu-shop-settle-bar__placeholder {
+		width: 100%;
+		height: 120rpx;
+	}
+
+	.cu-shop-settle-bar__placeholder--safe {
+		padding-bottom: env(safe-area-inset-bottom);
+	}
+
+	.cu-shop-settle-bar__tip {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-settle-bar__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		min-height: 120rpx;
+		padding-left: $shop-space-sm;
+		padding-right: $shop-space-sm;
+		border-top-width: 1rpx;
+		border-top-style: solid;
+		border-top-color: $shop-border-light;
+	}
+
+	.cu-shop-settle-bar__prefix {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-settle-bar__total {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		flex: 1;
+		margin-left: $shop-space-xs;
+	}
+
+	.cu-shop-settle-bar__total--left {
+		align-items: flex-start;
+	}
+
+	.cu-shop-settle-bar__total-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: flex-end;
+	}
+
+	.cu-shop-settle-bar__total-row--left {
+		justify-content: flex-start;
+	}
+
+	.cu-shop-settle-bar__label {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-settle-bar__value {
+		margin-left: 8rpx;
+		font-size: $shop-font-lg;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-settle-bar__extra {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+	}
+
+	.cu-shop-settle-bar__btn-wrap {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-settle-bar__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		min-width: 220rpx;
+		height: 80rpx;
+		margin-left: $shop-space-sm;
+		padding-left: $shop-space-sm;
+		padding-right: $shop-space-sm;
+		border-radius: $shop-radius-round;
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-settle-bar__btn--hover {
+		opacity: 0.85;
+	}
+
+	.cu-shop-settle-bar__btn--disabled {
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-settle-bar__btn-t {
+		font-size: $shop-font-base;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-settle-bar__btn-t--disabled {
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-settle-bar__footer {
+		display: flex;
+		flex-direction: column;
+	}
+</style>

@@ -1,0 +1,67 @@
+{
+	"id": "",
+	"orderNo": "",
+	"status": "",
+	"statusText": "",
+	"shop": {
+		"id": "",
+		"name": "",
+		"logoUrl": ""
+	},
+	"items": [],
+	"amounts": {
+		"goodsFen": 0,
+		"freightFen": 0,
+		"discountFen": 0,
+		"couponFen": 0,
+		"pointsFen": 0,
+		"taxFen": 0,
+		"payableFen": 0,
+		"paidFen": 0,
+		"refundedFen": 0
+	},
+	"address": {
+		"id": "",
+		"name": "",
+		"phone": "",
+		"province": "",
+		"city": "",
+		"district": "",
+		"street": "",
+		"detail": "",
+		"regionIds": [],
+		"isDefault": false,
+		"tag": ""
+	},
+	"payment": {
+		"method": "",
+		"amountFen": 0,
+		"paidAt": "",
+		"transactionNo": ""
+	},
+	"delivery": {
+		"type": "",
+		"feeFen": 0,
+		"carrierName": "",
+		"trackingNo": "",
+		"estimatedAt": ""
+	},
+	"invoice": {
+		"type": "",
+		"titleType": "",
+		"title": "",
+		"taxNo": "",
+		"status": "",
+		"amountFen": 0
+	},
+	"actions": [],
+	"remark": "",
+	"afterSaleId": "",
+	"afterSaleDeadline": "",
+	"countdownMs": 0,
+	"createdAt": "",
+	"paidAt": "",
+	"shippedAt": "",
+	"finishedAt": "",
+	"closedAt": ""
+}

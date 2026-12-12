@@ -1,0 +1,539 @@
+<template>
+	<view class="cu-shop-coupon-wallet" :class="rootClass" :style="[customStyle]">
+		<view class="cu-shop-coupon-wallet__tabs">
+			<view v-for="(tab, index) in tabs" :key="index" :class="tabClass(tab)"
+				hover-class="cu-shop-coupon-wallet__tab--hover" @tap="onChangeStatus(tab)">
+				<text :class="tabTextClass(tab)">{{ tabLabel(tab) }}</text>
+			</view>
+		</view>
+
+		<view v-if="props.loading" class="cu-shop-coupon-wallet__loading">
+			<cu-loading-icon :show="true" mode="circle" :size="26" :vertical="true" :text="loadingText"></cu-loading-icon>
+		</view>
+
+		<view v-else-if="sortedCoupons.length == 0" class="cu-shop-coupon-wallet__empty">
+			<slot name="empty">
+				<cu-empty :text="emptyText" :marginTop="20"></cu-empty>
+				<view class="cu-shop-coupon-wallet__retry" hover-class="cu-shop-coupon-wallet__retry--hover" @tap="onRetry">
+					<text class="cu-shop-coupon-wallet__retry-t">{{ retryText }}</text>
+				</view>
+			</slot>
+		</view>
+
+		<view v-else class="cu-shop-coupon-wallet__list">
+			<view v-for="(coupon, index) in sortedCoupons" :key="index" :class="cardClass(coupon)">
+				<view :class="leftClass(coupon)">
+					<text class="cu-shop-coupon-wallet__amount">{{ amountOf(coupon) }}</text>
+					<text class="cu-shop-coupon-wallet__threshold">{{ thresholdOf(coupon) }}</text>
+				</view>
+				<view class="cu-shop-coupon-wallet__body" hover-class="cu-shop-coupon-wallet__body--hover"
+					@tap="onClick(coupon)">
+					<view class="cu-shop-coupon-wallet__title-row">
+						<text class="cu-shop-coupon-wallet__title">{{ titleOf(coupon) }}</text>
+						<view v-if="tagTextOf(coupon) != ''" class="cu-shop-coupon-wallet__tag">
+							<cu-tag type="primary" size="mini" :text="tagTextOf(coupon)"></cu-tag>
+						</view>
+						<view v-if="isExpiring(coupon)" class="cu-shop-coupon-wallet__tag">
+							<cu-tag type="warning" size="mini" :text="expiringText"></cu-tag>
+						</view>
+					</view>
+					<text v-if="expireTextOf(coupon) != ''" class="cu-shop-coupon-wallet__expire">{{ expireTextOf(coupon) }}</text>
+					<text v-if="reasonOf(coupon) != ''" class="cu-shop-coupon-wallet__reason">{{ reasonOf(coupon) }}</text>
+				</view>
+				<view class="cu-shop-coupon-wallet__action">
+					<cu-button v-if="isUsableCard(coupon)" type="warning" size="mini" :text="useText" @click="onUse(coupon)"></cu-button>
+					<cu-button v-else type="info" size="mini" plain :text="detailText" @click="onClick(coupon)"></cu-button>
+				</view>
+			</view>
+		</view>
+
+		<view v-if="!props.loading && props.hasMore" class="cu-shop-coupon-wallet__more">
+			<cu-button type="info" size="small" plain :text="loadMoreText" @click="onLoadMore"></cu-button>
+		</view>
+
+		<view class="cu-shop-coupon-wallet__footer">
+			<slot name="footer"></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-coupon-wallet —— 卡券包（R11-1，方案 §6.9）。
+	// 契约：5 条数据 props（coupons / activeStatus / counts / hasMore / loading）+ 4 条 mixin；
+	//       事件 change-status{ status } / use{ coupon } / click{ coupon } / load-more / retry；插槽 empty、footer。
+	// 换算：三态分栏用自绘 tab（带 counts 数量），activeStatus 是受控值，点栏只发 change-status，宿主回写才切栏；
+	//       置灰与按钮文案按每条券自身的 status（字典 user-coupon.status 四档）判，不按当前分栏判：available 走「去使用」发 use，
+	//       其余（locked / used / expired）走「查看详情」发 click；临期标识同样只对 available 生效（isExpiringSoon(…，3)）；
+	//       空态走 cu-empty + 重试行，空态文案按 activeStatus 三档区分（先例 cu-shop-coupon-picker.uvue:23-31）。
+	// 排序：activeStatus=available 时按 expiresAt 升序，其余档保持传入顺序；
+	//       ISO 串只取 YYYY-MM-DD 段拆年月日换毫秒（本仓无 `new Date(字符串)` 与 Array.sort 先例）。
+	// 金额只走 utils/price.uts 的 formatFen + store/shop-config.uts 的货币符号；不请求接口、不持久化、不弹 toast。
+	import CuTag from '@/uni_modules/colorui-x/components/cu-tag/cu-tag.uvue'
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import CuEmpty from '@/uni_modules/colorui-x/components/cu-empty/cu-empty.uvue'
+	import CuLoadingIcon from '@/uni_modules/colorui-x/components/cu-loading-icon/cu-loading-icon.uvue'
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { isExpiringSoon } from '@/common/shop/utils/account.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+
+	const props = defineProps({
+		coupons: { type: Array, default: (): Array<any> => [] },
+		activeStatus: { type: String, default: 'available' },
+		counts: { type: Object, default: (): UTSJSONObject => ({}) },
+		hasMore: { type: Boolean, default: false },
+		loading: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['change-status', 'use', 'click', 'load-more', 'retry'])
+
+	const loadingText = computed((): string => cuShopT('shop.couponWallet.loadingText'))
+
+	const retryText = computed((): string => cuShopT('shop.couponWallet.retryText'))
+
+	const loadMoreText = computed((): string => cuShopT('shop.couponWallet.loadMoreText'))
+
+	const useText = computed((): string => cuShopT('shop.couponWallet.useText'))
+
+	const detailText = computed((): string => cuShopT('shop.couponWallet.detailText'))
+
+	const expiringText = computed((): string => cuShopT('shop.couponWallet.expiringText'))
+
+	const validityLabel = computed((): string => cuShopT('shop.couponWallet.validityLabel'))
+
+	const tabAvailableText = computed((): string => cuShopT('shop.couponWallet.tabAvailable'))
+
+	const tabUsedText = computed((): string => cuShopT('shop.couponWallet.tabUsed'))
+
+	const tabExpiredText = computed((): string => cuShopT('shop.couponWallet.tabExpired'))
+
+	// UTS 不做前向引用：取数与比较函数一律排在消费它们的 computed 之前。
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function intText(value: number): string {
+		const fixed = value.toFixed(0)
+		return fixed
+	}
+
+	function couponNode(coupon: any | null): UTSJSONObject {
+		const inner = toObj(coupon).getJSON('coupon')
+		if (inner == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return inner
+	}
+
+	function statusOf(coupon: any | null): string {
+		return toObj(coupon).getString('status', '')
+	}
+
+	function expiresAtOf(coupon: any | null): string {
+		return toObj(coupon).getString('expiresAt', '')
+	}
+
+	function titleOf(coupon: any | null): string {
+		return couponNode(coupon).getString('title', '')
+	}
+
+	function tagTextOf(coupon: any | null): string {
+		return couponNode(coupon).getString('tagText', '')
+	}
+
+	function reasonOf(coupon: any | null): string {
+		return toObj(coupon).getString('reason', '')
+	}
+
+	function amountOf(coupon: any | null): string {
+		return formatFen(couponNode(coupon).getNumber('amountFen', 0), true, shopCurrencySymbol.value)
+	}
+
+	// 门槛文案：thresholdFen 为 0 时走「无门槛」词条，避免拼出「满 ¥0 可用」。
+	function thresholdOf(coupon: any | null): string {
+		const fen = couponNode(coupon).getNumber('thresholdFen', 0)
+		if (fen <= 0) {
+			return cuShopT('shop.couponWallet.noThresholdText')
+		}
+		return cuShopTf('shop.couponWallet.thresholdText', 'amount', formatFen(fen, false, shopCurrencySymbol.value))
+	}
+
+	function isUsableCard(coupon: any | null): boolean {
+		return statusOf(coupon) == 'available'
+	}
+
+	function dateMs(iso: string): number {
+		if (iso.length < 10) {
+			return 0
+		}
+		const y = parseInt(iso.substring(0, 4))
+		const mo = parseInt(iso.substring(5, 7))
+		const d = parseInt(iso.substring(8, 10))
+		if (isNaN(y) || isNaN(mo) || isNaN(d)) {
+			return 0
+		}
+		return new Date(y, mo - 1, d, 0, 0, 0, 0).getTime()
+	}
+
+	function isExpiring(coupon: any | null): boolean {
+		if (!isUsableCard(coupon)) {
+			return false
+		}
+		const ms = dateMs(expiresAtOf(coupon))
+		if (ms <= 0) {
+			return false
+		}
+		return isExpiringSoon(ms, Date.now(), 3)
+	}
+
+	function expireTextOf(coupon: any | null): string {
+		const raw = expiresAtOf(coupon)
+		if (raw.length < 10) {
+			return ''
+		}
+		return validityLabel.value + ' ' + raw.substring(0, 10)
+	}
+
+	function cardClass(coupon: any | null): string {
+		let cls = 'cu-shop-coupon-wallet__card'
+		if (!isUsableCard(coupon)) {
+			cls += ' cu-shop-coupon-wallet__card--muted'
+		}
+		return cls
+	}
+
+	// 左侧金额块在 uvue 里不能靠后代选择器继承置灰，单独出一个类。
+	function leftClass(coupon: any | null): string {
+		let cls = 'cu-shop-coupon-wallet__left'
+		if (!isUsableCard(coupon)) {
+			cls += ' cu-shop-coupon-wallet__left--muted'
+		}
+		return cls
+	}
+
+	const tabs = computed((): Array<string> => ['available', 'used', 'expired'])
+
+	function countOfStatus(status: string): number {
+		return toObj(props.counts).getNumber(status, 0)
+	}
+
+	// 分栏标签 = 词条文案 +（counts 里的数量）
+	function tabLabel(tab: string): string {
+		let label = tab
+		if (tab == 'used') {
+			label = tabUsedText.value
+		} else if (tab == 'expired') {
+			label = tabExpiredText.value
+		} else {
+			label = tabAvailableText.value
+		}
+		return label + '（' + intText(countOfStatus(tab)) + '）'
+	}
+
+	function tabClass(tab: string): string {
+		let cls = 'cu-shop-coupon-wallet__tab'
+		if (tab == props.activeStatus) {
+			cls += ' cu-shop-coupon-wallet__tab--on'
+		}
+		return cls
+	}
+
+	function tabTextClass(tab: string): string {
+		let cls = 'cu-shop-coupon-wallet__tab-t'
+		if (tab == props.activeStatus) {
+			cls += ' cu-shop-coupon-wallet__tab-t--on'
+		}
+		return cls
+	}
+
+	// 可用券按到期时间升序（选择排序，取最早到期）；其余分栏保持传入顺序。
+	const sortedCoupons = computed((): Array<any> => {
+		const pool: Array<any> = []
+		const list = props.coupons
+		for (let i = 0; i < list.length; i++) {
+			const item = list[i]
+			// props.coupons 是 type: Array ⇒ 元素为 Any?；push 形参要非空，先收窄
+			if (item != null) {
+				pool.push(item)
+			}
+		}
+		if (props.activeStatus != 'available') {
+			return pool
+		}
+		const out: Array<any> = []
+		const used: boolean[] = []
+		for (let i = 0; i < pool.length; i++) {
+			used.push(false)
+		}
+		for (let k = 0; k < pool.length; k++) {
+			let pick = -1
+			for (let i = 0; i < pool.length; i++) {
+				if (used[i]) {
+					continue
+				}
+				const ms = dateMs(expiresAtOf(pool[i]))
+				if (pick < 0 || ms < dateMs(expiresAtOf(pool[pick]))) {
+					pick = i
+				}
+			}
+			if (pick < 0) {
+				break
+			}
+			used[pick] = true
+			out.push(pool[pick])
+		}
+		return out
+	})
+
+	const emptyText = computed((): string => {
+		if (props.activeStatus == 'used') {
+			return cuShopT('shop.couponWallet.emptyUsed')
+		}
+		if (props.activeStatus == 'expired') {
+			return cuShopT('shop.couponWallet.emptyExpired')
+		}
+		return cuShopT('shop.couponWallet.emptyAvailable')
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-coupon-wallet'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function onChangeStatus(tab: string): void {
+		const payload: UTSJSONObject = { status: tab }
+		emit('change-status', payload)
+	}
+
+	function onUse(coupon: any | null): void {
+		const payload: UTSJSONObject = { coupon: toObj(coupon) }
+		emit('use', payload)
+	}
+
+	function onClick(coupon: any | null): void {
+		const payload: UTSJSONObject = { coupon: toObj(coupon) }
+		emit('click', payload)
+	}
+
+	function onLoadMore(): void {
+		emit('load-more')
+	}
+
+	function onRetry(): void {
+		emit('retry')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-coupon-wallet {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-sm;
+		background-color: $shop-bg-page;
+	}
+
+	.cu-shop-coupon-wallet__tabs {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-coupon-wallet__tab {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		flex: 1;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+		border-bottom-width: 2px;
+		border-bottom-style: solid;
+		border-bottom-color: $shop-border-light;
+	}
+
+	.cu-shop-coupon-wallet__tab--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-coupon-wallet__tab--on {
+		border-bottom-color: $shop-color-primary;
+	}
+
+	.cu-shop-coupon-wallet__tab-t {
+		font-size: $shop-font-base;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-coupon-wallet__tab-t--on {
+		font-weight: $shop-font-weight-bold;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-coupon-wallet__loading {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-xl;
+		padding-bottom: $shop-space-xl;
+	}
+
+	.cu-shop-coupon-wallet__empty {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+		background-color: $shop-bg-surface;
+		border-radius: $shop-radius-md;
+	}
+
+	.cu-shop-coupon-wallet__retry {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-top: $shop-space-xs;
+		padding: 8rpx $shop-space-base;
+		border-radius: $shop-radius-round;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-coupon-wallet__retry--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-coupon-wallet__retry-t {
+		font-size: $shop-font-sm;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-coupon-wallet__list {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-coupon-wallet__card {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-bottom: $shop-space-sm;
+		background-color: $shop-bg-surface;
+		border-radius: $shop-radius-md;
+		overflow: hidden;
+	}
+
+	.cu-shop-coupon-wallet__card--muted {
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-coupon-wallet__left {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		width: 180rpx;
+		flex-shrink: 0;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+		background-color: $shop-bg-page;
+	}
+
+	.cu-shop-coupon-wallet__left--muted {
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-coupon-wallet__amount {
+		font-size: $shop-font-xl;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-coupon-wallet__threshold {
+		margin-top: 4rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-coupon-wallet__body {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		padding-left: $shop-space-sm;
+		padding-right: $shop-space-xs;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+	}
+
+	.cu-shop-coupon-wallet__body--hover {
+		opacity: 0.9;
+	}
+
+	.cu-shop-coupon-wallet__title-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-coupon-wallet__title {
+		margin-right: $shop-space-xs;
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-coupon-wallet__tag {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-right: 6rpx;
+	}
+
+	.cu-shop-coupon-wallet__expire {
+		margin-top: 6rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-coupon-wallet__reason {
+		margin-top: 6rpx;
+		font-size: $shop-font-xs;
+		color: $shop-color-warning;
+	}
+
+	.cu-shop-coupon-wallet__action {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-shrink: 0;
+		padding-right: $shop-space-sm;
+	}
+
+	.cu-shop-coupon-wallet__more {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.cu-shop-coupon-wallet__footer {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+</style>

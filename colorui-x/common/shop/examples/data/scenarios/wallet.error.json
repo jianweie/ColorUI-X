@@ -1,0 +1,8 @@
+{
+	"id": "wallet-1001",
+	"balanceFen": 0,
+	"frozenFen": 0,
+	"updatedAt": "",
+	"canWithdraw": false,
+	"withdrawTip": ""
+}

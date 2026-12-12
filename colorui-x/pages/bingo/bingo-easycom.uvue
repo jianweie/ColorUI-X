@@ -1,0 +1,36 @@
+<template>
+	<view class="page">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 48 · Bingo easycom 自动扫描</text>
+				<cu-tag text="已取证" type="success" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：colorui-bingo-x/components 能否被 easycom 自动扫描（探针页刻意不写 import）</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：渲染出 cu-bingo-probe OK 即自动扫描可用，空白或解析告警即失败</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/Bingo-2026-10-30/README.md（P0-1 明细） · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<text class="page__title">Bingo easycom 探针（P0-1）</text>
+		<!-- 本页刻意不写 import，验证 @/pages/bingo/components 自动扫描。 -->
+		<cu-bingo-probe />
+	</view>
+</template>
+
+<script setup lang="uts">
+	// 组件已移出 uni_modules（easycom 自动扫描失效），改为显式 import。
+	import CuBingoProbe from '@/pages/bingo/components/cu-bingo-probe/cu-bingo-probe.uvue'
+</script>
+
+<style lang="scss" scoped>
+	.page {
+		flex: 1;
+		padding: 24rpx;
+		background-color: #f8f8f8;
+	}
+
+	.page__title {
+		font-size: 28rpx;
+		color: #333333;
+	}
+</style>

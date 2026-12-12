@@ -1,0 +1,882 @@
+<template>
+	<!-- 根换成 scroll-view：App 端裸 view 根不滚动（同 promo/index.uvue 与 R0-5 真机实测口径） -->
+	<scroll-view :class="'promo-marketing ' + themeClass" style="flex: 1" direction="vertical">
+		<!-- 左右留白包一层 page：uvue 里 scroll-view 直接子元素上的 margin 不生效（首页 index.uvue:3-5 真机实测） -->
+		<view class="promo-marketing__page">
+			<view v-if="caseMode != ''" class="promo-marketing__mode">
+				<text class="promo-marketing__mode-t">模式：{{ caseMode }}</text>
+			</view>
+			<view class="promo-marketing__head">
+				<text class="promo-marketing__head-t">券与营销族</text>
+				<text class="promo-marketing__head-n">7 件</text>
+			</view>
+			<text class="promo-marketing__head-d">优惠券 / 平台补贴券 / 分享领券 / 明星品牌 / 活动任务 / 心跳价格 / 弹幕；爱豆值待 D6 裁定（B-08），本轮不接入</text>
+			<text class="promo-marketing__log">events {{ eventCount }} · last {{ lastLog }}</text>
+
+			<view v-if="unknownName" class="promo-marketing__seg">
+				<view class="promo-marketing__seg-card">
+					<text class="promo-marketing__note">该件尚未接入</text>
+				</view>
+			</view>
+
+			<!-- 优惠券 -->
+			<view v-if="showCoupon" id="promo-marketing-coupon" class="promo-marketing__seg">
+				<view class="promo-marketing__seg-h">
+					<view class="promo-marketing__seg-ico"><cu-icon name="cuIcon-ticket" size="16px" color="#ffffff"></cu-icon></view>
+					<view class="promo-marketing__seg-main">
+						<text class="promo-marketing__seg-cn">优惠券</text>
+						<text class="promo-marketing__seg-slug">cu-promo-coupon</text>
+					</view>
+					<text class="promo-marketing__seg-n">3 变体</text>
+				</view>
+				<view class="promo-marketing__seg-card">
+					<view class="promo-marketing__seg-stage">
+						<view v-if="isSlots" class="promo-marketing__sbody">
+							<text class="promo-marketing__sl">① 默认插槽</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-coupon :value="20" :threshold="99" scope="全场通用" validTime="2026.11.01-2026.11.11" status="available" skin="red" buttonText="立即领取" @action="onCouponAction">
+									<text class="promo-marketing__slot">SLOT-DEFAULT</text>
+								</cu-promo-coupon>
+							</view>
+							<text class="promo-marketing__sl">② 具名插槽：value / action</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-coupon :value="20" :threshold="99" scope="全场通用" validTime="2026.11.01-2026.11.11" status="available" skin="red" buttonText="立即领取">
+									<template #value>
+										<text class="promo-marketing__slot">SLOT-NAME</text>
+									</template>
+									<template #action>
+										<text class="promo-marketing__slot">SLOT-NAME</text>
+									</template>
+								</cu-promo-coupon>
+							</view>
+							<text class="promo-marketing__sl">③ 不传插槽（兜底）</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-coupon :value="20" :threshold="99" scope="全场通用" validTime="2026.11.01-2026.11.11" status="available" skin="red" buttonText="立即领取"></cu-promo-coupon>
+							</view>
+						</view>
+						<view v-else-if="isDirtyEmpty" class="promo-marketing__sbody">
+							<view class="promo-marketing__demo">
+								<cu-promo-coupon></cu-promo-coupon>
+							</view>
+						</view>
+						<view v-else-if="isDirtyMissing" class="promo-marketing__sbody">
+							<view class="promo-marketing__demo">
+								<cu-promo-coupon :value="0" :threshold="0" scope="" validTime="" status="" skin="" buttonText=""></cu-promo-coupon>
+							</view>
+						</view>
+						<view v-else-if="isDirtyType" class="promo-marketing__sbody">
+							<text class="promo-marketing__note">纯标量件：type 模式不测（类型系统编译期已挡）。</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-coupon></cu-promo-coupon>
+							</view>
+						</view>
+						<view v-else-if="isMapping" class="promo-marketing__sbody">
+							<text class="promo-marketing__note">标量件不读 fieldMapping；本模式只验证开关可用与不报错。</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-coupon :value="20" :threshold="99" scope="全场通用" validTime="2026.11.01-2026.11.11" status="available" skin="red" buttonText="立即领取" :fieldMapping="mappingDemo"></cu-promo-coupon>
+							</view>
+						</view>
+						<view v-else class="promo-marketing__sbody">
+							<view v-if="couponList.length == 0">
+								<text class="promo-marketing__note">示例数据缺失</text>
+							</view>
+							<view class="promo-marketing__demo" v-for="(it, i) in couponList" :key="i">
+								<cu-promo-coupon :value="numOf(it, 'value')" :threshold="numOf(it, 'threshold')" :scope="strOf(it, 'scope')" :validTime="strOf(it, 'validTime')" :status="strOf(it, 'status')" :skin="strOf(it, 'skin')" :buttonText="strOf(it, 'buttonText')" @action="onCouponAction"></cu-promo-coupon>
+							</view>
+							<view class="promo-marketing__demo">
+								<cu-promo-coupon :value="numOf(couponEdgeUsed, 'value')" :threshold="numOf(couponEdgeUsed, 'threshold')" :scope="strOf(couponEdgeUsed, 'scope')" :validTime="strOf(couponEdgeUsed, 'validTime')" :status="strOf(couponEdgeUsed, 'status')" :skin="strOf(couponEdgeUsed, 'skin')" :buttonText="strOf(couponEdgeUsed, 'buttonText')" @action="onCouponAction"></cu-promo-coupon>
+							</view>
+							<view class="promo-marketing__demo">
+								<cu-promo-coupon :value="numOf(couponEdgeExpired, 'value')" :threshold="numOf(couponEdgeExpired, 'threshold')" :scope="strOf(couponEdgeExpired, 'scope')" :validTime="strOf(couponEdgeExpired, 'validTime')" :status="strOf(couponEdgeExpired, 'status')" :skin="strOf(couponEdgeExpired, 'skin')" :buttonText="strOf(couponEdgeExpired, 'buttonText')" @action="onCouponAction"></cu-promo-coupon>
+							</view>
+						</view>
+					</view>
+					<text class="promo-marketing__seg-note">单张券卡：面额 + 门槛 + 适用范围 + 有效期 + 领取按钮；三态（可用 / 已用 / 过期）× 三皮肤（红 / 金 / 灰）。</text>
+				</view>
+			</view>
+
+			<!-- 平台补贴券 -->
+			<view v-if="showSubsidy" id="promo-marketing-subsidy" class="promo-marketing__seg">
+				<view class="promo-marketing__seg-h">
+					<view class="promo-marketing__seg-ico"><cu-icon name="cuIcon-present" size="16px" color="#ffffff"></cu-icon></view>
+					<view class="promo-marketing__seg-main">
+						<text class="promo-marketing__seg-cn">平台补贴券</text>
+						<text class="promo-marketing__seg-slug">cu-promo-subsidy-coupon</text>
+					</view>
+					<text class="promo-marketing__seg-n">2 变体</text>
+				</view>
+				<view class="promo-marketing__seg-card">
+					<view class="promo-marketing__seg-stage">
+						<view v-if="isSlots" class="promo-marketing__sbody">
+							<text class="promo-marketing__sl">① 默认插槽</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-subsidy-coupon :platformAmount="15" :memberAmount="5" :threshold="199" validTime="2026.11.01-2026.11.10" :claimed="true" buttonText="已领取" @action="onSubsidyAction">
+									<text class="promo-marketing__slot">SLOT-DEFAULT</text>
+								</cu-promo-subsidy-coupon>
+							</view>
+							<text class="promo-marketing__sl">② 具名插槽：platform / member</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-subsidy-coupon :platformAmount="15" :memberAmount="5" :threshold="199" validTime="2026.11.01-2026.11.10" :claimed="true" buttonText="已领取">
+									<template #platform>
+										<text class="promo-marketing__slot">SLOT-NAME</text>
+									</template>
+									<template #member>
+										<text class="promo-marketing__slot">SLOT-NAME</text>
+									</template>
+								</cu-promo-subsidy-coupon>
+							</view>
+							<text class="promo-marketing__sl">③ 不传插槽（兜底）</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-subsidy-coupon :platformAmount="15" :memberAmount="5" :threshold="199" validTime="2026.11.01-2026.11.10" :claimed="true" buttonText="已领取"></cu-promo-subsidy-coupon>
+							</view>
+						</view>
+						<view v-else-if="isDirtyEmpty" class="promo-marketing__sbody">
+							<view class="promo-marketing__demo">
+								<cu-promo-subsidy-coupon></cu-promo-subsidy-coupon>
+							</view>
+						</view>
+						<view v-else-if="isDirtyMissing" class="promo-marketing__sbody">
+							<view class="promo-marketing__demo">
+								<cu-promo-subsidy-coupon :platformAmount="0" :memberAmount="0" :threshold="0" validTime="" :claimed="false" buttonText=""></cu-promo-subsidy-coupon>
+							</view>
+						</view>
+						<view v-else-if="isDirtyType" class="promo-marketing__sbody">
+							<text class="promo-marketing__note">纯标量件：type 模式不测（类型系统编译期已挡）。</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-subsidy-coupon></cu-promo-subsidy-coupon>
+							</view>
+						</view>
+						<view v-else-if="isMapping" class="promo-marketing__sbody">
+							<text class="promo-marketing__note">标量件不读 fieldMapping；本模式只验证开关可用与不报错。</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-subsidy-coupon :platformAmount="15" :memberAmount="5" :threshold="199" validTime="2026.11.01-2026.11.10" :claimed="false" buttonText="立即领取" :fieldMapping="mappingDemo"></cu-promo-subsidy-coupon>
+							</view>
+						</view>
+						<view v-else class="promo-marketing__sbody">
+							<view v-if="subsidyList.length == 0">
+								<text class="promo-marketing__note">示例数据缺失</text>
+							</view>
+							<view class="promo-marketing__demo" v-for="(it, i) in subsidyList" :key="i">
+								<cu-promo-subsidy-coupon :platformAmount="numOf(it, 'platformAmount')" :memberAmount="numOf(it, 'memberAmount')" :threshold="numOf(it, 'threshold')" :validTime="strOf(it, 'validTime')" :claimed="boolOf(it, 'claimed')" :buttonText="strOf(it, 'buttonText')" @action="onSubsidyAction"></cu-promo-subsidy-coupon>
+							</view>
+							<view class="promo-marketing__demo">
+								<cu-promo-subsidy-coupon :platformAmount="numOf(subsidyEdge, 'platformAmount')" :memberAmount="numOf(subsidyEdge, 'memberAmount')" :threshold="numOf(subsidyEdge, 'threshold')" :validTime="strOf(subsidyEdge, 'validTime')" :claimed="boolOf(subsidyEdge, 'claimed')" :buttonText="strOf(subsidyEdge, 'buttonText')" @action="onSubsidyAction"></cu-promo-subsidy-coupon>
+							</view>
+						</view>
+					</view>
+					<text class="promo-marketing__seg-note">平台补贴 + 会员补贴双金额拼一张券，claimed 切换「立即领取 / 已领取」。</text>
+				</view>
+			</view>
+
+			<!-- 分享领券 -->
+			<view v-if="showShare" id="promo-marketing-share" class="promo-marketing__seg">
+				<view class="promo-marketing__seg-h">
+					<view class="promo-marketing__seg-ico"><cu-icon name="cuIcon-share" size="16px" color="#ffffff"></cu-icon></view>
+					<view class="promo-marketing__seg-main">
+						<text class="promo-marketing__seg-cn">分享领券</text>
+						<text class="promo-marketing__seg-slug">cu-promo-share-coupon</text>
+					</view>
+					<text class="promo-marketing__seg-n">2 变体</text>
+				</view>
+				<view class="promo-marketing__seg-card">
+					<view class="promo-marketing__seg-stage">
+						<view v-if="isSlots" class="promo-marketing__sbody">
+							<text class="promo-marketing__sl">① 默认插槽</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-share-coupon :needCount="3" :joinedCount="2" :avatars="shareAvatars" status="available" buttonText="分享领券" @action="onShareAction">
+									<text class="promo-marketing__slot">SLOT-DEFAULT</text>
+								</cu-promo-share-coupon>
+							</view>
+							<text class="promo-marketing__sl">② 具名插槽：avatars</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-share-coupon :needCount="3" :joinedCount="2" :avatars="shareAvatars" status="available" buttonText="分享领券">
+									<template #avatars>
+										<text class="promo-marketing__slot">SLOT-NAME</text>
+									</template>
+								</cu-promo-share-coupon>
+							</view>
+							<text class="promo-marketing__sl">③ 不传插槽（兜底）</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-share-coupon :needCount="3" :joinedCount="2" :avatars="shareAvatars" status="available" buttonText="分享领券"></cu-promo-share-coupon>
+							</view>
+						</view>
+						<view v-else-if="isDirtyEmpty" class="promo-marketing__sbody">
+							<view class="promo-marketing__demo">
+								<cu-promo-share-coupon></cu-promo-share-coupon>
+							</view>
+						</view>
+						<view v-else-if="isDirtyMissing" class="promo-marketing__sbody">
+							<view class="promo-marketing__demo">
+								<cu-promo-share-coupon :needCount="0" :joinedCount="0" :avatars="shareEmptyAvatars" status="" buttonText=""></cu-promo-share-coupon>
+							</view>
+						</view>
+						<view v-else-if="isDirtyType" class="promo-marketing__sbody">
+							<text class="promo-marketing__note">纯标量件：type 模式不测（类型系统编译期已挡）。</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-share-coupon></cu-promo-share-coupon>
+							</view>
+						</view>
+						<view v-else-if="isMapping" class="promo-marketing__sbody">
+							<text class="promo-marketing__note">标量件不读 fieldMapping；本模式只验证开关可用与不报错。</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-share-coupon :needCount="3" :joinedCount="2" :avatars="shareAvatars" status="available" buttonText="分享领券" :fieldMapping="mappingDemo"></cu-promo-share-coupon>
+							</view>
+						</view>
+						<view v-else class="promo-marketing__sbody">
+							<view v-if="shareList.length == 0">
+								<text class="promo-marketing__note">示例数据缺失</text>
+							</view>
+							<view class="promo-marketing__demo" v-for="(it, i) in shareList" :key="i">
+								<cu-promo-share-coupon :needCount="numOf(it, 'needCount')" :joinedCount="numOf(it, 'joinedCount')" :avatars="shareAvatars" :status="strOf(it, 'status')" :buttonText="strOf(it, 'buttonText')" @action="onShareAction"></cu-promo-share-coupon>
+							</view>
+							<view class="promo-marketing__demo">
+								<cu-promo-share-coupon :needCount="3" :joinedCount="0" :avatars="shareEmptyAvatars" status="available" buttonText=""></cu-promo-share-coupon>
+							</view>
+						</view>
+					</view>
+					<text class="promo-marketing__seg-note">头像拼团进度：needCount / joinedCount 控制还差几人，avatars 空位走虚线占位。</text>
+				</view>
+			</view>
+
+			<!-- 明星品牌 -->
+			<view v-if="showStarBrand" id="promo-marketing-star-brand" class="promo-marketing__seg">
+				<view class="promo-marketing__seg-h">
+					<view class="promo-marketing__seg-ico"><cu-icon name="cuIcon-crown" size="16px" color="#ffffff"></cu-icon></view>
+					<view class="promo-marketing__seg-main">
+						<text class="promo-marketing__seg-cn">明星品牌</text>
+						<text class="promo-marketing__seg-slug">cu-promo-star-brand</text>
+					</view>
+					<text class="promo-marketing__seg-n">2 变体</text>
+				</view>
+				<view class="promo-marketing__seg-card">
+					<view class="promo-marketing__seg-stage">
+						<view v-if="isSlots" class="promo-marketing__sbody">
+							<text class="promo-marketing__sl">① 默认插槽</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-star-brand :items="brandsDemo" :col="2" @click="onBrandClick">
+									<text class="promo-marketing__slot">SLOT-DEFAULT</text>
+								</cu-promo-star-brand>
+							</view>
+							<text class="promo-marketing__sl">② 具名插槽：item</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-star-brand :items="brandsDemo" :col="2">
+									<template #item>
+										<text class="promo-marketing__slot">SLOT-NAME</text>
+									</template>
+								</cu-promo-star-brand>
+							</view>
+							<text class="promo-marketing__sl">③ 不传插槽（兜底）</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-star-brand :items="brandsDemo" :col="2"></cu-promo-star-brand>
+							</view>
+						</view>
+						<view v-else-if="isDirtyEmpty" class="promo-marketing__sbody">
+							<view class="promo-marketing__demo">
+								<cu-promo-star-brand :items="dirtyItemsEmpty" :col="2"></cu-promo-star-brand>
+							</view>
+						</view>
+						<view v-else-if="isDirtyMissing" class="promo-marketing__sbody">
+							<view class="promo-marketing__demo">
+								<cu-promo-star-brand :items="dirtyItemsMissing" :col="2"></cu-promo-star-brand>
+							</view>
+						</view>
+						<view v-else-if="isDirtyType" class="promo-marketing__sbody">
+							<view class="promo-marketing__demo">
+								<cu-promo-star-brand :items="dirtyItemsType" :col="2"></cu-promo-star-brand>
+							</view>
+						</view>
+						<view v-else-if="isMapping" class="promo-marketing__sbody">
+							<text class="promo-marketing__note">嵌套点路径：brandInfo.logoUrl / brandInfo.brandName / brandInfo.slogan</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-star-brand :items="brandMappingItems" :col="2" :fieldMapping="brandMapping"></cu-promo-star-brand>
+							</view>
+						</view>
+						<view v-else class="promo-marketing__sbody">
+							<view class="promo-marketing__demo">
+								<cu-promo-star-brand :items="brandsDemo" :col="2" @click="onBrandClick"></cu-promo-star-brand>
+							</view>
+							<view class="promo-marketing__demo">
+								<cu-promo-star-brand :items="brandEdgeItems" :col="2"></cu-promo-star-brand>
+							</view>
+						</view>
+					</view>
+					<text class="promo-marketing__seg-note">品牌 Logo 墙，col 控制列数；Logo 缺失 / 名称缺失走兜底占位。</text>
+				</view>
+			</view>
+
+			<!-- 活动任务 -->
+			<view v-if="showTaskList" id="promo-marketing-task-list" class="promo-marketing__seg">
+				<view class="promo-marketing__seg-h">
+					<view class="promo-marketing__seg-ico"><cu-icon name="cuIcon-form" size="16px" color="#ffffff"></cu-icon></view>
+					<view class="promo-marketing__seg-main">
+						<text class="promo-marketing__seg-cn">活动任务</text>
+						<text class="promo-marketing__seg-slug">cu-promo-task-list</text>
+					</view>
+					<text class="promo-marketing__seg-n">3 变体</text>
+				</view>
+				<view class="promo-marketing__seg-card">
+					<view class="promo-marketing__seg-stage">
+						<view v-if="isSlots" class="promo-marketing__sbody">
+							<text class="promo-marketing__sl">① 默认插槽</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-task-list :items="tasksDemo" :buttonSize="'normal'" @click="onTaskClick" @action="onTaskAction">
+									<text class="promo-marketing__slot">SLOT-DEFAULT</text>
+								</cu-promo-task-list>
+							</view>
+							<text class="promo-marketing__sl">② 具名插槽：item / action</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-task-list :items="tasksDemo" :buttonSize="'normal'">
+									<template #item>
+										<text class="promo-marketing__slot">SLOT-NAME</text>
+									</template>
+									<template #action>
+										<text class="promo-marketing__slot">SLOT-NAME</text>
+									</template>
+								</cu-promo-task-list>
+							</view>
+							<text class="promo-marketing__sl">③ 不传插槽（兜底）</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-task-list :items="tasksDemo" :buttonSize="'normal'"></cu-promo-task-list>
+							</view>
+						</view>
+						<view v-else-if="isDirtyEmpty" class="promo-marketing__sbody">
+							<view class="promo-marketing__demo">
+								<cu-promo-task-list :items="dirtyItemsEmpty" :buttonSize="'normal'"></cu-promo-task-list>
+							</view>
+						</view>
+						<view v-else-if="isDirtyMissing" class="promo-marketing__sbody">
+							<view class="promo-marketing__demo">
+								<cu-promo-task-list :items="dirtyItemsMissing" :buttonSize="'normal'"></cu-promo-task-list>
+							</view>
+						</view>
+						<view v-else-if="isDirtyType" class="promo-marketing__sbody">
+							<view class="promo-marketing__demo">
+								<cu-promo-task-list :items="dirtyItemsType" :buttonSize="'normal'"></cu-promo-task-list>
+							</view>
+						</view>
+						<view v-else-if="isMapping" class="promo-marketing__sbody">
+							<text class="promo-marketing__note">嵌套点路径：taskInfo.title / taskInfo.desc / taskInfo.count / taskInfo.max / taskInfo.btn</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-task-list :items="taskMappingItems" :buttonSize="'normal'" :fieldMapping="taskMapping"></cu-promo-task-list>
+							</view>
+						</view>
+						<view v-else class="promo-marketing__sbody">
+							<view class="promo-marketing__demo">
+								<cu-promo-task-list :items="tasksDemo" :buttonSize="'normal'" @click="onTaskClick" @action="onTaskAction"></cu-promo-task-list>
+							</view>
+							<view class="promo-marketing__demo">
+								<cu-promo-task-list :items="taskEmptyItems" :buttonSize="'normal'"></cu-promo-task-list>
+							</view>
+						</view>
+					</view>
+					<text class="promo-marketing__seg-note">任务列表：图标 + 标题 + 进度描述 + 去完成 / 已完成按钮，buttonSize 两档。</text>
+				</view>
+			</view>
+
+			<!-- 心跳价格 -->
+			<view v-if="showHeartPrice" id="promo-marketing-heart-price" class="promo-marketing__seg">
+				<view class="promo-marketing__seg-h">
+					<view class="promo-marketing__seg-ico"><cu-icon name="cuIcon-pay" size="16px" color="#ffffff"></cu-icon></view>
+					<view class="promo-marketing__seg-main">
+						<text class="promo-marketing__seg-cn">心跳价格</text>
+						<text class="promo-marketing__seg-slug">cu-promo-heart-price</text>
+					</view>
+					<text class="promo-marketing__seg-n">2 变体</text>
+				</view>
+				<view class="promo-marketing__seg-card">
+					<view class="promo-marketing__seg-stage">
+						<view v-if="isSlots" class="promo-marketing__sbody">
+							<text class="promo-marketing__sl">① 默认插槽</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-heart-price type="bight" :price="9.9" :top="heartTop" :bottom="heartBottom">
+									<text class="promo-marketing__slot">SLOT-DEFAULT</text>
+								</cu-promo-heart-price>
+							</view>
+							<text class="promo-marketing__sl">② 具名插槽：top-left / top-center / top-right / bottom-left / bottom-center / bottom-right</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-heart-price type="bight" :price="9.9" :top="heartTop" :bottom="heartBottom">
+									<template #top-left>
+										<text class="promo-marketing__slot">SLOT-NAME</text>
+									</template>
+									<template #top-center>
+										<text class="promo-marketing__slot">SLOT-NAME</text>
+									</template>
+									<template #top-right>
+										<text class="promo-marketing__slot">SLOT-NAME</text>
+									</template>
+									<template #bottom-left>
+										<text class="promo-marketing__slot">SLOT-NAME</text>
+									</template>
+									<template #bottom-center>
+										<text class="promo-marketing__slot">SLOT-NAME</text>
+									</template>
+									<template #bottom-right>
+										<text class="promo-marketing__slot">SLOT-NAME</text>
+									</template>
+								</cu-promo-heart-price>
+							</view>
+							<text class="promo-marketing__sl">③ 不传插槽（兜底）</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-heart-price type="bight" :price="9.9" :top="heartTop" :bottom="heartBottom"></cu-promo-heart-price>
+							</view>
+						</view>
+						<view v-else-if="isDirtyEmpty" class="promo-marketing__sbody">
+							<view class="promo-marketing__demo">
+								<cu-promo-heart-price type="bight" :top="dirtyObjectEmpty" :bottom="dirtyObjectEmpty"></cu-promo-heart-price>
+							</view>
+						</view>
+						<view v-else-if="isDirtyMissing" class="promo-marketing__sbody">
+							<view class="promo-marketing__demo">
+								<cu-promo-heart-price type="line"></cu-promo-heart-price>
+							</view>
+						</view>
+						<view v-else-if="isDirtyType" class="promo-marketing__sbody">
+							<text class="promo-marketing__note">top / bottom 值类型错（left 给数字）→ 文本走兜底空串。</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-heart-price type="bight" :price="9.9" :top="dirtyTop" :bottom="dirtyTop"></cu-promo-heart-price>
+							</view>
+						</view>
+						<view v-else-if="isMapping" class="promo-marketing__sbody">
+							<text class="promo-marketing__note">本件无 items，fieldMapping 声明不读；只验证开关可用。</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-heart-price type="bight" :price="9.9" :top="heartTop" :bottom="heartBottom" :fieldMapping="mappingDemo"></cu-promo-heart-price>
+							</view>
+						</view>
+						<view v-else class="promo-marketing__sbody">
+							<text class="promo-marketing__sl">bight 档</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-heart-price type="bight" :price="9.9" :top="heartTop" :bottom="heartBottom"></cu-promo-heart-price>
+							</view>
+							<text class="promo-marketing__sl">line 档</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-heart-price type="line" :top="heartLineTop" :bottom="heartLineBottom"></cu-promo-heart-price>
+							</view>
+							<text class="promo-marketing__sl">边界：price=0、上下文案为空对象</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-heart-price type="bight" :price="0" :top="dirtyObjectEmpty" :bottom="dirtyObjectEmpty"></cu-promo-heart-price>
+							</view>
+						</view>
+					</view>
+					<text class="promo-marketing__seg-note">bight 档大促价：上三文案 + 中间大字价 + 下三文案；line 档为价格走势。</text>
+				</view>
+			</view>
+
+			<!-- 弹幕 -->
+			<view v-if="showBarrage" id="promo-marketing-barrage" class="promo-marketing__seg">
+				<view class="promo-marketing__seg-h">
+					<view class="promo-marketing__seg-ico"><cu-icon name="cuIcon-comment" size="16px" color="#ffffff"></cu-icon></view>
+					<view class="promo-marketing__seg-main">
+						<text class="promo-marketing__seg-cn">弹幕</text>
+						<text class="promo-marketing__seg-slug">cu-promo-barrage</text>
+					</view>
+					<text class="promo-marketing__seg-n">2 变体</text>
+				</view>
+				<view class="promo-marketing__seg-card">
+					<view class="promo-marketing__seg-stage">
+						<view v-if="isSlots" class="promo-marketing__sbody">
+							<text class="promo-marketing__sl">① 默认插槽</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-barrage :words="barrageWords" :lines="2" :speed="70" :loop="true" :itemBg="''" @action="onBarrageAction">
+									<text class="promo-marketing__slot">SLOT-DEFAULT</text>
+								</cu-promo-barrage>
+							</view>
+							<text class="promo-marketing__sl">② 具名插槽：item</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-barrage :words="barrageWords" :lines="2" :speed="70" :loop="true" :itemBg="''">
+									<template #item>
+										<text class="promo-marketing__slot">SLOT-NAME</text>
+									</template>
+								</cu-promo-barrage>
+							</view>
+							<text class="promo-marketing__sl">③ 不传插槽（兜底）</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-barrage :words="barrageWords" :lines="2" :speed="70" :loop="true" :itemBg="''"></cu-promo-barrage>
+							</view>
+						</view>
+						<view v-else-if="isDirtyEmpty" class="promo-marketing__sbody">
+							<view class="promo-marketing__demo">
+								<cu-promo-barrage :words="dirtyItemsEmpty" :lines="2"></cu-promo-barrage>
+							</view>
+						</view>
+						<view v-else-if="isDirtyMissing" class="promo-marketing__sbody">
+							<view class="promo-marketing__demo">
+								<cu-promo-barrage :words="dirtyItemsMissing" :lines="2"></cu-promo-barrage>
+							</view>
+						</view>
+						<view v-else-if="isDirtyType" class="promo-marketing__sbody">
+							<view class="promo-marketing__demo">
+								<cu-promo-barrage :words="dirtyItemsType" :lines="2"></cu-promo-barrage>
+							</view>
+						</view>
+						<view v-else-if="isMapping" class="promo-marketing__sbody">
+							<text class="promo-marketing__note">words 为字符串数组，fieldMapping 声明不读；只验证开关可用。</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-barrage :words="barrageWords" :lines="2" :speed="70" :loop="true" :itemBg="''" :fieldMapping="mappingDemo"></cu-promo-barrage>
+							</view>
+						</view>
+						<view v-else class="promo-marketing__sbody">
+							<view class="promo-marketing__demo">
+								<cu-promo-barrage :words="barrageWords" :lines="2" :speed="70" :loop="true" :itemBg="''" @action="onBarrageAction"></cu-promo-barrage>
+							</view>
+							<text class="promo-marketing__sl">边界：words 为空数组 → 不渲染轨道</text>
+							<view class="promo-marketing__demo">
+								<cu-promo-barrage :words="barrageEmpty" :lines="2"></cu-promo-barrage>
+							</view>
+						</view>
+					</view>
+					<text class="promo-marketing__seg-note">words 字符串数组跑马灯，lines 控制轨道数，speed 控制速度；空数组不渲染轨道。</text>
+				</view>
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// 券与营销族集页（R4-9）：7 件接入（IdolBeans 受 D6/B-08 闸，未接入）；
+	// ?name= 只渲染匹配块，未知件显示「该件尚未接入」；?case= 五模式见 §12.2 第 6–8 条。
+	// 数据：Coupon/Subsidy/Share 取 examples/mock/coupons.uts，StarBrand 取 brands.uts，TaskList 取 tasks.uts；
+	// 边界态与 HeartPrice / Barrage 文案为页面字面量（不新建 JSON）。事件只打 console 日志与页内日志行，不做业务。
+	// 2026-11-08 版面改族段卡（同 promo/index.uvue 语言）：每件=彩色图标段头+白卡装灰舞台演示+备注行；
+	// 模板与样式重做，script 的数据/模式/事件逻辑逐字未动。
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+	import { cuWarn } from '../../uni_modules/colorui-x/utils/logger.uts'
+	import CuPromoBarrage from '@/pages/promo/components/cu-promo-barrage/cu-promo-barrage.uvue'
+	import CuPromoCoupon from '@/pages/promo/components/cu-promo-coupon/cu-promo-coupon.uvue'
+	import CuPromoHeartPrice from '@/pages/promo/components/cu-promo-heart-price/cu-promo-heart-price.uvue'
+	import CuPromoShareCoupon from '@/pages/promo/components/cu-promo-share-coupon/cu-promo-share-coupon.uvue'
+	import CuPromoStarBrand from '@/pages/promo/components/cu-promo-star-brand/cu-promo-star-brand.uvue'
+	import CuPromoSubsidyCoupon from '@/pages/promo/components/cu-promo-subsidy-coupon/cu-promo-subsidy-coupon.uvue'
+	import CuPromoTaskList from '@/pages/promo/components/cu-promo-task-list/cu-promo-task-list.uvue'
+	import { couponsDemo } from '@/pages/promo/examples/mock/coupons.uts'
+	import { brandsDemo } from '@/pages/promo/examples/mock/brands.uts'
+	import { tasksDemo } from '@/pages/promo/examples/mock/tasks.uts'
+	import { dirtyItemsEmpty, dirtyItemsMissing, dirtyItemsType, dirtyObjectEmpty } from '@/pages/promo/examples/dirty.uts'
+
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+
+	const KNOWN: string[] = ['cu-promo-coupon', 'cu-promo-subsidy-coupon', 'cu-promo-share-coupon', 'cu-promo-star-brand', 'cu-promo-task-list', 'cu-promo-heart-price', 'cu-promo-barrage']
+
+	// 三件券按 kind 分桶：coupon 取前 3 条（示例只有 1 条，按实际条数）
+	const couponList: UTSJSONObject[] = []
+	const subsidyList: UTSJSONObject[] = []
+	const shareList: UTSJSONObject[] = []
+	for (const it of couponsDemo) {
+		const rawKind = it.getString('kind')
+		const kind: string = rawKind == null ? '' : rawKind!
+		if (kind == 'coupon' && couponList.length < 3) { couponList.push(it) }
+		if (kind == 'subsidy' && subsidyList.length < 1) { subsidyList.push(it) }
+		if (kind == 'share' && shareList.length < 1) { shareList.push(it) }
+	}
+	if (couponList.length == 0) {
+		cuWarn('[marketing] 示例数据缺失：coupons.uts 无 kind=coupon 条目')
+	}
+
+	// 边界态：状态 / 皮肤都取示例数据里真实出现过的值，不造第 4 种
+	const couponEdgeUsed: UTSJSONObject = { value: 15, threshold: 0, scope: '', validTime: '', status: 'used', skin: 'gold', buttonText: '' }
+	const couponEdgeExpired: UTSJSONObject = { value: 10, threshold: 59, scope: '分享专享', validTime: '', status: 'expired', skin: 'gray', buttonText: '' }
+	const subsidyEdge: UTSJSONObject = { platformAmount: 10, memberAmount: 0, threshold: 0, validTime: '', claimed: false, buttonText: '' }
+
+	const shareAvatars: string[] = [
+		'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+		'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+		'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo'
+	]
+	const shareEmptyAvatars: string[] = []
+
+	const brandEdgeItems: UTSJSONObject[] = [
+		{ id: 'b-e1', logo: '', name: '空 Logo 品牌', subtitle: '' },
+		{ id: 'b-e2', logo: 'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo', name: '', subtitle: '仅副题' }
+	]
+	const taskEmptyItems: UTSJSONObject[] = []
+
+	// HeartPrice 文案：卡面 R4-9 第 6 条逐字
+	const heartTop: UTSJSONObject = { left: '原价 ¥199', center: '限时心跳价', right: '已省 ¥30' }
+	const heartBottom: UTSJSONObject = { left: '今日 0 点截止', center: '每人限购 2 件', right: '库存 300' }
+	const heartLineTop: UTSJSONObject = { left: '', center: '近 7 日价格走势', right: '' }
+	const heartLineBottom: UTSJSONObject = { left: '最低 ¥89', center: '均价 ¥99', right: '最高 ¥129' }
+	const dirtyTop: UTSJSONObject = { left: 123 }
+
+	const barrageWords: string[] = ['限时秒杀', '前 100 名半价', '满 199 减 30', '新人专享券', '直播间抽奖', '今日 24 点结束']
+	const barrageEmpty: string[] = []
+
+	// mapping 模式：品牌与任务用嵌套点路径，其余标量件只证开关可用
+	const brandMappingItems: UTSJSONObject[] = [{
+		id: 'b-m1',
+		brandInfo: { logoUrl: 'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo', brandName: '映射品牌', slogan: '嵌套点路径' }
+	}]
+	const brandMapping: UTSJSONObject = { logo: 'brandInfo.logoUrl', name: 'brandInfo.brandName', subtitle: 'brandInfo.slogan' }
+	const taskMappingItems: UTSJSONObject[] = [{
+		id: 't-m1',
+		taskInfo: { title: '映射任务', desc: '嵌套点路径 desc', count: 1, max: 2, btn: '去完成' }
+	}]
+	const taskMapping: UTSJSONObject = { name: 'taskInfo.title', desc: 'taskInfo.desc', times: 'taskInfo.count', maxTimes: 'taskInfo.max', actionText: 'taskInfo.btn' }
+	const mappingDemo: UTSJSONObject = { value: 'promoInfo.amount', threshold: 'promoInfo.limit' }
+
+	const visibleName = ref('')
+	const caseMode = ref('')
+	const eventCount = ref(0)
+	const lastLog = ref('—')
+
+	const isSlots = computed((): boolean => caseMode.value == 'slots')
+	const isDirtyEmpty = computed((): boolean => caseMode.value == 'dirty-empty')
+	const isDirtyMissing = computed((): boolean => caseMode.value == 'dirty-missing')
+	const isDirtyType = computed((): boolean => caseMode.value == 'dirty-type')
+	const isMapping = computed((): boolean => caseMode.value == 'mapping')
+
+	const unknownName = computed((): boolean => {
+		if (visibleName.value == '') { return false }
+		return KNOWN.indexOf(visibleName.value) < 0
+	})
+
+	const showCoupon = computed((): boolean => {
+		if (unknownName.value) { return false }
+		return visibleName.value == '' || visibleName.value == 'cu-promo-coupon'
+	})
+
+	const showSubsidy = computed((): boolean => {
+		if (unknownName.value) { return false }
+		return visibleName.value == '' || visibleName.value == 'cu-promo-subsidy-coupon'
+	})
+
+	const showShare = computed((): boolean => {
+		if (unknownName.value) { return false }
+		return visibleName.value == '' || visibleName.value == 'cu-promo-share-coupon'
+	})
+
+	const showStarBrand = computed((): boolean => {
+		if (unknownName.value) { return false }
+		return visibleName.value == '' || visibleName.value == 'cu-promo-star-brand'
+	})
+
+	const showTaskList = computed((): boolean => {
+		if (unknownName.value) { return false }
+		return visibleName.value == '' || visibleName.value == 'cu-promo-task-list'
+	})
+
+	const showHeartPrice = computed((): boolean => {
+		if (unknownName.value) { return false }
+		return visibleName.value == '' || visibleName.value == 'cu-promo-heart-price'
+	})
+
+	const showBarrage = computed((): boolean => {
+		if (unknownName.value) { return false }
+		return visibleName.value == '' || visibleName.value == 'cu-promo-barrage'
+	})
+
+	function numOf(it: UTSJSONObject, key: string): number {
+		const v = it.getNumber(key)
+		return v == null ? 0 : v!
+	}
+
+	function strOf(it: UTSJSONObject, key: string): string {
+		const v = it.getString(key)
+		return v == null ? '' : v!
+	}
+
+	function boolOf(it: UTSJSONObject, key: string): boolean {
+		const v = it.getBoolean(key)
+		return v == null ? false : v!
+	}
+
+	onLoad((q: UTSJSONObject): void => {
+		// mp-weixin 端 UTSJSONObject.getString 恒回 null（台账 226），统一走括号取值。
+		const c = q['case']
+		if (typeof c == 'string' && c != '') { caseMode.value = c as string }
+		const n = q['name']
+		if (typeof n == 'string' && n != '') { visibleName.value = n as string }
+	})
+
+	function pushLog(kind: string, payload: UTSJSONObject): void {
+		eventCount.value = eventCount.value + 1
+		lastLog.value = kind + ' ' + JSON.stringify(payload)
+		console.log('[marketing] ' + kind, JSON.stringify(payload))
+	}
+
+	function onCouponAction(payload: UTSJSONObject): void {
+		pushLog('action', payload)
+	}
+
+	function onSubsidyAction(payload: UTSJSONObject): void {
+		pushLog('action', payload)
+	}
+
+	function onShareAction(payload: UTSJSONObject): void {
+		pushLog('action', payload)
+	}
+
+	function onBarrageAction(payload: UTSJSONObject): void {
+		pushLog('action', payload)
+	}
+
+	function onBrandClick(payload: UTSJSONObject): void {
+		pushLog('click', payload)
+	}
+
+	function onTaskClick(payload: UTSJSONObject): void {
+		pushLog('click', payload)
+	}
+
+	function onTaskAction(payload: UTSJSONObject): void {
+		pushLog('action', payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '@/pages/promo/theme/promo-token.scss';
+
+	.promo-marketing {
+		flex: 1;
+		flex-direction: column;
+		background-color: $cu-bg-page;
+	}
+
+	.promo-marketing__page {
+		flex-direction: column;
+		padding: 24rpx 30rpx 50rpx;
+	}
+
+	.promo-marketing__mode {
+		padding: 12rpx 16rpx;
+		margin-bottom: 16rpx;
+		border-radius: 8rpx;
+		background-color: $promo-tag-light-bg;
+	}
+
+	.promo-marketing__mode-t {
+		font-size: 24rpx;
+		color: $promo-price;
+	}
+
+	.promo-marketing__head {
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.promo-marketing__head-t {
+		flex: 1;
+		font-size: 36rpx;
+		font-weight: bold;
+		color: $promo-text-main;
+	}
+
+	.promo-marketing__head-n {
+		font-size: 20rpx;
+		color: $cu-color-pink;
+		background-color: $cu-bg-pink-light;
+		padding: 4rpx 12rpx;
+		border-radius: 5000rpx;
+	}
+
+	.promo-marketing__head-d {
+		margin-top: 8rpx;
+		font-size: 24rpx;
+		color: $promo-text-sub;
+	}
+
+	.promo-marketing__log {
+		margin-top: 8rpx;
+		font-size: 22rpx;
+		color: $promo-text-sub;
+	}
+
+	.promo-marketing__seg {
+		margin-top: 40rpx;
+		flex-direction: column;
+	}
+
+	.promo-marketing__seg-h {
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.promo-marketing__seg-ico {
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 52rpx;
+		height: 52rpx;
+		border-radius: 10rpx;
+		background-color: $cu-color-pink;
+	}
+
+	.promo-marketing__seg-main {
+		flex: 1;
+		margin-left: 10rpx;
+		flex-direction: column;
+		align-items: flex-start;
+	}
+
+	.promo-marketing__seg-cn {
+		font-size: 30rpx;
+		font-weight: bold;
+		color: $promo-text-main;
+	}
+
+	.promo-marketing__seg-slug {
+		margin-top: 4rpx;
+		font-size: 20rpx;
+		color: $promo-text-sub;
+		background-color: $cu-bg-control;
+		padding: 2rpx 10rpx;
+		border-radius: 5000rpx;
+	}
+
+	.promo-marketing__seg-n {
+		font-size: 20rpx;
+		color: $promo-text-sub;
+	}
+
+	.promo-marketing__seg-card {
+		margin-top: 10rpx;
+		flex-direction: column;
+		border-radius: 20rpx;
+		background-color: $cu-bg-surface;
+		padding: 20rpx;
+	}
+
+	.promo-marketing__seg-stage {
+		flex-direction: column;
+		border-radius: 10rpx;
+		background-color: $cu-bg-skeleton;
+		padding: 20rpx 20rpx 4rpx;
+	}
+
+	.promo-marketing__seg-note {
+		margin-top: 14rpx;
+		font-size: 20rpx;
+		color: $promo-text-sub;
+		line-height: 1.5;
+	}
+
+	.promo-marketing__sbody {
+		flex-direction: column;
+	}
+
+	.promo-marketing__demo {
+		margin-bottom: 16rpx;
+	}
+
+	.promo-marketing__sl {
+		margin-bottom: 8rpx;
+		font-size: 22rpx;
+		color: $promo-text-sub;
+	}
+
+	.promo-marketing__note {
+		padding: 12rpx 16rpx;
+		margin-bottom: 8rpx;
+		font-size: 22rpx;
+		color: $promo-text-sub;
+		background-color: $promo-tag-light-bg;
+		border-radius: 8rpx;
+	}
+
+	.promo-marketing__slot {
+		font-size: 24rpx;
+		color: $promo-price;
+	}
+</style>

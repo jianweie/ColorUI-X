@@ -1,0 +1,238 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<view class="cu-shop-sort-bar__side">
+			<slot name="left"></slot>
+		</view>
+		<view class="cu-shop-sort-bar__items">
+			<view v-for="(item, index) in options" :key="index" :class="itemClass(item)" @tap="onOptionTap(item)">
+				<text :class="itemTextClass(item)">{{ itemLabel(item) }}</text>
+				<text v-if="itemKey(item) == 'price' && isPriceSelected"
+					class="cu-shop-sort-bar__arrow">{{ priceArrow }}</text>
+			</view>
+		</view>
+		<view v-if="showFilter" :class="filterClass" @tap="onFilterTap">
+			<text :class="filterTextClass">{{ filterText }}</text>
+			<view v-if="filterCount > 0" class="cu-shop-sort-bar__badge">
+				<text class="cu-shop-sort-bar__badge-t">{{ filterCountText }}</text>
+			</view>
+		</view>
+		<view class="cu-shop-sort-bar__side">
+			<slot name="right"></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-sort-bar —— 结果排序栏（R2-2，自研，方案 §6.2）。
+	// 契约：5 props + 4 条 mixin；事件 update:value / update:priceOrder / clickFilter；插槽 left / right。
+	// 规则：综合 / 销量 / 价格 / 最新四档；价格项连点两次在 asc / desc 间切换，箭头用文字「↑ / ↓」；
+	// 不做吸顶（position: sticky 在 App 端失效），吸顶由宿主外层容器负责；不请求、不持久化、不弹 toast。
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		value: { type: String, default: 'default' },
+		priceOrder: { type: String, default: '' },
+		showFilter: { type: Boolean, default: true },
+		filterActive: { type: Boolean, default: false },
+		filterCount: { type: Number, default: 0 },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['update:value', 'update:priceOrder', 'clickFilter'])
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function itemKey(value: any | null): string {
+		return toObj(value).getString('key', '')
+	}
+
+	function itemLabel(value: any | null): string {
+		return toObj(value).getString('label', '')
+	}
+
+	const options = computed((): Array<any> => {
+		const list: Array<any> = []
+		const a: UTSJSONObject = { key: 'default', label: cuShopT('shop.sortBar.default') }
+		const b: UTSJSONObject = { key: 'sales', label: cuShopT('shop.sortBar.sales') }
+		const c: UTSJSONObject = { key: 'price', label: cuShopT('shop.sortBar.price') }
+		const d: UTSJSONObject = { key: 'newest', label: cuShopT('shop.sortBar.newest') }
+		list.push(a)
+		list.push(b)
+		list.push(c)
+		list.push(d)
+		return list
+	})
+
+	const filterText = computed((): string => cuShopT('shop.sortBar.filter'))
+	const filterCountText = computed((): string => props.filterCount.toString())
+	const isPriceSelected = computed((): boolean => props.value == 'price')
+	const priceArrow = computed((): string => {
+		if (props.priceOrder == 'desc') {
+			return '↓'
+		}
+		return '↑'
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-sort-bar'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	const filterClass = computed((): string => {
+		let cls = 'cu-shop-sort-bar__filter'
+		if (props.filterActive) {
+			cls += ' cu-shop-sort-bar__filter--active'
+		}
+		return cls
+	})
+
+	const filterTextClass = computed((): string => {
+		let cls = 'cu-shop-sort-bar__filter-t'
+		if (props.filterActive) {
+			cls += ' cu-shop-sort-bar__filter-t--active'
+		}
+		return cls
+	})
+
+	function itemClass(item: any | null): string {
+		let cls = 'cu-shop-sort-bar__item'
+		if (itemKey(item) == props.value) {
+			cls += ' cu-shop-sort-bar__item--active'
+		}
+		return cls
+	}
+
+	function itemTextClass(item: any | null): string {
+		let cls = 'cu-shop-sort-bar__item-t'
+		if (itemKey(item) == props.value) {
+			cls += ' cu-shop-sort-bar__item-t--active'
+		}
+		return cls
+	}
+
+	function onOptionTap(item: any | null): void {
+		const key = itemKey(item)
+		if (key == 'price') {
+			if (props.value == 'price') {
+				const next = props.priceOrder == 'desc' ? 'asc' : 'desc'
+				emit('update:priceOrder', next)
+			} else {
+				emit('update:value', 'price')
+				emit('update:priceOrder', 'asc')
+			}
+			return
+		}
+		emit('update:value', key)
+	}
+
+	function onFilterTap(): void {
+		emit('clickFilter')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-sort-bar {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		width: 100%;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+		background-color: $shop-bg-surface;
+		border-bottom-width: 1px;
+		border-bottom-style: solid;
+		border-bottom-color: $shop-border-light;
+	}
+
+	.cu-shop-sort-bar__side {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-sort-bar__items {
+		display: flex;
+		flex-direction: row;
+		flex: 1;
+		align-items: center;
+	}
+
+	.cu-shop-sort-bar__item {
+		display: flex;
+		flex-direction: row;
+		flex: 1;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.cu-shop-sort-bar__item-t {
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-sort-bar__item-t--active {
+		font-weight: $shop-font-weight-bold;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-sort-bar__arrow {
+		margin-left: 2rpx;
+		font-size: $shop-font-xs;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-sort-bar__filter {
+		display: flex;
+		flex-direction: row;
+		position: relative;
+		align-items: center;
+		justify-content: center;
+		padding-left: $shop-space-sm;
+		padding-right: $shop-space-sm;
+	}
+
+	.cu-shop-sort-bar__filter-t {
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-sort-bar__filter-t--active {
+		font-weight: $shop-font-weight-bold;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-sort-bar__badge {
+		display: flex;
+		flex-direction: row;
+		position: absolute;
+		top: -6rpx;
+		right: -2rpx;
+		align-items: center;
+		justify-content: center;
+		min-width: 28rpx;
+		height: 28rpx;
+		padding-left: 6rpx;
+		padding-right: 6rpx;
+		border-radius: $shop-radius-round;
+		background-color: $shop-color-danger;
+	}
+
+	.cu-shop-sort-bar__badge-t {
+		font-size: $shop-font-xs;
+		color: var(--cu-color-white, #ffffff);
+	}
+</style>

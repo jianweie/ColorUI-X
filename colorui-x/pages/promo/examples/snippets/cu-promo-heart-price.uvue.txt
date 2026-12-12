@@ -1,0 +1,1 @@
+<cu-promo-heart-price type="bight" size="normal" :price="99.9" />

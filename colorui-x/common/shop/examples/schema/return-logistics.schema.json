@@ -1,0 +1,27 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/return-logistics.schema.json",
+	"title": "ShopReturnLogistics",
+	"type": "object",
+	"required": [
+		"id",
+		"afterSaleId",
+		"carrier",
+		"trackingNo",
+		"shippedAt",
+		"evidenceUrls",
+		"status",
+		"submittedAt"
+	],
+	"additionalProperties": false,
+	"properties": {
+		"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+		"afterSaleId": { "type": "string", "minLength": 1, "maxLength": 64 },
+		"carrier": { "$ref": "common.schema.json#/$defs/ShopCarrier" },
+		"trackingNo": { "type": "string", "maxLength": 64 },
+		"shippedAt": { "type": "string" },
+		"evidenceUrls": { "type": "array", "items": { "type": "string" } },
+		"status": { "type": "string", "enum": ["pending", "submitted", "received"] },
+		"submittedAt": { "type": "string" }
+	}
+}

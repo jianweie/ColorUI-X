@@ -1,0 +1,46 @@
+{
+	"id": "cart-1001",
+	"items": [
+		{
+			"id": "cart-item-1",
+			"goodsId": "goods-88001",
+			"skuId": "sku-88001-2",
+			"title": "有机山茶油 500ml",
+			"imageUrl": "https://picsum.photos/seed/goods-88001/200/200",
+			"skuText": "墨绿 / 500ml",
+			"priceFen": 12800,
+			"originPriceFen": 15800,
+			"quantity": 2,
+			"stock": 86,
+			"isChecked": true,
+			"isInvalid": false,
+			"invalidReason": "",
+			"shopId": "shop-1001",
+			"shopName": "南山田舍旗舰店",
+			"promotionText": "再买 20 元减 10 元"
+		},
+		{
+			"id": "cart-item-2",
+			"goodsId": "goods-88002",
+			"skuId": "sku-88002-1",
+			"title": "手工红薯粉条 农家自晒 干货 1kg",
+			"imageUrl": "https://picsum.photos/seed/goods-88002/200/200",
+			"skuText": "1kg / 袋装",
+			"priceFen": 3600,
+			"originPriceFen": 0,
+			"quantity": 1,
+			"stock": 120,
+			"isChecked": false,
+			"isInvalid": false,
+			"invalidReason": "",
+			"shopId": "shop-1001",
+			"shopName": "南山田舍旗舰店",
+			"promotionText": ""
+		}
+	],
+	"totalCount": 3,
+	"checkedCount": 2,
+	"checkedFen": 25600,
+	"allChecked": false,
+	"invalidCount": 0
+}

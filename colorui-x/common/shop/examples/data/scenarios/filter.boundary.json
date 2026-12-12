@@ -1,0 +1,67 @@
+[
+	{
+		"id": "filter-brand-long",
+		"title": "品牌（可多选，最多同时选 4 个）",
+		"type": "multiple",
+		"options": ["南山田舍", "山茶油", "湘西农场", "怀化山货", "深山林场", "苗岭合作社", "雪峰山基地", "沅水渔家", "五溪粮仓", "黔阳古城", "洪江商号", "芷江农户"],
+		"values": ["brand-1", "brand-2", "brand-3", "brand-4", "brand-5", "brand-6", "brand-7", "brand-8", "brand-9", "brand-10", "brand-11", "brand-12"],
+		"selected": ["brand-1", "brand-3"],
+		"isMultiple": true,
+		"isExpanded": true,
+		"minFen": 0,
+		"maxFen": 0,
+		"isCustomPrice": false
+	},
+	{
+		"id": "filter-category",
+		"title": "分类",
+		"type": "single",
+		"options": ["粮油米面", "山珍干货", "茶叶饮品", "腊味熟食", "时令水果", "手工零食", "调味酱料", "酒水饮料"],
+		"values": ["cate-1", "cate-2", "cate-3", "cate-4", "cate-5", "cate-6", "cate-7", "cate-8"],
+		"selected": ["cate-2"],
+		"isMultiple": false,
+		"isExpanded": true,
+		"minFen": 0,
+		"maxFen": 0,
+		"isCustomPrice": false
+	},
+	{
+		"id": "filter-price",
+		"title": "价格区间（支持手动输入）",
+		"type": "price",
+		"options": ["0-99 元", "100-199 元", "200-499 元", "500 元以上"],
+		"values": ["0-9900", "10000-19900", "20000-49900", "50000-0"],
+		"selected": ["10000-19900"],
+		"isMultiple": false,
+		"isExpanded": true,
+		"minFen": 10000,
+		"maxFen": 19900,
+		"isCustomPrice": true
+	},
+	{
+		"id": "filter-origin",
+		"title": "发货地",
+		"type": "address",
+		"options": ["湖南省 怀化市", "云南省 昆明市", "贵州省 贵阳市", "四川省 成都市", "广西壮族自治区 南宁市"],
+		"values": ["addr-hunan", "addr-yunnan", "addr-guizhou", "addr-sichuan", "addr-guangxi"],
+		"selected": ["addr-hunan"],
+		"isMultiple": false,
+		"isExpanded": false,
+		"minFen": 0,
+		"maxFen": 0,
+		"isCustomPrice": false
+	},
+	{
+		"id": "filter-service",
+		"title": "服务与承诺（下单前请逐条确认，不同商品可享服务可能不同）",
+		"type": "multiple",
+		"options": ["包邮", "次日达", "七天无理由", "破损包赔", "假一赔十", "顺丰冷链", "支持定制", "企业团购", "开箱验货", "上门取件"],
+		"values": ["service-1", "service-2", "service-3", "service-4", "service-5", "service-6", "service-7", "service-8", "service-9", "service-10"],
+		"selected": [],
+		"isMultiple": true,
+		"isExpanded": false,
+		"minFen": 0,
+		"maxFen": 0,
+		"isCustomPrice": false
+	}
+]

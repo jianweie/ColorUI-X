@@ -1,0 +1,180 @@
+{
+	"openapi": "3.1.0",
+	"info": {
+		"title": "ColorUI Shop X Mock API",
+		"version": "0.7.0"
+	},
+	"servers": [
+		{ "url": "http://127.0.0.1:8787" }
+	],
+	"paths": {
+		"/logistics/{orderId}": {
+			"get": {
+				"operationId": "getLogistics",
+				"summary": "物流详情",
+				"x-used-by": ["logistics-card", "logistics-timeline", "pickup-point"],
+				"parameters": [
+					{ "name": "orderId", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } }
+				],
+				"responses": {
+					"200": {
+						"description": "物流详情",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/logistics.schema.json" }
+							}
+						}
+					},
+					"404": {
+						"description": "物流单不存在（NOT_FOUND）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/verify-codes/{orderId}": {
+			"get": {
+				"operationId": "getVerifyCode",
+				"summary": "核销码详情",
+				"x-used-by": ["verify-code"],
+				"parameters": [
+					{ "name": "orderId", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } }
+				],
+				"responses": {
+					"200": {
+						"description": "核销码详情",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/verify-code.schema.json" }
+							}
+						}
+					},
+					"404": {
+						"description": "核销码不存在（NOT_FOUND）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/receipts/{orderId}": {
+			"get": {
+				"operationId": "getReceipt",
+				"summary": "收货确认详情",
+				"x-used-by": ["receipt-card"],
+				"parameters": [
+					{ "name": "orderId", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } }
+				],
+				"responses": {
+					"200": {
+						"description": "收货确认详情",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/receipt.schema.json" }
+							}
+						}
+					},
+					"404": {
+						"description": "收货确认单不存在（NOT_FOUND）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/orders/{id}/install-appointment": {
+			"get": {
+				"operationId": "getInstallAppointment",
+				"summary": "安装预约详情",
+				"x-used-by": ["install-appointment"],
+				"parameters": [
+					{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } }
+				],
+				"responses": {
+					"200": {
+						"description": "安装预约详情",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/install-appointment.schema.json" }
+							}
+						}
+					},
+					"404": {
+						"description": "安装预约不存在（NOT_FOUND）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"operationId": "saveInstallAppointment",
+				"summary": "保存安装预约",
+				"x-used-by": ["install-appointment"],
+				"parameters": [
+					{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64 } }
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/ShopInstallAppointmentSave" }
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "安装预约详情",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/install-appointment.schema.json" }
+							}
+						}
+					},
+					"409": {
+						"description": "时段已约满或预约冲突（INSTALL_SLOT_FULL / CONFLICT）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		}
+	},
+	"components": {
+		"schemas": {
+			"ErrorEnvelope": { "$ref": "../schema/common.schema.json#/$defs/ErrorEnvelope" },
+			"ShopLogistics": { "$ref": "../schema/logistics.schema.json" },
+			"ShopVerifyCode": { "$ref": "../schema/verify-code.schema.json" },
+			"ShopReceipt": { "$ref": "../schema/receipt.schema.json" },
+			"ShopInstallAppointment": { "$ref": "../schema/install-appointment.schema.json" },
+			"ShopInstallAppointmentSave": {
+				"type": "object",
+				"required": ["dateId", "slotId", "addressId", "contact", "remark", "appointmentId"],
+				"additionalProperties": false,
+				"properties": {
+					"dateId": { "type": "string", "minLength": 1, "maxLength": 64 },
+					"slotId": { "type": "string", "minLength": 1, "maxLength": 64 },
+					"addressId": { "type": "string", "minLength": 1, "maxLength": 64 },
+					"contact": { "type": "string", "minLength": 1, "maxLength": 60 },
+					"remark": { "type": "string", "maxLength": 500 },
+					"appointmentId": { "type": "string", "maxLength": 64 }
+				}
+			}
+		}
+	}
+}

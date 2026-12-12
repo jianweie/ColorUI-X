@@ -1,0 +1,276 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（有效）</text></view>
+					<view class="shop-demo__btn" @tap="applyUsed"><text class="shop-demo__btn-t">已核销</text></view>
+					<view class="shop-demo__btn" @tap="applyExpired"><text class="shop-demo__btn-t">已过期</text></view>
+					<view class="shop-demo__btn" @tap="applyCountdown"><text class="shop-demo__btn-t">倒计时 8 秒归零</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空数据</text></view>
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（24 位码）</text></view>
+					<view class="shop-demo__btn" @tap="applyError"><text class="shop-demo__btn-t">错误（零值数据）</text></view>
+					<view class="shop-demo__btn" @tap="applyLoading"><text class="shop-demo__btn-t">加载中</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+					<view class="shop-demo__btn" @tap="applySlots"><text class="shop-demo__btn-t">extra + footer 插槽</text></view>
+					<view class="shop-demo__btn" @tap="applyNoTip"><text class="shop-demo__btn-t">隐藏亮度提示</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">默认取 mockVerifyCode()；空 / 错误档取 mockVerifyCodeEmpty()（零值）；边界档取 mockVerifyCodeBoundary()（24 位码 + 长提示）。mock 的 expiresAt 是 ISO 字符串，演示页换算成毫秒时间戳后传入。本件只读 props，不请求接口。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">点卡片主体发 click；点数字码发 copy { code }（去掉分组空格，不调剪贴板）；点「刷新」或过期灰罩发 refresh；倒计时归零发 expired（本页随即切到过期态）。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-verify-code :code="code" :qrUrl="qrUrl" :status="status" :expiresAt="expiresAt"
+						:brightnessTip="brightnessTip" :loading="loading" @refresh="onRefresh" @copy="onCopy"
+						@click="onClick" @expired="onExpired">
+						<template #extra>
+							<view v-if="slotsOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">extra 插槽：到店出示此码，收银员扫码核销</text>
+							</view>
+						</template>
+						<template #footer>
+							<view v-if="slotsOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">footer 插槽：核销后不支持退换</text>
+							</view>
+						</template>
+					</cu-shop-verify-code>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R7-2 演示页：verify-code（有效 / 已核销 / 已过期 / 倒计时归零 / 空 / 边界 / 错误 / 加载 / 暗黑 / 品牌色 / 插槽 / 隐藏亮度提示）。
+	import CuShopVerifyCode from '@/pages/shop/components/cu-shop-verify-code/cu-shop-verify-code.uvue'
+	import { mockVerifyCode, mockVerifyCodeEmpty, mockVerifyCodeBoundary } from '@/common/shop/examples/mock/index.uts'
+
+	const baseVerify = mockVerifyCode()
+	const emptyVerify = mockVerifyCodeEmpty()
+	const boundaryVerify = mockVerifyCodeBoundary()
+
+	function freshExpiresAt(minutes: number): number {
+		return Date.now() + minutes * 60000
+	}
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const code = ref<string>(baseVerify.getString('code', ''))
+	const qrUrl = ref<string>(baseVerify.getString('qrUrl', ''))
+	const status = ref<string>('valid')
+	const expiresAt = ref<number>(freshExpiresAt(45))
+	const brightnessTip = ref<boolean>(true)
+	const loading = ref<boolean>(false)
+	const slotsOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		code.value = baseVerify.getString('code', '')
+		qrUrl.value = baseVerify.getString('qrUrl', '')
+		status.value = 'valid'
+		expiresAt.value = freshExpiresAt(45)
+		brightnessTip.value = true
+		loading.value = false
+		slotsOn.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认（有效，倒计时 45 分钟）'
+	}
+
+	function applyUsed(): void {
+		resetAll()
+		status.value = 'used'
+		echoText.value = '档位：已核销'
+	}
+
+	function applyExpired(): void {
+		resetAll()
+		status.value = 'expired'
+		echoText.value = '档位：已过期（灰罩 + 点击刷新）'
+	}
+
+	function applyCountdown(): void {
+		resetAll()
+		status.value = 'valid'
+		expiresAt.value = Date.now() + 8000
+		echoText.value = '档位：倒计时 8 秒归零（观察 expired 事件）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		code.value = ''
+		qrUrl.value = ''
+		expiresAt.value = 0
+		echoText.value = '档位：空数据（code / qrUrl 为空）'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		code.value = boundaryVerify.getString('code', '')
+		qrUrl.value = boundaryVerify.getString('qrUrl', '')
+		expiresAt.value = freshExpiresAt(60 * 24)
+		echoText.value = '档位：边界（24 位码，按 4 位分组）'
+	}
+
+	function applyError(): void {
+		resetAll()
+		code.value = ''
+		qrUrl.value = ''
+		expiresAt.value = 0
+		echoText.value = '档位：错误（零值数据，本件无 error prop）'
+	}
+
+	function applyLoading(): void {
+		resetAll()
+		loading.value = true
+		echoText.value = '档位：加载中'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function applySlots(): void {
+		resetAll()
+		slotsOn.value = true
+		echoText.value = '档位：extra + footer 插槽'
+	}
+
+	function applyNoTip(): void {
+		resetAll()
+		brightnessTip.value = false
+		echoText.value = '档位：brightnessTip=false（不渲染亮度提示）'
+	}
+
+	function onRefresh(): void {
+		resetAll()
+		echoText.value = 'refresh（已重置为 45 分钟有效）'
+	}
+
+	function onCopy(payload: UTSJSONObject): void {
+		echoText.value = 'copy（' + payload.getString('code', '') + '）'
+	}
+
+	function onClick(payload: UTSJSONObject): void {
+		echoText.value = 'click（status=' + payload.getString('status', '') + '）'
+	}
+
+	function onExpired(): void {
+		status.value = 'expired'
+		echoText.value = 'expired（倒计时归零，本页已切到过期态）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

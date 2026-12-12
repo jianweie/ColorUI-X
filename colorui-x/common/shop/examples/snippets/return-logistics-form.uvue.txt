@@ -1,0 +1,36 @@
+<!-- cu-shop-return-logistics-form · 样例数据已内联为片段内字面量，不依赖全量库示例数据，图片已本地化（片段不联网）；复制片段前请把本包 examples/assets/images/ 整个目录拷到宿主项目 static/cu-shop-images/ 下，片段内图片引用形如 /static/cu-shop-images/xxx.jpg；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref<Array<any>>(JSON.parseArray(`
+[
+	{
+		"code": "SF",
+		"name": "顺丰速运",
+		"phone": "95338",
+		"logoUrl": "/static/cu-shop-images/carrier-sf_80x80.jpg"
+	},
+	{
+		"code": "ZTO",
+		"name": "中通快递",
+		"phone": "95311",
+		"logoUrl": "/static/cu-shop-images/carrier-zto_80x80.jpg"
+	},
+	{
+		"code": "YTO",
+		"name": "圆通速递",
+		"phone": "95554",
+		"logoUrl": "/static/cu-shop-images/carrier-yto_80x80.jpg"
+	}
+]
+`)!)
+
+function onChange() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-return-logistics-form :carriers="data" @change="onChange" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

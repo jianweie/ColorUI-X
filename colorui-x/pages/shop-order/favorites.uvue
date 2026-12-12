@@ -1,0 +1,377 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyGoods"><text class="shop-demo__btn-t">收藏商品（默认）</text></view>
+					<view class="shop-demo__btn" @tap="applyShop"><text class="shop-demo__btn-t">收藏店铺</text></view>
+					<view class="shop-demo__btn" @tap="applyEditing"><text class="shop-demo__btn-t">管理态</text></view>
+					<view class="shop-demo__btn" @tap="applySelected"><text class="shop-demo__btn-t">管理态+已选 2 条</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyNoType"><text class="shop-demo__btn-t">缺 type 字段（两栏都出）</text></view>
+					<view class="shop-demo__btn" @tap="applyHasMore"><text class="shop-demo__btn-t">加载更多</text></view>
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（长标题+大额+无图）</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyError"><text class="shop-demo__btn-t">错误零值</text></view>
+					<view class="shop-demo__btn" @tap="applyLoading"><text class="shop-demo__btn-t">加载中</text></view>
+					<view class="shop-demo__btn" @tap="applySlot"><text class="shop-demo__btn-t">empty / footer 插槽</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">默认档取 mockFavorite() 的 items（fixture 四条：2 条 goods 其中 1 条 isInvalid、2 条 shop），两栏共用这一份数据、由组件按条目的 type 过滤；缺 type、边界、错误零值、空四档在页内用 mkFav 造（卡面点名的 mockFavoriteItems*() 全仓不存在，只有 mockFavorite / mockFavoriteList，同先例见 pages/shop/user-header.uvue 的「默认取 mockUser() + 页内构造」，已登台账 230）。条目字段只用 ShopFavoriteItem 的八个：id / type / targetId / title / imageUrl / priceFen / isInvalid / invalidReason。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">点栏发 change-type { type }，本页回写 type（受控值）；带 type 的条目按当前栏过滤，「缺 type」档把两条都传空 type、切到哪栏都显示，「收藏店铺」档只把栏切到 shop、整栏只剩 fixture 的两条店铺且无价格行。editing 与 selectedIds 同为受控值：点勾选与「全选 / 取消全选」只发 update:selectedIds。单条「取消收藏」与「批量取消」共用一个 cu-modal 二次确认，确认后分别发 cancel { item } 与 batch-cancel { ids }，本页不删数据。isInvalid 的条目置灰出「已失效」标与原因行，勾选与取消收藏照常可用。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-favorites v-if="!slotsOn" :items="items" :type="type" :editing="editing"
+						:selectedIds="selectedIds" :hasMore="hasMore" :loading="loading" @change-type="onChangeType"
+						@update:selectedIds="onUpdateSelectedIds" @cancel="onCancel" @batch-cancel="onBatchCancel"
+						@click="onClick" @load-more="onLoadMore" />
+					<cu-shop-favorites v-else :items="emptyItems" :type="type" :editing="false" :selectedIds="emptyIds"
+						:hasMore="false" :loading="false" @change-type="onChangeType" @update:selectedIds="onUpdateSelectedIds"
+						@cancel="onCancel" @batch-cancel="onBatchCancel" @click="onClick" @load-more="onLoadMore">
+						<template #empty>
+							<view class="shop-demo__slot" @tap="onSlotEmpty">
+								<text class="shop-demo__slot-t">empty 插槽：自绘空态，去逛逛</text>
+							</view>
+						</template>
+						<template #footer>
+							<view class="shop-demo__slot" @tap="onSlotFooter">
+								<text class="shop-demo__slot-t">footer 插槽：收藏夹上限 500 条</text>
+							</view>
+						</template>
+					</cu-shop-favorites>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R11-2 演示页：favorites（收藏商品 / 收藏店铺 / 管理态 / 管理态+已选 / 混类型 / 加载更多 / 边界 / 空 / 错误零值 / 加载中 / 插槽 / 暗黑 / 品牌色）。
+	// 卡面写的 mockFavoriteItems*() 全仓不存在 ⇒ 变体档页内构造；type 是受控值，change-type 回写后才切栏。
+	import CuShopFavorites from '@/pages/shop-order/components/cu-shop-favorites/cu-shop-favorites.uvue'
+	import { mockFavorite } from '@/common/shop/examples/mock/index.uts'
+
+	const emptyItems: Array<any> = []
+	const emptyIds: Array<any> = []
+
+	function fixtureItems(): Array<any> {
+		const raw = mockFavorite().getArray('items')
+		if (raw == null) {
+			const none: Array<any> = []
+			return none
+		}
+		return raw as Array<any>
+	}
+
+	// 条目模板：取 fixture 第一条，改字段时用它的壳，保证 key 集合与字典一致。
+	function firstFav(): UTSJSONObject {
+		const its = fixtureItems()
+		const none: UTSJSONObject = {}
+		if (its.length == 0) {
+			return none
+		}
+		return its[0] as UTSJSONObject
+	}
+
+	const baseFav = firstFav()
+
+	function mkFav(id: string, type: string, targetId: string, title: string, imageUrl: string, priceFen: number,
+		isInvalid: boolean, invalidReason: string): UTSJSONObject {
+		const node = JSON.parseObject(JSON.stringify(baseFav))!
+		node.set('id', id)
+		node.set('type', type)
+		node.set('targetId', targetId)
+		node.set('title', title)
+		node.set('imageUrl', imageUrl)
+		node.set('priceFen', priceFen)
+		node.set('isInvalid', isInvalid)
+		node.set('invalidReason', invalidReason)
+		return node
+	}
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const items = ref<Array<any>>(fixtureItems() as Array<any>)
+	const type = ref<string>('goods')
+	const editing = ref<boolean>(false)
+	const selectedIds = ref<Array<any>>(emptyIds)
+	const hasMore = ref<boolean>(false)
+	const loading = ref<boolean>(false)
+	const slotsOn = ref<boolean>(false)
+
+	function idsText(raw: Array<any>): string {
+		let text = ''
+		for (let i = 0; i < raw.length; i++) {
+			if (i > 0) {
+				text += ' / '
+			}
+			text += '' + raw[i]
+		}
+		if (text == '') {
+			return '空'
+		}
+		return text
+	}
+
+	function resetAll(): void {
+		themeClass.value = ''
+		items.value = fixtureItems()
+		type.value = 'goods'
+		editing.value = false
+		selectedIds.value = emptyIds
+		hasMore.value = false
+		loading.value = false
+		slotsOn.value = false
+	}
+
+	function applyGoods(): void {
+		resetAll()
+		echoText.value = '档位：收藏商品（fixture 四条里过滤出 2 条 goods，favorite-item-2 已失效仍可取消）'
+	}
+
+	function applyShop(): void {
+		resetAll()
+		type.value = 'shop'
+		echoText.value = '档位：收藏店铺（同一份 items 切栏，只剩 2 条 shop 且无价格行）'
+	}
+
+	function applyEditing(): void {
+		resetAll()
+		editing.value = true
+		echoText.value = '档位：管理态（出勾选框、全选与批量取消）'
+	}
+
+	function applySelected(): void {
+		resetAll()
+		editing.value = true
+		selectedIds.value = ['favorite-item-1', 'favorite-item-2']
+		echoText.value = '档位：管理态+已选 2 条（含失效那条）'
+	}
+
+	function applyNoType(): void {
+		resetAll()
+		const list: Array<any> = []
+		list.push(mkFav('fav-9001', '', 'goods-88006', '缺 type 字段的第一条（哪一栏都该显示）', '', 6600, false, ''))
+		list.push(mkFav('fav-9002', '', 'goods-88007', '缺 type 字段的第二条（失效态）', '', 8800, true, '店铺已关店'))
+		items.value = list
+		echoText.value = '档位：缺 type 字段（条目不过滤兜底，切到收藏店铺仍显示这两条）'
+	}
+
+	function applyHasMore(): void {
+		resetAll()
+		hasMore.value = true
+		echoText.value = '档位：加载更多（底部出按钮）'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		const list: Array<any> = []
+		list.push(mkFav('fav-9101', 'goods', 'goods-99999',
+			'双十一预售专享有机山茶油高山云雾绿茶湘西腊肉组合装（含礼盒与手提袋，超长标题截断测试，超出后单行省略）',
+			'', 99999999, false, ''))
+		list.push(mkFav('fav-9102', 'goods', 'goods-99998', '失效原因超长占位测试', '', 1, true,
+			'该商品已被商家下架，且所属店铺同时处于歇业状态，恢复时间待定，请先在收藏夹内取消收藏以免占用额度'))
+		items.value = list
+		echoText.value = '档位：边界（¥999,999.99 + 长标题 + 无图占位 + 超长失效原因）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		items.value = emptyItems
+		echoText.value = '档位：空（商品栏空态文案）'
+	}
+
+	function applyError(): void {
+		resetAll()
+		const list: Array<any> = []
+		list.push(mkFav('', '', '', '', '', 0, false, ''))
+		items.value = list
+		editing.value = true
+		echoText.value = '档位：错误零值（无 id 条目：勾选与全选只发空数组，取消收藏点下去不发）'
+	}
+
+	function applyLoading(): void {
+		resetAll()
+		loading.value = true
+		echoText.value = '档位：加载中'
+	}
+
+	function applySlot(): void {
+		resetAll()
+		slotsOn.value = true
+		echoText.value = '档位：empty / footer 插槽（空列表走自绘空态）'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function onSlotEmpty(): void {
+		echoText.value = 'empty 插槽：本页不跳首页'
+	}
+
+	function onSlotFooter(): void {
+		echoText.value = 'footer 插槽：本页不展开上限说明'
+	}
+
+	function onChangeType(payload: UTSJSONObject): void {
+		const next = payload.getString('type', '')
+		type.value = next
+		echoText.value = 'change-type（' + next + '）→ 已回写 type'
+	}
+
+	function onUpdateSelectedIds(value: Array<any>): void {
+		selectedIds.value = value
+		echoText.value = 'update:selectedIds（' + idsText(value) + '）→ 已回写 selected-ids'
+	}
+
+	function onCancel(payload: UTSJSONObject): void {
+		const item = payload.getJSON('item')
+		if (item == null) {
+			echoText.value = 'cancel（无载荷）'
+			return
+		}
+		echoText.value = 'cancel（' + item.getString('id', '') + '）→ 本页不删数据'
+	}
+
+	function onBatchCancel(payload: UTSJSONObject): void {
+		const raw = payload.getArray('ids')
+		if (raw == null) {
+			echoText.value = 'batch-cancel（空）'
+			return
+		}
+		echoText.value = 'batch-cancel（' + idsText(raw as Array<any>) + '）→ 本页不删数据'
+	}
+
+	function onClick(payload: UTSJSONObject): void {
+		const item = payload.getJSON('item')
+		if (item == null) {
+			echoText.value = 'click（无载荷）'
+			return
+		}
+		const id = item.getString('id', '')
+		if (id == '') {
+			echoText.value = 'click（无 id 条目）'
+			return
+		}
+		echoText.value = 'click（' + id + '）'
+	}
+
+	function onLoadMore(): void {
+		echoText.value = 'load-more'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__slot {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__slot-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

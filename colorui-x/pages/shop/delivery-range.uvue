@@ -1,0 +1,243 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyIdle"><text class="shop-demo__btn-t">默认（未查询）</text></view>
+					<view class="shop-demo__btn" @tap="applyReach"><text class="shop-demo__btn-t">可达</text></view>
+					<view class="shop-demo__btn" @tap="applyFail"><text class="shop-demo__btn-t">不可达</text></view>
+					<view class="shop-demo__btn" @tap="applyFree"><text class="shop-demo__btn-t">可达（免运费）</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyLoading"><text class="shop-demo__btn-t">查询中</text></view>
+					<view class="shop-demo__btn" @tap="applySlot"><text class="shop-demo__btn-t">extra 插槽</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">可达态取 mockDeliveryRange()：address 直接传入，status=available 映射 deliverable=true，feeFen / estimatedAt 原样，tip 映射 reason。不可达档与免运费档为演示字面量。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">地址行与「选择地址 / 修改地址」按钮发 changeAddress（当前 address 对象）；不可达态「重新查询」发 retry；三态由 loading / address 是否为空 / deliverable 决定，本组件只读 props 不发起查询。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-delivery-range :address="address" :deliverable="deliverable" :feeFen="feeFen"
+						:estimateAt="estimateAt" :reason="reason" :loading="loading" @changeAddress="onChangeAddress"
+						@retry="onRetry">
+						<template #extra>
+							<view v-if="slotOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">extra 插槽：分时段运费 / 配送说明</text>
+							</view>
+						</template>
+					</cu-shop-delivery-range>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R6-1 演示页：delivery-range（未查询 / 可达 / 不可达 / 免运费 / 查询中 / extra 插槽 / 暗黑 / 品牌色）。
+	// 可达态读 mockDeliveryRange()，其余为演示字面量；组件只读 props，不发起查询。
+	import CuShopDeliveryRange from '@/pages/shop/components/cu-shop-delivery-range/cu-shop-delivery-range.uvue'
+	import { mockDeliveryRange } from '@/common/shop/examples/mock/index.uts'
+
+	const range = mockDeliveryRange()
+	const sampleAddress = range.getJSON('address')!
+	const sampleFeeFen = range.getNumber('feeFen', 0)
+	const sampleEstimateAt = range.getString('estimatedAt', '')
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const address = ref<UTSJSONObject>({})
+	const deliverable = ref<boolean>(false)
+	const feeFen = ref<number>(0)
+	const estimateAt = ref<string>('')
+	const reason = ref<string>('')
+	const loading = ref<boolean>(false)
+	const slotOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		address.value = {}
+		deliverable.value = false
+		feeFen.value = 0
+		estimateAt.value = ''
+		reason.value = ''
+		loading.value = false
+		slotOn.value = false
+	}
+
+	function applyIdle(): void {
+		resetAll()
+		echoText.value = '档位：默认（address 空对象，未查询）'
+	}
+
+	function applyReach(): void {
+		resetAll()
+		address.value = sampleAddress
+		deliverable.value = true
+		feeFen.value = sampleFeeFen
+		estimateAt.value = sampleEstimateAt
+		echoText.value = '档位：可达（mockDeliveryRange，feeFen=' + sampleFeeFen.toString() + '）'
+	}
+
+	function applyFail(): void {
+		resetAll()
+		address.value = sampleAddress
+		deliverable.value = false
+		reason.value = '该地址超出配送范围，可切换自提门店'
+		echoText.value = '档位：不可达（deliverable=false + reason）'
+	}
+
+	function applyFree(): void {
+		resetAll()
+		address.value = sampleAddress
+		deliverable.value = true
+		feeFen.value = 0
+		estimateAt.value = sampleEstimateAt
+		echoText.value = '档位：可达（免运费，feeFen=0）'
+	}
+
+	function applyLoading(): void {
+		resetAll()
+		address.value = sampleAddress
+		loading.value = true
+		echoText.value = '档位：查询中（loading=true）'
+	}
+
+	function applySlot(): void {
+		resetAll()
+		address.value = sampleAddress
+		deliverable.value = true
+		feeFen.value = sampleFeeFen
+		estimateAt.value = sampleEstimateAt
+		slotOn.value = true
+		echoText.value = '档位：extra 插槽'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		address.value = sampleAddress
+		deliverable.value = true
+		feeFen.value = sampleFeeFen
+		estimateAt.value = sampleEstimateAt
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		address.value = sampleAddress
+		deliverable.value = true
+		feeFen.value = sampleFeeFen
+		estimateAt.value = sampleEstimateAt
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function onChangeAddress(value: UTSJSONObject): void {
+		echoText.value = 'changeAddress（' + value.getString('name', '') + ' · ' + value.getString('detail', '') + '）'
+	}
+
+	function onRetry(): void {
+		echoText.value = 'retry'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

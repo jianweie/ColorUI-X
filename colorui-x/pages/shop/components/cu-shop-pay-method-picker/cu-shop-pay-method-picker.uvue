@@ -1,0 +1,439 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<view class="cu-shop-pay-method-picker__header">
+			<slot name="header">
+				<view class="cu-shop-pay-method-picker__header-row">
+					<text class="cu-shop-pay-method-picker__title">{{ titleText }}</text>
+					<text class="cu-shop-pay-method-picker__amount">{{ amountText }}</text>
+				</view>
+			</slot>
+		</view>
+		<view class="cu-shop-pay-method-picker__list">
+			<view v-if="props.methods.length == 0" class="cu-shop-pay-method-picker__empty">
+				<text class="cu-shop-pay-method-picker__empty-t">{{ emptyText }}</text>
+			</view>
+			<view v-for="(method, index) in props.methods" :key="index" :class="rowClass(method)"
+				hover-class="cu-shop-pay-method-picker__row--hover" @tap="onSelect(method)">
+				<image v-if="iconOf(method) != ''" class="cu-shop-pay-method-picker__icon" :src="iconOf(method)"
+					mode="aspectFill"></image>
+				<view v-else class="cu-shop-pay-method-picker__icon-empty">
+					<text class="cu-shop-pay-method-picker__icon-t">{{ initialOf(method) }}</text>
+				</view>
+				<view class="cu-shop-pay-method-picker__info">
+					<view class="cu-shop-pay-method-picker__name-row">
+						<text class="cu-shop-pay-method-picker__name">{{ nameOf(method) }}</text>
+						<text v-if="recommendedOf(method)"
+							class="cu-shop-pay-method-picker__best">{{ recommendedText }}</text>
+					</view>
+					<text v-if="hintOf(method) != ''" class="cu-shop-pay-method-picker__hint">{{ hintOf(method) }}</text>
+				</view>
+				<view :class="radioClass(method)">
+					<text v-if="isSelected(method)" class="cu-shop-pay-method-picker__radio-check">✓</text>
+				</view>
+			</view>
+		</view>
+		<view v-if="props.showAgreement" class="cu-shop-pay-method-picker__agreement">
+			<cu-checkbox :checked="props.agreed" @change="onAgreedChange"></cu-checkbox>
+			<text class="cu-shop-pay-method-picker__agreement-t">{{ agreementPrefix }}</text>
+			<text class="cu-shop-pay-method-picker__agreement-link"
+				@tap.stop="onAgreementTap">{{ agreementLink }}</text>
+		</view>
+		<view class="cu-shop-pay-method-picker__footer">
+			<slot name="footer">
+				<cu-button type="primary" :disabled="submitDisabled" :loading="props.submitting"
+					:loadingText="submittingText" :text="submitText" @click="onSubmit"></cu-button>
+			</slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-pay-method-picker —— 支付方式选择（R4-2，方案 §6.3）。
+	// 契约：6 条数据 props + 4 条 mixin；事件 update:value / update:agreed / submit{ method } / clickAgreement；
+	//       插槽 header / footer。
+	// methods 用字典 ShopPayMethod（iconUrl / isDisabled / disabledReason / isRecommended / balanceFen）；
+	// 余额不足按 amountFen - balanceFen 走 formatFen 生成「余额不足，还差 ¥x」并置灰；
+	// 协议未勾选时提交禁用；组件不调支付 SDK、不生成订单、金额只展示不重算；
+	// 不请求接口、不持久化、不弹 toast。
+	import CuCheckbox from '@/uni_modules/colorui-x/components/cu-checkbox/cu-checkbox.uvue'
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+
+	const props = defineProps({
+		methods: { type: Array, default: (): Array<any> => [] },
+		value: { type: String, default: '' },
+		amountFen: { type: Number, default: 0 },
+		showAgreement: { type: Boolean, default: true },
+		agreed: { type: Boolean, default: false },
+		submitting: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['update:value', 'update:agreed', 'submit', 'clickAgreement'])
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	const titleText = computed((): string => cuShopT('shop.payMethodPicker.title'))
+
+	const amountText = computed((): string => {
+		return cuShopTf('shop.payMethodPicker.amount', 'n', formatFen(props.amountFen, true, shopCurrencySymbol.value))
+	})
+
+	const recommendedText = computed((): string => cuShopT('shop.payMethodPicker.recommended'))
+
+	const emptyText = computed((): string => cuShopT('shop.payMethodPicker.empty'))
+
+	const submittingText = computed((): string => cuShopT('shop.payMethodPicker.submitting'))
+
+	const submitText = computed((): string => cuShopT('shop.payMethodPicker.submit'))
+
+	const agreementPrefix = computed((): string => cuShopT('shop.payMethodPicker.agreementPrefix'))
+
+	const agreementLink = computed((): string => cuShopT('shop.payMethodPicker.agreementLink'))
+
+	const selected = computed((): UTSJSONObject | null => {
+		if (props.value == '') {
+			return null
+		}
+		for (let i = 0; i < props.methods.length; i++) {
+			const obj = toObj(props.methods[i])
+			if (obj.getString('code', '') == props.value) {
+				return obj
+			}
+		}
+		return null
+	})
+
+	const submitDisabled = computed((): boolean => {
+		if (props.submitting) {
+			return true
+		}
+		if (selected.value == null) {
+			return true
+		}
+		if (props.showAgreement && !props.agreed) {
+			return true
+		}
+		return false
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-pay-method-picker'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function iconOf(value: any | null): string {
+		return toObj(value).getString('iconUrl', '')
+	}
+
+	function nameOf(value: any | null): string {
+		return toObj(value).getString('name', '')
+	}
+
+	function codeOf(value: any | null): string {
+		return toObj(value).getString('code', '')
+	}
+
+	function initialOf(value: any | null): string {
+		const name = nameOf(value)
+		if (name == '') {
+			return '·'
+		}
+		return name.substring(0, 1)
+	}
+
+	function recommendedOf(value: any | null): boolean {
+		return toObj(value).getBoolean('isRecommended', false)
+	}
+
+	function balanceOf(value: any | null): number {
+		return toObj(value).getNumber('balanceFen', 0)
+	}
+
+	function shortFen(value: any | null): number {
+		const balance = balanceOf(value)
+		if (balance <= 0 || props.amountFen <= balance) {
+			return 0
+		}
+		return props.amountFen - balance
+	}
+
+	function isDisabled(value: any | null): boolean {
+		if (toObj(value).getBoolean('isDisabled', false)) {
+			return true
+		}
+		return shortFen(value) > 0
+	}
+
+	function hintOf(value: any | null): string {
+		const short = shortFen(value)
+		if (short > 0) {
+			return cuShopTf('shop.payMethodPicker.insufficient', 'n', formatFen(short, true, shopCurrencySymbol.value))
+		}
+		if (toObj(value).getBoolean('isDisabled', false)) {
+			return toObj(value).getString('disabledReason', '')
+		}
+		return ''
+	}
+
+	function isSelected(value: any | null): boolean {
+		if (props.value == '') {
+			return false
+		}
+		return props.value == codeOf(value)
+	}
+
+	function rowClass(value: any | null): string {
+		let cls = 'cu-shop-pay-method-picker__row'
+		if (isDisabled(value)) {
+			cls += ' cu-shop-pay-method-picker__row--disabled'
+		} else if (isSelected(value)) {
+			cls += ' cu-shop-pay-method-picker__row--active'
+		}
+		return cls
+	}
+
+	function radioClass(value: any | null): string {
+		let cls = 'cu-shop-pay-method-picker__radio'
+		if (isDisabled(value)) {
+			cls += ' cu-shop-pay-method-picker__radio--disabled'
+		} else if (isSelected(value)) {
+			cls += ' cu-shop-pay-method-picker__radio--on'
+		}
+		return cls
+	}
+
+	function onSelect(value: any | null): void {
+		if (props.submitting || isDisabled(value)) {
+			return
+		}
+		emit('update:value', codeOf(value))
+	}
+
+	function onAgreedChange(checked: boolean): void {
+		if (props.submitting) {
+			return
+		}
+		emit('update:agreed', checked)
+	}
+
+	function onAgreementTap(): void {
+		emit('clickAgreement')
+	}
+
+	function onSubmit(): void {
+		if (submitDisabled.value) {
+			return
+		}
+		const current = selected.value
+		if (current == null) {
+			return
+		}
+		const payload: UTSJSONObject = { method: current }
+		emit('submit', payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-pay-method-picker {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-sm;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-pay-method-picker__header {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-pay-method-picker__header-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-pay-method-picker__title {
+		font-size: $shop-font-md;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-pay-method-picker__amount {
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-pay-method-picker__list {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-pay-method-picker__empty {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-lg;
+		padding-bottom: $shop-space-lg;
+	}
+
+	.cu-shop-pay-method-picker__empty-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-pay-method-picker__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $shop-space-xs;
+		padding: $shop-space-sm;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $shop-border-light;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-pay-method-picker__row--hover {
+		opacity: 0.85;
+	}
+
+	.cu-shop-pay-method-picker__row--active {
+		border-color: $shop-color-danger;
+	}
+
+	.cu-shop-pay-method-picker__row--disabled {
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-pay-method-picker__icon {
+		width: 64rpx;
+		height: 64rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-pay-method-picker__icon-empty {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 64rpx;
+		height: 64rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-pay-method-picker__icon-t {
+		font-size: $shop-font-base;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-pay-method-picker__info {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $shop-space-sm;
+	}
+
+	.cu-shop-pay-method-picker__name-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-pay-method-picker__name {
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-pay-method-picker__best {
+		margin-left: 8rpx;
+		padding-left: 8rpx;
+		padding-right: 8rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-color-danger;
+		font-size: $shop-font-xs;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-pay-method-picker__hint {
+		margin-top: 4rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-pay-method-picker__radio {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 36rpx;
+		height: 36rpx;
+		margin-left: $shop-space-xs;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $shop-border-base;
+		border-radius: $shop-radius-circle;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-pay-method-picker__radio--on {
+		border-color: $shop-color-danger;
+		background-color: $shop-color-danger;
+	}
+
+	.cu-shop-pay-method-picker__radio--disabled {
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-pay-method-picker__radio-check {
+		font-size: $shop-font-xs;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-pay-method-picker__agreement {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-pay-method-picker__agreement-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-pay-method-picker__agreement-link {
+		font-size: $shop-font-sm;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-pay-method-picker__footer {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+	}
+</style>

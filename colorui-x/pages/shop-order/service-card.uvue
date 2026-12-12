@@ -1,0 +1,247 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（在线 / 在线客服）</text></view>
+					<view class="shop-demo__btn" @tap="applyBusy"><text class="shop-demo__btn-t">忙碌</text></view>
+					<view class="shop-demo__btn" @tap="applyOffline"><text class="shop-demo__btn-t">离线（按钮改「留言」）</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyPhone"><text class="shop-demo__btn-t">电话客服</text></view>
+					<view class="shop-demo__btn" @tap="applyBoth"><text class="shop-demo__btn-t">双通道 + 排队 12 人</text></view>
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（超长店名 + 无头像）</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+					<view class="shop-demo__btn" @tap="applySlot"><text class="shop-demo__btn-t">extra 插槽</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">基础数据取 mockService()（南山田舍客服 / 头像 / 电话 / 服务时间 09:00–21:00）；排队数默认 2，双通道档改为 12。边界档店名取「南山田舍旗舰店官方在线客服中心（华东区）VeryLongEnglishShopNameForTruncationCheck 🏔️」并清空头像，验证名称单行截断与首字回退。本件只读 props，不请求接口。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">点主按钮发 click { type }：在线/忙碌为 chat，离线为 leave-message；电话客服与双通道档多出「电话联系」按钮，点它只发 call { phone }。组件不调拨号 API，拨号由宿主处理。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<view class="shop-demo__stage">
+						<cu-shop-service-card :shopName="shopName" :serviceType="serviceType" :status="status"
+							:onlineTime="onlineTime" :queueCount="queueCount" :phone="phone" :avatar="avatar"
+							@click="onClick" @call="onCall">
+							<template #extra>
+								<view v-if="slotOn" class="shop-demo__extra">
+									<text class="shop-demo__extra-t">extra 插槽：进店咨询可优先接入人工客服</text>
+								</view>
+							</template>
+						</cu-shop-service-card>
+					</view>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R9-2 演示页：service-card（在线 / 忙碌 / 离线 / 电话 / 双通道排队 / 超长店名 / 暗黑 / 品牌色 / extra 插槽）。
+	import CuShopServiceCard from '@/pages/shop-order/components/cu-shop-service-card/cu-shop-service-card.uvue'
+	import { mockService } from '@/common/shop/examples/mock/index.uts'
+
+	const base: UTSJSONObject = mockService()
+	const baseName: string = base.getString('name', '')
+	const baseAvatar: string = base.getString('avatar', '')
+	const basePhone: string = base.getString('phone', '')
+	const baseTime: string = base.getString('workTime', '')
+	const boundaryName: string = '南山田舍旗舰店官方在线客服中心（华东区）VeryLongEnglishShopNameForTruncationCheck 🏔️'
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const shopName = ref<string>(baseName)
+	const serviceType = ref<string>('online')
+	const status = ref<string>('online')
+	const onlineTime = ref<string>(baseTime)
+	const queueCount = ref<number>(2)
+	const phone = ref<string>(basePhone)
+	const avatar = ref<string>(baseAvatar)
+	const slotOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		shopName.value = baseName
+		serviceType.value = 'online'
+		status.value = 'online'
+		onlineTime.value = baseTime
+		queueCount.value = 2
+		phone.value = basePhone
+		avatar.value = baseAvatar
+		slotOn.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认（在线 / 在线客服）'
+	}
+
+	function applyBusy(): void {
+		resetAll()
+		status.value = 'busy'
+		echoText.value = '档位：忙碌'
+	}
+
+	function applyOffline(): void {
+		resetAll()
+		status.value = 'offline'
+		echoText.value = '档位：离线（主按钮改「留言」）'
+	}
+
+	function applyPhone(): void {
+		resetAll()
+		serviceType.value = 'phone'
+		echoText.value = '档位：电话客服（显示「电话联系」）'
+	}
+
+	function applyBoth(): void {
+		resetAll()
+		serviceType.value = 'both'
+		queueCount.value = 12
+		echoText.value = '档位：双通道 + 排队 12 人'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		shopName.value = boundaryName
+		avatar.value = ''
+		echoText.value = '档位：边界（超长店名单行截断 / 无头像首字回退）'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function applySlot(): void {
+		resetAll()
+		slotOn.value = true
+		echoText.value = '档位：extra 插槽'
+	}
+
+	function onClick(payload: UTSJSONObject): void {
+		echoText.value = 'click（type=' + payload.getString('type', '') + '）'
+	}
+
+	function onCall(payload: UTSJSONObject): void {
+		echoText.value = 'call（phone=' + payload.getString('phone', '') + '）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__stage {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-xs;
+		padding: $cu-space-xs;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: column;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

@@ -1,0 +1,316 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" scroll-y="true">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">加载页</text>
+				<text class="demo__sub">整屏遮罩加载</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-loading-page</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">关闭</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-loading-page></cu-loading-page>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">loading 默认为假，整件零渲染。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">开启</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__btn-row">
+						<view class="demo__btn" @tap="open('default')"><text class="demo__btn-text">开 2 秒</text></view>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">契约默认：静态环加「正在加载」文案。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">文案</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__btn-row">
+						<view class="demo__btn" @tap="open('text')"><text class="demo__btn-text">正在同步</text></view>
+						<view class="demo__btn" @tap="open('empty')"><text class="demo__btn-text">空串</text></view>
+						<view class="demo__btn" @tap="open('long')"><text class="demo__btn-text">超长文本</text></view>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">loadingText 取自定义、空串、超长三档。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">自定义图</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__btn-row">
+						<view class="demo__btn" @tap="open('image')"><text class="demo__btn-text">带图</text></view>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">image 有值则替换静态环；图片缩放档与相对路径的组合本仓未实测。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">转圈模式</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__btn-row">
+						<view class="demo__btn" @tap="openMode('circle')"><text class="demo__btn-text">circle</text></view>
+						<view class="demo__btn" @tap="openMode('spinner')"><text class="demo__btn-text">spinner</text></view>
+						<view class="demo__btn" @tap="openMode('semicircle')"><text class="demo__btn-text">semicircle</text></view>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">loadingMode 三档 circle / spinner / semicircle 声明未消费，渲染完全相同，本件只有静态环。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">覆写</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__btn-row">
+						<view class="demo__btn" @tap="open('colorful')"><text class="demo__btn-text">深底大字</text></view>
+						<view class="demo__btn" @tap="open('big')"><text class="demo__btn-text">大图标</text></view>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">bgColor、color、fontSize、iconSize、loadingColor 五项覆写；色值走内联，字号与图标尺寸拼像素值。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">插槽</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__btn-row">
+						<view class="demo__btn" @tap="openSlot()"><text class="demo__btn-text">插槽内容（2 秒）</text></view>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">默认插槽替换兜底文案，附 customClass 与 customStyle。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">随流对照</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-loading-page :loading="keepOn" bgColor="#f1f1f1" loadingText="常驻（本页第二处）" :fontSize="14" :iconSize="22"></cu-loading-page>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__btn-row">
+						<view class="demo__btn" @tap="keepOn = !keepOn"><text class="demo__btn-text">切换常驻（{{ keepOn }}）</text></view>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">把覆层当普通块用；真机若固定定位成立，本组会与上面同貌，不成立则留在页内。</text>
+			</view>
+		</view>
+
+		<!-- 被渲染的覆层实例：主实例走兜底 text，slotOn 实例走插槽内容（两实例分开，避免插槽屏蔽兜底） -->
+		<cu-loading-page :loading="on" :loadingText="curText" :image="curImage" :loadingMode="curMode" bgColor="#ffffff" :color="curColor" :fontSize="curFontSize" :iconSize="curIconSize" :loadingColor="curLoadingColor" customClass="demo__custom" :customStyle="curBoxStyle"></cu-loading-page>
+		<cu-loading-page :loading="slotOn" bgColor="#333333" :iconSize="34" loadingColor="#0081ff" :fontSize="16" color="#ffffff">
+			<text class="demo__slot-text">插槽：自定义提示文字</text>
+		</cu-loading-page>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">本件按参考实现契约没有关闭手段（无 emits、无 methods，u-loading-page.vue:73）→ 覆层开着就关不掉，故本页所有「开启」按钮都自带 2 秒后自动收起（页内 setTimeout 属演示辅助，先例 cu-input.uvue:177）。覆层 position: fixed 在 App 端未实测 ⇒ 若真机上没铺满全屏，即该条语义不成立。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-loading-page demo 页（T2-B11，波次 2 B2b 批）——覆盖 loading 两档 / loadingText 四档 / image 有无 / loadingMode 三档（声明未消费）/ 五条色值与尺寸 prop / 默认槽 / customClass+customStyle
+	// 色值字面量写在页面侧（简报 §2 第 6 条边界允许，已登记报告）；setTimeout 只做演示辅助（先例 cu-input.uvue:177），组件本身无关闭手段
+	const on = ref<boolean>(false)
+	const slotOn = ref<boolean>(false)
+	const keepOn = ref<boolean>(false)
+	const caseName = ref<string>('（未开）')
+	const curText = ref<string>('正在加载')
+	const curImage = ref<string>('')
+	const curMode = ref<string>('circle')
+	const curColor = ref<string>('#C8C8C8')
+	const curFontSize = ref<number>(19)
+	const curIconSize = ref<number>(28)
+	const curLoadingColor = ref<string>('#C8C8C8')
+	// customStyle 为 Object 契约（组件侧 :style="[customStyle, overlayStyle]" 合并）；页面侧只给一次，不做运行时改写
+	const curBoxStyle: UTSJSONObject = { paddingBottom: '40rpx' }
+
+	function scheduleClose() {
+		setTimeout(() => {
+			on.value = false
+		}, 2000)
+	}
+
+	function openSlot() {
+		caseName.value = 'slot'
+		slotOn.value = true
+		setTimeout(() => {
+			slotOn.value = false
+		}, 2000)
+	}
+
+	function open(name: string) {
+		// 逐 case 复位，避免上一档属性残留
+		curImage.value = ''
+		curMode.value = 'circle'
+		curColor.value = '#C8C8C8'
+		curFontSize.value = 19
+		curIconSize.value = 28
+		curLoadingColor.value = '#C8C8C8'
+
+		if (name == 'text') {
+			curText.value = '正在同步，请稍候'
+		} else if (name == 'empty') {
+			curText.value = ''
+		} else if (name == 'long') {
+			curText.value = '正在加载一段非常长的提示文字，用来观察覆层居中时文字的换行表现'
+		} else if (name == 'image') {
+			curText.value = '带图片的加载提示'
+			curImage.value = '/static/logo.png'
+		} else if (name == 'colorful') {
+			curText.value = '深底大字'
+			curColor.value = '#ffffff'
+			curFontSize.value = 24
+			curLoadingColor.value = '#0081ff'
+		} else if (name == 'big') {
+			curText.value = '大图标'
+			curIconSize.value = 80
+		} else {
+			curText.value = '正在加载'
+		}
+		caseName.value = name
+		on.value = true
+		scheduleClose()
+	}
+
+	function openMode(mode: string) {
+		curImage.value = ''
+		curColor.value = '#C8C8C8'
+		curFontSize.value = 19
+		curIconSize.value = 28
+		curLoadingColor.value = '#C8C8C8'
+		curText.value = 'loadingMode = ' + mode + '（三档渲染相同，声明未消费）'
+		curMode.value = mode
+		caseName.value = mode
+		on.value = true
+		scheduleClose()
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+
+	.demo__btn-row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+	}
+
+	.demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-top: $cu-space-xs;
+		padding: $cu-space-xs $cu-space-sm;
+		background-color: $cu-bg-page;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $cu-border-base;
+		border-radius: $cu-radius-base;
+		flex-shrink: 0;
+	}
+
+	.demo__btn-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.demo__slot-text {
+		font-size: $cu-font-size-md;
+		color: $cu-color-blue;
+	}
+
+	.demo__custom {
+		padding: $cu-space-base;
+	}
+</style>

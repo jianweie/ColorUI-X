@@ -1,0 +1,393 @@
+<template>
+	<cu-popup :show="props.show" mode="bottom" round="24rpx" :closeOnClickOverlay="true" :safeAreaInsetBottom="true"
+		@close="onPopupClose">
+		<view :class="rootClass" :style="[props.customStyle]">
+			<view class="cu-shop-after-sale-type-picker__header">
+				<text class="cu-shop-after-sale-type-picker__title">{{ titleText }}</text>
+				<view class="cu-shop-after-sale-type-picker__close"
+					hover-class="cu-shop-after-sale-type-picker__close--hover" @tap="onCancel">
+					<text class="cu-shop-after-sale-type-picker__close-t">×</text>
+				</view>
+			</view>
+
+			<view class="cu-shop-after-sale-type-picker__list">
+				<view v-for="(row, index) in rows" :key="index" :class="rowClass(index)"
+					hover-class="cu-shop-after-sale-type-picker__row--hover" @tap="onRowTap(index)">
+					<cu-radio :checked="selected == rowCode(row)" :disabled="!rowEnabled(row)"
+						:name="rowCode(row)"></cu-radio>
+					<view class="cu-shop-after-sale-type-picker__row-main">
+						<text :class="rowTitleClass(index)">{{ rowTitle(row) }}</text>
+						<text class="cu-shop-after-sale-type-picker__row-desc">{{ rowDesc(row) }}</text>
+						<text v-if="!rowEnabled(row)" class="cu-shop-after-sale-type-picker__row-reason">{{ rowReason(row) }}</text>
+					</view>
+				</view>
+			</view>
+
+			<view class="cu-shop-after-sale-type-picker__footer">
+				<cu-button type="primary" :disabled="!canConfirm" :text="nextText" @click="onConfirm"></cu-button>
+			</view>
+		</view>
+	</cu-popup>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-after-sale-type-picker —— 售后类型选择（R8-1，自研，方案 §6.5）。
+	// 契约：4 条数据 props（show / order / types / value）+ 4 条 mixin；事件 update:show / select { type } / confirm { type } / cancel；无插槽。
+	// 内置 4 类取 after-sale.type 枚举；不适用行置灰并显示原因；未选（或选中的行不可用）时「下一步」禁用。
+	// types 元素按 B11 的 ShopAfterSaleType 读（type / title / description / isEnabled / disabledReason），非空时覆盖内置 4 类。
+	// 不请求接口、不持久化、不弹轻提示。
+	import CuPopup from '@/uni_modules/colorui-x/components/cu-popup/cu-popup.uvue'
+	import CuRadio from '@/uni_modules/colorui-x/components/cu-radio/cu-radio.uvue'
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+	import { normalizeOrderStatus } from '@/common/shop/utils/order.uts'
+
+	const props = defineProps({
+		show: { type: Boolean, default: false },
+		order: { type: Object, default: (): UTSJSONObject => ({}) },
+		types: { type: Array, default: (): Array<any> => [] },
+		value: { type: String, default: '' },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['update:show', 'select', 'confirm', 'cancel'])
+
+	// type: Object 的 prop 在 UTS 里推断为 Any，直接取字段编不过（getString/getJSON 找不到名称）。
+	// 统一经此函数转 UTSJSONObject 再取值。
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	const selected = ref<string>('')
+
+	function makeRow(code: string, title: string, description: string, enabled: boolean, reason: string): UTSJSONObject {
+		const row: UTSJSONObject = {
+			code: code,
+			title: title,
+			description: description,
+			enabled: enabled,
+			reason: reason
+		}
+		return row
+	}
+
+	const statusNow = computed((): string => normalizeOrderStatus(toObj(props.order).getString('status', '')))
+
+	function builtinRows(): Array<any> {
+		const status = statusNow.value
+		const received = status == 'completed'
+		const notReceived = status == 'pending-shipment' || status == 'pending-receipt'
+
+		let refundReason = ''
+		if (!notReceived) {
+			refundReason = received ? cuShopT('shop.afterSaleTypePicker.disabledReceived') : cuShopT('shop.afterSaleTypePicker.disabledStatus')
+		}
+		let afterReason = ''
+		if (!received) {
+			afterReason = notReceived ? cuShopT('shop.afterSaleTypePicker.disabledNotReceived') : cuShopT('shop.afterSaleTypePicker.disabledStatus')
+		}
+
+		const out: Array<any> = []
+		out.push(makeRow('refund-only', cuShopT('shop.afterSaleTypePicker.typeRefundOnly'),
+			cuShopT('shop.afterSaleTypePicker.typeRefundOnlyDesc'), notReceived, refundReason))
+		out.push(makeRow('return-refund', cuShopT('shop.afterSaleTypePicker.typeReturnRefund'),
+			cuShopT('shop.afterSaleTypePicker.typeReturnRefundDesc'), received, afterReason))
+		out.push(makeRow('exchange', cuShopT('shop.afterSaleTypePicker.typeExchange'),
+			cuShopT('shop.afterSaleTypePicker.typeExchangeDesc'), received, afterReason))
+		out.push(makeRow('reship', cuShopT('shop.afterSaleTypePicker.typeReship'),
+			cuShopT('shop.afterSaleTypePicker.typeReshipDesc'), received, afterReason))
+		return out
+	}
+
+	function hostRows(): Array<any> {
+		const out: Array<any> = []
+		for (let i = 0; i < props.types.length; i++) {
+			const raw = props.types[i]
+			if (raw == null || typeof raw != 'object') {
+				continue
+			}
+			const obj = raw as UTSJSONObject
+			const code = obj.getString('type', '')
+			if (code == '') {
+				continue
+			}
+			out.push(makeRow(code, obj.getString('title', ''), obj.getString('description', ''),
+				obj.getBoolean('isEnabled', true), obj.getString('disabledReason', '')))
+		}
+		return out
+	}
+
+	const rows = computed((): Array<any> => {
+		if (props.types.length > 0) {
+			return hostRows()
+		}
+		return builtinRows()
+	})
+
+	function rowAt(index: number): UTSJSONObject {
+		if (index < 0 || index >= rows.value.length) {
+			return {} as UTSJSONObject
+		}
+		return rows.value[index] as UTSJSONObject
+	}
+
+	function rowOf(code: string): UTSJSONObject {
+		for (let i = 0; i < rows.value.length; i++) {
+			const row = rows.value[i] as UTSJSONObject
+			if (row.getString('code', '') == code) {
+				return row
+			}
+		}
+		return {} as UTSJSONObject
+	}
+
+	function rowCode(row: any | null): string {
+		if (row == null) {
+			return ''
+		}
+		return (row as UTSJSONObject).getString('code', '')
+	}
+
+	function rowTitle(row: any | null): string {
+		if (row == null) {
+			return ''
+		}
+		return (row as UTSJSONObject).getString('title', '')
+	}
+
+	function rowDesc(row: any | null): string {
+		if (row == null) {
+			return ''
+		}
+		return (row as UTSJSONObject).getString('description', '')
+	}
+
+	function rowReason(row: any | null): string {
+		if (row == null) {
+			return ''
+		}
+		return (row as UTSJSONObject).getString('reason', '')
+	}
+
+	function rowEnabled(row: any | null): boolean {
+		if (row == null) {
+			return false
+		}
+		return (row as UTSJSONObject).getBoolean('enabled', false)
+	}
+
+	function syncSelection(): void {
+		const target = props.value
+		if (target == '') {
+			selected.value = ''
+			return
+		}
+		const row = rowOf(target)
+		if (row.getString('code', '') == '' || !row.getBoolean('enabled', false)) {
+			selected.value = ''
+			return
+		}
+		selected.value = target
+	}
+
+	watch((): boolean => props.show, (val: boolean) => {
+		if (val) {
+			syncSelection()
+		}
+	})
+
+	watch((): string => props.value, (val: string) => {
+		if (props.show) {
+			syncSelection()
+		}
+	})
+
+	syncSelection()
+
+	const titleText = computed((): string => cuShopT('shop.afterSaleTypePicker.title'))
+
+	const nextText = computed((): string => cuShopT('shop.afterSaleTypePicker.next'))
+
+	const canConfirm = computed((): boolean => {
+		if (selected.value == '') {
+			return false
+		}
+		const row = rowOf(selected.value)
+		return row.getString('code', '') != '' && row.getBoolean('enabled', false)
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-after-sale-type-picker'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function rowClass(index: number): string {
+		const row = rowAt(index)
+		let cls = 'cu-shop-after-sale-type-picker__row'
+		if (!row.getBoolean('enabled', false)) {
+			cls += ' cu-shop-after-sale-type-picker__row--disabled'
+		} else if (row.getString('code', '') == selected.value) {
+			cls += ' cu-shop-after-sale-type-picker__row--active'
+		}
+		return cls
+	}
+
+	function rowTitleClass(index: number): string {
+		const row = rowAt(index)
+		let cls = 'cu-shop-after-sale-type-picker__row-title'
+		if (!row.getBoolean('enabled', false)) {
+			cls += ' cu-shop-after-sale-type-picker__row-title--disabled'
+		} else if (row.getString('code', '') == selected.value) {
+			cls += ' cu-shop-after-sale-type-picker__row-title--active'
+		}
+		return cls
+	}
+
+	function onRowTap(index: number): void {
+		const row = rowAt(index)
+		if (!row.getBoolean('enabled', false)) {
+			return
+		}
+		const code = row.getString('code', '')
+		selected.value = code
+		const payload: UTSJSONObject = { type: code }
+		emit('select', payload)
+	}
+
+	function onConfirm(): void {
+		if (!canConfirm.value) {
+			return
+		}
+		const payload: UTSJSONObject = { type: selected.value }
+		emit('confirm', payload)
+		emit('update:show', false)
+	}
+
+	function onCancel(): void {
+		emit('update:show', false)
+		emit('cancel')
+	}
+
+	function onPopupClose(): void {
+		onCancel()
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-after-sale-type-picker {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-after-sale-type-picker__header {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding-bottom: $shop-space-sm;
+	}
+
+	.cu-shop-after-sale-type-picker__title {
+		font-size: $shop-font-lg;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-after-sale-type-picker__close {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 48rpx;
+		height: 48rpx;
+	}
+
+	.cu-shop-after-sale-type-picker__close--hover {
+		opacity: 0.6;
+	}
+
+	.cu-shop-after-sale-type-picker__close-t {
+		font-size: $shop-font-xl;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-after-sale-type-picker__list {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-after-sale-type-picker__row {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		padding: $shop-space-sm;
+		border-radius: $shop-radius-md;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-after-sale-type-picker__row--active {
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-after-sale-type-picker__row--disabled {
+		opacity: 0.5;
+	}
+
+	.cu-shop-after-sale-type-picker__row--hover {
+		opacity: 0.85;
+	}
+
+	.cu-shop-after-sale-type-picker__row-main {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $shop-space-sm;
+	}
+
+	.cu-shop-after-sale-type-picker__row-title {
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-after-sale-type-picker__row-title--active {
+		font-weight: $shop-font-weight-bold;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-after-sale-type-picker__row-title--disabled {
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-after-sale-type-picker__row-desc {
+		margin-top: 6rpx;
+		font-size: $shop-font-xs;
+		line-height: $shop-line-base;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-after-sale-type-picker__row-reason {
+		margin-top: 6rpx;
+		font-size: $shop-font-xs;
+		color: $shop-color-warning;
+	}
+
+	.cu-shop-after-sale-type-picker__footer {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-base;
+	}
+</style>

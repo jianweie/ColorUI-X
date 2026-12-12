@@ -1,0 +1,18 @@
+{
+	"id": "range-9001",
+	"address": {
+		"name": "",
+		"phone": "",
+		"province": "",
+		"city": "",
+		"district": "",
+		"street": "",
+		"detail": "",
+		"isSuccess": false
+	},
+	"status": "",
+	"feeFen": 0,
+	"estimatedAt": "",
+	"tip": "",
+	"queriedAt": ""
+}

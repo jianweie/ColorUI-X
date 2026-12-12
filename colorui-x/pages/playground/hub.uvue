@@ -1,0 +1,242 @@
+<template>
+	<!-- 本文件由 `node docs/04-测试与验收/实测记录/_playground_gen.mjs --hub` 机械生成，请勿手改：改行表或 props 表 → 重跑本分支。 -->
+	<!-- 生成时间 2026-11-12 08:55　共 91 件 / 5 类，数据源见本文件 --hub 分支头注 -->
+	<!-- 版式与 pages/base/index.uvue 同源（卡片 + 卡头 + cu-cell 清单）；行首字母块与右端 props 徽标分别走 cu-cell 的 #icon / #value 插槽 -->
+	<scroll-view class="cu-page" style="flex: 1" direction="vertical">
+		<view class="pk__head">
+			<text class="pk__title">选一件开玩</text>
+			<view class="cux-pill"><text class="cux-pill__t">试玩</text></view>
+			<text class="pk__sub">91 件按与组件目录同一套分类排；点条目直接进该件的试玩台（改 props 立刻看渲染）。搜索命中组件名、中文名与用途说明三处。</text>
+		</view>
+
+		<view class="pk__search">
+			<cu-input placeholder="搜组件，如 swiper、弹窗、开关" :value="kw" :clearable="true" border="bottom" @input="onKw" @clear="onClear"></cu-input>
+		</view>
+
+		<!-- 工具页：不属于 91 件的独立演示页，手写在生成器里（不参与搜索过滤）；新增/删除条目改本文件 --hub 分支 -->
+		<view class="pk__grp">
+			<view class="pk__cat">
+				<view class="pk__cat__bar pk__cat__bar--purple"></view>
+				<view class="pk__cat__body">
+					<view class="pk__cat__line1">
+						<text class="pk__cat__name">工具页</text>
+						<text class="pk__cat__num">1 项</text>
+					</view>
+				</view>
+			</view>
+			<cu-cell-group>
+				<cu-cell title="多语言（i18n）" label="中文 / English 两档切换 · 八件内置文案组件现场预览 · 选择写入内存并记住" :isLink="true" url="/pages/locale/index" icon="cuIcon-apps"></cu-cell>
+			</cu-cell-group>
+		</view>
+
+		<!-- 组头是页面自绘的真实节点：cu-cell-group 的标题区只认 title prop 且无底色，五类分不出块（成因与取证见 docs/02-方案与决策/目录分组与试玩台选件-方案.md §1.1） -->
+		<view v-for="(g, gi) in groups" :key="gi" class="pk__grp">
+			<view class="pk__cat">
+				<view class="pk__cat__bar" :class="g.bar"></view>
+				<view class="pk__cat__body">
+					<view class="pk__cat__line1">
+						<text class="pk__cat__name">{{ g.cat }}</text>
+						<text class="pk__cat__num">{{ g.num }} 件</text>
+					</view>
+				</view>
+			</view>
+			<cu-cell-group>
+				<cu-cell v-for="(it, ii) in g.items" :key="ii" :title="it.cn + '（' + it.name + '）'" :label="it.desc + ' · ' + it.np + ' 条 props'" :isLink="true" :url="it.pgUrl" icon="cuIcon-apps">
+					<!-- cu-cell 的 #icon 插槽整块被 v-if="icon != ''" 包着（cu-cell.uvue:5），不给 icon 名插槽内容根本不渲；字母块替换默认图标，icon 值只为开闸 -->
+					<template #icon>
+						<view :class="'pk__ico ' + it.ico"><text class="pk__ico__t">{{ it.cn.charAt(0) }}</text></view>
+					</template>
+					<template #value>
+						<cu-tag :text="it.np + ' props'" type="info" shape="circle" size="mini"></cu-tag>
+					</template>
+				</cu-cell>
+			</cu-cell-group>
+		</view>
+
+		<view class="pk__none" v-if="filtered.length == 0">
+			<text class="pk__none-text">没有匹配「{{ kw }}」的组件，换个词试试（组件名如 cu-tabs，或用途如 弹窗）</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// 选件页：把 91 件按目录页同一套分类列出来，点条目带 ?name= 进试玩台。数据数组由 --hub 分支机械生成，勿手改。
+	type PkItem = {
+		name: string
+		cn: string
+		desc: string
+		cat: string
+		pgUrl: string
+		np: number
+		ico: string
+	}
+
+	type PkGroup = {
+		cat: string
+		num: number
+		bar: string
+		items: PkItem[]
+	}
+
+	const CATS: string[] = ['基础元素', '表单', '反馈与弹层', '导航', '数据展示']
+	const CAT_BAR: string[] = ['pk__cat__bar--blue', 'pk__cat__bar--green', 'pk__cat__bar--orange', 'pk__cat__bar--purple', 'pk__cat__bar--cyan']
+
+	const picker: PkItem[] = [
+		{ name: 'cu-avatar', cn: '头像', desc: '图片或文字头像，可加角标', cat: '基础元素', pgUrl: '/pages/playground/index?name=cu-avatar', np: 18, ico: 'pk__ico--blue' },
+		{ name: 'cu-avatar-group', cn: '头像组', desc: '多头像叠放与 +N 计数', cat: '基础元素', pgUrl: '/pages/playground/index?name=cu-avatar-group', np: 13, ico: 'pk__ico--blue' },
+		{ name: 'cu-badge', cn: '徽标', desc: '数字与小红点角标', cat: '基础元素', pgUrl: '/pages/playground/index?name=cu-badge', np: 17, ico: 'pk__ico--blue' },
+		{ name: 'cu-button', cn: '按钮', desc: '5 档类型 × 4 档尺寸 × 2 档形状', cat: '基础元素', pgUrl: '/pages/playground/index?name=cu-button', np: 32, ico: 'pk__ico--blue' },
+		{ name: 'cu-divider', cn: '分割线', desc: '水平线与带文字分割线', cat: '基础元素', pgUrl: '/pages/playground/index?name=cu-divider', np: 12, ico: 'pk__ico--blue' },
+		{ name: 'cu-gap', cn: '间隔', desc: '留白占位块，可做安全区', cat: '基础元素', pgUrl: '/pages/playground/index?name=cu-gap', np: 8, ico: 'pk__ico--blue' },
+		{ name: 'cu-icon', cn: '图标', desc: '字体图标类名外壳，字形需自备', cat: '基础元素', pgUrl: '/pages/playground/index?name=cu-icon', np: 3, ico: 'pk__ico--blue' },
+		{ name: 'cu-image', cn: '图片', desc: '带形状、加载中与错误占位', cat: '基础元素', pgUrl: '/pages/playground/index?name=cu-image', np: 20, ico: 'pk__ico--blue' },
+		{ name: 'cu-line', cn: '线条', desc: '细分割线，1rpx 与 2rpx 两档', cat: '基础元素', pgUrl: '/pages/playground/index?name=cu-line', np: 10, ico: 'pk__ico--blue' },
+		{ name: 'cu-link', cn: '链接', desc: '文本链接，可带颜色与下划线', cat: '基础元素', pgUrl: '/pages/playground/index?name=cu-link', np: 11, ico: 'pk__ico--blue' },
+		{ name: 'cu-loading-icon', cn: '加载图标', desc: '转圈指示器，多档模式', cat: '基础元素', pgUrl: '/pages/playground/index?name=cu-loading-icon', np: 15, ico: 'pk__ico--blue' },
+		{ name: 'cu-tag', cn: '标签', desc: '实心与镂空标签，可关闭', cat: '基础元素', pgUrl: '/pages/playground/index?name=cu-tag', np: 19, ico: 'pk__ico--blue' },
+		{ name: 'cu-text', cn: '文本', desc: '基础文本节点，带颜色字号档', cat: '基础元素', pgUrl: '/pages/playground/index?name=cu-text', np: 25, ico: 'pk__ico--blue' },
+		{ name: 'cu-transition', cn: '过渡', desc: '进出场动画包裹层', cat: '基础元素', pgUrl: '/pages/playground/index?name=cu-transition', np: 8, ico: 'pk__ico--blue' },
+		{ name: 'cu-calendar', cn: '日历', desc: '月历面板，单日/多日/区间三档选择，可显示农历与自定义标记', cat: '表单', pgUrl: '/pages/playground/index?name=cu-calendar', np: 32, ico: 'pk__ico--green' },
+		{ name: 'cu-cascader', cn: '级联选择器', desc: '底部弹出的多级联动选择面板，带层级标签条、双列选项与取消确定', cat: '表单', pgUrl: '/pages/playground/index?name=cu-cascader', np: 16, ico: 'pk__ico--green' },
+		{ name: 'cu-checkbox', cn: '复选框', desc: '勾选单个选项，支持形状与禁用', cat: '表单', pgUrl: '/pages/playground/index?name=cu-checkbox', np: 17, ico: 'pk__ico--green' },
+		{ name: 'cu-checkbox-group', cn: '复选组', desc: '多选中管理与上限', cat: '表单', pgUrl: '/pages/playground/index?name=cu-checkbox-group', np: 19, ico: 'pk__ico--green' },
+		{ name: 'cu-code', cn: '验证码倒计时', desc: '获取验证码按钮加倒计时，点击后 N 秒不可点并显示剩余秒数', cat: '表单', pgUrl: '/pages/playground/index?name=cu-code', np: 10, ico: 'pk__ico--green' },
+		{ name: 'cu-code-input', cn: '验证码输入', desc: '分格验证码输入框', cat: '表单', pgUrl: '/pages/playground/index?name=cu-code-input', np: 19, ico: 'pk__ico--green' },
+		{ name: 'cu-datetime-picker', cn: '日期时间选择器', desc: '基于滚轮的日期时间选择，支持年/年月/年月日/时/分五种模式与范围限制', cat: '表单', pgUrl: '/pages/playground/index?name=cu-datetime-picker', np: 27, ico: 'pk__ico--green' },
+		{ name: 'cu-form', cn: '表单', desc: '表单容器与提交入口', cat: '表单', pgUrl: '/pages/playground/index?name=cu-form', np: 12, ico: 'pk__ico--green' },
+		{ name: 'cu-form-item', cn: '表单项', desc: '带标签与内容槽的表单行', cat: '表单', pgUrl: '/pages/playground/index?name=cu-form-item', np: 13, ico: 'pk__ico--green' },
+		{ name: 'cu-input', cn: '输入框', desc: '单行输入，含前后图标与计数', cat: '表单', pgUrl: '/pages/playground/index?name=cu-input', np: 39, ico: 'pk__ico--green' },
+		{ name: 'cu-number-box', cn: '步进器', desc: '减号、数字框、加号三段数量选择器，支持长按', cat: '表单', pgUrl: '/pages/playground/index?name=cu-number-box', np: 25, ico: 'pk__ico--green' },
+		{ name: 'cu-number-keyboard', cn: '数字键盘', desc: '四列等宽数字与符号键盘，退格支持长按连删连增、小数位与异步变更', cat: '表单', pgUrl: '/pages/playground/index?name=cu-number-keyboard', np: 7, ico: 'pk__ico--green' },
+		{ name: 'cu-picker', cn: '滚轮选择器', desc: '底部弹出的多列滚轮选择器，支持单列、多列独立、多列联动三种数据形态', cat: '表单', pgUrl: '/pages/playground/index?name=cu-picker', np: 19, ico: 'pk__ico--green' },
+		{ name: 'cu-radio', cn: '单选框', desc: '圆形或勾形单选', cat: '表单', pgUrl: '/pages/playground/index?name=cu-radio', np: 17, ico: 'pk__ico--green' },
+		{ name: 'cu-radio-group', cn: '单选组', desc: '互斥选中管理', cat: '表单', pgUrl: '/pages/playground/index?name=cu-radio-group', np: 20, ico: 'pk__ico--green' },
+		{ name: 'cu-rate', cn: '评分', desc: '星形评分，支持半星、只读、禁用与拖动评分', cat: '表单', pgUrl: '/pages/playground/index?name=cu-rate', np: 17, ico: 'pk__ico--green' },
+		{ name: 'cu-search', cn: '搜索框', desc: '带搜索图标、清除按钮与右侧动作按钮的搜索输入框', cat: '表单', pgUrl: '/pages/playground/index?name=cu-search', np: 27, ico: 'pk__ico--green' },
+		{ name: 'cu-slider', cn: '滑动条', desc: '单值滑动条，支持步长、禁用与实时值显示', cat: '表单', pgUrl: '/pages/playground/index?name=cu-slider', np: 14, ico: 'pk__ico--green' },
+		{ name: 'cu-switch', cn: '开关', desc: '开关切换，支持异步改值', cat: '表单', pgUrl: '/pages/playground/index?name=cu-switch', np: 14, ico: 'pk__ico--green' },
+		{ name: 'cu-textarea', cn: '文本域', desc: '多行输入与自动高度', cat: '表单', pgUrl: '/pages/playground/index?name=cu-textarea', np: 27, ico: 'pk__ico--green' },
+		{ name: 'cu-upload', cn: '图片上传', desc: '图片选择、预览、删除与上传状态展示的九宫格组件', cat: '表单', pgUrl: '/pages/playground/index?name=cu-upload', np: 28, ico: 'pk__ico--green' },
+		{ name: 'cu-action-sheet', cn: '动作面板', desc: '底部滑出的操作列表，带标题与取消项', cat: '反馈与弹层', pgUrl: '/pages/playground/index?name=cu-action-sheet', np: 14, ico: 'pk__ico--orange' },
+		{ name: 'cu-alert', cn: '警告条', desc: '页面内常驻提示条，可关闭', cat: '反馈与弹层', pgUrl: '/pages/playground/index?name=cu-alert', np: 12, ico: 'pk__ico--orange' },
+		{ name: 'cu-loading-page', cn: '加载页', desc: '整屏遮罩加载', cat: '反馈与弹层', pgUrl: '/pages/playground/index?name=cu-loading-page', np: 13, ico: 'pk__ico--orange' },
+		{ name: 'cu-modal', cn: '对话框', desc: '居中弹窗，含标题内容与按钮', cat: '反馈与弹层', pgUrl: '/pages/playground/index?name=cu-modal', np: 21, ico: 'pk__ico--orange' },
+		{ name: 'cu-no-network', cn: '无网络提示', desc: '断网时的占位提示', cat: '反馈与弹层', pgUrl: '/pages/playground/index?name=cu-no-network', np: 7, ico: 'pk__ico--orange' },
+		{ name: 'cu-notify', cn: '通知', desc: '顶部滑出的消息通知', cat: '反馈与弹层', pgUrl: '/pages/playground/index?name=cu-notify', np: 13, ico: 'pk__ico--orange' },
+		{ name: 'cu-overlay', cn: '遮罩层', desc: '全屏半透明遮罩', cat: '反馈与弹层', pgUrl: '/pages/playground/index?name=cu-overlay', np: 8, ico: 'pk__ico--orange' },
+		{ name: 'cu-popup', cn: '弹出层', desc: '五向滑出面板', cat: '反馈与弹层', pgUrl: '/pages/playground/index?name=cu-popup', np: 19, ico: 'pk__ico--orange' },
+		{ name: 'cu-swipe-action', cn: '滑动操作', desc: '滑删列表容器，同组互斥', cat: '反馈与弹层', pgUrl: '/pages/playground/index?name=cu-swipe-action', np: 5, ico: 'pk__ico--orange' },
+		{ name: 'cu-swipe-action-item', cn: '滑动项', desc: '左滑露出操作按钮的单行', cat: '反馈与弹层', pgUrl: '/pages/playground/index?name=cu-swipe-action-item', np: 11, ico: 'pk__ico--orange' },
+		{ name: 'cu-toast', cn: '轻提示', desc: '居中浮层提示', cat: '反馈与弹层', pgUrl: '/pages/playground/index?name=cu-toast', np: 17, ico: 'pk__ico--orange' },
+		{ name: 'cu-tooltip', cn: '文字提示', desc: '长按冒出的气泡提示', cat: '反馈与弹层', pgUrl: '/pages/playground/index?name=cu-tooltip', np: 15, ico: 'pk__ico--orange' },
+		{ name: 'cu-back-top', cn: '回到顶部', desc: '滚过阈值后出现的回顶按钮', cat: '导航', pgUrl: '/pages/playground/index?name=cu-back-top', np: 14, ico: 'pk__ico--purple' },
+		{ name: 'cu-custom', cn: '自定义导航容器', desc: '状态栏与胶囊区的高度占位', cat: '导航', pgUrl: '/pages/playground/index?name=cu-custom', np: 15, ico: 'pk__ico--purple' },
+		{ name: 'cu-dropdown', cn: '下拉菜单', desc: '页面顶部筛选条，点标题展开面板选项，列表页多条件筛选的标准形态', cat: '导航', pgUrl: '/pages/playground/index?name=cu-dropdown', np: 15, ico: 'pk__ico--purple' },
+		{ name: 'cu-dropdown-item', cn: '下拉菜单项', desc: '下拉菜单的单条标题与展开面板，必须嵌在 cu-dropdown 里', cat: '导航', pgUrl: '/pages/playground/index?name=cu-dropdown-item', np: 19, ico: 'pk__ico--purple' },
+		{ name: 'cu-index-anchor', cn: '索引锚', desc: '索引列表的分组标题行', cat: '导航', pgUrl: '/pages/playground/index?name=cu-index-anchor', np: 9, ico: 'pk__ico--purple' },
+		{ name: 'cu-index-item', cn: '索引项', desc: '索引列表的单个分组', cat: '导航', pgUrl: '/pages/playground/index?name=cu-index-item', np: 4, ico: 'pk__ico--purple' },
+		{ name: 'cu-index-list', cn: '索引列表', desc: '右侧字母索引跳转的列表', cat: '导航', pgUrl: '/pages/playground/index?name=cu-index-list', np: 9, ico: 'pk__ico--purple' },
+		{ name: 'cu-navbar', cn: '导航栏', desc: '顶部标题栏与左右插槽', cat: '导航', pgUrl: '/pages/playground/index?name=cu-navbar', np: 21, ico: 'pk__ico--purple' },
+		{ name: 'cu-sticky', cn: '吸顶容器', desc: 'App 端 sticky 不生效，退为静态容器', cat: '导航', pgUrl: '/pages/playground/index?name=cu-sticky', np: 10, ico: 'pk__ico--purple' },
+		{ name: 'cu-subsection', cn: '分段器', desc: '二到多段的单选切换条', cat: '导航', pgUrl: '/pages/playground/index?name=cu-subsection', np: 13, ico: 'pk__ico--purple' },
+		{ name: 'cu-tabbar', cn: '标签栏', desc: '底部固定导航栏', cat: '导航', pgUrl: '/pages/playground/index?name=cu-tabbar', np: 12, ico: 'pk__ico--purple' },
+		{ name: 'cu-tabbar-item', cn: '标签栏项', desc: '底部栏的单个 tab', cat: '导航', pgUrl: '/pages/playground/index?name=cu-tabbar-item', np: 13, ico: 'pk__ico--purple' },
+		{ name: 'cu-tabs', cn: '标签页', desc: '顶部页签与滑动指示条', cat: '导航', pgUrl: '/pages/playground/index?name=cu-tabs', np: 16, ico: 'pk__ico--purple' },
+		{ name: 'cu-tabs-item', cn: '标签项', desc: '页签的内容面板', cat: '导航', pgUrl: '/pages/playground/index?name=cu-tabs-item', np: 4, ico: 'pk__ico--purple' },
+		{ name: 'cu-toolbar', cn: '弹层工具条', desc: '底部弹层顶部的取消—标题—确认三段条，picker 族公共附属件', cat: '导航', pgUrl: '/pages/playground/index?name=cu-toolbar', np: 10, ico: 'pk__ico--purple' },
+		{ name: 'cu-album', cn: '相册', desc: '九宫格图片聚合，超出折叠', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-album', np: 15, ico: 'pk__ico--cyan' },
+		{ name: 'cu-capsule', cn: '胶囊条', desc: '双色胶囊标签，左文本右数值', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-capsule', np: 9, ico: 'pk__ico--cyan' },
+		{ name: 'cu-card', cn: '卡片', desc: '带标题、副标题与脚注的内容卡', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-card', np: 7, ico: 'pk__ico--cyan' },
+		{ name: 'cu-cell', cn: '单元格', desc: '左标题右值，可跳转可点击的列表行', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-cell', np: 22, ico: 'pk__ico--cyan' },
+		{ name: 'cu-cell-group', cn: '单元格组', desc: '带标题与分隔线的列表容器', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-cell-group', np: 6, ico: 'pk__ico--cyan' },
+		{ name: 'cu-chat', cn: '聊天', desc: '消息气泡与快捷操作区', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-chat', np: 11, ico: 'pk__ico--cyan' },
+		{ name: 'cu-collapse', cn: '折叠面板', desc: '手风琴与多选展开容器', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-collapse', np: 7, ico: 'pk__ico--cyan' },
+		{ name: 'cu-collapse-item', cn: '折叠项', desc: '折叠面板里的单个可展开条目', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-collapse-item', np: 16, ico: 'pk__ico--cyan' },
+		{ name: 'cu-column-notice', cn: '纵向公告', desc: '上下翻行的公告条', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-column-notice', np: 14, ico: 'pk__ico--cyan' },
+		{ name: 'cu-count-down', cn: '倒计时', desc: '到点回调的倒计时显示', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-count-down', np: 8, ico: 'pk__ico--cyan' },
+		{ name: 'cu-count-to', cn: '数字滚动', desc: '起止数值的递增动画', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-count-to', np: 15, ico: 'pk__ico--cyan' },
+		{ name: 'cu-empty', cn: '空缺页', desc: '图标加文案的空状态占位', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-empty', np: 15, ico: 'pk__ico--cyan' },
+		{ name: 'cu-grid', cn: '宫格', desc: '多列图标入口网格', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-grid', np: 8, ico: 'pk__ico--cyan' },
+		{ name: 'cu-grid-item', cn: '宫格项', desc: '宫格里的单个入口', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-grid-item', np: 9, ico: 'pk__ico--cyan' },
+		{ name: 'cu-list', cn: '列表', desc: '带边框与分组的列表容器', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-list', np: 18, ico: 'pk__ico--cyan' },
+		{ name: 'cu-list-item', cn: '列表项', desc: '列表内单行，含滑动操作槽', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-list-item', np: 5, ico: 'pk__ico--cyan' },
+		{ name: 'cu-notice-bar', cn: '通知栏', desc: '横向滚动的公告条', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-notice-bar', np: 15, ico: 'pk__ico--cyan' },
+		{ name: 'cu-parse', cn: '富文本解析', desc: 'HTML 字符串渲染', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-parse', np: 19, ico: 'pk__ico--cyan' },
+		{ name: 'cu-progress', cn: '进度条', desc: '线性进度与颜色档', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-progress', np: 9, ico: 'pk__ico--cyan' },
+		{ name: 'cu-read-more', cn: '展开全文', desc: '折叠文本与展开按钮', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-read-more', np: 13, ico: 'pk__ico--cyan' },
+		{ name: 'cu-row-notice', cn: '横向公告', desc: '单行水平滚动公告', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-row-notice', np: 11, ico: 'pk__ico--cyan' },
+		{ name: 'cu-scroll-list', cn: '横滑列表', desc: '可横向滑动的列表容器', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-scroll-list', np: 10, ico: 'pk__ico--cyan' },
+		{ name: 'cu-skeleton', cn: '骨架屏', desc: '加载占位栅格', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-skeleton', np: 15, ico: 'pk__ico--cyan' },
+		{ name: 'cu-steps', cn: '步骤条', desc: '横向流程节点条', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-steps', np: 11, ico: 'pk__ico--cyan' },
+		{ name: 'cu-steps-item', cn: '步骤项', desc: '流程里的单个节点', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-steps-item', np: 17, ico: 'pk__ico--cyan' },
+		{ name: 'cu-swiper', cn: '轮播', desc: '图片轮播，含卡片档与 full 铺满档', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-swiper', np: 29, ico: 'pk__ico--cyan' },
+		{ name: 'cu-swiper-indicator', cn: '轮播指示器', desc: '点、条、数字三态指示', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-swiper-indicator', np: 9, ico: 'pk__ico--cyan' },
+		{ name: 'cu-timeline', cn: '时间轴', desc: '垂直时间线容器', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-timeline', np: 4, ico: 'pk__ico--cyan' },
+		{ name: 'cu-timeline-item', cn: '时间轴项', desc: '时间线上的单个节点', cat: '数据展示', pgUrl: '/pages/playground/index?name=cu-timeline-item', np: 9, ico: 'pk__ico--cyan' }
+	]
+
+	const kw = ref('')
+
+	function onKw(v: string) {
+		kw.value = v
+	}
+
+	function onClear() {
+		kw.value = ''
+	}
+
+	const filtered = computed((): PkItem[] => {
+		const q = kw.value.trim()
+		if (q == '') {
+			return picker
+		}
+		return picker.filter((it: PkItem): boolean => {
+			return it.name.indexOf(q) >= 0 || it.cn.indexOf(q) >= 0 || it.desc.indexOf(q) >= 0
+		})
+	})
+
+	const groups = computed((): PkGroup[] => {
+		const out: PkGroup[] = []
+		for (let i = 0; i < CATS.length; i++) {
+			const c = CATS[i]
+			const items2 = filtered.value.filter((it: PkItem): boolean => it.cat == c)
+			if (items2.length == 0) {
+				continue
+			}
+			out.push({ cat: c, num: items2.length, bar: CAT_BAR[i], items: items2 })
+		}
+		return out
+	})
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page { background-color: $cu-bg-page; padding-bottom: $cu-space-xl; }
+	.pk__head { padding-top: $cu-space-lg; padding-bottom: $cu-space-sm; padding-left: $cu-space-base; padding-right: $cu-space-base; }
+	.pk__title { font-size: $cu-font-size-xl; font-weight: bold; color: $cu-text-main; }
+	.pk__sub { margin-top: $cu-space-xs; font-size: $cu-font-size-sm; color: $cu-text-placeholder; }
+	.pk__search { background-color: $cu-bg-surface; padding-top: $cu-space-sm; padding-bottom: $cu-space-sm; padding-left: $cu-space-base; padding-right: $cu-space-base; }
+	.pk__grp { margin-top: 24rpx; }
+	.pk__cat { display: flex; flex-direction: row; align-items: stretch; align-self: stretch; background-color: $cu-bg-surface; }
+	.pk__cat__bar { width: 6rpx; flex-shrink: 0; background-color: $cu-color-grey; }
+	.pk__ico { width: 56rpx; height: 56rpx; border-radius: $cu-radius-md; flex-shrink: 0; display: flex; flex-direction: row; align-items: center; justify-content: center; background-color: $cu-color-grey; }
+	.pk__ico__t { font-size: $cu-font-size-md; font-weight: bold; color: $cu-color-white; }
+	.pk__ico--blue { background-color: $cu-color-blue; }
+	.pk__ico--green { background-color: $cu-color-green; }
+	.pk__ico--orange { background-color: $cu-color-orange; }
+	.pk__ico--purple { background-color: $cu-color-purple; }
+	.pk__ico--cyan { background-color: $cu-color-cyan; }
+	.pk__cat__bar--blue { background-color: $cu-color-blue; }
+	.pk__cat__bar--green { background-color: $cu-color-green; }
+	.pk__cat__bar--orange { background-color: $cu-color-orange; }
+	.pk__cat__bar--purple { background-color: $cu-color-purple; }
+	.pk__cat__bar--cyan { background-color: $cu-color-cyan; }
+	.pk__cat__body { display: flex; flex-direction: column; flex: 1; padding-top: 15rpx; padding-bottom: 12rpx; padding-left: $cu-space-base; padding-right: $cu-space-base; }
+	.pk__cat__line1 { display: flex; flex-direction: row; align-items: center; }
+	.pk__cat__name { font-size: $cu-font-size-md; font-weight: bold; color: $cu-text-main; }
+	.pk__cat__num { margin-left: $cu-space-xs; font-size: $cu-font-size-sm; color: $cu-text-placeholder; }
+	.pk__none { padding-top: $cu-space-lg; padding-bottom: $cu-space-lg; padding-left: $cu-space-base; padding-right: $cu-space-base; }
+	.pk__none-text { font-size: $cu-font-size-sm; color: $cu-text-placeholder; }
+</style>

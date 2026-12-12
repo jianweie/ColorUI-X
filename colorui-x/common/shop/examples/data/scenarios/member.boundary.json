@@ -1,0 +1,19 @@
+{
+	"id": "member-1001",
+	"level": "platinum",
+	"name": "Nanshan-Tianshe-Oil-Tea-Estate-Special-Edition",
+	"growth": 18000,
+	"nextGrowth": 20000,
+	"benefits": [
+		"南山田舍高山油茶基地直供有机山茶油与湘西山货组合礼盒限定会员权益超长文案展示验证专用样张🌾",
+		"专属折扣",
+		"生日礼包",
+		"免运费",
+		"优先客服",
+		"售后免检",
+		"线下体验日优先报名"
+	],
+	"upgradeTip": "再消费 2000 点成长值升级钻石会员；升级后可享线下体验日优先报名与专属客服通道",
+	"renewText": "立即续费",
+	"expireAt": "2026-11-15T23:59:59+08:00"
+}

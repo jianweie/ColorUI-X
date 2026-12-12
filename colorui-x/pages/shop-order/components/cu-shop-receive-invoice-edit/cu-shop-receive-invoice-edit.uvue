@@ -1,0 +1,465 @@
+<template>
+	<view class="cu-shop-receive-invoice-edit" :class="rootClass" :style="[customStyle]">
+		<view class="cu-shop-receive-invoice-edit__section">
+			<view class="cu-shop-receive-invoice-edit__field">
+				<text class="cu-shop-receive-invoice-edit__label">{{ nameLabel }}</text>
+				<view class="cu-shop-receive-invoice-edit__control">
+					<cu-input :value="nameValue" :placeholder="namePlaceholder" border="none" @input="onNameInput"></cu-input>
+				</view>
+			</view>
+			<view v-if="nameError != ''" class="cu-shop-receive-invoice-edit__error">
+				<text class="cu-shop-receive-invoice-edit__error-t">{{ nameError }}</text>
+			</view>
+
+			<view class="cu-shop-receive-invoice-edit__field">
+				<text class="cu-shop-receive-invoice-edit__label">{{ telLabel }}</text>
+				<view class="cu-shop-receive-invoice-edit__control">
+					<cu-input :value="telValue" type="number" :maxlength="11" :placeholder="telPlaceholder" border="none"
+						@input="onTelInput"></cu-input>
+				</view>
+			</view>
+			<view v-if="telError != ''" class="cu-shop-receive-invoice-edit__error">
+				<text class="cu-shop-receive-invoice-edit__error-t">{{ telError }}</text>
+			</view>
+
+			<view class="cu-shop-receive-invoice-edit__field" hover-class="cu-shop-receive-invoice-edit__field--hover"
+				@tap="openRegionPicker">
+				<text class="cu-shop-receive-invoice-edit__label">{{ regionLabel }}</text>
+				<view class="cu-shop-receive-invoice-edit__control cu-shop-receive-invoice-edit__control--row">
+					<text :class="regionClass">{{ regionDisplayText }}</text>
+					<text class="cu-shop-receive-invoice-edit__arrow">&gt;</text>
+				</view>
+			</view>
+			<view v-if="regionError != ''" class="cu-shop-receive-invoice-edit__error">
+				<text class="cu-shop-receive-invoice-edit__error-t">{{ regionError }}</text>
+			</view>
+
+			<view class="cu-shop-receive-invoice-edit__field cu-shop-receive-invoice-edit__field--column">
+				<text class="cu-shop-receive-invoice-edit__label">{{ detailLabel }}</text>
+				<view class="cu-shop-receive-invoice-edit__area">
+					<cu-input :value="detailValue" :placeholder="detailPlaceholder" :maxlength="200" border="none"
+						@input="onDetailInput"></cu-input>
+				</view>
+			</view>
+			<view v-if="detailError != ''" class="cu-shop-receive-invoice-edit__error">
+				<text class="cu-shop-receive-invoice-edit__error-t">{{ detailError }}</text>
+			</view>
+		</view>
+
+		<view v-if="saveVisible" class="cu-shop-receive-invoice-edit__footer">
+			<cu-button :type="buttonType" :size="buttonSize" :disabled="buttonDisabled" :text="saveText"
+				@click="onSave"></cu-button>
+		</view>
+
+		<cu-cascader :show="regionShow" :data="props.regionData" :modelValue="regionIdsValue" valueKey="id"
+			labelKey="name" childrenKey="children" @confirm="onRegionConfirm" @update:show="onRegionShowChange"
+			@cancel="onRegionCancel"></cu-cascader>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-receive-invoice-edit —— 收票地址编辑（R10-1，参考 ReceiveInvoiceEdit）。
+	// 契约：8 条数据 props（invoiceInfo / data / regionData / regionIds / buttonType / buttonSize / buttonDisabled / buttonText）+ 4 条 mixin；
+	//       事件 change{value,tag} / addressChange{regionIds,regionText} / addressClose / save{收票人实体}。
+	// 换算：参考的 address 配置拆成 regionData（地区树）+ regionIds（已选值）；地址弹窗改用 cu-cascader（不内嵌 cu-shop-address）；
+	//       buttonProps 拆为 buttonType / buttonSize / buttonDisabled；按钮文案走 buttonText > data.bottomText > 词条；
+	//       data 的 name* / tel* / region* / address* 文案映射与 required / showSaveBtn 照参考保留。
+	// 字段兼容：invoiceInfo 同时认参考的 tel / address / region 与实体的 phone / detail / province+city+district；
+	//           change 的 tag 沿用参考取值 name / tel / region / address，save 载荷按实体字段名输出。
+	// 校验照参考：默认必填 name / tel / region / address 四项，仅判非空；save 仅在通过时发出。
+	// 不请求接口、不持久化、不弹 toast。
+	import CuInput from '@/uni_modules/colorui-x/components/cu-input/cu-input.uvue'
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import CuCascader from '@/uni_modules/colorui-x/components/cu-cascader/cu-cascader.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		invoiceInfo: { type: Object, default: (): UTSJSONObject => ({}) },
+		data: { type: Object, default: (): UTSJSONObject => ({}) },
+		regionData: { type: Array, default: (): Array<any> => [] },
+		regionIds: { type: Array, default: (): Array<any> => [] },
+		buttonType: { type: String, default: 'danger' },
+		buttonSize: { type: String, default: 'normal' },
+		buttonDisabled: { type: Boolean, default: false },
+		buttonText: { type: String, default: '' },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['change', 'addressChange', 'addressClose', 'save'])
+
+	const nameValue = ref<string>('')
+	const telValue = ref<string>('')
+	const detailValue = ref<string>('')
+	const regionIdsValue = ref<Array<any>>([])
+	const regionShow = ref<boolean>(false)
+	const nameError = ref<string>('')
+	const telError = ref<string>('')
+	const regionError = ref<string>('')
+	const detailError = ref<string>('')
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function strOf(obj: UTSJSONObject, key: string, fallback: string): string {
+		const raw = obj.getString(key, '')
+		return raw != '' ? raw : fallback
+	}
+
+	function clearErrors(): void {
+		nameError.value = ''
+		telError.value = ''
+		regionError.value = ''
+		detailError.value = ''
+	}
+
+	function applyInfo(): void {
+		const info = toObj(props.invoiceInfo)
+		nameValue.value = info.getString('name', '')
+		telValue.value = strOf(info, 'phone', info.getString('tel', ''))
+		detailValue.value = strOf(info, 'detail', info.getString('address', ''))
+		// props.regionIds 是 type: Array ⇒ UTSArray<Any?>；getArray 元素是 CapturedType(*)。
+		// regionIdsValue 声明为 Array<any>，赋值前需显式断言收窄。
+		const fromInfo = info.getArray('regionIds')
+		const fromProp = props.regionIds as Array<any>
+		if (fromProp.length > 0) {
+			regionIdsValue.value = fromProp
+		} else {
+			regionIdsValue.value = fromInfo == null ? ([] as Array<any>) : (fromInfo as Array<any>)
+		}
+		clearErrors()
+	}
+
+	applyInfo()
+
+	watch((): string => JSON.stringify(props.invoiceInfo), (): void => {
+		applyInfo()
+	})
+
+	watch((): string => JSON.stringify(props.regionIds), (): void => {
+		if (props.regionIds.length > 0) {
+			regionIdsValue.value = props.regionIds as Array<any>
+		}
+	})
+
+	// 沿 regionData 逐级取节点；找不到即停，不补占位节点。
+	function findNode(rows: Array<any>, id: string): UTSJSONObject | null {
+		for (let i = 0; i < rows.length; i++) {
+			const raw: any | null = rows[i]
+			if (raw == null) {
+				continue
+			}
+			const node = raw as UTSJSONObject
+			if (node.getString('id', '') == id) {
+				return node
+			}
+			const children = node.getArray('children')
+			if (children != null && children.length > 0) {
+				// getArray 元素是 CapturedType(*)，形参要 Array<any>，显式断言收窄
+				const hit = findNode(children as Array<any>, id)
+				if (hit != null) {
+					return hit
+				}
+			}
+		}
+		return null
+	}
+
+	function textOfIds(ids: Array<any>): string {
+		let text = ''
+		for (let i = 0; i < ids.length; i++) {
+			// props.regionData 是 type: Array ⇒ UTSArray<Any?>，形参要 Array<any>，显式断言收窄
+			const node = findNode(props.regionData as Array<any>, '' + ids[i])
+			if (node != null) {
+				text += node.getString('name', '')
+			}
+		}
+		return text
+	}
+
+	const regionText = computed((): string => {
+		const picked = textOfIds(regionIdsValue.value)
+		if (picked != '') {
+			return picked
+		}
+		const info = toObj(props.invoiceInfo)
+		const province = info.getString('province', '')
+		const city = info.getString('city', '')
+		const district = info.getString('district', '')
+		const joined = province + city + district
+		if (joined != '') {
+			return joined
+		}
+		return info.getString('region', '')
+	})
+
+	const regionPlaceholder = computed((): string => strOf(toObj(props.data), 'regionPlaceholder', cuShopT('shop.receiveInvoiceEdit.regionPlaceholder')))
+	const regionDisplayText = computed((): string => regionText.value != '' ? regionText.value : regionPlaceholder.value)
+
+	const regionClass = computed((): string => regionText.value != '' ? 'cu-shop-receive-invoice-edit__value' : 'cu-shop-receive-invoice-edit__value cu-shop-receive-invoice-edit__value--placeholder')
+
+	const nameLabel = computed((): string => strOf(toObj(props.data), 'nameText', cuShopT('shop.receiveInvoiceEdit.nameLabel')))
+
+	const telLabel = computed((): string => strOf(toObj(props.data), 'telText', cuShopT('shop.receiveInvoiceEdit.telLabel')))
+
+	const regionLabel = computed((): string => strOf(toObj(props.data), 'regionText', cuShopT('shop.receiveInvoiceEdit.regionLabel')))
+
+	const detailLabel = computed((): string => strOf(toObj(props.data), 'addressText', cuShopT('shop.receiveInvoiceEdit.detailLabel')))
+
+	const namePlaceholder = computed((): string => strOf(toObj(props.data), 'namePlaceholder', cuShopT('shop.receiveInvoiceEdit.namePlaceholder')))
+
+	const telPlaceholder = computed((): string => strOf(toObj(props.data), 'telPlaceholder', cuShopT('shop.receiveInvoiceEdit.telPlaceholder')))
+
+	const detailPlaceholder = computed((): string => strOf(toObj(props.data), 'addressPlaceholder', cuShopT('shop.receiveInvoiceEdit.detailPlaceholder')))
+
+	const saveText = computed((): string => {
+		if (props.buttonText != '') {
+			return props.buttonText
+		}
+		return strOf(toObj(props.data), 'bottomText', cuShopT('shop.receiveInvoiceEdit.saveText'))
+	})
+
+	const saveVisible = computed((): boolean => toObj(props.data).getBoolean('showSaveBtn', true))
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-receive-invoice-edit'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function emitChange(value: string, tag: string): void {
+		const payload: UTSJSONObject = { value: value, tag: tag }
+		emit('change', payload)
+	}
+
+	function onNameInput(value: string): void {
+		nameValue.value = value
+		nameError.value = ''
+		emitChange(value, 'name')
+	}
+
+	function onTelInput(value: string): void {
+		telValue.value = value
+		telError.value = ''
+		emitChange(value, 'tel')
+	}
+
+	function onDetailInput(value: string): void {
+		detailValue.value = value
+		detailError.value = ''
+		emitChange(value, 'address')
+	}
+
+	function openRegionPicker(): void {
+		regionShow.value = true
+	}
+
+	function onRegionShowChange(show: boolean): void {
+		regionShow.value = show
+	}
+
+	function onRegionCancel(): void {
+		regionShow.value = false
+		emit('addressClose')
+	}
+
+	function onRegionConfirm(values: Array<any>): void {
+		regionIdsValue.value = values
+		regionError.value = ''
+		regionShow.value = false
+		const payload: UTSJSONObject = { regionIds: values, regionText: textOfIds(values) }
+		emit('addressChange', payload)
+	}
+
+	function isRequired(field: string): boolean {
+		const raw = toObj(props.data).getArray('required')
+		if (raw == null || raw.length == 0) {
+			return field == 'name' || field == 'tel' || field == 'region' || field == 'address'
+		}
+		for (let i = 0; i < raw.length; i++) {
+			const item: any | null = raw[i]
+			if (item != null && '' + item == field) {
+				return true
+			}
+		}
+		return false
+	}
+
+	function msgOf(key: string, fallback: string): string {
+		return strOf(toObj(props.data), key, cuShopT(fallback))
+	}
+
+	function validate(): boolean {
+		let ok = true
+		if (isRequired('name') && nameValue.value == '') {
+			nameError.value = msgOf('nameErrorMsg', 'shop.receiveInvoiceEdit.errName')
+			ok = false
+		}
+		if (isRequired('tel') && telValue.value == '') {
+			telError.value = msgOf('telErrorMsg', 'shop.receiveInvoiceEdit.errTel')
+			ok = false
+		}
+		if (isRequired('region') && regionIdsValue.value.length == 0) {
+			regionError.value = msgOf('regionErrorMsg', 'shop.receiveInvoiceEdit.errRegion')
+			ok = false
+		}
+		if (isRequired('address') && detailValue.value == '') {
+			detailError.value = msgOf('addressErrorMsg', 'shop.receiveInvoiceEdit.errDetail')
+			ok = false
+		}
+		return ok
+	}
+
+	function segmentName(index: number, fallback: string): string {
+		const id = regionIdsValue.value.length > index ? '' + regionIdsValue.value[index] : ''
+		if (id == '') {
+			return fallback
+		}
+		// props.regionData 是 type: Array ⇒ UTSArray<Any?>，形参要 Array<any>，显式断言收窄
+		const node = findNode(props.regionData as Array<any>, id)
+		return node == null ? fallback : node.getString('name', fallback)
+	}
+
+	// save 载荷按实体 ShopReceiveInvoice 输出；省 / 市 / 区按已选层级取名字，取不到时回落到 invoiceInfo 原值。
+	function buildInvoice(): UTSJSONObject {
+		const info = toObj(props.invoiceInfo)
+		let extValue: UTSJSONObject = {}
+		const extRaw = info.getJSON('ext')
+		if (extRaw != null) {
+			extValue = extRaw
+		}
+		const out: UTSJSONObject = {
+			id: info.getString('id', ''),
+			name: nameValue.value,
+			phone: telValue.value,
+			province: segmentName(0, info.getString('province', '')),
+			city: segmentName(1, info.getString('city', '')),
+			district: segmentName(2, info.getString('district', '')),
+			detail: detailValue.value,
+			regionIds: regionIdsValue.value,
+			region: regionText.value,
+			isDefault: info.getBoolean('isDefault', false),
+			ext: extValue,
+			email: info.getString('email', '')
+		}
+		return out
+	}
+
+	function onSave(): void {
+		clearErrors()
+		if (!validate()) {
+			return
+		}
+		emit('save', buildInvoice())
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-receive-invoice-edit {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-sm;
+		background-color: $shop-bg-page;
+	}
+
+	.cu-shop-receive-invoice-edit__section {
+		display: flex;
+		flex-direction: column;
+		padding-left: $shop-space-base;
+		padding-right: $shop-space-base;
+		background-color: $shop-bg-surface;
+		border-radius: $shop-radius-md;
+	}
+
+	.cu-shop-receive-invoice-edit__field {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		min-height: 96rpx;
+		border-bottom-width: 1px;
+		border-bottom-style: solid;
+		border-bottom-color: $shop-border-light;
+	}
+
+	.cu-shop-receive-invoice-edit__field--column {
+		flex-direction: column;
+		align-items: flex-start;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+	}
+
+	.cu-shop-receive-invoice-edit__field--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-receive-invoice-edit__label {
+		width: 150rpx;
+		flex-shrink: 0;
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-receive-invoice-edit__control {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		min-height: 60rpx;
+		justify-content: center;
+	}
+
+	.cu-shop-receive-invoice-edit__control--row {
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.cu-shop-receive-invoice-edit__value {
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-receive-invoice-edit__value--placeholder {
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-receive-invoice-edit__arrow {
+		font-size: $shop-font-base;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-receive-invoice-edit__area {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-receive-invoice-edit__error {
+		display: flex;
+		flex-direction: row;
+		padding-top: 8rpx;
+		padding-bottom: 8rpx;
+	}
+
+	.cu-shop-receive-invoice-edit__error-t {
+		font-size: $shop-font-sm;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-receive-invoice-edit__footer {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-lg;
+	}
+</style>

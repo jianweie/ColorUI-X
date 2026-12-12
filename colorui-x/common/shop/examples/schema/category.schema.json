@@ -1,0 +1,21 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/category.schema.json",
+	"title": "ShopCategory[]",
+	"type": "array",
+	"items": {
+		"type": "object",
+		"required": ["id", "name", "iconUrl", "imageUrl", "level", "parentId", "sort", "goodsCount"],
+		"additionalProperties": false,
+		"properties": {
+			"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+			"name": { "type": "string", "maxLength": 120 },
+			"iconUrl": { "type": "string" },
+			"imageUrl": { "type": "string" },
+			"level": { "type": "number", "minimum": 1, "maximum": 3, "multipleOf": 1 },
+			"parentId": { "type": "string", "maxLength": 64 },
+			"sort": { "type": "number", "multipleOf": 1 },
+			"goodsCount": { "type": "number", "minimum": 0, "multipleOf": 1 }
+		}
+	}
+}

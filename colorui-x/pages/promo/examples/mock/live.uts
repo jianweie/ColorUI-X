@@ -1,0 +1,123 @@
+// 与 examples/data/live.json 逐条一致；仅演示与单测使用。
+export const liveDemo: UTSJSONObject[] = [
+	{
+		id: 'lv-001',
+		cover: 'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+		liveStatus: 'living',
+		viewers: 32000,
+		anchor: '主播小南',
+		title: '秋冬新品直播专场',
+		goods: [
+			{
+				id: 'g-001',
+				image: 'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+				name: '经典纯棉圆领 T 恤',
+				desc: '柔软透气，四季可穿',
+				price: 79,
+				linePrice: 129,
+				tag: '限时直降',
+				sold: 12000,
+				url: 'https://example.com/promo/goods/g-001'
+			},
+			{
+				id: 'g-002',
+				image: 'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+				name: '轻量防风连帽外套',
+				desc: '防泼水面料，收纳便携',
+				price: 199,
+				linePrice: 329,
+				tag: '满 300 减 60',
+				sold: 8600,
+				url: 'https://example.com/promo/goods/g-002'
+			}
+		],
+		src: 'https://example.com/promo/live/lv-001.mp4',
+		duration: 95,
+		author: '小南好物',
+		authorAvatar: 'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+		pageView: 86000,
+		productImage: 'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+		productName: '经典纯棉圆领 T 恤',
+		productPrice: 79
+	},
+	{
+		id: 'lv-002',
+		cover: 'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+		liveStatus: 'preview',
+		viewers: 0,
+		anchor: '主播阿禾',
+		title: '家电焕新预告',
+		goods: [
+			{
+				id: 'g-002',
+				image: 'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+				name: '轻量防风连帽外套',
+				desc: '防泼水面料，收纳便携',
+				price: 199,
+				linePrice: 329,
+				tag: '满 300 减 60',
+				sold: 8600,
+				url: 'https://example.com/promo/goods/g-002'
+			},
+			{
+				id: 'g-003',
+				image: 'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+				name: '日常通勤双肩包',
+				desc: '大容量分区，久背不累',
+				price: 149,
+				linePrice: 239,
+				tag: '新品首发',
+				sold: 3400,
+				url: 'https://example.com/promo/goods/g-003'
+			}
+		],
+		src: 'https://example.com/promo/live/lv-002.mp4',
+		duration: 120,
+		author: '阿禾测评',
+		authorAvatar: 'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+		pageView: 12000,
+		productImage: 'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+		productName: '轻量防风连帽外套',
+		productPrice: 199
+	},
+	{
+		id: 'lv-003',
+		cover: 'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+		liveStatus: 'replay',
+		viewers: 128000,
+		anchor: '主播小满',
+		title: '生活好物回放',
+		goods: [
+			{
+				id: 'g-003',
+				image: 'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+				name: '日常通勤双肩包',
+				desc: '大容量分区，久背不累',
+				price: 149,
+				linePrice: 239,
+				tag: '新品首发',
+				sold: 3400,
+				url: 'https://example.com/promo/goods/g-003'
+			},
+			{
+				id: 'g-001',
+				image: 'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+				name: '经典纯棉圆领 T 恤',
+				desc: '柔软透气，四季可穿',
+				price: 79,
+				linePrice: 129,
+				tag: '限时直降',
+				sold: 12000,
+				url: 'https://example.com/promo/goods/g-001'
+			}
+		],
+		src: 'https://example.com/promo/live/lv-003.mp4',
+		duration: 180,
+		author: '小满日常',
+		authorAvatar: 'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+		pageView: 240000,
+		productImage: 'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+		productName: '日常通勤双肩包',
+		productPrice: 149
+	}
+]

@@ -1,0 +1,13 @@
+{
+	"id": "receiver-3001",
+	"name": "",
+	"phone": "",
+	"province": "",
+	"city": "",
+	"district": "",
+	"detail": "",
+	"regionIds": [],
+	"isDefault": false,
+	"ext": { "key": "", "label": "", "value": "" },
+	"email": ""
+}

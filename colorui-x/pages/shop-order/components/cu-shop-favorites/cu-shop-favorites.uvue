@@ -1,0 +1,761 @@
+<template>
+	<view class="cu-shop-favorites" :class="rootClass" :style="[customStyle]">
+		<view class="cu-shop-favorites__tabs">
+			<view v-for="(tab, index) in tabs" :key="index" :class="tabClass(tab)"
+				hover-class="cu-shop-favorites__tab--hover" @tap="onChangeType(tab)">
+				<text :class="tabTextClass(tab)">{{ tabLabel(tab) }}</text>
+			</view>
+		</view>
+
+		<view v-if="!props.loading && visibleCount > 0" class="cu-shop-favorites__bar">
+			<text class="cu-shop-favorites__total">{{ totalText }}</text>
+			<view v-if="props.editing" class="cu-shop-favorites__link" hover-class="cu-shop-favorites__link--hover"
+				@tap="onToggleSelectAll">
+				<text class="cu-shop-favorites__link-t">{{ selectAllLabel }}</text>
+			</view>
+		</view>
+
+		<view v-if="props.loading" class="cu-shop-favorites__loading">
+			<cu-loading-icon :show="true" mode="circle" :size="26" :vertical="true" :text="loadingText"></cu-loading-icon>
+		</view>
+
+		<view v-else-if="visibleCount == 0" class="cu-shop-favorites__empty">
+			<slot name="empty">
+				<cu-empty :text="emptyText" :marginTop="20"></cu-empty>
+			</slot>
+		</view>
+
+		<view v-else class="cu-shop-favorites__list">
+			<view v-for="(node, index) in visibleItems" :key="index" :class="cardClass(node)">
+				<view v-if="props.editing" class="cu-shop-favorites__check">
+					<cu-checkbox :checked="isChecked(node)" @change="onToggleNode(node)"></cu-checkbox>
+				</view>
+				<view class="cu-shop-favorites__cover" hover-class="cu-shop-favorites__cover--hover" @tap="onClick(node)">
+					<image v-if="imageUrlOf(node) != ''" class="cu-shop-favorites__cover-img" :src="imageUrlOf(node)"
+						mode="aspectFill"></image>
+					<view v-else class="cu-shop-favorites__cover-fallback">
+						<text class="cu-shop-favorites__cover-t">{{ coverCharOf(node) }}</text>
+					</view>
+				</view>
+				<view class="cu-shop-favorites__main" hover-class="cu-shop-favorites__main--hover" @tap="onClick(node)">
+					<view class="cu-shop-favorites__title-row">
+						<text :class="titleClass(node)">{{ titleOf(node) }}</text>
+						<view v-if="isInvalid(node)" class="cu-shop-favorites__tag">
+							<text class="cu-shop-favorites__tag-t">{{ invalidText }}</text>
+						</view>
+					</view>
+					<text v-if="showPrice(node)" class="cu-shop-favorites__price">{{ priceOf(node) }}</text>
+					<text v-if="reasonOf(node) != ''" class="cu-shop-favorites__reason">{{ reasonOf(node) }}</text>
+				</view>
+				<view class="cu-shop-favorites__action">
+					<cu-button type="error" size="mini" plain :text="cancelFavText" @click="onAskCancelOne(node)"></cu-button>
+				</view>
+			</view>
+		</view>
+
+		<view v-if="!props.loading && props.editing && visibleCount > 0" class="cu-shop-favorites__bottom">
+			<text class="cu-shop-favorites__selected">{{ selectedText }}</text>
+			<cu-button type="error" size="small" :plain="true" :text="batchCancelText" :disabled="selectedCount == 0"
+				@click="onAskCancelBatch"></cu-button>
+		</view>
+
+		<view v-if="!props.loading && props.hasMore" class="cu-shop-favorites__more">
+			<cu-button type="info" size="small" plain :text="loadMoreText" @click="onLoadMore"></cu-button>
+		</view>
+
+		<view class="cu-shop-favorites__footer">
+			<slot name="footer"></slot>
+		</view>
+
+		<cu-modal :show="askShow" :title="askTitle" :content="askContent" :showCancelButton="true"
+			:confirmText="confirmText" :cancelText="cancelText" @confirm="onAskConfirm" @cancel="onAskCancel"
+			@close="onAskCancel"></cu-modal>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-favorites —— 收藏夹（R11-2，方案 §6.9）。
+	// 契约：6 条数据 props（items / type / editing / selectedIds / hasMore / loading）+ 4 条 mixin；
+	//       事件 change-type{ type } / update:selectedIds（载荷是新的 id 数组本身，供宿主 v-model 回写）/ cancel{ item } /
+	//       batch-cancel{ ids } / click{ item } / load-more；插槽 empty、footer；
+	//       允许基础件 cu-checkbox / cu-modal / cu-button / cu-empty / cu-loading-icon（失效标用自绘 view+text，不引 cu-tag）。
+	// 两栏：goods / shop 自绘 tab，type 是受控值，点栏只发 change-type，宿主回写才切栏；
+	//       两栏共用同一套卡片（先例 cu-shop-coupon-wallet.uvue 的三栏同卡）；items 里带 type 的按当前栏过滤，
+	//       条目没有 type 字段时不过滤（宿主已按栏取数的场景照样能用），空态文案按 type 两档区分。
+	// 失效：isInvalid=true 的条目置灰（__card--muted / __title--muted 显式类，uvue 无后代选择器）并出「已失效」标，
+	//       invalidReason 有值时另起一行；置灰不影响交互，取消收藏按钮与勾选照常。
+	// 删除：单条与批量共用一个 cu-modal 二次确认（批量一次确认），确认后只发 cancel / batch-cancel，
+	//       组件自身不删数据、不请求接口、不持久化、不弹轻提示。
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import CuCheckbox from '@/uni_modules/colorui-x/components/cu-checkbox/cu-checkbox.uvue'
+	import CuEmpty from '@/uni_modules/colorui-x/components/cu-empty/cu-empty.uvue'
+	import CuLoadingIcon from '@/uni_modules/colorui-x/components/cu-loading-icon/cu-loading-icon.uvue'
+	import CuModal from '@/uni_modules/colorui-x/components/cu-modal/cu-modal.uvue'
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+
+	const props = defineProps({
+		items: { type: Array, default: (): Array<any> => [] },
+		type: { type: String, default: 'goods' },
+		editing: { type: Boolean, default: false },
+		selectedIds: { type: Array, default: (): Array<any> => [] },
+		hasMore: { type: Boolean, default: false },
+		loading: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['change-type', 'update:selectedIds', 'cancel', 'batch-cancel', 'click', 'load-more'])
+
+	const askKind = ref('')
+
+	const askId = ref('')
+
+	const askShow = computed((): boolean => askKind.value != '')
+
+	// UTS 不做前向引用：取数函数排在消费它们的 computed 之前。
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function intText(value: number): string {
+		const fixed = value.toFixed(0)
+		return fixed
+	}
+
+	function idOf(node: UTSJSONObject): string {
+		return node.getString('id', '')
+	}
+
+	function typeOf(node: UTSJSONObject): string {
+		return node.getString('type', '')
+	}
+
+	function isInvalid(node: UTSJSONObject): boolean {
+		return node.getBoolean('isInvalid', false)
+	}
+
+	function reasonOf(node: UTSJSONObject): string {
+		return node.getString('invalidReason', '')
+	}
+
+	function titleOf(node: UTSJSONObject): string {
+		return node.getString('title', '')
+	}
+
+	function imageUrlOf(node: UTSJSONObject): string {
+		return node.getString('imageUrl', '')
+	}
+
+	function priceOf(node: UTSJSONObject): string {
+		return formatFen(node.getNumber('priceFen', 0), true, shopCurrencySymbol.value)
+	}
+
+	// 店铺栏的价格恒为 0（字典 favorite.items[].priceFen 只对 goods 有意义）⇒ type=shop 或 0 元都不出这一行。
+	function showPrice(node: UTSJSONObject): boolean {
+		if (typeOf(node) == 'shop') {
+			return false
+		}
+		return node.getNumber('priceFen', 0) > 0
+	}
+
+	function coverCharOf(node: UTSJSONObject): string {
+		const title = titleOf(node)
+		if (title.length > 0) {
+			return title.substring(0, 1)
+		}
+		return ''
+	}
+
+	// 切栏过滤：只认条目自带的 type，缺字段（空串）的条目两栏都显示。
+	const visibleItems = computed((): Array<UTSJSONObject> => {
+		const out: Array<UTSJSONObject> = []
+		const raw = props.items
+		for (let i = 0; i < raw.length; i++) {
+			const node = toObj(raw[i])
+			const itemType = typeOf(node)
+			if (itemType != '' && itemType != props.type) {
+				continue
+			}
+			out.push(node)
+		}
+		return out
+	})
+
+	const visibleCount = computed((): number => visibleItems.value.length)
+
+	const visibleIds = computed((): Array<string> => {
+		const out: Array<string> = []
+		const list = visibleItems.value
+		for (let i = 0; i < list.length; i++) {
+			const id = idOf(list[i])
+			if (id != '') {
+				out.push(id)
+			}
+		}
+		return out
+	})
+
+	const selectedList = computed((): Array<string> => {
+		const out: Array<string> = []
+		const raw = props.selectedIds
+		for (let i = 0; i < raw.length; i++) {
+			const text = '' + raw[i]
+			if (text != '') {
+				out.push(text)
+			}
+		}
+		return out
+	})
+
+	const selectedCount = computed((): number => selectedList.value.length)
+
+	const selectedInScope = computed((): Array<string> => {
+		const out: Array<string> = []
+		const ids = visibleIds.value
+		const picked = selectedList.value
+		for (let i = 0; i < ids.length; i++) {
+			for (let k = 0; k < picked.length; k++) {
+				if (picked[k] == ids[i]) {
+					out.push(ids[i])
+				}
+			}
+		}
+		return out
+	})
+
+	function isChecked(node: UTSJSONObject): boolean {
+		const id = idOf(node)
+		if (id == '') {
+			return false
+		}
+		const ids = selectedList.value
+		for (let i = 0; i < ids.length; i++) {
+			if (ids[i] == id) {
+				return true
+			}
+		}
+		return false
+	}
+
+	function allChecked(): boolean {
+		const ids = visibleIds.value
+		if (ids.length == 0) {
+			return false
+		}
+		const picked = selectedList.value
+		for (let i = 0; i < ids.length; i++) {
+			let hit = false
+			for (let k = 0; k < picked.length; k++) {
+				if (picked[k] == ids[i]) {
+					hit = true
+				}
+			}
+			if (!hit) {
+				return false
+			}
+		}
+		return true
+	}
+
+	function cardClass(node: UTSJSONObject): string {
+		let cls = 'cu-shop-favorites__card'
+		if (isInvalid(node)) {
+			cls += ' cu-shop-favorites__card--muted'
+		}
+		return cls
+	}
+
+	function titleClass(node: UTSJSONObject): string {
+		let cls = 'cu-shop-favorites__title'
+		if (isInvalid(node)) {
+			cls += ' cu-shop-favorites__title--muted'
+		}
+		return cls
+	}
+
+	function tabClass(tab: string): string {
+		let cls = 'cu-shop-favorites__tab'
+		if (tab == props.type) {
+			cls += ' cu-shop-favorites__tab--on'
+		}
+		return cls
+	}
+
+	function tabTextClass(tab: string): string {
+		let cls = 'cu-shop-favorites__tab-t'
+		if (tab == props.type) {
+			cls += ' cu-shop-favorites__tab-t--on'
+		}
+		return cls
+	}
+
+	const tabs = computed((): Array<string> => ['goods', 'shop'])
+
+
+	const loadingText = computed((): string => cuShopT('shop.favorites.loadingText'))
+
+	const loadMoreText = computed((): string => cuShopT('shop.favorites.loadMoreText'))
+
+	const tabGoodsText = computed((): string => cuShopT('shop.favorites.tabGoods'))
+
+	const tabShopText = computed((): string => cuShopT('shop.favorites.tabShop'))
+
+	function tabLabel(tab: string): string {
+		if (tab == 'shop') {
+			return tabShopText.value
+		}
+		return tabGoodsText.value
+	}
+
+	const invalidText = computed((): string => cuShopT('shop.favorites.invalidText'))
+
+	const cancelFavText = computed((): string => cuShopT('shop.favorites.cancelFavText'))
+
+	const batchCancelText = computed((): string => cuShopT('shop.favorites.batchCancelText'))
+
+	const confirmText = computed((): string => cuShopT('shop.favorites.confirmText'))
+
+	const cancelText = computed((): string => cuShopT('shop.favorites.cancelText'))
+
+	const selectAllText = computed((): string => cuShopT('shop.favorites.selectAllText'))
+
+	const unselectAllText = computed((): string => cuShopT('shop.favorites.unselectAllText'))
+
+	const totalText = computed((): string => cuShopTf('shop.favorites.totalText', 'count', intText(visibleCount.value)))
+
+	const selectedText = computed((): string => cuShopTf('shop.favorites.selectedText', 'count', intText(selectedInScope.value.length)))
+
+	const selectAllLabel = computed((): string => {
+		if (allChecked()) {
+			return unselectAllText.value
+		}
+		return selectAllText.value
+	})
+
+	const emptyText = computed((): string => {
+		if (props.type == 'shop') {
+			return cuShopT('shop.favorites.emptyShop')
+		}
+		return cuShopT('shop.favorites.emptyGoods')
+	})
+
+	const askTitle = computed((): string => cuShopT('shop.favorites.askTitle'))
+
+	const askContent = computed((): string => {
+		if (askKind.value == 'batch') {
+			return cuShopTf('shop.favorites.askBatchContent', 'count', intText(selectedInScope.value.length))
+		}
+		return cuShopT('shop.favorites.askSingleContent')
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-favorites'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function emitIds(ids: Array<string>): void {
+		const next: Array<any> = []
+		for (let i = 0; i < ids.length; i++) {
+			next.push(ids[i])
+		}
+		emit('update:selectedIds', next)
+	}
+
+	function onToggleNode(node: UTSJSONObject): void {
+		const id = idOf(node)
+		if (id == '') {
+			return
+		}
+		const picked = selectedList.value
+		const out: Array<string> = []
+		let removed = false
+		for (let i = 0; i < picked.length; i++) {
+			if (picked[i] == id) {
+				removed = true
+				continue
+			}
+			out.push(picked[i])
+		}
+		if (!removed) {
+			out.push(id)
+		}
+		emitIds(out)
+	}
+
+	function onToggleSelectAll(): void {
+		const scope = visibleIds.value
+		const picked = selectedList.value
+		if (allChecked()) {
+			const out: Array<string> = []
+			for (let i = 0; i < picked.length; i++) {
+				let inScope = false
+				for (let k = 0; k < scope.length; k++) {
+					if (scope[k] == picked[i]) {
+						inScope = true
+					}
+				}
+				if (!inScope) {
+					out.push(picked[i])
+				}
+			}
+			emitIds(out)
+			return
+		}
+		const merged: Array<string> = []
+		for (let i = 0; i < picked.length; i++) {
+			merged.push(picked[i])
+		}
+		for (let i = 0; i < scope.length; i++) {
+			let hit = false
+			for (let k = 0; k < merged.length; k++) {
+				if (merged[k] == scope[i]) {
+					hit = true
+				}
+			}
+			if (!hit) {
+				merged.push(scope[i])
+			}
+		}
+		emitIds(merged)
+	}
+
+	function onChangeType(tab: string): void {
+		if (tab == props.type) {
+			return
+		}
+		const payload: UTSJSONObject = { type: tab }
+		emit('change-type', payload)
+	}
+
+	function onClick(node: UTSJSONObject): void {
+		const payload: UTSJSONObject = { item: node }
+		emit('click', payload)
+	}
+
+	function onLoadMore(): void {
+		emit('load-more')
+	}
+
+	function nodeById(id: string): UTSJSONObject {
+		const list = visibleItems.value
+		for (let i = 0; i < list.length; i++) {
+			if (idOf(list[i]) == id) {
+				return list[i]
+			}
+		}
+		const empty: UTSJSONObject = {}
+		return empty
+	}
+
+	function onAskCancelOne(node: UTSJSONObject): void {
+		askKind.value = 'single'
+		askId.value = idOf(node)
+	}
+
+	function onAskCancelBatch(): void {
+		if (selectedInScope.value.length <= 0) {
+			return
+		}
+		askKind.value = 'batch'
+		askId.value = ''
+	}
+
+	function onAskCancel(): void {
+		askKind.value = ''
+		askId.value = ''
+	}
+
+	function onAskConfirm(): void {
+		const kind = askKind.value
+		const target = askId.value
+		askKind.value = ''
+		askId.value = ''
+		if (kind == 'batch') {
+			const ids: Array<any> = []
+			const picked = selectedInScope.value
+			for (let i = 0; i < picked.length; i++) {
+				ids.push(picked[i])
+			}
+			const payload: UTSJSONObject = { ids: ids }
+			emit('batch-cancel', payload)
+			return
+		}
+		if (kind == 'single' && target != '') {
+			const node = nodeById(target)
+			if (idOf(node) != '') {
+				const payload: UTSJSONObject = { item: node }
+				emit('cancel', payload)
+			}
+		}
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-favorites {
+		display: flex;
+		flex-direction: column;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-favorites__tabs {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-right: $shop-space-base;
+		padding-left: $shop-space-base;
+		border-bottom-width: 1rpx;
+		border-bottom-style: solid;
+		border-bottom-color: $shop-border-light;
+	}
+
+	.cu-shop-favorites__tab {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+		margin-right: $shop-space-lg;
+		border-bottom-width: 4rpx;
+		border-bottom-style: solid;
+		border-bottom-color: $shop-bg-surface;
+	}
+
+	.cu-shop-favorites__tab--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-favorites__tab--on {
+		border-bottom-color: $shop-color-primary;
+	}
+
+	.cu-shop-favorites__tab-t {
+		font-size: $shop-font-base;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-favorites__tab-t--on {
+		font-weight: $shop-font-weight-bold;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-favorites__bar {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding-top: $shop-space-xs;
+		padding-right: $shop-space-base;
+		padding-bottom: $shop-space-xs;
+		padding-left: $shop-space-base;
+	}
+
+	.cu-shop-favorites__total {
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-favorites__link {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-favorites__link--hover {
+		opacity: 0.6;
+	}
+
+	.cu-shop-favorites__link-t {
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-favorites__loading {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-xl;
+		padding-bottom: $shop-space-xl;
+	}
+
+	.cu-shop-favorites__empty {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.cu-shop-favorites__list {
+		display: flex;
+		flex-direction: column;
+		padding-right: $shop-space-base;
+		padding-left: $shop-space-base;
+	}
+
+	.cu-shop-favorites__card {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+		border-bottom-width: 1rpx;
+		border-bottom-style: solid;
+		border-bottom-color: $shop-border-light;
+	}
+
+	.cu-shop-favorites__card--muted {
+		opacity: 0.55;
+	}
+
+	.cu-shop-favorites__check {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-right: $shop-space-sm;
+	}
+
+	.cu-shop-favorites__cover {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 140rpx;
+		height: 140rpx;
+		margin-right: $shop-space-sm;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+		overflow: hidden;
+	}
+
+	.cu-shop-favorites__cover--hover {
+		opacity: 0.85;
+	}
+
+	.cu-shop-favorites__cover-img {
+		display: flex;
+		flex-direction: row;
+		width: 140rpx;
+		height: 140rpx;
+	}
+
+	.cu-shop-favorites__cover-fallback {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 140rpx;
+		height: 140rpx;
+	}
+
+	.cu-shop-favorites__cover-t {
+		font-size: $shop-font-lg;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-favorites__main {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+	}
+
+	.cu-shop-favorites__main--hover {
+		opacity: 0.85;
+	}
+
+	.cu-shop-favorites__title-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-favorites__title {
+		flex: 1;
+		font-size: $shop-font-base;
+		line-height: $shop-line-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-favorites__title--muted {
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-favorites__tag {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-left: $shop-space-xs;
+		padding-top: 4rpx;
+		padding-right: $shop-space-xs;
+		padding-bottom: 4rpx;
+		padding-left: $shop-space-xs;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-favorites__tag-t {
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-favorites__price {
+		margin-top: $shop-space-xs;
+		font-size: $shop-font-md;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-favorites__reason {
+		margin-top: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-favorites__action {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-left: $shop-space-sm;
+	}
+
+	.cu-shop-favorites__bottom {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding-right: $shop-space-base;
+		padding-left: $shop-space-base;
+		margin-top: $shop-space-base;
+	}
+
+	.cu-shop-favorites__selected {
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-favorites__more {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-top: $shop-space-base;
+	}
+
+	.cu-shop-favorites__footer {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+	}
+</style>

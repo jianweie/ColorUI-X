@@ -1,0 +1,10 @@
+// §12.2 第 6 条：4 个演示页 `?case=` 的脏数据唯一来源。只允许下面 5 个导出。
+export const dirtyItemsEmpty: UTSJSONObject[] = []
+
+export const dirtyItemsMissing: UTSJSONObject[] = [{}]
+
+export const dirtyItemsType: UTSJSONObject[] = [{ price: '12.5', name: 123, image: 456 }]
+
+export const dirtyObjectEmpty: UTSJSONObject = {}
+
+export const dirtyScalarEmpty: string = ''

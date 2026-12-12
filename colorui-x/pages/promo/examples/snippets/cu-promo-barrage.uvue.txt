@@ -1,0 +1,1 @@
+<cu-promo-barrage :words="words" :speed="70" :lines="2" />

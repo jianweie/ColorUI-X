@@ -1,0 +1,156 @@
+<template>
+	<scroll-view class="shop-demo" direction="vertical">
+		<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">默认</text>
+			<cu-shop-cart-item :item="dItem" :checked="dChecked" :maxCount="0" @update:checked="onChecked"
+				@update:quantity="onQuantity" @delete="onDelete" @click="onClick" @clickSku="onSku">
+				<template #extra>
+					<text class="shop-demo__p">店铺：{{ shopName }}</text>
+				</template>
+				<template #right>
+					<text class="shop-demo__p">库存 {{ stock }}</text>
+				</template>
+			</cu-shop-cart-item>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">空态</text>
+			<text class="shop-demo__skip">mockCartEmpty().items 为空，本件无空态 prop，跳过渲染</text>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">长文本（边界数据，含失效行）</text>
+			<cu-shop-cart-item :item="bLong" :checked="true" @update:checked="onChecked"
+				@update:quantity="onQuantity" @delete="onDelete" @click="onClick" @clickSku="onSku" />
+			<view class="shop-demo__gap">
+				<cu-shop-cart-item :item="bInvalid" :checked="false" @update:checked="onChecked"
+					@update:quantity="onQuantity" @delete="onDelete" @click="onClick" @clickSku="onSku" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">上限夹取（maxCount=5，item.quantity=9）</text>
+			<cu-shop-cart-item :item="mItem" :checked="true" :maxCount="5" @update:checked="onChecked"
+				@update:quantity="onQuantity" @delete="onDelete" @click="onClick" @clickSku="onSku" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">错误（本件无 error prop，以零值数据代替）</text>
+			<text class="shop-demo__skip">mockCartError().items 为空，本件无 error prop，跳过渲染</text>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">加载（本件无 loading prop，跳过）</text>
+			<text class="shop-demo__skip">本件无 loading prop，跳过加载档</text>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">暗黑</text>
+			<view class="cu-theme-dark">
+				<cu-shop-cart-item :item="dItem" :checked="dChecked" @update:checked="onChecked"
+					@update:quantity="onQuantity" @delete="onDelete" @click="onClick" @clickSku="onSku" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">品牌色</text>
+			<view class="cu-brand-pink">
+				<cu-shop-cart-item :item="bLong" :checked="true" @update:checked="onChecked"
+					@update:quantity="onQuantity" @delete="onDelete" @click="onClick" @clickSku="onSku" />
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// R4-1 演示页：cart-item（主数据 mockCart() 首条；失效与长文本取 mockCartBoundary()）。
+	import CuShopCartItem from '@/pages/shop/components/cu-shop-cart-item/cu-shop-cart-item.uvue'
+	import { mockCart, mockCartBoundary } from '@/common/shop/examples/mock/index.uts'
+
+	function cloneItem(src: UTSJSONObject): UTSJSONObject {
+		return JSON.parseObject(JSON.stringify(src))!
+	}
+
+	const cart = mockCart()
+	const first = cart.getArray('items')![0] as UTSJSONObject
+	const dItem = ref<UTSJSONObject>(cloneItem(first))
+	const dChecked = ref<boolean>(first.getBoolean('isChecked', false))
+	const boundary = mockCartBoundary()
+	const bLong = boundary.getArray('items')![0] as UTSJSONObject
+	const bInvalid = boundary.getArray('items')![2] as UTSJSONObject
+	const mItem = ref<UTSJSONObject>(cloneItem(first))
+	mItem.value.set('quantity', 9)
+
+	const shopName = ref<string>(first.getString('shopName', ''))
+	const stock = ref<number>(first.getNumber('stock', 0))
+	const echoText = ref<string>('—')
+
+	function onChecked(value: boolean): void {
+		dChecked.value = value
+		echoText.value = 'update:checked ' + value.toString()
+	}
+
+	function onQuantity(p: UTSJSONObject): void {
+		const q = p.getNumber('quantity', 0)
+		dItem.value.set('quantity', q)
+		echoText.value = 'update:quantity ' + JSON.stringify(p)
+	}
+
+	function onDelete(p: UTSJSONObject): void {
+		echoText.value = 'delete ' + JSON.stringify(p)
+	}
+
+	function onClick(p: UTSJSONObject): void {
+		echoText.value = 'click ' + JSON.stringify(p)
+	}
+
+	function onSku(p: UTSJSONObject): void {
+		echoText.value = 'clickSku ' + JSON.stringify(p)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-demo {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__skip {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__gap {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-xs;
+	}
+</style>

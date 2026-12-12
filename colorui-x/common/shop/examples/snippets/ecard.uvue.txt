@@ -1,0 +1,96 @@
+<!-- cu-shop-ecard · 样例数据已内联为片段内字面量，不依赖全量库示例数据，图片已本地化（片段不联网）；复制片段前请把本包 examples/assets/images/ 整个目录拷到宿主项目 static/cu-shop-images/ 下，片段内图片引用形如 /static/cu-shop-images/xxx.jpg；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref<Array<any>>(JSON.parseArray(`
+[
+	{
+		"id": "ecard-1001-0",
+		"title": "南山田舍礼品卡",
+		"coverUrl": "/static/cu-shop-images/ecard-1001_600x360.jpg",
+		"denominationFen": 10000,
+		"customFen": 0,
+		"minFen": 1000,
+		"maxFen": 500000,
+		"stepFen": 1000,
+		"quantity": 1,
+		"totalFen": 10000,
+		"description": "有效期 3 年，不支持退换"
+	},
+	{
+		"id": "ecard-1001-1",
+		"title": "南山田舍礼品卡",
+		"coverUrl": "/static/cu-shop-images/ecard-1001_600x360.jpg",
+		"denominationFen": 10000,
+		"customFen": 0,
+		"minFen": 1000,
+		"maxFen": 500000,
+		"stepFen": 1000,
+		"quantity": 1,
+		"totalFen": 10000,
+		"description": "有效期 3 年，不支持退换"
+	},
+	{
+		"id": "ecard-1001-2",
+		"title": "南山田舍礼品卡",
+		"coverUrl": "/static/cu-shop-images/ecard-1001_600x360.jpg",
+		"denominationFen": 10000,
+		"customFen": 0,
+		"minFen": 1000,
+		"maxFen": 500000,
+		"stepFen": 1000,
+		"quantity": 1,
+		"totalFen": 10000,
+		"description": "有效期 3 年，不支持退换"
+	},
+	{
+		"id": "ecard-1001-3",
+		"title": "南山田舍礼品卡",
+		"coverUrl": "/static/cu-shop-images/ecard-1001_600x360.jpg",
+		"denominationFen": 10000,
+		"customFen": 0,
+		"minFen": 1000,
+		"maxFen": 500000,
+		"stepFen": 1000,
+		"quantity": 1,
+		"totalFen": 10000,
+		"description": "有效期 3 年，不支持退换"
+	},
+	{
+		"id": "ecard-1001-4",
+		"title": "南山田舍礼品卡",
+		"coverUrl": "/static/cu-shop-images/ecard-1001_600x360.jpg",
+		"denominationFen": 10000,
+		"customFen": 0,
+		"minFen": 1000,
+		"maxFen": 500000,
+		"stepFen": 1000,
+		"quantity": 1,
+		"totalFen": 10000,
+		"description": "有效期 3 年，不支持退换"
+	},
+	{
+		"id": "ecard-1001-5",
+		"title": "南山田舍礼品卡",
+		"coverUrl": "/static/cu-shop-images/ecard-1001_600x360.jpg",
+		"denominationFen": 10000,
+		"customFen": 0,
+		"minFen": 1000,
+		"maxFen": 500000,
+		"stepFen": 1000,
+		"quantity": 1,
+		"totalFen": 10000,
+		"description": "有效期 3 年，不支持退换"
+	}
+]
+`)!)
+
+function onChange() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-ecard :data-list="data" @change="onChange" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

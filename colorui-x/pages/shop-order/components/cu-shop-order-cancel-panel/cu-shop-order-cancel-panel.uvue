@@ -1,0 +1,321 @@
+<template>
+	<cu-popup :show="props.show" mode="bottom" :round="props.round" :closeOnClickOverlay="props.closeOnClickOverlay"
+		:safeAreaInsetBottom="props.safeAreaInsetBottom" @close="onPopupClose">
+		<view :class="rootClass" :style="[customStyle, panelStyle]">
+			<view class="cu-shop-order-cancel-panel__header">
+				<text class="cu-shop-order-cancel-panel__title">{{ titleText }}</text>
+			</view>
+
+			<view v-if="props.warmTips.length > 0" class="cu-shop-order-cancel-panel__tips">
+				<text class="cu-shop-order-cancel-panel__tips-title">{{ tipsTitleText }}</text>
+				<view v-for="(tip, index) in props.warmTips" :key="index" class="cu-shop-order-cancel-panel__tip-row">
+					<text class="cu-shop-order-cancel-panel__tip-dot">·</text>
+					<text class="cu-shop-order-cancel-panel__tip-t">{{ tipOf(tip) }}</text>
+				</view>
+			</view>
+
+			<text class="cu-shop-order-cancel-panel__reason-title">{{ reasonTitleText }}</text>
+			<view class="cu-shop-order-cancel-panel__reasons">
+				<view v-if="props.cancelReason.length == 0" class="cu-shop-order-cancel-panel__empty">
+					<text class="cu-shop-order-cancel-panel__empty-t">{{ emptyText }}</text>
+				</view>
+				<view v-for="(reason, index) in props.cancelReason" :key="index" :class="reasonRowClass(index)"
+					hover-class="cu-shop-order-cancel-panel__reason--hover" @tap="onReasonTap(index)">
+					<cu-radio v-if="radioBefore" :checked="selectedIndex == index" :name="index.toString()"></cu-radio>
+					<text class="cu-shop-order-cancel-panel__reason-t">{{ reasonTextOf(reason) }}</text>
+					<cu-radio v-if="!radioBefore" :checked="selectedIndex == index" :name="index.toString()"></cu-radio>
+				</view>
+			</view>
+
+			<view class="cu-shop-order-cancel-panel__other">
+				<cu-textarea :value="textAreaValue" :placeholder="otherPlaceholder" :height="120" :maxlength="200"
+					:count="true" border="none" @input="onTextInput"></cu-textarea>
+			</view>
+
+			<text v-if="props.showBtntips" class="cu-shop-order-cancel-panel__btntips">{{ btntipsText }}</text>
+
+			<view class="cu-shop-order-cancel-panel__footer">
+				<view class="cu-shop-order-cancel-panel__submit" hover-class="cu-shop-order-cancel-panel__submit--hover"
+					@tap="onSubmit">
+					<text class="cu-shop-order-cancel-panel__submit-t">{{ submitText }}</text>
+				</view>
+			</view>
+		</view>
+	</cu-popup>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-order-cancel-panel —— 订单取消面板（R5-1，参考 OrderCancelPanel）。
+	// 契约：14 条数据 props（popupProps 原文未取到，机械换算为 show / popupTitle / closeOnClickOverlay / round / height / safeAreaInsetBottom 6 条）
+	//       + 4 条 mixin；buttonProps / textAreaProps 不透传；事件 close / submitBtn { item, textAreaValue, switchStatus }。
+	// 原因单选 + 其他原因文本 + 温馨提示 + 提交；switchStatus 以「其他原因文本是否非空」表达（见 LIMITS）。
+	// 不请求接口、不持久化、不弹 toast。
+	import CuPopup from '@/uni_modules/colorui-x/components/cu-popup/cu-popup.uvue'
+	import CuRadio from '@/uni_modules/colorui-x/components/cu-radio/cu-radio.uvue'
+	import CuTextarea from '@/uni_modules/colorui-x/components/cu-textarea/cu-textarea.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		show: { type: Boolean, default: false },
+		popupTitle: { type: String, default: '' },
+		closeOnClickOverlay: { type: Boolean, default: true },
+		round: { type: String, default: '24rpx' },
+		height: { type: String, default: '' },
+		safeAreaInsetBottom: { type: Boolean, default: true },
+		warmTips: { type: Array, default: (): Array<any> => [] },
+		cancelReason: { type: Array, default: (): Array<any> => [] },
+		canCancelReason: { type: Boolean, default: false },
+		reasonTitle: { type: String, default: '' },
+		submitText: { type: String, default: '' },
+		tipsTitle: { type: String, default: '' },
+		checkboxType: { type: String, default: 'back' },
+		showBtntips: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['close', 'submitBtn'])
+
+	const selectedIndex = ref<number>(-1)
+	const textAreaValue = ref<string>('')
+
+	watch((): boolean => props.show, (val: boolean) => {
+		if (val) {
+			selectedIndex.value = -1
+			textAreaValue.value = ''
+		}
+	})
+
+	function tipOf(value: any | null): string {
+		if (value == null) {
+			return ''
+		}
+		return value as string
+	}
+
+	function reasonTextOf(value: any | null): string {
+		if (value == null) {
+			return ''
+		}
+		return (value as UTSJSONObject).getString('reason', '')
+	}
+
+	const titleText = computed((): string => props.popupTitle != '' ? props.popupTitle : cuShopT('shop.orderCancelPanel.title'))
+
+	const reasonTitleText = computed((): string => props.reasonTitle != '' ? props.reasonTitle : cuShopT('shop.orderCancelPanel.reasonTitle'))
+
+	const tipsTitleText = computed((): string => props.tipsTitle != '' ? props.tipsTitle : cuShopT('shop.orderCancelPanel.tipsTitle'))
+
+	const submitText = computed((): string => props.submitText != '' ? props.submitText : cuShopT('shop.orderCancelPanel.submit'))
+
+	const otherPlaceholder = computed((): string => cuShopT('shop.orderCancelPanel.otherPlaceholder'))
+
+	const emptyText = computed((): string => cuShopT('shop.orderCancelPanel.empty'))
+
+	const btntipsText = computed((): string => cuShopT('shop.orderCancelPanel.btntips'))
+
+	const radioBefore = computed((): boolean => props.checkboxType == 'before')
+
+	const panelStyle = computed((): UTSJSONObject => {
+		if (props.height == '') {
+			return {} as UTSJSONObject
+		}
+		return { height: props.height } as UTSJSONObject
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-order-cancel-panel'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function reasonRowClass(index: number): string {
+		if (selectedIndex.value == index) {
+			return 'cu-shop-order-cancel-panel__reason cu-shop-order-cancel-panel__reason--active'
+		}
+		return 'cu-shop-order-cancel-panel__reason'
+	}
+
+	function onReasonTap(index: number): void {
+		if (selectedIndex.value == index && props.canCancelReason) {
+			selectedIndex.value = -1
+			return
+		}
+		selectedIndex.value = index
+	}
+
+	function onTextInput(value: string): void {
+		textAreaValue.value = value
+	}
+
+	function onSubmit(): void {
+		let item: UTSJSONObject = {}
+		if (selectedIndex.value >= 0 && selectedIndex.value < props.cancelReason.length) {
+			const raw = props.cancelReason[selectedIndex.value]
+			if (raw != null) {
+				item = raw as UTSJSONObject
+			}
+		}
+		const payload: UTSJSONObject = {
+			item: item,
+			textAreaValue: textAreaValue.value,
+			switchStatus: textAreaValue.value != ''
+		}
+		emit('submitBtn', payload)
+	}
+
+	function onPopupClose(): void {
+		emit('close')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-order-cancel-panel {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-order-cancel-panel__header {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-bottom: $shop-space-sm;
+	}
+
+	.cu-shop-order-cancel-panel__title {
+		font-size: $shop-font-lg;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-order-cancel-panel__tips {
+		display: flex;
+		flex-direction: column;
+		margin-bottom: $shop-space-sm;
+		padding: $shop-space-sm;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-order-cancel-panel__tips-title {
+		font-size: $shop-font-sm;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-color-warning;
+	}
+
+	.cu-shop-order-cancel-panel__tip-row {
+		display: flex;
+		flex-direction: row;
+		margin-top: 6rpx;
+	}
+
+	.cu-shop-order-cancel-panel__tip-dot {
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-order-cancel-panel__tip-t {
+		flex: 1;
+		font-size: $shop-font-xs;
+		line-height: $shop-line-base;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-order-cancel-panel__reason-title {
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-order-cancel-panel__reasons {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-order-cancel-panel__empty {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+	}
+
+	.cu-shop-order-cancel-panel__empty-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-order-cancel-panel__reason {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-top: 14rpx;
+		padding-bottom: 14rpx;
+	}
+
+	.cu-shop-order-cancel-panel__reason--active {
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-order-cancel-panel__reason--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-order-cancel-panel__reason-t {
+		flex: 1;
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-order-cancel-panel__other {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-order-cancel-panel__btntips {
+		margin-top: $shop-space-sm;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+		text-align: center;
+	}
+
+	.cu-shop-order-cancel-panel__footer {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-base;
+	}
+
+	.cu-shop-order-cancel-panel__submit {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: 20rpx;
+		padding-bottom: 20rpx;
+		border-radius: $shop-radius-round;
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-order-cancel-panel__submit--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-order-cancel-panel__submit-t {
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: var(--cu-color-white, #ffffff);
+	}
+</style>

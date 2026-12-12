@@ -1,0 +1,38 @@
+<template>
+	<view :class="'cu-page ' + themeClass">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 06 · 布尔 prop 两种传法</text>
+				<cu-tag text="已取证" type="success" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：裸值与冒号绑定对照</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：裸值被当字符串、绑定才是 Boolean</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/T1-6.md · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<!-- 三种布尔 prop 传法同屏对比，编译产物 pages/probe/bool-prop.kt 的 _uM(...) 值即判据（T1-6 勘误取证） -->
+		<cu-button text="A-mustache" type="red" hairline="{{ true }}"></cu-button>
+		<cu-button text="B-bind" type="red" :hairline="true"></cu-button>
+		<cu-button text="C-bare" type="red" hairline></cu-button>
+		<cu-button text="D-string" type="red" hairline="true"></cu-button>
+		<!-- 第二组：prop 声明名是 isLink（cu-cell.uvue:51），验证连字符名能否绑定 -->
+		<cu-cell title="E-camel-bind" :isLink="true"></cu-cell>
+		<cu-cell title="F-kebab-bind" :is-link="true"></cu-cell>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+</script>
+
+<style lang="scss">
+</style>

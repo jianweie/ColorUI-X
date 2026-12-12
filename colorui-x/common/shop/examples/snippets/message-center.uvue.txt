@@ -1,0 +1,103 @@
+<!-- cu-shop-message-center · 样例数据已内联为片段内字面量，不依赖全量库示例数据，图片已本地化（片段不联网）；复制片段前请把本包 examples/assets/images/ 整个目录拷到宿主项目 static/cu-shop-images/ 下，片段内图片引用形如 /static/cu-shop-images/xxx.jpg；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref<Array<any>>(JSON.parseArray(`
+[
+	{
+		"type": "trade",
+		"title": "交易消息",
+		"iconUrl": "/static/cu-shop-images/msg-trade_80x80.jpg",
+		"unread": 1,
+		"latestText": "您的订单已发货",
+		"latestAt": "2026-10-30T09:00:00+08:00",
+		"items": [
+			{
+				"id": "msg-center-1",
+				"type": "trade",
+				"title": "订单已发货",
+				"content": "您的订单已从怀化仓发出",
+				"status": "unread",
+				"createdAt": "2026-10-30T09:00:00+08:00",
+				"url": "/pages/shop/logistics-card"
+			},
+			{
+				"id": "msg-center-2",
+				"type": "trade",
+				"title": "支付成功",
+				"content": "订单 SO2026102800012345 已支付 ¥280.00",
+				"status": "read",
+				"createdAt": "2026-10-28T10:12:33+08:00",
+				"url": "/pages/shop/order-detail"
+			}
+		]
+	},
+	{
+		"type": "logistics",
+		"title": "物流消息",
+		"iconUrl": "/static/cu-shop-images/msg-logistics_80x80.jpg",
+		"unread": 1,
+		"latestText": "快件已到达怀化鹤城分拨中心",
+		"latestAt": "2026-10-30T08:00:00+08:00",
+		"items": [
+			{
+				"id": "msg-center-3",
+				"type": "logistics",
+				"title": "运输中",
+				"content": "快件已到达怀化鹤城分拨中心",
+				"status": "unread",
+				"createdAt": "2026-10-30T08:00:00+08:00",
+				"url": "/pages/shop/logistics-timeline"
+			}
+		]
+	},
+	{
+		"type": "after-sale",
+		"title": "售后消息",
+		"iconUrl": "/static/cu-shop-images/msg-after-sale_80x80.jpg",
+		"unread": 0,
+		"latestText": "售后单已审核通过",
+		"latestAt": "2026-10-29T15:20:00+08:00",
+		"items": [
+			{
+				"id": "msg-center-4",
+				"type": "after-sale",
+				"title": "售后审核通过",
+				"content": "请按页面提示寄回商品",
+				"status": "read",
+				"createdAt": "2026-10-29T15:20:00+08:00",
+				"url": "/pages/shop/after-sale-detail"
+			}
+		]
+	},
+	{
+		"type": "activity",
+		"title": "活动消息",
+		"iconUrl": "/static/cu-shop-images/msg-activity_80x80.jpg",
+		"unread": 0,
+		"latestText": "双十一预热开启",
+		"latestAt": "2026-10-28T20:00:00+08:00",
+		"items": [
+			{
+				"id": "msg-center-5",
+				"type": "activity",
+				"title": "双十一预热",
+				"content": "全场满 199 减 30",
+				"status": "read",
+				"createdAt": "2026-10-28T20:00:00+08:00",
+				"url": "/pages/shop/index"
+			}
+		]
+	}
+]
+`)!)
+
+function onClickGroup() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-message-center :groups="data" @click-group="onClickGroup" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

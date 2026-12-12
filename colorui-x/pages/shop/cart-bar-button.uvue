@@ -1,0 +1,149 @@
+<template>
+	<scroll-view class="shop-demo" direction="vertical">
+		<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">默认</text>
+			<cu-shop-cart-bar-button :text="'加入购物车'" :type="'primary'" :size="'normal'"
+				@click="onClick" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">空态（text 为空）</text>
+			<cu-shop-cart-bar-button :text="''" :type="'default'" :size="'normal'" @click="onClick" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">长文本（边界数据）</text>
+			<cu-shop-cart-bar-button :text="longText" :type="'warning'" :size="'large'"
+				@click="onClick" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">错误（本件无 error prop，以 disabled 代替）</text>
+			<cu-shop-cart-bar-button :text="'已售罄'" :type="'primary'" :size="'normal'"
+				:disabled="true" @click="onClick" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">加载（本件无 loading prop，跳过）</text>
+			<text class="shop-demo__skip">本件无 loading prop，跳过加载档</text>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">六种 type / 三种 size</text>
+			<view class="shop-demo__row">
+				<view class="shop-demo__cell">
+					<cu-shop-cart-bar-button :text="'default'" :type="'default'" @click="onClick" />
+				</view>
+				<view class="shop-demo__cell">
+					<cu-shop-cart-bar-button :text="'primary'" :type="'primary'" @click="onClick" />
+				</view>
+				<view class="shop-demo__cell">
+					<cu-shop-cart-bar-button :text="'info'" :type="'info'" @click="onClick" />
+				</view>
+			</view>
+			<view class="shop-demo__row">
+				<view class="shop-demo__cell">
+					<cu-shop-cart-bar-button :text="'success'" :type="'success'" @click="onClick" />
+				</view>
+				<view class="shop-demo__cell">
+					<cu-shop-cart-bar-button :text="'warning'" :type="'warning'" @click="onClick" />
+				</view>
+				<view class="shop-demo__cell">
+					<cu-shop-cart-bar-button :text="'error'" :type="'error'" @click="onClick" />
+				</view>
+			</view>
+			<view class="shop-demo__row">
+				<view class="shop-demo__cell">
+					<cu-shop-cart-bar-button :text="'small'" :type="'primary'" :size="'small'"
+						@click="onClick" />
+				</view>
+				<view class="shop-demo__cell">
+					<cu-shop-cart-bar-button :text="'normal'" :type="'primary'" :size="'normal'"
+						@click="onClick" />
+				</view>
+				<view class="shop-demo__cell">
+					<cu-shop-cart-bar-button :text="'large'" :type="'primary'" :size="'large'"
+						@click="onClick" />
+				</view>
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">暗黑</text>
+			<view class="cu-theme-dark">
+				<cu-shop-cart-bar-button :text="'加入购物车'" :type="'primary'" :size="'normal'"
+					@click="onClick" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">品牌色</text>
+			<view class="cu-brand-pink">
+				<cu-shop-cart-bar-button :text="'加入购物车'" :type="'primary'" :size="'normal'"
+					@click="onClick" />
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// R4-1 演示页：cart-bar-button（无实体数据面，文案用 mockCartBoundary() 的 promotionText 作长文本）。
+	import CuShopCartBarButton from '@/pages/shop/components/cu-shop-cart-bar-button/cu-shop-cart-bar-button.uvue'
+	import { mockCartBoundary } from '@/common/shop/examples/mock/index.uts'
+
+	const boundary = mockCartBoundary()
+	const longText = (boundary.getArray('items')![0] as UTSJSONObject).getString('promotionText', '加入购物车并领取优惠券')
+	const echoText = ref<string>('—')
+
+	function onClick(): void {
+		echoText.value = 'click'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-demo {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__skip {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__cell {
+		display: flex;
+		flex-direction: row;
+		flex: 1;
+		margin-right: $cu-space-xs;
+	}
+</style>

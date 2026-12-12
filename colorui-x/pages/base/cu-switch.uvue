@@ -1,0 +1,355 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">开关</text>
+				<text class="demo__sub">开关切换，支持异步改值</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-switch</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-switch :value="on1" @input="onInput1" @change="onChange1"></cu-switch>
+						<text class="demo__echo">value = {{ txt1 }}｜@change 次数 {{ hits }}</text>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">标准用法：输入事件里把值回灌给开关。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">异步变更</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-switch :value="on2" :asyncChange="true" @change="onChange2"></cu-switch>
+						<cu-button text="外部把 value 取反" type="primary" @click="flip2"></cu-button>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">asyncChange 为真时只发 change，不发 input。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">禁用 / 加载</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-switch :value="true" :disabled="true"></cu-switch>
+						<text class="demo__echo">disabled=true（整件 opacity 0.6，App 端渲染未实测）</text>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__row">
+						<cu-switch :value="on3" :loading="true" @input="onInput3"></cu-switch>
+						<text class="demo__echo">loading=true：点击无效，但无 spinner（参考实现用 u-loading-icon，本批未交付）</text>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">disabled 与 loading 两者都吞掉点击。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">尺寸</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-switch :size="16"></cu-switch>
+						<text class="demo__echo">size=16 ⇒ 66×36rpx、圆点 32rpx</text>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__row">
+						<cu-switch :size="24"></cu-switch>
+						<text class="demo__echo">size=24 ⇒ 100×52rpx、圆点 48rpx（高与基线同值，宽 +4、圆点 −4）</text>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__row">
+						<cu-switch :size="32"></cu-switch>
+						<text class="demo__echo">size=32 ⇒ 132×68rpx、圆点 64rpx</text>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">size 档与 ColorUI 基线的数值对照。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">内缩距离</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-switch :value="true" :space="0"></cu-switch>
+						<text class="demo__echo">space=0（默认：圆点贴轨道上下边）</text>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__row">
+						<cu-switch :value="true" :space="4"></cu-switch>
+						<text class="demo__echo">space=4 ⇒ 圆点直径 42rpx、两侧各缩 8rpx</text>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__row">
+						<cu-switch :value="false" :space="4"></cu-switch>
+						<text class="demo__echo">space=4 关闭态（圆点停在左侧 12rpx 处）</text>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">space 控制圆点与轨道之间的内缩距离。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">颜色</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-switch :value="true" activeColor="#e54d42"></cu-switch>
+						<text class="demo__echo">打开态传红（对应 ColorUI .switch-sex 的「关=红」语义反置，仅演示色通道）</text>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__row">
+						<cu-switch :value="false" inactiveColor="#f1f1f1"></cu-switch>
+						<text class="demo__echo">关闭态传浅灰</text>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__row">
+						<cu-switch :value="true" activeColor=""></cu-switch>
+						<text class="demo__echo">空串 ⇒ 落类里的 token 档（品牌蓝）</text>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">activeColor 与 inactiveColor 走内联通道。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">取值</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-switch :value="true" :activeValue="true"></cu-switch>
+						<text class="demo__echo">value == activeValue ⇒ 判定为开</text>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__row">
+						<cu-switch :value="false" :activeValue="false"></cu-switch>
+						<text class="demo__echo">把 activeValue 也设为 false ⇒ 未开状态即「激活」，轨道显示蓝色</text>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__row">
+						<cu-switch :value="invVal" :activeValue="false" :inactiveValue="true" @input="onInput4"></cu-switch>
+						<text class="demo__echo">activeValue=false / inactiveValue=true ⇒ value = {{ txtInv }}</text>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">value、activeValue、inactiveValue 三条都已收成布尔。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">边界</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-switch :size="8"></cu-switch>
+						<text class="demo__echo">size=8 ⇒ 34×20rpx 小开关</text>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__row">
+						<cu-switch :size="25" :space="30"></cu-switch>
+						<text class="demo__echo">space(30) &gt; size(25) ⇒ 圆点直径为负，参考实现同样不做下限保护（:90-91）</text>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">零尺寸、极大尺寸、圆点大于轨道三种。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">自定义样式</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-switch :customStyle="styleDemo" :value="true"></cu-switch>
+						<text class="demo__echo">customStyle 给外边距</text>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__row">
+						<cu-switch customClass="demo__custom-switch" :value="true"></cu-switch>
+						<text class="demo__echo">customClass 追加到根类末位</text>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customStyle 与 customClass 叠加生效。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+					<text class="demo__section__title cux-sec__t">未消费项</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">声明未消费与未实现的条目汇总。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">11</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现 v2.0.38 的开关（14 条 props / 2 条 emits）。ColorUI 侧基线 = `.switch-sex` 族（main.css:258-273，几何继承自 :171-179 的 96×52rpx 胶囊 + 52rpx 圆点）；选中态用类名切换，不写 `:checked` 伪类。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-switch demo（波次 2 C2 批）—— 覆盖 14 条 props 与 @change / @input 两条事件
+	// 取证来源：components/cu-switch/cu-switch.uvue 模板 :1-5、props :25-48、computed :54-86、onTap :90-95
+	const on1 = ref(false)
+	const on2 = ref(false)
+	const on3 = ref(true)
+	const invVal = ref(false)
+	const hits = ref(0)
+
+	const txt1 = ref('false')
+	const txt2 = ref('false')
+	const txtInv = ref('false')
+
+	function onInput1(v: boolean) {
+		on1.value = v
+		txt1.value = v ? 'true' : 'false'
+	}
+
+	function onChange1(v: boolean) {
+		hits.value = hits.value + 1
+		txt1.value = (v ? 'true' : 'false') + '｜@input 同值'
+	}
+
+	function onChange2(v: boolean) {
+		// asyncChange：这里只记录，不写回 on2 ⇒ 开关外观不变，直到外部 flip2
+		txt2.value = 'change 给了 ' + (v ? 'true' : 'false') + '，但本行由外部写回才生效'
+	}
+
+	function flip2() {
+		on2.value = !on2.value
+		txt2.value = on2.value ? 'true' : 'false'
+	}
+
+	function onInput3(v: boolean) {
+		on3.value = v
+	}
+
+	function onInput4(v: boolean) {
+		invVal.value = v
+		txtInv.value = v ? 'true' : 'false'
+	}
+
+	const styleDemo: UTSJSONObject = { 'margin-left': '0', 'margin-top': '20rpx', 'margin-bottom': '20rpx' }
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	/* 开关与说明文字并排：App 端 flex 默认列向，横排必须显式写 row */
+	.demo__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-shrink: 0;
+		margin-top: $cu-space-xs;
+	}
+
+	.demo__echo {
+		margin-left: $cu-space-sm;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+		flex-shrink: 1;
+	}
+
+
+	/* customClass 用例：给轨道追加一圈品牌蓝描边（基类先写、使用者类后挂，靠源码顺序覆写） */
+	.demo__custom-switch {
+		border-width: 1px;
+		border-style: solid;
+		border-color: $cu-color-blue;
+	}
+</style>

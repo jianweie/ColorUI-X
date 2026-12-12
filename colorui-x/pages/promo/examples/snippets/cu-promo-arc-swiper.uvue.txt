@@ -1,0 +1,1 @@
+<cu-promo-arc-swiper :arc-angle="12" :items="items" />

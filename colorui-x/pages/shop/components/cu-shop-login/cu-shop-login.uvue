@@ -1,0 +1,500 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<view v-if="logo != ''" class="cu-shop-login__logo">
+			<image class="cu-shop-login__logo-img" :src="logo" mode="aspectFit"></image>
+		</view>
+		<text v-if="title != ''" class="cu-shop-login__title">{{ title }}</text>
+
+		<view class="cu-shop-login__content">
+			<view v-if="toastErrorText != '' && showErrorType == 'toast'" class="cu-shop-login__banner">
+				<text class="cu-shop-login__banner-t">{{ toastErrorText }}</text>
+			</view>
+
+			<view v-if="currLoginType == 'pwd'" class="cu-shop-login__group">
+				<view class="cu-shop-login__field">
+					<cu-input :value="formAccount" :placeholder="placeholderOf('account')" :clearable="true" @input="onAccountInput" @clear="onAccountClear"></cu-input>
+					<text v-if="showFieldError('account')" class="cu-shop-login__field-error">{{ fieldErrorOf('account') }}</text>
+				</view>
+				<view v-if="showPwdInput" class="cu-shop-login__field">
+					<view class="cu-shop-login__field-row">
+						<cu-input :value="formPassword" :password="isHidePwd" :placeholder="placeholderOf('password')" :clearable="true" @input="onPasswordInput" @clear="onPasswordClear"></cu-input>
+						<view v-if="hasHidePwd" class="cu-shop-login__eye" @tap="onTogglePwd">
+							<text class="cu-shop-login__eye-t">{{ pwdToggleText }}</text>
+						</view>
+					</view>
+					<view v-if="hasForgetPassWord" class="cu-shop-login__forget" @tap="onForget">
+						<text class="cu-shop-login__forget-t">{{ forgetPwdText }}</text>
+					</view>
+					<text v-if="showFieldError('password')" class="cu-shop-login__field-error">{{ fieldErrorOf('password') }}</text>
+				</view>
+			</view>
+
+			<view v-else class="cu-shop-login__group">
+				<view class="cu-shop-login__field">
+					<cu-input :value="formTelOrMail" :placeholder="placeholderOf('telOrMail')" :clearable="true" @input="onTelInput" @clear="onTelClear"></cu-input>
+					<text v-if="showFieldError('telOrMail')" class="cu-shop-login__field-error">{{ fieldErrorOf('telOrMail') }}</text>
+				</view>
+				<view class="cu-shop-login__field">
+					<view class="cu-shop-login__field-row">
+						<cu-input :value="formVerify" :placeholder="placeholderOf('verify')" :clearable="true" @input="onVerifyInput" @clear="onVerifyClear"></cu-input>
+						<view v-if="showCountdown" class="cu-shop-login__code">
+							<cu-count-down :time="countDownMs" format="ss" @finish="onCountFinish"></cu-count-down>
+						</view>
+						<view v-else class="cu-shop-login__code" @tap="onVerifyClick">
+							<text class="cu-shop-login__code-t">{{ verifyButtonText }}</text>
+						</view>
+					</view>
+					<text v-if="getCodeError != ''" class="cu-shop-login__field-error">{{ getCodeError }}</text>
+					<text v-if="showFieldError('verify')" class="cu-shop-login__field-error">{{ fieldErrorOf('verify') }}</text>
+				</view>
+			</view>
+
+			<slot name="input"></slot>
+
+			<view class="cu-shop-login__protocol">
+				<cu-checkbox :checked="isProtocol" @change="onProtocolChange"></cu-checkbox>
+				<view class="cu-shop-login__protocol-body">
+					<slot name="protocol-text"></slot>
+				</view>
+			</view>
+		</view>
+
+		<view class="cu-shop-login__btn">
+			<cu-button type="error" :text="loginButtonText" :disabled="isLoginDisable" @click="onLoginClick"></cu-button>
+		</view>
+
+		<view v-if="!isHideSwitchBtn" class="cu-shop-login__switch" @tap="onSwitchType">
+			<text class="cu-shop-login__switch-t">{{ switchText }}</text>
+		</view>
+
+		<slot name="bottom"></slot>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-login —— 登录（R1-1，参考 Login：docs/04-测试与验收/实测记录/Shop-2026-10-30/_ref_api.md#cu-shop-login）。
+	// 三处强制差异：buttonProps 不透传（按钮样式内部固定）；三个 ReactNode prop 改为具名插槽；formParams 字段结构不变。
+	// 本仓禁 $slots ⇒ 协议行常驻、协议未勾选即禁用登录（参考实现仅在提供 slotProtocolText 时要求协议，已登记偏差）。
+	// 不请求接口、不发短信、不存 token、不弹 toast：错误一律内联展示，倒计时只走 cu-count-down。
+	import CuInput from '@/uni_modules/colorui-x/components/cu-input/cu-input.uvue'
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import CuCheckbox from '@/uni_modules/colorui-x/components/cu-checkbox/cu-checkbox.uvue'
+	import CuCountDown from '@/uni_modules/colorui-x/components/cu-count-down/cu-count-down.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		logo: { type: String, default: '' },
+		title: { type: String, default: '' },
+		formParams: { type: Object, default: (): UTSJSONObject => ({}) },
+		loginType: { type: String, default: 'verify' },
+		loginButtonDisable: { type: Boolean, default: true },
+		loginButtonText: { type: String, default: '登录' },
+		hasForgetPassWord: { type: Boolean, default: true },
+		showErrorType: { type: String, default: 'toast' },
+		toastErrorText: { type: String, default: '' },
+		hasHidePwd: { type: Boolean, default: true },
+		isGetCode: { type: Boolean, default: false },
+		countDownTime: { type: Number, default: 60 },
+		isHideSwitchBtn: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['inputChange', 'loginBtnClick', 'verifyBtnClick', 'forgetBtnClick', 'inputClear', 'loginTypeClick'])
+
+	// type: Object 的 prop 在 UTS 里推断为 Any，直接取字段编不过（getString/getJSON 找不到名称）。
+	// 统一经此函数转 UTSJSONObject 再取值。
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	const currLoginType = ref<string>(props.loginType == 'pwd' ? 'pwd' : 'verify')
+	const formAccount = ref<string>(toObj(props.formParams).getString('account', ''))
+	const formTelOrMail = ref<string>(toObj(props.formParams).getString('telOrMail', ''))
+	const formPassword = ref<string>(toObj(props.formParams).getString('password', ''))
+	const formVerify = ref<string>(toObj(props.formParams).getString('verify', ''))
+	const isHidePwd = ref<boolean>(true)
+	const isProtocol = ref<boolean>(false)
+	const isLoginDisable = ref<boolean>(props.loginButtonDisable)
+	const showCountdown = ref<boolean>(false)
+	const getCodeError = ref<string>('')
+
+	function effectiveText(key: string, fallbackKey: string): string {
+		const value = toObj(props.formParams).getString(key, '')
+		if (value != '') {
+			return value
+		}
+		return cuShopT(fallbackKey)
+	}
+
+	function placeholderOf(tag: string): string {
+		return effectiveText(tag + 'Placeholder', 'shop.login.' + tag + 'Placeholder')
+	}
+
+	function fieldErrorOf(tag: string): string {
+		return toObj(props.formParams).getString(tag + 'ErrorText', '')
+	}
+
+	function showFieldError(tag: string): boolean {
+		if (props.showErrorType != 'bottomMsg') {
+			return false
+		}
+		return fieldErrorOf(tag) != ''
+	}
+
+	const showPwdInput = computed((): boolean => toObj(props.formParams).getBoolean('isShowPwdInput', true))
+	const pwdToggleText = computed((): string => isHidePwd.value ? cuShopT('shop.login.showPwd') : cuShopT('shop.login.hidePwd'))
+	const verifyButtonText = computed((): string => effectiveText('verifyButtonText', 'shop.login.verifyButtonText'))
+	const forgetPwdText = computed((): string => effectiveText('forgetPwdText', 'shop.login.forgetPwdText'))
+	const getCodeErrorToast = computed((): string => effectiveText('getCodeErrorToast', 'shop.login.getCodeErrorToast'))
+	const switchText = computed((): string => {
+		if (currLoginType.value == 'verify') {
+			return effectiveText('switchLoginText1', 'shop.login.switchLoginText1')
+		}
+		return effectiveText('switchLoginText2', 'shop.login.switchLoginText2')
+	})
+	const countDownMs = computed((): number => {
+		if (props.countDownTime > 0) {
+			return props.countDownTime * 1000
+		}
+		return 60 * 1000
+	})
+
+	function computeLoginDisabled(): boolean {
+		if (currLoginType.value == 'pwd') {
+			if (formAccount.value == '') {
+				return true
+			}
+			if (showPwdInput.value && formPassword.value == '') {
+				return true
+			}
+		} else {
+			if (formTelOrMail.value == '' || formVerify.value == '') {
+				return true
+			}
+		}
+		return !isProtocol.value
+	}
+
+	function refreshLoginDisabled(): void {
+		isLoginDisable.value = computeLoginDisabled()
+	}
+
+	function buildFormData(): UTSJSONObject {
+		const out: UTSJSONObject = {
+			account: formAccount.value,
+			password: formPassword.value,
+			telOrMail: formTelOrMail.value,
+			verify: formVerify.value
+		}
+		return out
+	}
+
+	function buildTotalData(): UTSJSONObject {
+		const out: UTSJSONObject = {
+			account: formAccount.value,
+			accountPlaceholder: placeholderOf('account'),
+			accountErrorText: fieldErrorOf('account'),
+			telOrMail: formTelOrMail.value,
+			telOrMailPlaceholder: placeholderOf('telOrMail'),
+			telOrMailErrorText: fieldErrorOf('telOrMail'),
+			password: formPassword.value,
+			passwordPlaceholder: placeholderOf('password'),
+			passwordErrorText: fieldErrorOf('password'),
+			isShowPwdInput: showPwdInput.value,
+			verify: formVerify.value,
+			verifyPlaceholder: placeholderOf('verify'),
+			verifyButtonText: verifyButtonText.value,
+			verifyErrorText: fieldErrorOf('verify'),
+			getCodeErrorToast: getCodeErrorToast.value,
+			switchLoginText1: effectiveText('switchLoginText1', 'shop.login.switchLoginText1'),
+			switchLoginText2: effectiveText('switchLoginText2', 'shop.login.switchLoginText2'),
+			forgetPwdText: forgetPwdText.value
+		}
+		return out
+	}
+
+	const rootClass = computed((): string => {
+		let base = 'cu-shop-login'
+		if (props.customClass != '') {
+			base = base + ' ' + props.customClass
+		}
+		return base
+	})
+
+	function setField(tag: string, value: string): void {
+		if (tag == 'account') {
+			formAccount.value = value
+		} else if (tag == 'password') {
+			formPassword.value = value
+		} else if (tag == 'telOrMail') {
+			formTelOrMail.value = value
+		} else if (tag == 'verify') {
+			formVerify.value = value
+		}
+		refreshLoginDisabled()
+	}
+
+	function emitInputChange(tag: string, value: string): void {
+		const payload: UTSJSONObject = { value: value, tag: tag }
+		emit('inputChange', payload)
+	}
+
+	function onAccountInput(value: string): void {
+		setField('account', value)
+		emitInputChange('account', value)
+	}
+
+	function onPasswordInput(value: string): void {
+		setField('password', value)
+		emitInputChange('password', value)
+	}
+
+	function onTelInput(value: string): void {
+		setField('telOrMail', value)
+		emitInputChange('telOrMail', value)
+	}
+
+	function onVerifyInput(value: string): void {
+		setField('verify', value)
+		emitInputChange('verify', value)
+	}
+
+	function clearTag(tag: string): void {
+		setField(tag, '')
+		const payload: UTSJSONObject = { tag: tag }
+		emit('inputClear', payload)
+	}
+
+	function onAccountClear(): void {
+		clearTag('account')
+	}
+
+	function onPasswordClear(): void {
+		clearTag('password')
+	}
+
+	function onTelClear(): void {
+		clearTag('telOrMail')
+	}
+
+	function onVerifyClear(): void {
+		clearTag('verify')
+	}
+
+	function onTogglePwd(): void {
+		isHidePwd.value = !isHidePwd.value
+	}
+
+	function onProtocolChange(state: boolean): void {
+		isProtocol.value = state
+		refreshLoginDisabled()
+	}
+
+	function onForget(): void {
+		emit('forgetBtnClick')
+	}
+
+	function onVerifyClick(): void {
+		if (formTelOrMail.value == '') {
+			getCodeError.value = getCodeErrorToast.value
+			return
+		}
+		getCodeError.value = ''
+		const payload: UTSJSONObject = { formData: buildFormData(), totalData: buildTotalData() }
+		emit('verifyBtnClick', payload)
+	}
+
+	function onCountFinish(): void {
+		showCountdown.value = false
+	}
+
+	function onLoginClick(): void {
+		if (isLoginDisable.value) {
+			return
+		}
+		const payload: UTSJSONObject = { formData: buildFormData(), totalData: buildTotalData() }
+		emit('loginBtnClick', payload)
+	}
+
+	function onSwitchType(): void {
+		if (currLoginType.value == 'pwd') {
+			currLoginType.value = 'verify'
+		} else {
+			currLoginType.value = 'pwd'
+		}
+		formAccount.value = ''
+		formPassword.value = ''
+		formTelOrMail.value = ''
+		formVerify.value = ''
+		isProtocol.value = false
+		getCodeError.value = ''
+		showCountdown.value = false
+		refreshLoginDisabled()
+		emit('loginTypeClick')
+	}
+
+	watch((): boolean => props.isGetCode, (n: boolean) => {
+		if (n && props.countDownTime > 0) {
+			showCountdown.value = true
+			getCodeError.value = ''
+		}
+	})
+
+	onMounted((): void => {
+		refreshLoginDisabled()
+	})
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-login {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+		border-radius: $shop-radius-md;
+	}
+
+	.cu-shop-login__logo {
+		display: flex;
+		flex-direction: row;
+		justify-content: center;
+	}
+
+	.cu-shop-login__logo-img {
+		width: 120rpx;
+		height: 120rpx;
+	}
+
+	.cu-shop-login__title {
+		margin-top: $shop-space-sm;
+		font-size: $shop-font-xl;
+		font-weight: $shop-font-weight-bold;
+		line-height: $shop-line-tight;
+		color: $shop-text-main;
+		text-align: center;
+	}
+
+	.cu-shop-login__content {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-login__banner {
+		display: flex;
+		flex-direction: row;
+		margin-bottom: $shop-space-sm;
+		padding: $shop-space-sm;
+		background-color: $shop-bg-muted;
+		border-radius: $shop-radius-base;
+	}
+
+	.cu-shop-login__banner-t {
+		font-size: $shop-font-sm;
+		line-height: $shop-line-base;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-login__group {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-login__field {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-login__field-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-login__field-error {
+		margin-top: $shop-space-xs;
+		font-size: $shop-font-sm;
+		line-height: $shop-line-base;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-login__eye {
+		padding-left: $shop-space-xs;
+		padding-right: $shop-space-xs;
+	}
+
+	.cu-shop-login__eye-t {
+		font-size: $shop-font-sm;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-login__forget {
+		display: flex;
+		flex-direction: row;
+		justify-content: flex-end;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-login__forget-t {
+		font-size: $shop-font-sm;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-login__code {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-left: $shop-space-sm;
+		padding: $shop-space-xs $shop-space-sm;
+		background-color: $shop-bg-muted;
+		border-radius: $shop-radius-base;
+	}
+
+	.cu-shop-login__code-t {
+		font-size: $shop-font-sm;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-login__protocol {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-login__protocol-body {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		margin-left: $shop-space-xs;
+	}
+
+	.cu-shop-login__btn {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-base;
+	}
+
+	.cu-shop-login__switch {
+		display: flex;
+		flex-direction: row;
+		justify-content: center;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-login__switch-t {
+		font-size: $shop-font-sm;
+		color: $shop-color-primary;
+	}
+</style>

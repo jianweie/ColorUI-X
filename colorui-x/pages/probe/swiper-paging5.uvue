@@ -1,0 +1,116 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass" direction="vertical" style="flex: 1">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 41 · X4 致因 aspectFill</text>
+				<cu-tag text="待补结论" type="warning" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：改 image mode 定位致因</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：三档 mode 结果可对照</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/_shots/w2r/swiper-paging5.png · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<text class="probe__t">承 4 页定位到致因：`mode="aspectFill"` 的 &lt;image&gt; 放进 &lt;swiper-item&gt; 就三张并排（X4），
+			换成 scaleToFill / widthFix / 不写 mode（默认即 scaleToFill）全部正常分页（X1/X2/X3），与图片宽度写法无关（3 页 W1-W4）。
+			本页只找「保住 aspectFill 的裁切语义又能分页」的写法。判读：一格只见一张 = 可用；见多张并排 = 仍不分页。</text>
+
+		<text class="probe__h">Y1 图片改绝对定位铺满 item（item 内先套 position:relative 的定高 view，图片 absolute + 四边 0）</text>
+		<swiper class="probe__sw">
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<view class="probe__y1box">
+					<image class="probe__y1img" :src="imgs[n]" mode="aspectFill"></image>
+				</view>
+			</swiper-item>
+		</swiper>
+
+		<text class="probe__h">Y2 给 swiper-item 本身写死绝对宽 700rpx（图片仍 aspectFill + 百分比宽高）</text>
+		<swiper class="probe__sw">
+			<swiper-item v-for="(i, n) in idxs" :key="n" class="probe__y2item">
+				<image class="probe__y2img" :src="imgs[n]" mode="aspectFill"></image>
+			</swiper-item>
+		</swiper>
+
+		<text class="probe__h">Y3 给 swiper 本身写死绝对宽 700rpx（item 与图片都回百分比写法）</text>
+		<swiper class="probe__sw probe__y3sw">
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<image class="probe__y2img" :src="imgs[n]" mode="aspectFill"></image>
+			</swiper-item>
+		</swiper>
+
+		<text class="probe__h">Y4 诊断件：图片不写任何尺寸（吃默认盒），mode="aspectFill"</text>
+		<swiper class="probe__sw">
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<image :src="imgs[n]" mode="aspectFill"></image>
+			</swiper-item>
+		</swiper>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// swiper 分页语义探针第五页：在 aspectFill 致因已锁定的前提下找可用写法
+	const idxs: number[] = [0, 1, 2]
+	const imgs: string[] = ['/static/logo.png', '/static/logo.png', '/static/logo.png']
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.probe__t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.probe__h {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-main;
+	}
+
+	.probe__sw {
+		height: 160rpx;
+	}
+
+	.probe__y1box {
+		position: relative;
+		width: 100%;
+		height: 160rpx;
+	}
+
+	.probe__y1img {
+		position: absolute;
+		left: 0;
+		top: 0;
+		right: 0;
+		bottom: 0;
+	}
+
+	.probe__y2item {
+		width: 700rpx;
+	}
+
+	.probe__y2img {
+		width: 100%;
+		height: 160rpx;
+	}
+
+	.probe__y3sw {
+		width: 700rpx;
+	}
+</style>

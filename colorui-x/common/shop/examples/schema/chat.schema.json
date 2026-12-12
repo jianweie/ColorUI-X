@@ -1,0 +1,23 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/chat.schema.json",
+	"title": "ShopChat",
+	"type": "object",
+	"required": [
+		"id",
+		"sessionId",
+		"serviceName",
+		"messages",
+		"hasMore",
+		"unread"
+	],
+	"additionalProperties": false,
+	"properties": {
+		"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+		"sessionId": { "type": "string", "minLength": 1, "maxLength": 64 },
+		"serviceName": { "type": "string", "maxLength": 60 },
+		"messages": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/ShopChatMessage" } },
+		"hasMore": { "type": "boolean" },
+		"unread": { "type": "number", "minimum": 0, "multipleOf": 1 }
+	}
+}

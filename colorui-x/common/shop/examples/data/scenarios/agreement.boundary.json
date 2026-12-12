@@ -1,0 +1,26 @@
+[
+	{
+		"id": "agreement-1",
+		"type": "membership",
+		"title": "用户协议 注册登录 下单支付 物流配送 售后维权 隐私保护 账号安全 会员权益 全部条款 请仔细阅读并同意",
+		"url": "https://example.com/agreement/user-terms-full-version",
+		"isRequired": true,
+		"isChecked": false
+	},
+	{
+		"id": "agreement-2",
+		"type": "privacy",
+		"title": "隐私政策🔒",
+		"url": "https://example.com/agreement/privacy-policy-detail",
+		"isRequired": true,
+		"isChecked": true
+	},
+	{
+		"id": "agreement-3",
+		"type": "after-sale",
+		"title": "售后规则",
+		"url": "https://example.com/agreement/after-sale-rules",
+		"isRequired": false,
+		"isChecked": false
+	}
+]

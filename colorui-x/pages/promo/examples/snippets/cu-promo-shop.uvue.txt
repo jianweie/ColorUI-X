@@ -1,0 +1,1 @@
+<cu-promo-shop type="normal-1" :col="2" :items="items" />

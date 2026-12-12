@@ -1,0 +1,300 @@
+<template>
+	<cu-popup :show="props.show" mode="bottom" round="24rpx" :closeOnClickOverlay="!props.submitting"
+		:safeAreaInsetBottom="true" @close="onCancelTap">
+		<view :class="rootClass" :style="[props.customStyle]">
+			<view class="cu-shop-leave-message__head">
+				<view class="cu-shop-leave-message__head-row">
+					<text class="cu-shop-leave-message__title">{{ titleText }}</text>
+					<view class="cu-shop-leave-message__close" hover-class="cu-shop-leave-message__close--hover"
+						@tap="onCancelTap">
+						<text class="cu-shop-leave-message__close-t">×</text>
+					</view>
+				</view>
+				<text class="cu-shop-leave-message__hint">{{ hintText }}</text>
+				<view class="cu-shop-leave-message__header">
+					<slot name="header"></slot>
+				</view>
+			</view>
+
+			<view v-if="props.success" class="cu-shop-leave-message__success">
+				<text class="cu-shop-leave-message__success-mark">✓</text>
+				<text class="cu-shop-leave-message__success-title">{{ successTitle }}</text>
+				<text class="cu-shop-leave-message__success-hint">{{ successHint }}</text>
+				<view class="cu-shop-leave-message__submit cu-shop-leave-message__submit--wide">
+					<cu-button type="primary" shape="circle" :text="closeText" @click="onCloseTap"></cu-button>
+				</view>
+			</view>
+
+			<view v-else class="cu-shop-leave-message__form">
+				<text class="cu-shop-leave-message__label">{{ contentLabel }}</text>
+				<cu-textarea :value="content" :placeholder="contentPlaceholder" :height="120"
+					:maxlength="props.maxLength" :count="true" border="none" @input="onContentInput"></cu-textarea>
+				<text v-if="contentError != ''" class="cu-shop-leave-message__err">{{ contentError }}</text>
+
+				<text class="cu-shop-leave-message__label cu-shop-leave-message__label--phone">{{ phoneLabel }}</text>
+				<cu-input :value="phone" type="number" :maxlength="11" :placeholder="phonePlaceholder"
+					@input="onPhoneInput"></cu-input>
+				<text v-if="phoneError != ''" class="cu-shop-leave-message__err">{{ phoneError }}</text>
+
+				<view class="cu-shop-leave-message__submit">
+					<cu-button type="primary" shape="circle" :text="submitText" :loading="props.submitting"
+						:disabled="props.submitting" @click="onSubmitTap"></cu-button>
+				</view>
+				<view class="cu-shop-leave-message__footer">
+					<slot name="footer"></slot>
+				</view>
+			</view>
+		</view>
+	</cu-popup>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-leave-message —— 留言板（R9-2，自研，方案 §6.6）。
+	// 契约：5 条数据 props + 4 条 mixin；事件 update:show / submit { data, valid } / change { field, value } / cancel；插槽 header、footer。
+	// 内容 ≥5 字；手机号可空，填了必须过 isValidPhone；成功态由 success 受控，显示「已收到留言」+ 关闭。
+	// 非服务时间提示：契约没有营业时间 prop，留言场景默认非服务时间，标题下常显提示（limits 已登记）。
+	// 不请求接口、不持久化、不弹轻提示、不 import 兄弟 cu-shop-*。
+	import CuPopup from '@/uni_modules/colorui-x/components/cu-popup/cu-popup.uvue'
+	import CuTextarea from '@/uni_modules/colorui-x/components/cu-textarea/cu-textarea.uvue'
+	import CuInput from '@/uni_modules/colorui-x/components/cu-input/cu-input.uvue'
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+	import { isValidPhone } from '@/common/shop/utils/address.uts'
+
+	const props = defineProps({
+		show: { type: Boolean, default: false },
+		phone: { type: String, default: '' },
+		maxLength: { type: Number, default: 200 },
+		submitting: { type: Boolean, default: false },
+		success: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['update:show', 'submit', 'change', 'cancel'])
+
+	const content = ref<string>('')
+	const phone = ref<string>(props.phone)
+	const attempted = ref<boolean>(false)
+
+	const titleText = computed((): string => cuShopT('shop.leaveMessage.title'))
+	const hintText = computed((): string => cuShopT('shop.leaveMessage.offlineHint'))
+	const contentLabel = computed((): string => cuShopT('shop.leaveMessage.contentLabel'))
+	const contentPlaceholder = computed((): string => cuShopT('shop.leaveMessage.contentPlaceholder'))
+	const phoneLabel = computed((): string => cuShopT('shop.leaveMessage.phoneLabel'))
+	const phonePlaceholder = computed((): string => cuShopT('shop.leaveMessage.phonePlaceholder'))
+	const successTitle = computed((): string => cuShopT('shop.leaveMessage.successTitle'))
+	const successHint = computed((): string => cuShopT('shop.leaveMessage.successHint'))
+	const closeText = computed((): string => cuShopT('shop.leaveMessage.close'))
+
+	const submitText = computed((): string => {
+		if (props.submitting) {
+			return cuShopT('shop.leaveMessage.submitting')
+		}
+		return cuShopT('shop.leaveMessage.submit')
+	})
+
+	const contentOk = computed((): boolean => content.value.trim().length >= 5)
+
+	const phoneOk = computed((): boolean => phone.value.trim() == '' || isValidPhone(phone.value.trim()))
+
+	const contentError = computed((): string => {
+		if (!attempted.value || contentOk.value) {
+			return ''
+		}
+		return cuShopT('shop.leaveMessage.errContent')
+	})
+
+	const phoneError = computed((): string => {
+		if (phoneOk.value) {
+			return ''
+		}
+		return cuShopT('shop.leaveMessage.errPhone')
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-leave-message'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	watch((): string => props.phone, (value: string) => {
+		if (value != phone.value) {
+			phone.value = value
+		}
+	})
+
+	watch((): boolean => props.show, (value: boolean) => {
+		if (value) {
+			attempted.value = false
+			content.value = ''
+			phone.value = props.phone
+		}
+	})
+
+	function onContentInput(value: string): void {
+		content.value = value
+		const payload: UTSJSONObject = { field: 'content', value: value }
+		emit('change', payload)
+	}
+
+	function onPhoneInput(value: string): void {
+		phone.value = value
+		const payload: UTSJSONObject = { field: 'phone', value: value }
+		emit('change', payload)
+	}
+
+	function onSubmitTap(): void {
+		if (props.submitting) {
+			return
+		}
+		attempted.value = true
+		const data: UTSJSONObject = { content: content.value.trim(), phone: phone.value.trim() }
+		const payload: UTSJSONObject = { data: data, valid: contentOk.value && phoneOk.value }
+		emit('submit', payload)
+	}
+
+	function onCancelTap(): void {
+		if (props.submitting) {
+			return
+		}
+		emit('cancel')
+		emit('update:show', false)
+	}
+
+	function onCloseTap(): void {
+		emit('update:show', false)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-leave-message {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		padding: $shop-space-sm $shop-space-sm $shop-space-base $shop-space-sm;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-leave-message__head {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-leave-message__head-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.cu-shop-leave-message__title {
+		font-size: $shop-font-lg;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-leave-message__close {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 56rpx;
+		height: 56rpx;
+	}
+
+	.cu-shop-leave-message__close--hover {
+		opacity: 0.6;
+	}
+
+	.cu-shop-leave-message__close-t {
+		font-size: $shop-font-xl;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-leave-message__hint {
+		margin-top: 6rpx;
+		font-size: $shop-font-xs;
+		color: $shop-color-warning;
+	}
+
+	.cu-shop-leave-message__header {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-leave-message__form {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-leave-message__label {
+		margin-bottom: $shop-space-xs;
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-leave-message__label--phone {
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-leave-message__err {
+		margin-top: 6rpx;
+		font-size: $shop-font-xs;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-leave-message__submit {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-base;
+	}
+
+	.cu-shop-leave-message__footer {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-leave-message__success {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding-top: $shop-space-lg;
+		padding-bottom: $shop-space-sm;
+	}
+
+	.cu-shop-leave-message__success-mark {
+		width: 96rpx;
+		height: 96rpx;
+		line-height: 96rpx;
+		text-align: center;
+		border-radius: $shop-radius-circle;
+		background-color: $shop-color-success;
+		font-size: $shop-font-xl;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-leave-message__success-title {
+		margin-top: $shop-space-sm;
+		font-size: $shop-font-lg;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-leave-message__success-hint {
+		margin-top: 8rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-leave-message__submit--wide {
+		width: 100%;
+	}
+</style>

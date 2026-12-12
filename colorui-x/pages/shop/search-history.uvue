@@ -1,0 +1,167 @@
+<template>
+	<scroll-view class="shop-demo" direction="vertical">
+		<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">默认（字符串历史 + 对象发现，deleteType=all）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-search-history :recentSearchData="dRecent" :searchDiscoverData="dDiscover"
+					:keyword="pageKeyword" :deleteType="'all'" @clickSearchButton="onClickSearchButton"
+					@clickBackIcon="onClickBackIcon" @clickSearchItem="onClickSearchItem"
+					@clickRightInIcon="onClickRightInIcon" @searchBarChange="onSearchBarChange"
+					@delete="onDelete" @deleteSingle="onDeleteSingle" @refresh="onRefresh" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">空态</text>
+			<view class="shop-demo__stage">
+				<cu-shop-search-history :recentSearchData="eRecent" :searchDiscoverData="eDiscover" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">长文本（12 条历史折叠 + 10 条发现，deleteType=single）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-search-history :recentSearchData="bRecent" :searchDiscoverData="bDiscover"
+					:deleteType="'single'" @clickSearchItem="onClickSearchItem" @delete="onDelete"
+					@deleteSingle="onDeleteSingle" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">错误（本件无 error prop，以零值数据代替）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-search-history :recentSearchData="rRecent" :searchDiscoverData="rDiscover" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">加载（本件无 loading prop，跳过）</text>
+			<text class="shop-demo__skip">本件无 loading prop，跳过加载档</text>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">暗黑</text>
+			<view class="cu-theme-dark shop-demo__stage">
+				<cu-shop-search-history :recentSearchData="dRecent" :searchDiscoverData="dDiscover"
+					:keyword="pageKeyword" @clickSearchItem="onClickSearchItem" @delete="onDelete"
+					@deleteSingle="onDeleteSingle" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">品牌色</text>
+			<view class="cu-brand-pink shop-demo__stage">
+				<cu-shop-search-history :recentSearchData="dRecent" :searchDiscoverData="dDiscover"
+					:keyword="pageKeyword" @clickSearchItem="onClickSearchItem" @delete="onDelete"
+					@deleteSingle="onDeleteSingle" />
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// R2-2 演示页：search-history（主数据 mockSearch()；histories 走字符串、hotWords 映射成 { key, url } 对象，两种形状各测一遍；
+	// 本件无 loading / error prop，加载档跳过、错误档以零值数据代替）。
+	import CuShopSearchHistory from '@/pages/shop/components/cu-shop-search-history/cu-shop-search-history.uvue'
+	import { mockSearch, mockSearchEmpty, mockSearchBoundary, mockSearchError } from '@/common/shop/examples/mock/index.uts'
+
+	function toItems(words: Array<any>): Array<any> {
+		const out: Array<any> = []
+		for (let i = 0; i < words.length; i++) {
+			const w = words[i]
+			const o: UTSJSONObject = { key: w as string, url: '/pages/shop/goods-card?id=' + i.toString() }
+			out.push(o)
+		}
+		return out
+	}
+
+	const dData = mockSearch()
+	const eData = mockSearchEmpty()
+	const bData = mockSearchBoundary()
+	const rData = mockSearchError()
+	const dRecent = ref<Array<any>>(dData.getArray('histories')! as Array<any>)
+	const dDiscover = ref<Array<any>>(toItems(dData.getArray('hotWords')! as Array<any>) as Array<any>)
+	const eRecent = ref<Array<any>>(eData.getArray('histories')! as Array<any>)
+	const eDiscover = ref<Array<any>>(eData.getArray('hotWords')! as Array<any>)
+	const bRecent = ref<Array<any>>(bData.getArray('histories')! as Array<any>)
+	const bDiscover = ref<Array<any>>(toItems(bData.getArray('hotWords')! as Array<any>) as Array<any>)
+	const rRecent = ref<Array<any>>(rData.getArray('histories')! as Array<any>)
+	const rDiscover = ref<Array<any>>(rData.getArray('hotWords')! as Array<any>)
+	const pageKeyword = ref<string>('')
+	const echoText = ref<string>('—')
+
+	function onClickSearchButton(v: string): void {
+		echoText.value = 'clickSearchButton ' + v
+	}
+
+	function onClickBackIcon(): void {
+		echoText.value = 'clickBackIcon'
+	}
+
+	function onClickSearchItem(p: UTSJSONObject): void {
+		echoText.value = 'clickSearchItem ' + JSON.stringify(p)
+	}
+
+	function onClickRightInIcon(): void {
+		echoText.value = 'clickRightInIcon'
+	}
+
+	function onSearchBarChange(v: string): void {
+		pageKeyword.value = v
+		echoText.value = 'searchBarChange ' + v
+	}
+
+	function onDelete(): void {
+		echoText.value = 'delete'
+	}
+
+	function onDeleteSingle(p: UTSJSONObject): void {
+		echoText.value = 'deleteSingle ' + JSON.stringify(p)
+	}
+
+	function onRefresh(): void {
+		echoText.value = 'refresh'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-demo {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__skip {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__stage {
+		display: flex;
+		flex-direction: column;
+		height: 520px;
+	}
+</style>

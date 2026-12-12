@@ -1,0 +1,146 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass" direction="vertical" style="flex: 1">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 38 · V6 页面级复刻</text>
+				<cu-tag text="待补结论" type="warning" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：复刻 cu-swiper 的 DOM 与样式</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：三张是否并排可直接看</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/_shots/w2r/swiper-paging2.png · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<text class="probe__t">承 pages/probe/swiper-paging：V1-V5 五种裸写法全部正常分页（_shots/w2r/swiper-paging.png，一格只见一色）
+			⇒ 内置 swiper 与 cu-swiper 的绑定集无罪。本页把 cu-swiper 的 DOM/样式逐层搬到页面里，隔离剩余三个变量：外层 flex 列根、
+			swiper-item 内的 view 包装、真图 &lt;image&gt;。判读同前：每格一次只见一种颜色；若某格见三色并排，即该层是致因。
+			最后一格放真实 cu-swiper 当同帧参照物。</text>
+
+		<text class="probe__h">V6 页面级复刻 cu-swiper 的 DOM 与样式（根 flex 列 + align-items:center + relative，wrapper flex:1/width:100%，item flex:1，内层 body 再包一层 view）</text>
+		<view class="probe__root">
+			<swiper class="probe__wrapper" :style="'height:200rpx;'">
+				<swiper-item v-for="(i, n) in idxs" :key="n" class="probe__item">
+					<view class="probe__body">
+						<view class="probe__slide" :class="cls(n)"></view>
+					</view>
+				</swiper-item>
+			</swiper>
+		</view>
+
+		<text class="probe__h">V7 = V6，但 slide 换成真 &lt;image&gt;（src 本仓唯一资源，mode 与内联高度照 cu-swiper 的 imageStyle）</text>
+		<view class="probe__root">
+			<swiper class="probe__wrapper" :style="'height:200rpx;'">
+				<swiper-item v-for="(i, n) in idxs" :key="n" class="probe__item">
+					<view class="probe__body">
+						<image class="probe__image" :src="imgs[n]" mode="aspectFill" :style="'height:200rpx;'"></image>
+					</view>
+				</swiper-item>
+			</swiper>
+		</view>
+
+		<text class="probe__h">V8 = V1 的裸 swiper（无外层根、无 body 包装），只把 slide 换成 &lt;image&gt;，隔离「图片本身」这一个变量</text>
+		<swiper class="probe__bare">
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<image class="probe__image" :src="imgs[n]" mode="aspectFill" :style="'height:200rpx;'"></image>
+			</swiper-item>
+		</swiper>
+
+		<text class="probe__h">V9 同帧参照物：真实 &lt;cu-swiper&gt;（_shots/w2/cu-swiper.png 里三张并排的那个件）</text>
+		<cu-swiper :list="imgs" :height="100" :radius="0" :autoplay="false"></cu-swiper>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// swiper 分页语义探针第二页——见页头说明。V6/V7/V8 逐层剥 cu-swiper 的结构，V9 是同帧的已知坏例
+	const idxs: number[] = [0, 1, 2]
+	const imgs: string[] = ['/static/logo.png', '/static/logo.png', '/static/logo.png']
+
+	function cls(n: number): string {
+		if (n == 0) { return ' probe__slide--a' }
+		if (n == 1) { return ' probe__slide--b' }
+		return ' probe__slide--c'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-base;
+		background-color: $cu-bg-surface;
+	}
+
+	.probe__t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.probe__h {
+		margin-top: $cu-space-sm;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-main;
+	}
+
+	/* 逐条抄 cu-swiper.uvue 的根 / wrapper / item / body 四段声明 */
+	.probe__root {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		position: relative;
+		flex-shrink: 0;
+	}
+
+	.probe__wrapper {
+		flex: 1;
+		width: 100%;
+	}
+
+	.probe__item {
+		flex: 1;
+	}
+
+	.probe__body {
+		display: flex;
+		flex-direction: column;
+		position: relative;
+		flex: 1;
+	}
+
+	.probe__bare {
+		height: 200rpx;
+	}
+
+	.probe__slide {
+		width: 100%;
+		height: 100%;
+	}
+
+	.probe__slide--a {
+		background-color: red;
+	}
+
+	.probe__slide--b {
+		background-color: green;
+	}
+
+	.probe__slide--c {
+		background-color: blue;
+	}
+
+	.probe__image {
+		width: 100%;
+		margin: 0;
+		flex-shrink: 0;
+	}
+</style>

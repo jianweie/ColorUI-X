@@ -1,0 +1,292 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<view v-if="totalCount == 0" class="cu-shop-goods-params__empty">
+			<text class="cu-shop-goods-params__empty-t">{{ emptyText }}</text>
+		</view>
+		<view v-else class="cu-shop-goods-params__main">
+			<view v-for="(group, gi) in displayGroups" :key="gi" class="cu-shop-goods-params__group">
+				<text v-if="titleOf(group) != ''" class="cu-shop-goods-params__group-t">{{ titleOf(group) }}</text>
+				<view v-for="(item, ii) in itemsOf(group)" :key="ii" class="cu-shop-goods-params__row"
+					@longpress="onRowLongPress(item)">
+					<text class="cu-shop-goods-params__label">{{ labelOf(item) }}</text>
+					<view class="cu-shop-goods-params__value-box">
+						<text class="cu-shop-goods-params__value">{{ valueOf(item) }}</text>
+						<text v-if="isCopyableOf(item)" class="cu-shop-goods-params__copy">{{ copyText }}</text>
+					</view>
+				</view>
+				<view class="cu-shop-goods-params__divider"></view>
+			</view>
+			<view v-if="canFold" class="cu-shop-goods-params__toggle" hover-class="cu-shop-goods-params__toggle--hover"
+				@tap="onExpandTap">
+				<text class="cu-shop-goods-params__toggle-t">{{ expandText }}</text>
+			</view>
+		</view>
+		<view class="cu-shop-goods-params__extra">
+			<slot name="extra"></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-goods-params —— 商品参数（R3-2，自研，方案 §6.2）。
+	// 契约：3 props + 4 条 mixin；事件 expand { expanded }、copy { text, label }；插槽 extra。
+	// 规则：两列 label / value 用 flex 行，不引表格标签；超过 maxVisible 行折叠；空分组不渲染；
+	//       value 长按发 copy 且只对 isCopyable=true 生效；组件不调剪贴板、不弹 toast、不请求。
+	// 字典字段取 ShopParamGroup { title, items } / ShopParamItem { label, value, isCopyable }（types.uts）。
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		groups: { type: Array, default: (): Array<any> => [] },
+		maxVisible: { type: Number, default: 6 },
+		expandable: { type: Boolean, default: true },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['expand', 'copy'])
+
+	const collapsed = ref<boolean>(true)
+
+	const totalCount = computed((): number => {
+		let count = 0
+		const src = props.groups
+		for (let i = 0; i < src.length; i++) {
+			const raw = src[i]
+			if (raw == null) {
+				continue
+			}
+			const items = (raw as UTSJSONObject).getArray('items')
+			if (items == null) {
+				continue
+			}
+			for (let j = 0; j < items.length; j++) {
+				if (items[j] != null) {
+					count += 1
+				}
+			}
+		}
+		return count
+	})
+
+	const canFold = computed((): boolean => {
+		if (!props.expandable) {
+			return false
+		}
+		if (props.maxVisible <= 0) {
+			return false
+		}
+		return totalCount.value > props.maxVisible
+	})
+
+	const displayGroups = computed((): Array<any> => {
+		const out: Array<any> = []
+		const fold = canFold.value && collapsed.value
+		let budget = props.maxVisible
+		const src = props.groups
+		for (let i = 0; i < src.length; i++) {
+			if (fold && budget <= 0) {
+				break
+			}
+			const raw = src[i]
+			if (raw == null) {
+				continue
+			}
+			const group = raw as UTSJSONObject
+			const kept: Array<any> = []
+			const items = group.getArray('items')
+			if (items != null) {
+				for (let j = 0; j < items.length; j++) {
+					const item = items[j]
+					if (item == null) {
+						continue
+					}
+					if (fold && budget <= 0) {
+						break
+					}
+					kept.push(item)
+					if (fold) {
+						budget -= 1
+					}
+				}
+			}
+			if (kept.length > 0) {
+				const outGroup: UTSJSONObject = { title: group.getString('title', ''), items: kept }
+				out.push(outGroup)
+			}
+		}
+		return out
+	})
+
+	const expandText = computed((): string => {
+		if (collapsed.value) {
+			return cuShopT('shop.goodsParams.expand')
+		}
+		return cuShopT('shop.goodsParams.collapse')
+	})
+
+	const emptyText = computed((): string => cuShopT('shop.goodsParams.empty'))
+
+	const copyText = computed((): string => cuShopT('shop.goodsParams.copy'))
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-goods-params'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function titleOf(group: any | null): string {
+		return (group as UTSJSONObject).getString('title', '')
+	}
+
+	function itemsOf(group: any | null): Array<any> {
+		const items = (group as UTSJSONObject).getArray('items')
+		if (items == null) {
+			return [] as Array<any>
+		}
+return items as Array<any>
+s
+	}
+
+	function labelOf(item: any | null): string {
+		return (item as UTSJSONObject).getString('label', '')
+	}
+
+	function valueOf(item: any | null): string {
+		return (item as UTSJSONObject).getString('value', '')
+	}
+
+	function isCopyableOf(item: any | null): boolean {
+		return (item as UTSJSONObject).getBoolean('isCopyable', false)
+	}
+
+	function onRowLongPress(item: any | null): void {
+		if (!isCopyableOf(item)) {
+			return
+		}
+		const payload: UTSJSONObject = { text: valueOf(item), label: labelOf(item) }
+		emit('copy', payload)
+	}
+
+	function onExpandTap(): void {
+		collapsed.value = !collapsed.value
+		const payload: UTSJSONObject = { expanded: !collapsed.value }
+		emit('expand', payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-goods-params {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		padding: $shop-space-sm;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-goods-params__main {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-goods-params__group {
+		display: flex;
+		flex-direction: column;
+		margin-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-goods-params__group-t {
+		margin-bottom: 8rpx;
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-goods-params__row {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		padding-top: 12rpx;
+		padding-bottom: 12rpx;
+	}
+
+	.cu-shop-goods-params__label {
+		width: 180rpx;
+		font-size: $shop-font-sm;
+		line-height: $shop-line-base;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-goods-params__value-box {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		flex: 1;
+	}
+
+	.cu-shop-goods-params__value {
+		flex: 1;
+		font-size: $shop-font-sm;
+		line-height: $shop-line-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-goods-params__copy {
+		margin-left: $shop-space-xs;
+		padding: 4rpx 12rpx;
+		border-radius: $shop-radius-round;
+		font-size: $shop-font-xs;
+		color: $shop-color-primary;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-goods-params__divider {
+		width: 100%;
+		height: 1rpx;
+		background-color: $shop-border-light;
+	}
+
+	.cu-shop-goods-params__toggle {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		height: 72rpx;
+		margin-top: $shop-space-xs;
+		border-radius: $shop-radius-round;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-goods-params__toggle--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-goods-params__toggle-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-goods-params__empty {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-lg;
+		padding-bottom: $shop-space-lg;
+	}
+
+	.cu-shop-goods-params__empty-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-goods-params__extra {
+		display: flex;
+		flex-direction: column;
+	}
+</style>

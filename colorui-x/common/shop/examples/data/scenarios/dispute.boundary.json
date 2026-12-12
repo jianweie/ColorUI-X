@@ -1,0 +1,57 @@
+{
+	"id": "dispute-5001-boundary",
+	"afterSaleId": "after-5001-boundary",
+	"status": "closed",
+	"messages": [
+		{
+			"id": "dispute-msg-b1",
+			"role": "user",
+			"text": "商品收到时外包装有明显挤压变形，瓶身出现裂纹并有渗漏，已上传开箱视频与照片，希望尽快处理退货退款 🎁",
+			"evidenceUrls": [
+				"https://picsum.photos/seed/evidence-5001/600/800",
+				"https://picsum.photos/seed/evidence-5002/600/800"
+			],
+			"createdAt": "2026-10-30T10:00:00+08:00"
+		},
+		{
+			"id": "dispute-msg-b2",
+			"role": "service",
+			"text": "已收到您的反馈，正在核实仓库出库记录与物流签收凭证，请稍等",
+			"evidenceUrls": [],
+			"createdAt": "2026-10-30T10:30:00+08:00"
+		},
+		{
+			"id": "dispute-msg-b3",
+			"role": "platform",
+			"text": "Platform support has joined the conversation and is reviewing the evidence uploaded by both parties.",
+			"evidenceUrls": [],
+			"createdAt": "2026-10-30T18:00:00+08:00"
+		},
+		{
+			"id": "dispute-msg-b4",
+			"role": "platform",
+			"text": "经平台核实，商品破损属运输责任，支持用户退货退款申请",
+			"evidenceUrls": [],
+			"createdAt": "2026-10-31T09:00:00+08:00"
+		},
+		{
+			"id": "dispute-msg-b5",
+			"role": "service",
+			"text": "已按平台结论安排退货退款，退款将在收货后原路退回",
+			"evidenceUrls": [],
+			"createdAt": "2026-10-31T10:00:00+08:00"
+		},
+		{
+			"id": "dispute-msg-b6",
+			"role": "user",
+			"text": "已收到退款，感谢处理 ✅",
+			"evidenceUrls": [],
+			"createdAt": "2026-11-02T12:00:00+08:00"
+		}
+	],
+	"canEscalate": false,
+	"canClose": false,
+	"escalatedAt": "2026-10-30T17:30:00+08:00",
+	"closedAt": "2026-11-02T12:30:00+08:00",
+	"createdAt": "2026-10-30T10:00:00+08:00"
+}

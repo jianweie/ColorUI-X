@@ -1,0 +1,11 @@
+{
+	"id": "",
+	"orderId": "",
+	"receiverName": "",
+	"receiverPhone": "",
+	"addressText": "",
+	"estimatedAt": "",
+	"status": "",
+	"isConfirmable": false,
+	"confirmedAt": ""
+}

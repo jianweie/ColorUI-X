@@ -1,0 +1,211 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">吸顶容器</text>
+				<text class="demo__sub">App 端 sticky 不生效，退为静态容器</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-sticky</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">读法</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">本页故意把吸顶格直挂根 scroll-view、不包进卡片，只有这样才能真吸附。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">各档速查</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-sticky><view class="demo__bar"><text class="demo__bar-text">默认档：bgColor=transparent → 应无底色，只有文字</text></view></cu-sticky>
+					<view class="cux-sec__gap"></view>
+					<cu-sticky bgColor="#39b54a"><view class="demo__bar"><text class="demo__bar-text">实色底：#39b54a 经内联生效（prop 色不走 token）</text></view></cu-sticky>
+					<view class="cux-sec__gap"></view>
+					<cu-sticky bgColor=""><view class="demo__bar"><text class="demo__bar-text">bgColor 传空串 → 拼出 background-color:; 应回落无底色且不报错</text></view></cu-sticky>
+					<view class="cux-sec__gap"></view>
+					<cu-sticky :disabled="true" bgColor="#f37b1d"><view class="demo__bar"><text class="demo__bar-text">disabled=true → position:static（参考实现 :64），底色仍应生效</text></view></cu-sticky>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">这里不吸顶，只给静态观感；真吸附看第 3 节起的直挂格。</text>
+			</view>
+		</view>
+
+		<!-- ↓↓↓ 以下各格一律直挂根 scroll-view（sticky 的参照系），不包 .demo__sec -->
+		<cu-sticky>
+			<view class="demo__bar"><text class="demo__bar-text">S1 默认档：top 0，无底色 → 应第一个粘在容器顶</text></view>
+		</cu-sticky>
+		<view class="demo__fill"><text class="demo__fill-text">填充 1：滚动时 S1 应粘住不动，S2 上来后与 S1 叠压</text></view>
+
+		<cu-sticky :offsetTop="50">
+			<view class="demo__bar"><text class="demo__bar-text">S2 offsetTop=50 → top:100rpx</text></view>
+		</cu-sticky>
+		<view class="demo__fill"><text class="demo__fill-text">填充 2</text></view>
+
+		<cu-sticky :offsetTop="100">
+			<view class="demo__bar"><text class="demo__bar-text">S3 offsetTop=100 → top:200rpx</text></view>
+		</cu-sticky>
+		<view class="demo__fill"><text class="demo__fill-text">填充 3</text></view>
+
+		<cu-sticky :customNavHeight="60" :offsetTop="40" zIndex="9999">
+			<view class="demo__bar"><text class="demo__bar-text">S4 customNavHeight 60 + offsetTop 40 → 同为 top:200rpx，且 zIndex=9999 → 应与 S3 重合并盖住它（S4 可见）</text></view>
+		</cu-sticky>
+		<view class="demo__fill"><text class="demo__fill-text">填充 4：S3 与 S4 的 top 都是 200rpx → 只应看到 S4；若看到 S3 说明 z-index 内联未生效</text></view>
+
+		<cu-sticky :offsetTop="150" zIndex="1" bgColor="#e54d42">
+			<view class="demo__bar"><text class="demo__bar-text">S5 offsetTop=150 → 300rpx，zIndex='1'（比默认的 970 低）</text></view>
+		</cu-sticky>
+		<cu-sticky :offsetTop="150" bgColor="#0081ff">
+			<view class="demo__bar"><text class="demo__bar-text">S6 同 top 300rpx、zIndex 留空 → 970，应盖住 S5</text></view>
+		</cu-sticky>
+		<view class="demo__fill"><text class="demo__fill-text">填充 5：S5/S6 同 top，应只见 S6（蓝）；S5 的红被压住 → 若红在上说明 z-index 不生效</text></view>
+
+		<cu-sticky :disabled="true" bgColor="#6739b6">
+			<view class="demo__bar"><text class="demo__bar-text">S7 disabled=true → static，应随流滚走、绝不粘顶</text></view>
+		</cu-sticky>
+		<view class="demo__fill"><text class="demo__fill-text">填充 6</text></view>
+
+		<cu-sticky bgColor="">
+			<view class="demo__bar"><text class="demo__bar-text">S8 bgColor 空串（top 0）→ 应无底色但仍吸附</text></view>
+		</cu-sticky>
+		<view class="demo__fill"><text class="demo__fill-text">填充 7</text></view>
+
+		<cu-sticky index="X">
+			<view class="demo__bar"><text class="demo__bar-text">S9 传 index='X'（声明未消费）→ 应与 S1 同形（top 0、无底色）</text></view>
+		</cu-sticky>
+		<view class="demo__fill"><text class="demo__fill-text">填充 8</text></view>
+
+		<cu-sticky>
+			<!-- 空槽：本格不给任何内容，用来验 sticky 是否能零高且不报错 -->
+		</cu-sticky>
+		<view class="demo__fill"><text class="demo__fill-text">填充 9：上格为空槽 sticky，应看不到任何盒子但也不报错</text></view>
+
+		<cu-sticky :customStyle="boxStyle" customClass="demo__custom-sticky" :offsetTop="200">
+			<view class="demo__bar"><text class="demo__bar-text">S10 customStyle（左右内距 20rpx）+ customClass（页面侧圆角）→ top:400rpx</text></view>
+		</cu-sticky>
+		<view class="demo__fill"><text class="demo__fill-text">填充 10：customClass 能否作用到子组件根节点属「样式隔离 2.0 语义未实测」（docs/03-规则与台账/编码基线.md §6 第 6 条）→ 看不出圆角不算缺陷</text></view>
+
+		<cu-sticky :offsetTop="250" bgColor="#f1f1f1">
+			<view class="demo__bar"><text class="demo__bar-text">S11 超长文案：这是一段用来观察吸顶容器是否会限制内容换行的超长文案，超长文案继续重复直到撑满整行并触发换行，本仓未给本件任何宽高与截断声明（参考实现同形），文字应正常换行而容器随内容长高。</text></view>
+		</cu-sticky>
+		<view class="demo__fill"><text class="demo__fill-text">填充 11</text></view>
+
+		<cu-sticky :offsetTop="0">
+			<view class="demo__bar"><text class="demo__bar-text">S12 嵌套：外层 sticky（top 0），内层再套一个 sticky</text></view>
+			<cu-sticky :offsetTop="60" bgColor="#cce6ff">
+				<view class="demo__bar"><text class="demo__bar-text">S12-in 内层 sticky top:120rpx（App 端嵌套 sticky 的包含块语义未实测 → 只登记现象）</text></view>
+			</cu-sticky>
+		</cu-sticky>
+		<view class="demo__fill"><text class="demo__fill-text">填充 12</text></view>
+
+		<cu-sticky :offsetTop="400">
+			<view class="demo__bar"><text class="demo__bar-text">S13 offsetTop=400 → 800rpx：本行用来确认 top 超过视口一半时的表现，且它应比 S1~S11 都低</text></view>
+		</cu-sticky>
+		<view class="demo__fill"><text class="demo__fill-text">填充 13：本页末尾。若整页滚到底仍看不到任何一条粘住 → position:sticky 在 App 端不成立（T2-D11 首要真机验证项，cu-index-anchor 同案）</text></view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的吸顶：top 与 bottom 为数字（px 语义乘 2）、zIndex 为数字；吸附行为依赖父级为滚动容器，包进卡片就失去参照。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-sticky demo：本件零事件 → script 段只有页面侧样式对象
+	// customStyle 传对象：同 pages/base/cu-input.uvue:169 的先例（只用尺寸类声明，页侧同样不落 hex）
+	const boxStyle: UTSJSONObject = { 'padding-left': '20rpx', 'padding-right': '20rpx' }
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+	.demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin: 16rpx 24rpx;
+		padding: 20rpx;
+		background-color: $cu-bg-surface;
+		border-radius: $cu-radius-base;
+	}
+
+
+
+	/* 吸顶条的内容位：底色一律由组件的 bgColor prop 给，页面侧不再刷底，免得看不出 prop 的作用；
+	   另给四边发丝描边（红线 4：App 端单边必须四边宽度都显式写出），避免「透明底 + 无框」看不出盒子边界 */
+	.demo__bar {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: $cu-space-sm;
+		flex-shrink: 0;
+		border-style: solid;
+		border-top-width: 1px;
+		border-right-width: 1px;
+		border-bottom-width: 1px;
+		border-left-width: 1px;
+		border-color: $cu-border-base;
+	}
+
+	.demo__bar-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	/* 填充块：给吸顶提供可滚距离 */
+	.demo__fill {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		height: 300rpx;
+		padding: $cu-space-base;
+		flex-shrink: 0;
+		background-color: $cu-bg-grey-light;
+	}
+
+	.demo__fill-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	/* 传给 customClass 的覆写类：与组件同特异性，靠使用者侧写在后覆盖 */
+	.demo__custom-sticky {
+		border-radius: $cu-radius-lg;
+	}
+</style>

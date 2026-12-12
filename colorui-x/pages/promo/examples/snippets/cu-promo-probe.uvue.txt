@@ -1,0 +1,46 @@
+<!-- cu-promo-probe：R0 临时探针件，只用于验证单件包目录层级与字段映射，不进 26 件清单。 -->
+<template>
+	<view class="page">
+		<text class="page__readout">最近一次 click：{{ readout }}</text>
+		<cu-promo-probe :items="items" :fieldMapping="mapping" @click="onClick">
+			<template #tag>
+				<text class="page__tag">具名插槽 tag 替换</text>
+			</template>
+		</cu-promo-probe>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// 示例只演示数据与事件形态；click 载荷类型见本包 types.uts 的 PromoClickPayload。
+	import { ref } from 'vue'
+
+	const items: UTSJSONObject[] = [
+		{ a: { b: '嵌套值' }, list: ['列表首项'], name: '默认名', goodsName: '覆盖名', price: '19.9' }
+	]
+	const mapping: UTSJSONObject = { name: 'goodsName' }
+	const readout = ref('未点击')
+
+	function onClick(payload: any): void {
+		const item = payload.item as UTSJSONObject
+		readout.value = 'index=' + payload.index + ' · item.name=' + (item['name'] as string)
+	}
+</script>
+
+<style lang="scss" scoped>
+	.page {
+		display: flex;
+		flex-direction: column;
+		padding: 24rpx;
+	}
+
+	.page__readout {
+		margin-bottom: 16rpx;
+		font-size: 26rpx;
+		color: #0081ff;
+	}
+
+	.page__tag {
+		font-size: 24rpx;
+		color: #f37b1d;
+	}
+</style>

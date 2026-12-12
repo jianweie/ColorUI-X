@@ -1,0 +1,295 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" direction="vertical" style="flex: 1">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">轮播</text>
+				<text class="demo__sub">图片轮播，含卡片档与 full 铺满档</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-swiper</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-swiper :list="strList"></cu-swiper>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">不显示指示器、自动播放、高度 130、圆角 4。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">指示器</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-swiper :list="strList" :indicator="true" indicatorMode="line"></cu-swiper>
+					<view class="cux-sec__gap"></view>
+					<cu-swiper :list="strList" :indicator="true" indicatorMode="dot" :autoplay="false"></cu-swiper>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">开启指示器，线形与圆点两种形态。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">指示器颜色</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-swiper :list="strList" :indicator="true" indicatorActiveColor="red" indicatorInactiveColor="gray" indicatorMode="dot"></cu-swiper>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">默认是白与半透明白，压在浅底上不可见，故需覆写。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">循环 / 间隔</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-swiper :list="strList" :circular="true" :interval="1000" :duration="100" :indicator="true"></cu-swiper>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">循环播放，间隔 1000、时长 100。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">当前页</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-swiper :list="strList" :current="0" :indicator="true" :autoplay="false"></cu-swiper>
+					<view class="cux-sec__gap"></view>
+					<cu-swiper :list="strList" :current="2" :indicator="true" :autoplay="false"></cu-swiper>
+					<view class="cux-sec__gap"></view>
+					<cu-swiper :list="strList" :current="9" :indicator="true" :autoplay="false"></cu-swiper>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">取 0、2、越界 9 三种；组件只把它透传给内置轮播。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">空列表</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-swiper :list="emptyList" :indicator="true"></cu-swiper>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">列表长度为 0、指示器长度也为 0，不应崩。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">尺寸 / 底色</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-swiper :list="strList" :height="200" :radius="0" :indicator="true" indicatorActiveColor="red" indicatorInactiveColor="gray"></cu-swiper>
+					<view class="cux-sec__gap"></view>
+					<cu-swiper :list="strList" :height="60" :radius="40" bgColor="olive" :indicator="true"></cu-swiper>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">两种形态：高度 200 圆角 0 是通栏，高度 60 圆角 40。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">加载态</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-swiper :list="strList" :loading="true" :height="120"></cu-swiper>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">loading 为真时本仓退化为同尺寸的空占位块。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">对象项</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-swiper :list="objList" :showTitle="true" :height="180" :autoplay="false" :indicator="true"></cu-swiper>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">用 keyName 取地址、显示标题；超长标题同框验证，此时指示器不显示。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+					<text class="demo__section__title cux-sec__t">定位 / 事件</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-swiper :list="strList" :indicator="true" indicatorStyle="bottom:20rpx;left:20rpx" @change="onChange" @click="onItemClick"></cu-swiper>
+					<view class="cux-sec__gap"></view>
+					<text class="swp__log">{{ changeLog }}</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">indicatorStyle 可传底边或左右定位串；附点击与切换两个事件。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">11</text></view>
+					<text class="demo__section__title cux-sec__t">铺满</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<text class="swp__sub">台账 4 的落点：App-Android 下 image 节点用 aspectFill 模式时一拿到显式宽，内置 swiper 就不分页（8 页探针，见 cu-swiper.uvue 的 __image 注）。所以默认档只能「分页正常 + 图片占内容宽 76.6%」，铺满走 full，代价是 mode 被组件接管成 scaleToFill（不保比例）。</text>
+					<view class="cux-sec__gap"></view>
+					<cu-swiper :list="strList" :indicator="true" :autoplay="false" :height="180"></cu-swiper>
+					<view class="cux-sec__gap"></view>
+					<cu-swiper :list="strList" :indicator="true" :autoplay="false" :height="180" :full="true"></cu-swiper>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">full 是本仓扩展项，非参考实现契约：默认不铺满，为真才铺满。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">12</text></view>
+					<text class="demo__section__title cux-sec__t">图片模式</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-swiper :list="srcKeyList" keyName="src" :indicator="true" :autoplay="false" :height="180"></cu-swiper>
+					<view class="cux-sec__gap"></view>
+					<cu-swiper :list="strList" imgMode="scaleToFill" :indicator="true" :autoplay="false" :height="180"></cu-swiper>
+					<view class="cux-sec__gap"></view>
+					<cu-swiper :list="strList" imgMode="aspectFill" :indicator="true" :autoplay="false" :height="180"></cu-swiper>
+					<view class="cux-sec__gap"></view>
+					<text class="swp__sub">判据：第一件对象键是 src、keyName 也传 'src' ⇒ 图能显示且分页正常（对照第 9 节的默认键名 url）；后两件同一张图在 scaleToFill 下铺满格、aspectFill 下按比例裁切（默认档即 aspectFill；full=true 时组件会强制接管为 scaleToFill，见第 11 节）。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">keyName 传 src 作地址键，缩放模式两档。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">13</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">静态图只用本仓唯一资源 /static/logo.png（不引外网）；传色只用 CSS 具名色，避开 #hex 闸；height/radius 沿用参考实现 px 档（组件内 ×2 落 rpx）</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-swiper demo：覆盖 cu-swiper 契约里的既有 props + 本仓扩展项 `full`（第 11 节），不扩其他面
+	// ⚠ 需编译验证：Array<any> 声明 + 对象字面量入列，是本仓第一处 Array 型 props 用法
+	const strList: Array<any> = ['/static/logo.png', '/static/logo.png', '/static/logo.png']
+	const emptyList: Array<any> = []
+	const srcKeyList: Array<any> = [
+		{ src: '/static/logo.png' } as UTSJSONObject,
+		{ src: '/static/logo.png' } as UTSJSONObject
+	]
+	const objList: Array<any> = [
+		{ url: '/static/logo.png', title: '对象项标题一（keyName 默认 url）' } as UTSJSONObject,
+		{ url: '/static/logo.png', title: '超长标题验证：这是一段刻意写长的标题文案，用来观察标题条在窄高轮播里的换行与遮挡表现' } as UTSJSONObject
+	]
+
+	const changeLog = ref<string>('change / click 事件日志待触发')
+
+	// 事件参数类型名取证：builtin-dts/uniappx/.../types/native/UniSwiperChangeEvent.d.ts；载荷是组件回传的参考实现 e.detail 形态
+	function onChange(detail: UniSwiperChangeEventDetail) {
+		changeLog.value = 'change: current=' + detail.current + ' source=' + detail.source
+	}
+
+	function onItemClick(index: number) {
+		changeLog.value = 'click: index=' + index
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+	.swp__sub {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+
+
+	/* 轮播之间的竖向间距：子项在列向容器里默认不收缩，这里只给下外距 */
+	.swp__log {
+		margin-top: $cu-space-sm;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+</style>

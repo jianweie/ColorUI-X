@@ -1,0 +1,101 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "BingoDrawRequest / BingoDrawResponse",
+	"description": "POST /api/bingo/draw 的请求与响应。code 为 0 表示成功，其余取值见错误码表。",
+	"oneOf": [
+		{
+			"$ref": "#/$defs/request"
+		},
+		{
+			"$ref": "#/$defs/response"
+		}
+	],
+	"$defs": {
+		"prize": {
+			"type": "object",
+			"required": ["id", "name", "image", "color"],
+			"additionalProperties": false,
+			"properties": {
+				"id": {
+					"type": "string",
+					"minLength": 1
+				},
+				"name": {
+					"type": "string",
+					"minLength": 1
+				},
+				"image": {
+					"type": "string"
+				},
+				"color": {
+					"type": "string",
+					"pattern": "^#[0-9a-fA-F]{6}$"
+				}
+			}
+		},
+		"request": {
+			"type": "object",
+			"required": ["activityId", "userId", "idempotencyKey", "clientTime"],
+			"additionalProperties": false,
+			"properties": {
+				"activityId": {
+					"type": "string",
+					"minLength": 1
+				},
+				"userId": {
+					"type": "string",
+					"minLength": 1
+				},
+				"idempotencyKey": {
+					"type": "string",
+					"minLength": 1,
+					"description": "客户端生成；重试必须复用同一值"
+				},
+				"clientTime": {
+					"type": "string",
+					"format": "date-time"
+				}
+			}
+		},
+		"response": {
+			"type": "object",
+			"required": ["code", "message", "requestId", "prizeId", "prizeIndex", "prize", "remainingChances"],
+			"additionalProperties": false,
+			"properties": {
+				"code": {
+					"type": "integer",
+					"enum": [0, 1001, 1002, 1003, 1004, 1005, 1006, 5000]
+				},
+				"message": {
+					"type": "string"
+				},
+				"requestId": {
+					"type": "string",
+					"minLength": 1
+				},
+				"prizeId": {
+					"type": "string"
+				},
+				"prizeIndex": {
+					"type": "integer",
+					"minimum": -1,
+					"description": "对应本次 activity.prizes 的下标；无奖品时为 -1"
+				},
+				"prize": {
+					"anyOf": [
+						{
+							"$ref": "#/$defs/prize"
+						},
+						{
+							"type": "null"
+						}
+					]
+				},
+				"remainingChances": {
+					"type": "integer",
+					"minimum": 0
+				}
+			}
+		}
+	}
+}

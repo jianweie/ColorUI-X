@@ -1,0 +1,15 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/qa.schema.json",
+	"title": "ShopQa",
+	"type": "object",
+	"required": ["goodsId", "questions", "total", "hasMore", "canAsk"],
+	"additionalProperties": false,
+	"properties": {
+		"goodsId": { "type": "string", "maxLength": 64 },
+		"questions": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/ShopQaQuestion" } },
+		"total": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"hasMore": { "type": "boolean" },
+		"canAsk": { "type": "boolean" }
+	}
+}

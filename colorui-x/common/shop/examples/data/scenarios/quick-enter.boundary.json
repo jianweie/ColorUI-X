@@ -1,0 +1,66 @@
+[
+	{
+		"id": "quick-1",
+		"title": "领券中心 每日十点开抢 满减券 折扣券 品类券 新人专享券 会员专属券 全部可叠加使用 错过再等一天",
+		"iconUrl": "https://picsum.photos/seed/quick-1-boundary/80/80",
+		"url": "/pages/shop/coupon",
+		"badge": "HOT🔥",
+		"groupIndex": 1
+	},
+	{
+		"id": "quick-2",
+		"title": "Flash Sale Today Only Limited Stock",
+		"iconUrl": "https://picsum.photos/seed/quick-2-boundary/80/80",
+		"url": "/pages/shop/goods-card",
+		"badge": "",
+		"groupIndex": 1
+	},
+	{
+		"id": "quick-3",
+		"title": "会员专区",
+		"iconUrl": "https://picsum.photos/seed/quick-3-boundary/80/80",
+		"url": "/pages/shop/ecard",
+		"badge": "会员",
+		"groupIndex": 2
+	},
+	{
+		"id": "quick-4",
+		"title": "售后助手",
+		"iconUrl": "https://picsum.photos/seed/quick-4-boundary/80/80",
+		"url": "/pages/shop/result-page",
+		"badge": "",
+		"groupIndex": 2
+	},
+	{
+		"id": "quick-5",
+		"title": "每日签到",
+		"iconUrl": "https://picsum.photos/seed/quick-5-boundary/80/80",
+		"url": "/pages/shop/amount-summary",
+		"badge": "签到",
+		"groupIndex": 3
+	},
+	{
+		"id": "quick-6",
+		"title": "积分商城",
+		"iconUrl": "https://picsum.photos/seed/quick-6-boundary/80/80",
+		"url": "/pages/shop/price-block",
+		"badge": "",
+		"groupIndex": 3
+	},
+	{
+		"id": "quick-7",
+		"title": "限时秒杀",
+		"iconUrl": "https://picsum.photos/seed/quick-7-boundary/80/80",
+		"url": "/pages/shop/quick-enter",
+		"badge": "秒杀",
+		"groupIndex": 4
+	},
+	{
+		"id": "quick-8",
+		"title": "帮助中心",
+		"iconUrl": "https://picsum.photos/seed/quick-8-boundary/80/80",
+		"url": "/pages/shop/agreement-check",
+		"badge": "",
+		"groupIndex": 4
+	}
+]

@@ -1,0 +1,130 @@
+// 点路径取值 / 映射覆盖 / 空值转换。26 件共用，单件包不 import 全量包，故本文件零 import。
+// 括号取值先例：cu-tabs.uvue:79-92（UTSJSONObject 实例没有键枚举方法，item[key] 与 item['disabled'] 可用）。
+// 下标取值与 typeof 三型分支先例：cu-cascader.uvue:120-175。
+
+// 普通字段名允许的字符：ASCII 字母、数字、下划线、美元符、连字符；其余字符一律判路径非法。
+const PROMO_NAME_CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_$-'
+const PROMO_DIGITS = '0123456789'
+
+// 路径文法：普通 token 以 . 分隔；[数字] 只能跟在普通 token 或另一个下标之后。
+// 非法路径返回 null 而不抛错，调用方按「取不到」处理。
+// justClosedIndex 用于区分「刚闭合下标」和「空 token」：前者后面可以接 . 或另一个下标。
+function promoPathTokens(path: string): string[] | null {
+	if (path == '') { return null }
+	const tokens: string[] = []
+	let cur = ''
+	let i = 0
+	let justClosedIndex = false
+	while (i < path.length) {
+		const c = path.charAt(i)
+		if (c == '.') {
+			if (justClosedIndex) {
+				justClosedIndex = false
+				i++
+				continue
+			}
+			if (cur == '') { return null }
+			tokens.push(cur)
+			cur = ''
+			i++
+			continue
+		}
+		if (c == '[') {
+			if (justClosedIndex) {
+				// a[0][1]：下标接下标，合法。
+			} else if (cur != '') {
+				tokens.push(cur)
+				cur = ''
+			} else {
+				// 根节点不按数组下标取；也不允许 a.[0] 这类写法。
+				return null
+			}
+			let j = i + 1
+			let digits = ''
+			while (j < path.length) {
+				const d = path.charAt(j)
+				if (d == ']') { break }
+				if (PROMO_DIGITS.indexOf(d) < 0) { return null }
+				digits = digits + d
+				j++
+			}
+			if (j >= path.length || digits == '') { return null }
+			tokens.push('[' + digits + ']')
+			justClosedIndex = true
+			i = j + 1
+			continue
+		}
+		if (c == ']') { return null }
+		if (PROMO_NAME_CHARS.indexOf(c) < 0) { return null }
+		if (justClosedIndex) { return null }
+		cur = cur + c
+		i++
+	}
+	if (cur != '') {
+		tokens.push(cur)
+	} else if (!justClosedIndex) {
+		return null
+	}
+	if (tokens.length == 0) { return null }
+	return tokens
+}
+
+export function promoPick(item: UTSJSONObject, path: string): any | null {
+	const tokens = promoPathTokens(path)
+	if (tokens == null) { return null }
+	const list = tokens as string[]
+	let cur: any | null = item
+	for (let t = 0; t < list.length; t++) {
+		if (cur == null) { return null }
+		if (typeof cur != 'object') { return null }
+		const tk = list[t]
+		if (tk.substring(0, 1) == '[') {
+			const idx = parseInt(tk.substring(1, tk.length - 1))
+			const arr = cur as Array<any>
+			if (idx < 0 || idx >= arr.length) { return null }
+			cur = arr[idx]
+		} else {
+			const obj = cur as UTSJSONObject
+			cur = obj[tk]
+		}
+	}
+	// 归一化：UTS 侧缺键即 null；Node 替身下缺键是 undefined，一并按 null 返回。
+	if (cur == null) { return null }
+	return cur
+}
+
+export function promoField(item: UTSJSONObject, overrides: UTSJSONObject, key: string, fallbacks: string[]): any | null {
+	const ov = overrides[key]
+	if (typeof ov == 'string') {
+		const hit = promoPick(item, ov as string)
+		if (hit != null) { return hit }
+	}
+	for (let i = 0; i < fallbacks.length; i++) {
+		const hit = promoPick(item, fallbacks[i])
+		if (hit != null) { return hit }
+	}
+	return null
+}
+
+export function promoText(v: any | null, fallback: string): string {
+	if (v == null) { return fallback }
+	if (typeof v == 'string') { return v as string }
+	if (typeof v == 'number' || typeof v == 'boolean') { return '' + v }
+	return fallback
+}
+
+export function promoNumber(v: any | null, fallback: number): number {
+	if (typeof v == 'number') {
+		const n = v as number
+		// NaN 与 ±Infinity 都满足 n - n != 0（NaN != 0 为真）；有限值必为 0。
+		if (isNaN(n)) { return fallback }
+		if (n - n != 0) { return fallback }
+		return n
+	}
+	if (typeof v == 'string') {
+		const n = parseFloat(v as string)
+		if (isNaN(n)) { return fallback }
+		return n
+	}
+	return fallback
+}

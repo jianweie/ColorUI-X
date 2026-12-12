@@ -1,0 +1,39 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/invoice.schema.json",
+	"title": "ShopInvoice",
+	"type": "object",
+	"required": [
+		"id",
+		"orderId",
+		"type",
+		"titleType",
+		"title",
+		"taxNo",
+		"amountFen",
+		"invoiceNo",
+		"invoiceCode",
+		"status",
+		"email",
+		"issuedAt",
+		"rejectReason",
+		"downloadUrl"
+	],
+	"additionalProperties": false,
+	"properties": {
+		"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+		"orderId": { "type": "string", "maxLength": 64 },
+		"type": { "type": "string", "enum": ["normal", "special"] },
+		"titleType": { "type": "string", "enum": ["personal", "company"] },
+		"title": { "type": "string", "maxLength": 120 },
+		"taxNo": { "type": "string", "maxLength": 40 },
+		"amountFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"invoiceNo": { "type": "string", "maxLength": 40 },
+		"invoiceCode": { "type": "string", "maxLength": 40 },
+		"status": { "type": "string", "enum": ["pending", "issued", "rejected"] },
+		"email": { "type": "string", "maxLength": 120 },
+		"issuedAt": { "type": "string", "maxLength": 40 },
+		"rejectReason": { "type": "string", "maxLength": 200 },
+		"downloadUrl": { "type": "string", "maxLength": 500 }
+	}
+}

@@ -1,0 +1,272 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<view class="cu-shop-points-row__main">
+			<view class="cu-shop-points-row__left">
+				<view class="cu-shop-points-row__title-row">
+					<text class="cu-shop-points-row__title">{{ titleText }}</text>
+					<view v-if="props.showDetail" class="cu-shop-points-row__rule"
+						hover-class="cu-shop-points-row__rule--hover" @tap="onDetailTap">
+						<text class="cu-shop-points-row__rule-t">{{ ruleText }}</text>
+					</view>
+				</view>
+				<text :class="subClass">{{ subtitleText }}</text>
+			</view>
+			<cu-switch :value="props.enabled" :disabled="rowDisabled" @change="onSwitchChange"></cu-switch>
+		</view>
+		<view v-if="props.enabled && !rowDisabled" class="cu-shop-points-row__panel">
+			<view class="cu-shop-points-row__input-row">
+				<input class="cu-shop-points-row__input" v-model="inputValue" type="number" />
+				<text class="cu-shop-points-row__unit">{{ unitText }}</text>
+				<text class="cu-shop-points-row__deduct">{{ deductText }}</text>
+			</view>
+			<text v-if="overLimit" class="cu-shop-points-row__tip">{{ tipText }}</text>
+		</view>
+		<view class="cu-shop-points-row__extra">
+			<slot name="extra"></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-points-row —— 积分抵扣行（R4-2，方案 §6.3）。
+	// 契约：6 条数据 props + 4 条 mixin；事件 update:enabled / update:points / clickDetail；插槽 extra。
+	// 抵扣金额 deductFen 由宿主按汇率换算后传入，组件不做汇率；输入超上限夹到上限并提示；
+	// availablePoints=0 时整行禁用；开关关闭保留上次积分值。不请求接口、不持久化、不弹 toast。
+	import CuSwitch from '@/uni_modules/colorui-x/components/cu-switch/cu-switch.uvue'
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+
+	const props = defineProps({
+		availablePoints: { type: Number, default: 0 },
+		points: { type: Number, default: 0 },
+		maxPoints: { type: Number, default: 0 },
+		deductFen: { type: Number, default: 0 },
+		enabled: { type: Boolean, default: false },
+		showDetail: { type: Boolean, default: true },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['update:enabled', 'update:points', 'clickDetail'])
+
+	const inputValue = ref<string>(props.points.toString())
+	const overLimit = ref<boolean>(false)
+	let rewriting = false
+
+	watch((): number => props.points, (val: number) => {
+		const text = val.toString()
+		if (inputValue.value != text) {
+			rewriting = true
+			inputValue.value = text
+		}
+	})
+
+	const capPoints = computed((): number => props.maxPoints > 0 ? props.maxPoints : props.availablePoints)
+
+	const rowDisabled = computed((): boolean => props.availablePoints <= 0)
+
+	const titleText = computed((): string => cuShopT('shop.pointsRow.title'))
+
+	const ruleText = computed((): string => cuShopT('shop.pointsRow.rule'))
+
+	const unitText = computed((): string => cuShopT('shop.pointsRow.unit'))
+
+	const subtitleText = computed((): string => {
+		if (rowDisabled.value) {
+			return cuShopT('shop.pointsRow.none')
+		}
+		if (props.enabled) {
+			return cuShopTf('shop.pointsRow.maxTip', 'n', capPoints.value.toString())
+		}
+		return cuShopTf('shop.pointsRow.available', 'n', props.availablePoints.toString())
+	})
+
+	const deductText = computed((): string => {
+		return cuShopTf('shop.pointsRow.deduct', 'n', formatFen(props.deductFen, true, shopCurrencySymbol.value))
+	})
+
+	const tipText = computed((): string => cuShopTf('shop.pointsRow.overLimit', 'n', capPoints.value.toString()))
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-points-row'
+		if (rowDisabled.value) {
+			cls += ' cu-shop-points-row--disabled'
+		}
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	const subClass = computed((): string => {
+		let cls = 'cu-shop-points-row__sub'
+		if (rowDisabled.value) {
+			cls += ' cu-shop-points-row__sub--disabled'
+		}
+		return cls
+	})
+
+	watch((): string => inputValue.value, (val: string) => {
+		if (rewriting) {
+			rewriting = false
+			return
+		}
+		let digits = ''
+		for (let i = 0; i < val.length; i++) {
+			const ch = val.charAt(i)
+			if (ch >= '0' && ch <= '9') {
+				digits = digits + ch
+			}
+		}
+		let parsed = 0
+		if (digits != '') {
+			const n = parseInt(digits)
+			if (!isNaN(n)) {
+				parsed = n
+			}
+		}
+		if (parsed > capPoints.value) {
+			overLimit.value = true
+			rewriting = true
+			inputValue.value = capPoints.value.toString()
+			emit('update:points', capPoints.value)
+			return
+		}
+		overLimit.value = false
+		if (parsed != props.points) {
+			emit('update:points', parsed)
+		}
+	})
+
+	function onSwitchChange(checked: boolean): void {
+		if (rowDisabled.value) {
+			return
+		}
+		emit('update:enabled', checked)
+	}
+
+	function onDetailTap(): void {
+		emit('clickDetail')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-points-row {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-sm;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-points-row__main {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.cu-shop-points-row__left {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+	}
+
+	.cu-shop-points-row__title-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-points-row__title {
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-points-row__rule {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-left: $shop-space-xs;
+		padding-left: 8rpx;
+		padding-right: 8rpx;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $shop-border-base;
+		border-radius: $shop-radius-base;
+	}
+
+	.cu-shop-points-row__rule--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-points-row__rule-t {
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-points-row__sub {
+		margin-top: 4rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-points-row__sub--disabled {
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-points-row__panel {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-xs;
+		padding: $shop-space-xs;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-points-row__input-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-points-row__input {
+		width: 180rpx;
+		height: 56rpx;
+		padding-left: $shop-space-xs;
+		padding-right: $shop-space-xs;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-surface;
+		font-size: $shop-font-sm;
+		color: $shop-text-main;
+		text-align: right;
+	}
+
+	.cu-shop-points-row__unit {
+		margin-left: 8rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-points-row__deduct {
+		flex: 1;
+		text-align: right;
+		font-size: $shop-font-sm;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-points-row__tip {
+		margin-top: 8rpx;
+		font-size: $shop-font-xs;
+		color: $shop-color-warning;
+	}
+
+	.cu-shop-points-row__extra {
+		display: flex;
+		flex-direction: column;
+	}
+</style>

@@ -1,0 +1,12 @@
+{
+	"id": "",
+	"orderId": "",
+	"amountFen": 0,
+	"status": "",
+	"methods": [],
+	"selectedMethod": "",
+	"balanceFen": 0,
+	"isAgreementChecked": false,
+	"paidAt": "",
+	"transactionNo": ""
+}

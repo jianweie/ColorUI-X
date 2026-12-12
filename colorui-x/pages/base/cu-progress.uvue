@@ -1,0 +1,180 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">进度条</text>
+				<text class="demo__sub">线性进度与颜色档</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-progress</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">尺寸</text>
+					<text class="cux-sec__n">5 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-progress :percentage="60"></cu-progress>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__gapv"></view>
+					<view class="cux-sec__gap"></view>
+					<cu-progress :percentage="60" size="sm"></cu-progress>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__gapv"></view>
+					<view class="cux-sec__gap"></view>
+					<cu-progress :percentage="60" size="xs"></cu-progress>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">三档：裸态 28upx、sm 20upx、xs 10upx。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">进度值</text>
+					<text class="cux-sec__n">13 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-progress :percentage="0"></cu-progress>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__gapv"></view>
+					<view class="cux-sec__gap"></view>
+					<cu-progress :percentage="5"></cu-progress>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__gapv"></view>
+					<view class="cux-sec__gap"></view>
+					<cu-progress :percentage="10"></cu-progress>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__gapv"></view>
+					<view class="cux-sec__gap"></view>
+					<cu-progress :percentage="50" activeColor="#e54d42"></cu-progress>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__gapv"></view>
+					<view class="cux-sec__gap"></view>
+					<cu-progress :percentage="100" activeColor="#0081ff"></cu-progress>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__gapv"></view>
+					<view class="cux-sec__gap"></view>
+					<cu-progress :percentage="-20"></cu-progress>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__gapv"></view>
+					<view class="cux-sec__gap"></view>
+					<cu-progress :percentage="130"></cu-progress>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">0、5（小于 10 不显示文字）、10、50、100，以及越界的 -20 与 130 钳到 0-100。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">隐藏文字</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-progress :percentage="75" :showText="false" activeColor="#f37b1d"></cu-progress>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">showText=false 时条内不渲染文字节点。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">自定义色</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-progress :percentage="40" activeColor="#9c26b0" inactiveColor="#ebd4ef"></cu-progress>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__gapv"></view>
+					<view class="cux-sec__gap"></view>
+					<cu-progress :percentage="80" activeColor="linear-gradient(to right, #f43f3b, #ec008c)"></cu-progress>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">activeColor 与 inactiveColor 全走内联；渐变只认关键字方向，不接收角度值。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">推进动效</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<!-- @tap 绑在原生 view 上（编码基线 §8.1 实测形态）；绑自定义组件标签的事件透传本仓未实测 → 不冒险 -->
+					<view @tap="onStep">
+						<cu-progress :percentage="val" activeColor="#1cbbb4"></cu-progress>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">点按 +15 观察宽度 0.6 秒 ease 过渡，属真机待验项。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的进度条：size 三档、percentage 为数字（越界钳到 0-100）、showText 为布尔、两个色值为任意 CSS 色值；无事件。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-progress demo 页 —— 波次 2 F1 批；@tap 为已实测可用事件（docs/03-规则与台账/编码基线.md §8.1）
+	const val = ref(0)
+
+	function onStep() {
+		let n = val.value + 15
+		if (n > 100) { n = 0 }
+		val.value = n
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.demo__gapv {
+		height: $cu-space-sm;
+	}
+
+</style>

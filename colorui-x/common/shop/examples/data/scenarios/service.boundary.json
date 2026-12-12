@@ -1,0 +1,11 @@
+{
+	"id": "service-3001-boundary",
+	"type": "phone",
+	"name": "南山田舍旗舰店电话客服中心（售前咨询与售后处理专线）",
+	"avatar": "https://picsum.photos/seed/service-3001-boundary/80/80",
+	"phone": "400-000-0000",
+	"isOnline": false,
+	"workTime": "09:00–21:00（周一至周日，节假日不休）",
+	"queueTip": "当前排队十二人，预计等待三到五分钟，高峰期可能更久，请先留言并留下联系电话，客服上线后会第一时间回复；Peak hours may take longer, please leave a message and we will reply as soon as possible 🕘",
+	"rating": 5
+}

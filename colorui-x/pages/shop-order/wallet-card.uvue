@@ -1,0 +1,272 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认余额</text></view>
+					<view class="shop-demo__btn" @tap="applyZero"><text class="shop-demo__btn-t">零余额</text></view>
+					<view class="shop-demo__btn" @tap="applyFrozen"><text class="shop-demo__btn-t">有冻结</text></view>
+					<view class="shop-demo__btn" @tap="applyAllFrozen"><text class="shop-demo__btn-t">全额冻结</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（超大额）</text></view>
+					<view class="shop-demo__btn" @tap="applyError"><text class="shop-demo__btn-t">错误零值</text></view>
+					<view class="shop-demo__btn" @tap="applyLoading"><text class="shop-demo__btn-t">加载中</text></view>
+					<view class="shop-demo__btn" @tap="applyNoRecharge"><text class="shop-demo__btn-t">隐藏充值</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyNoDetail"><text class="shop-demo__btn-t">隐藏明细</text></view>
+					<view class="shop-demo__btn" @tap="applySlot"><text class="shop-demo__btn-t">extra / footer 插槽</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">balanceFen / frozenFen 取 mockWallet() 的深拷贝再改字段（fixture 默认 balanceFen=500000、frozenFen=0）；零余额、有冻结、全额冻结、边界、错误零值五档全部页内改数（台账 219：点号扁平 key 在 H5 与微信取不到，故不走 mockWalletEmpty / mockWalletError）。金额显示只走 utils/price.uts 的 formatFen，本页不预格式化。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">「充值」发 recharge、「余额明细」发 click-detail，两件都无载荷；组件不接支付、不跳页、不请求接口。balanceFen 为 0 时充值按钮是实心主按钮（type=primary），大于 0 时降为描边（type=warning + plain），冻结金额大于 0 才出冻结说明行；showRecharge / showDetail 只控按钮显隐；loading=true 时只把金额、冻结、操作三行换成加载态，卡头与 footer 插槽照常渲染。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-wallet-card v-if="!slotsOn" :balanceFen="balanceFen" :frozenFen="frozenFen"
+						:showRecharge="showRecharge" :showDetail="showDetail" :loading="loading" @recharge="onRecharge"
+						@click-detail="onClickDetail" />
+					<cu-shop-wallet-card v-else :balanceFen="balanceFen" :frozenFen="frozenFen" :showRecharge="true"
+						:showDetail="true" :loading="false" @recharge="onRecharge" @click-detail="onClickDetail">
+						<template #extra>
+							<view class="shop-demo__slot" @tap="onSlotExtra">
+								<text class="shop-demo__slot-t">extra 插槽：提现规则</text>
+							</view>
+						</template>
+						<template #footer>
+							<view class="shop-demo__slot" @tap="onSlotFooter">
+								<text class="shop-demo__slot-t">footer 插槽：对账单有疑问请联系客服</text>
+							</view>
+						</template>
+					</cu-shop-wallet-card>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R11-2 演示页：wallet-card（默认余额 / 零余额 / 有冻结 / 全额冻结 / 边界 / 错误零值 / 加载中 / 隐藏充值 / 隐藏明细 / 插槽 / 暗黑 / 品牌色）。
+	// balanceFen 与 frozenFen 是分开的两个数：冻结行只在 frozenFen>0 时出现；充值按钮的主/次级由 balanceFen 是否为 0 决定。
+	// ShopWallet 的 updatedAt / canWithdraw / withdrawTip 不在本件 props 内，本页不传、组件不渲染。
+	import CuShopWalletCard from '@/pages/shop-order/components/cu-shop-wallet-card/cu-shop-wallet-card.uvue'
+	import { mockWallet } from '@/common/shop/examples/mock/index.uts'
+
+	const baseWallet = mockWallet()
+
+	function baseBalance(): number {
+		return baseWallet.getNumber('balanceFen', 0)
+	}
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const balanceFen = ref<number>(baseBalance())
+	const frozenFen = ref<number>(0)
+	const showRecharge = ref<boolean>(true)
+	const showDetail = ref<boolean>(true)
+	const loading = ref<boolean>(false)
+	const slotsOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		balanceFen.value = baseBalance()
+		frozenFen.value = 0
+		showRecharge.value = true
+		showDetail.value = true
+		loading.value = false
+		slotsOn.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认余额（¥5,000.00，无冻结，充值为描边次按钮）'
+	}
+
+	function applyZero(): void {
+		resetAll()
+		balanceFen.value = 0
+		echoText.value = '档位：零余额（充值改实心主按钮）'
+	}
+
+	function applyFrozen(): void {
+		resetAll()
+		frozenFen.value = 12800
+		echoText.value = '档位：有冻结（余额 ¥5,000.00 + 冻结 ¥128.00 说明行）'
+	}
+
+	function applyAllFrozen(): void {
+		resetAll()
+		balanceFen.value = 0
+		frozenFen.value = 500000
+		echoText.value = '档位：全额冻结（余额 0 + 冻结 ¥5,000.00，充值仍是主按钮）'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		balanceFen.value = 99999999
+		frozenFen.value = 1
+		echoText.value = '档位：边界（¥999,999.99 千分位 + 冻结 ¥0.01）'
+	}
+
+	function applyError(): void {
+		resetAll()
+		balanceFen.value = 0
+		frozenFen.value = 0
+		showRecharge.value = false
+		showDetail.value = false
+		echoText.value = '档位：错误零值（两个按钮都关掉，只剩余额 0 与卡头）'
+	}
+
+	function applyLoading(): void {
+		resetAll()
+		loading.value = true
+		echoText.value = '档位：加载中（只换金额/冻结/操作三行，卡头仍在）'
+	}
+
+	function applyNoRecharge(): void {
+		resetAll()
+		showRecharge.value = false
+		echoText.value = '档位：隐藏充值（只剩明细按钮）'
+	}
+
+	function applyNoDetail(): void {
+		resetAll()
+		showDetail.value = false
+		echoText.value = '档位：隐藏明细（只剩充值按钮）'
+	}
+
+	function applySlot(): void {
+		resetAll()
+		slotsOn.value = true
+		echoText.value = '档位：extra / footer 插槽'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function onSlotExtra(): void {
+		echoText.value = 'extra 插槽：本页不跳提现规则'
+	}
+
+	function onSlotFooter(): void {
+		echoText.value = 'footer 插槽：本页不跳客服'
+	}
+
+	function onRecharge(): void {
+		echoText.value = 'recharge（无载荷，本页不接支付）'
+	}
+
+	function onClickDetail(): void {
+		echoText.value = 'click-detail（无载荷，本页不跳明细页）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__slot {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__slot-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

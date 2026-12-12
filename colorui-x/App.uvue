@@ -1,0 +1,75 @@
+<script setup lang="uts">
+	import { initTheme } from './uni_modules/colorui-x/store/theme.uts'
+	import { initLocale } from './uni_modules/colorui-x/store/locale.uts'
+
+	// #ifdef APP-ANDROID || APP-HARMONY
+	let firstBackTime = 0
+	// #endif
+
+	onLaunch(() => {
+		initTheme()
+		initLocale()
+		console.log('App Launch')
+	})
+
+	onAppShow(() => {
+		console.log('App Show')
+	})
+
+	onAppHide(() => {
+		console.log('App Hide')
+	})
+
+	// #ifdef APP-ANDROID || APP-HARMONY
+	onLastPageBackPress(() => {
+		console.log('App LastPageBackPress')
+		if (firstBackTime == 0) {
+			uni.showToast({
+				title: '再按一次退出应用',
+				position: 'bottom',
+			})
+			firstBackTime = Date.now()
+			setTimeout(() => {
+				firstBackTime = 0
+			}, 2000)
+		} else if (Date.now() - firstBackTime < 2000) {
+			firstBackTime = Date.now()
+			uni.exit()
+		}
+	})
+
+	onExit(() => {
+		console.log('App Exit')
+	})
+	// #endif
+
+	// 全局错误入口：未捕获异常至少进控制台，不再完全静默。
+	// onUnhandledRejection 不挂：HBuilderX 5.26 只在 App 接口里声明，全局函数编译报「找不到名称」（编译轮 103）。
+	onError((error: any) => {
+		console.error('App Error: ' + error)
+	})
+</script>
+
+<style lang="scss">
+	/* 全局样式装载：结构层 → 布局层 → 色彩层，顺序即层叠优先级（结构类在前、颜色类在后）。
+	   theme/animation.css 不在此装载：它的 12 个 animation-* 类与 cuIcon-spin 等 @keyframes 帧选择器
+	   会被 app-uvue-css 判为 `ERROR: Selector '0%' is not supported`（每条帧选择器 1 个 ERROR，全局装载实测 27 个），
+	   关键帧被编译器丢弃 ⇒ 该类即使装载也不会动。装载与否的取舍登记在 docs/03-规则与台账/组件登记册.md 的待裁定项。 */
+	@import './uni_modules/colorui-x/theme/base.css';
+	@import './uni_modules/colorui-x/theme/layout.css';
+	@import './uni_modules/colorui-x/theme/color.scss';
+	/* 主题变量层：只在父级 class 上声明 --cu-* 覆盖值（亮色兜底在 token.scss），无任何选择器形态风险 */
+	@import './uni_modules/colorui-x/theme/theme.css';
+	@import '@/pages/bingo/theme/bingo-theme.css';
+	/* 图标层：@font-face 注册自建 cu-icon.ttf 与 .cu-icon 的字族声明；296 条类名骨架零声明，只做名字契约 */
+	@import './uni_modules/colorui-x/theme/icon.css';
+
+	/*每个页面公共css */
+	.uni-row {
+		flex-direction: row;
+	}
+
+	.uni-column {
+		flex-direction: column;
+	}
+</style>

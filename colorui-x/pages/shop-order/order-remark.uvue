@@ -1,0 +1,257 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（打开）</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空备注</text></view>
+					<view class="shop-demo__btn" @tap="applyShortLimit"><text class="shop-demo__btn-t">字数上限 10</text></view>
+					<view class="shop-demo__btn" @tap="applyCustomText"><text class="shop-demo__btn-t">自定义标题 / 按钮</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyNoOverlayClose"><text class="shop-demo__btn-t">遮罩不可关闭</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">初始备注取 mockOrder() 的 remark（「放门口快递柜，别打电话」）；推荐标签为演示页字面量（参考实现 recommendTags 由宿主下发）。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">输入发 change（当前备注字符串）；点推荐标签把标签追加进备注并发 clickTag { tag, index, remark }；提交发 submit（当前备注字符串）；遮罩点击发 clickOverlay，关闭发 close，打开发 open。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-order-remark :show="show" :closeOnClickOverlay="closeOnClickOverlay" :maxLength="maxLength"
+						:placeholderText="placeholderText" :title="title" :tagTitle="tagTitle" :remark="remark"
+						:submitText="submitText" :recommendTags="recommendTags" @clickOverlay="onClickOverlay"
+						@close="onClose" @open="onOpen" @change="onChange" @clickTag="onClickTag" @submit="onSubmit">
+						<template #title>
+							<view v-if="slotOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">title 插槽：给商家留言</text>
+							</view>
+						</template>
+						<template #tagTitle>
+							<view v-if="slotOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">tagTitle 插槽：常用备注</text>
+							</view>
+						</template>
+					</cu-shop-order-remark>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R5-1 演示页：order-remark（默认 / 空备注 / 字数上限 / 自定义文案 / 遮罩不可关闭 / 插槽 / 暗黑 / 品牌色）。
+	// 初始备注只读 mockOrder()，标签为演示字面量，不改 mock 对象。
+	import CuShopOrderRemark from '@/pages/shop-order/components/cu-shop-order-remark/cu-shop-order-remark.uvue'
+	import { mockOrder } from '@/common/shop/examples/mock/index.uts'
+
+	const order = mockOrder()
+	const baseRemark = order.getString('remark', '')
+	const defaultTags: Array<any> = ['放门口快递柜', '别打电话', '需要发票', '周末送达']
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const show = ref<boolean>(false)
+	const closeOnClickOverlay = ref<boolean>(true)
+	const maxLength = ref<number>(50)
+	const placeholderText = ref<string>('')
+	const title = ref<string>('')
+	const tagTitle = ref<string>('')
+	const remark = ref<string>(baseRemark)
+	const submitText = ref<string>('')
+	const recommendTags = ref<Array<any>>(defaultTags)
+	const slotOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		closeOnClickOverlay.value = true
+		maxLength.value = 50
+		placeholderText.value = ''
+		title.value = ''
+		tagTitle.value = ''
+		remark.value = baseRemark
+		submitText.value = ''
+		recommendTags.value = defaultTags
+		slotOn.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		show.value = true
+		echoText.value = '档位：默认（remark=' + baseRemark + '）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		remark.value = ''
+		show.value = true
+		echoText.value = '档位：空备注'
+	}
+
+	function applyShortLimit(): void {
+		resetAll()
+		maxLength.value = 10
+		show.value = true
+		echoText.value = '档位：字数上限 10'
+	}
+
+	function applyCustomText(): void {
+		resetAll()
+		title.value = '给商家留言'
+		tagTitle.value = '常用备注'
+		submitText.value = '保存备注'
+		placeholderText.value = '选填，50 字以内'
+		slotOn.value = true
+		show.value = true
+		echoText.value = '档位：自定义标题 / 按钮 + 插槽'
+	}
+
+	function applyNoOverlayClose(): void {
+		resetAll()
+		closeOnClickOverlay.value = false
+		show.value = true
+		echoText.value = '档位：遮罩不可关闭（closeOnClickOverlay=false）'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		show.value = true
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		show.value = true
+		echoText.value = '档位：品牌色'
+	}
+
+	function onClickOverlay(value: string): void {
+		echoText.value = 'clickOverlay（remark=' + value + '）'
+	}
+
+	function onClose(value: string): void {
+		show.value = false
+		echoText.value = 'close（remark=' + value + '）'
+	}
+
+	function onOpen(): void {
+		echoText.value = 'open'
+	}
+
+	function onChange(value: string): void {
+		echoText.value = 'change（' + value + '）'
+	}
+
+	function onClickTag(payload: UTSJSONObject): void {
+		const tag = payload.getString('tag', '')
+		const index = payload.getNumber('index', 0)
+		const current = payload.getString('remark', '')
+		echoText.value = 'clickTag（index=' + index.toString() + '，tag=' + tag + '，remark=' + current + '）'
+	}
+
+	function onSubmit(value: string): void {
+		show.value = false
+		echoText.value = 'submit（' + value + '）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

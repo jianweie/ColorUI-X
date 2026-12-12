@@ -1,0 +1,32 @@
+{
+	"id": "review-4001",
+	"goodsId": "goods-88001",
+	"orderItemId": "1927364500123456790",
+	"userName": "山**客",
+	"avatar": "https://picsum.photos/seed/user-4001/80/80",
+	"score": 5,
+	"content": "油很香，包装仔细，物流很快，日期也新鲜。",
+	"images": [
+		"https://picsum.photos/seed/review-4001-1/600/600",
+		"https://picsum.photos/seed/review-4001-2/600/600",
+		"https://picsum.photos/seed/review-4001-3/600/600"
+	],
+	"skuText": "500ml / 单瓶装",
+	"anonymous": false,
+	"status": "published",
+	"tags": [
+		{ "text": "质量好", "type": "quality", "count": 128 },
+		{ "text": "物流快", "type": "logistics", "count": 96 },
+		{ "text": "服务好", "type": "service", "count": 41 }
+	],
+	"appendContent": "追评：第二瓶也吃完了，油烟比之前的油小，值得回购。",
+	"appendImages": [
+		"https://picsum.photos/seed/review-4001-append-1/600/600"
+	],
+	"appendAt": "2026-10-31T09:00:00+08:00",
+	"reply": "感谢您的认可，山茶油低温冷榨，建议阴凉避光保存。",
+	"replyAt": "2026-10-31T10:00:00+08:00",
+	"likeCount": 23,
+	"liked": false,
+	"createdAt": "2026-10-29T20:30:00+08:00"
+}

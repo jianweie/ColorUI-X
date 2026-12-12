@@ -1,0 +1,18 @@
+{
+	"id": "",
+	"reviewId": "",
+	"userName": "",
+	"avatar": "",
+	"score": 0,
+	"content": "",
+	"images": [],
+	"videos": [],
+	"skuText": "",
+	"appendContent": "",
+	"appendImages": [],
+	"reply": "",
+	"likeCount": 0,
+	"isLiked": false,
+	"createdAt": "",
+	"status": ""
+}

@@ -1,0 +1,731 @@
+// 无实体归属的嵌套类型样例；演示页直接 import；不改由 shop-gen 生成的 index.uts。
+
+export function mockAmountSummary(): UTSJSONObject {
+	const rowGoods: UTSJSONObject = { type: 'goods', label: '商品金额', amountFen: 25600, isEmphasized: false, formula: '' }
+	const rowFreight: UTSJSONObject = { type: 'freight', label: '运费', amountFen: 800, isEmphasized: false, formula: '' }
+	const rowDiscount: UTSJSONObject = { type: 'discount', label: '店铺优惠', amountFen: 1000, isEmphasized: false, formula: '满 99 减 10' }
+	const rowPoints: UTSJSONObject = { type: 'points', label: '积分抵扣', amountFen: 500, isEmphasized: false, formula: '' }
+	const rows: Array<any> = [rowGoods, rowFreight, rowDiscount, rowPoints]
+	const out: UTSJSONObject = { rows: rows, totalFen: 24900 }
+	return out
+}
+
+export function mockAmountSummaryEmpty(): UTSJSONObject {
+	const rows: Array<any> = []
+	const out: UTSJSONObject = { rows: rows, totalFen: 0 }
+	return out
+}
+
+export function mockAmountSummaryBoundary(): UTSJSONObject {
+	const row1: UTSJSONObject = { type: 'goods', label: '商品金额（含赠品与加购商品，按活动价计算，不含运费、税费与包装费，最终以结算页为准，请核对）', amountFen: 25600, isEmphasized: true, formula: 'Subtotal before shipping, discounts, taxes and packaging fees' }
+	const row2: UTSJSONObject = { type: 'freight', label: '运费', amountFen: 800, isEmphasized: false, formula: '' }
+	const row3: UTSJSONObject = { type: 'discount', label: '店铺优惠', amountFen: 1000, isEmphasized: false, formula: '满 99 减 10' }
+	const row4: UTSJSONObject = { type: 'points', label: '会员积分抵扣🎁', amountFen: 500, isEmphasized: false, formula: '' }
+	const row5: UTSJSONObject = { type: 'refund', label: '退款抵扣', amountFen: 300, isEmphasized: false, formula: '' }
+	const row6: UTSJSONObject = { type: 'discount', label: '新人券', amountFen: 200, isEmphasized: false, formula: '' }
+	const row7: UTSJSONObject = { type: 'freight', label: '加急运费', amountFen: 600, isEmphasized: false, formula: '' }
+	const row8: UTSJSONObject = { type: 'goods', label: '加购商品', amountFen: 1000, isEmphasized: false, formula: '' }
+	const rows: Array<any> = [row1, row2, row3, row4, row5, row6, row7, row8]
+	const out: UTSJSONObject = { rows: rows, totalFen: 26000 }
+	return out
+}
+
+export function mockResultDetails(): Array<any> {
+	const row1: UTSJSONObject = { label: '订单号', value: 'SO2026102800012345' }
+	const row2: UTSJSONObject = { label: '支付方式', value: '微信支付' }
+	const row3: UTSJSONObject = { label: '收货人', value: '刘先生 138****6688' }
+	const out: Array<any> = [row1, row2, row3]
+	return out
+}
+
+export function mockResultDetailsEmpty(): Array<any> {
+	const out: Array<any> = []
+	return out
+}
+
+export function mockResultDetailsBoundary(): Array<any> {
+	const row1: UTSJSONObject = { label: '订单号', value: 'SO202610280001234567890123456789' }
+	const row2: UTSJSONObject = { label: '支付单号', value: 'PAY202610280001234567890123456789' }
+	const row3: UTSJSONObject = { label: '收货地址', value: '湖南省怀化市鹤城区迎丰街道某某路 188 号 3 栋 2 单元 501 室（请放快递柜）' }
+	const row4: UTSJSONObject = { label: '配送方式', value: '顺丰速运 次日达' }
+	const row5: UTSJSONObject = { label: '备注', value: 'Please leave the parcel at the front desk and send me a message 🎁' }
+	const row6: UTSJSONObject = { label: '优惠明细', value: '满 599 减 80 叠加店铺券再减 10 元' }
+	const row7: UTSJSONObject = { label: '客服电话', value: '400-800-1234' }
+	const out: Array<any> = [row1, row2, row3, row4, row5, row6, row7]
+	return out
+}
+
+export function mockInstallment(): UTSJSONObject {
+	const out: UTSJSONObject = { periods: 12, amountFen: 1067, feeFen: 0, text: '12 期免息' }
+	return out
+}
+
+export function mockGoodsMedia(): Array<any> {
+	const image1: UTSJSONObject = { type: 'image', url: 'https://picsum.photos/seed/goods-88001-1/800/800', coverUrl: '', duration: 0 }
+	const image2: UTSJSONObject = { type: 'image', url: 'https://picsum.photos/seed/goods-88001-2/800/800', coverUrl: '', duration: 0 }
+	const video: UTSJSONObject = { type: 'video', url: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4', coverUrl: 'https://picsum.photos/seed/goods-88001-video-cover/800/800', duration: 32 }
+	const out: Array<any> = [image1, image2, video]
+	return out
+}
+
+export function mockGoodsMediaEmpty(): Array<any> {
+	const out: Array<any> = []
+	return out
+}
+
+export function mockGoodsMediaBoundary(): Array<any> {
+	const m1: UTSJSONObject = { type: 'image', url: 'https://picsum.photos/seed/goods-88001-media-boundary-long-image-unique-key-2026/1280/720?grayscale&blur=1&random=88001&download=1', coverUrl: '', duration: 0 }
+	const m2: UTSJSONObject = { type: 'video', url: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4', coverUrl: 'https://picsum.photos/seed/goods-88001-media-boundary-video-1/800/800', duration: 596 }
+	const m3: UTSJSONObject = { type: 'image', url: 'https://picsum.photos/seed/goods-88001-media-boundary-3/800/800', coverUrl: '', duration: 0 }
+	const m4: UTSJSONObject = { type: 'video', url: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4', coverUrl: '', duration: 1 }
+	const m5: UTSJSONObject = { type: 'image', url: 'https://picsum.photos/seed/goods-88001-media-boundary-5/800/800', coverUrl: '', duration: 0 }
+	const m6: UTSJSONObject = { type: 'image', url: 'https://picsum.photos/seed/goods-88001-media-boundary-6/800/800', coverUrl: '', duration: 0 }
+	const m7: UTSJSONObject = { type: 'video', url: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4', coverUrl: 'https://picsum.photos/seed/goods-88001-media-boundary-video-7/800/800', duration: 60 }
+	const m8: UTSJSONObject = { type: 'image', url: 'https://picsum.photos/seed/goods-88001-media-boundary-8/800/800', coverUrl: '', duration: 0 }
+	const m9: UTSJSONObject = { type: 'image', url: 'https://picsum.photos/seed/goods-88001-media-boundary-9/800/800', coverUrl: '', duration: 0 }
+	const out: Array<any> = [m1, m2, m3, m4, m5, m6, m7, m8, m9]
+	return out
+}
+
+export function mockServicePromises(): Array<any> {
+	const p1: UTSJSONObject = { type: 'authentic', text: '正品保障', description: '品牌官方直供，假一赔十' }
+	const p2: UTSJSONObject = { type: 'return', text: '七天无理由', description: '不影响二次销售可申请退货' }
+	const p3: UTSJSONObject = { type: 'freight', text: '运费险', description: '退货运费最高赔付 12 元' }
+	const p4: UTSJSONObject = { type: 'fast-refund', text: '极速退款', description: '满足条件秒退原支付账户' }
+	const out: Array<any> = [p1, p2, p3, p4]
+	return out
+}
+
+export function mockServicePromisesEmpty(): Array<any> {
+	const out: Array<any> = []
+	return out
+}
+
+export function mockServicePromisesBoundary(): Array<any> {
+	const p1: UTSJSONObject = { type: 'authentic', text: '正品保障正品保障正品保障', description: '商品由品牌官方直供并支持专柜验货，若经鉴定为非正品，我们承诺假一赔十，检测费用由平台承担。' }
+	const p2: UTSJSONObject = { type: 'return', text: '七天无理由退换货', description: '签收次日起七天内，商品不影响二次销售可申请无理由退货' }
+	const p3: UTSJSONObject = { type: 'freight', text: '退货运费险', description: '退货时运费由保险公司赔付' }
+	const p4: UTSJSONObject = { type: 'fast-refund', text: '极速退款', description: '审核通过后原路退回' }
+	const p5: UTSJSONObject = { type: 'install', text: '上门安装', description: '大件商品预约后 48 小时内上门' }
+	const p6: UTSJSONObject = { type: 'warranty', text: '全国联保两年', description: '凭订单号在品牌售后网点享受联保服务' }
+	const p7: UTSJSONObject = { type: 'authentic', text: '正品溯源', description: '扫码可查批次与检测报告' }
+	const p8: UTSJSONObject = { type: 'return', text: '过敏包退', description: '使用后出现不适可凭凭证退货' }
+	const out: Array<any> = [p1, p2, p3, p4, p5, p6, p7, p8]
+	return out
+}
+
+export function mockParamGroups(): Array<any> {
+	const i1: UTSJSONObject = { label: '净含量', value: '500ml', isCopyable: false }
+	const i2: UTSJSONObject = { label: '包装', value: '单瓶装', isCopyable: false }
+	const i3: UTSJSONObject = { label: '产地', value: '湖南怀化', isCopyable: false }
+	const items1: Array<any> = [i1, i2, i3]
+	const g1: UTSJSONObject = { title: '规格参数', items: items1 }
+	const i4: UTSJSONObject = { label: '保质期', value: '18 个月', isCopyable: false }
+	const i5: UTSJSONObject = { label: '储存条件', value: '阴凉避光，开封后 6 个月内用完', isCopyable: false }
+	const items2: Array<any> = [i4, i5]
+	const g2: UTSJSONObject = { title: '保质期与储存', items: items2 }
+	const i6: UTSJSONObject = { label: '发票', value: '支持电子普通发票', isCopyable: false }
+	const i7: UTSJSONObject = { label: '发货', value: '48 小时内发出', isCopyable: false }
+	const items3: Array<any> = [i6, i7]
+	const g3: UTSJSONObject = { title: '服务', items: items3 }
+	const out: Array<any> = [g1, g2, g3]
+	return out
+}
+
+export function mockParamGroupsEmpty(): Array<any> {
+	const out: Array<any> = []
+	return out
+}
+
+export function mockParamGroupsBoundary(): Array<any> {
+	const i1: UTSJSONObject = { label: '净含量', value: '500ml', isCopyable: false }
+	const i2: UTSJSONObject = { label: '包装', value: '单瓶装', isCopyable: false }
+	const items1: Array<any> = [i1, i2]
+	const g1: UTSJSONObject = { title: '规格参数', items: items1 }
+	const i3: UTSJSONObject = { label: '瓶身', value: '食品级 PET 塑料瓶', isCopyable: false }
+	const i4: UTSJSONObject = { label: '外箱', value: '五层瓦楞纸 + 气泡柱', isCopyable: false }
+	const items2: Array<any> = [i3, i4]
+	const g2: UTSJSONObject = { title: '包装清单', items: items2 }
+	const i5: UTSJSONObject = { label: '保质期', value: '18 个月', isCopyable: false }
+	const i6: UTSJSONObject = { label: '储存条件', value: '阴凉避光保存，开封后建议 6 个月内用完，避免反复高温加热', isCopyable: false }
+	const items3: Array<any> = [i5, i6]
+	const g3: UTSJSONObject = { title: '保质期与储存', items: items3 }
+	const i7: UTSJSONObject = { label: '烹饪方式', value: '适合煎、炒、炸、凉拌与烘焙，烟点约 220℃，高温下不易产生大量油烟，可直接用于日常中式烹饪', isCopyable: false }
+	const i8: UTSJSONObject = { label: '每日建议', value: '成人每日 25–30ml', isCopyable: false }
+	const items4: Array<any> = [i7, i8]
+	const g4: UTSJSONObject = { title: '食用建议', items: items4 }
+	const i9: UTSJSONObject = { label: '适用人群', value: '一般人群均可食用', isCopyable: false }
+	const items5: Array<any> = [i9]
+	const g5: UTSJSONObject = { title: '适用人群', items: items5 }
+	const i10: UTSJSONObject = { label: '售后', value: '破损包赔，7 天无理由', isCopyable: true }
+	const i11: UTSJSONObject = { label: '客服', value: '400-800-1234', isCopyable: true }
+	const items6: Array<any> = [i10, i11]
+	const g6: UTSJSONObject = { title: '服务保障', items: items6 }
+	const i12: UTSJSONObject = { label: '品牌', value: '南山田舍', isCopyable: false }
+	const items7: Array<any> = [i12]
+	const g7: UTSJSONObject = { title: '品牌信息', items: items7 }
+	const out: Array<any> = [g1, g2, g3, g4, g5, g6, g7]
+	return out
+}
+
+export function mockGoodsActions(): UTSJSONObject {
+	const out: UTSJSONObject = { isFavorited: false, cartCount: 3, isServiceEnabled: true, isBuyEnabled: true }
+	return out
+}
+
+export function mockOrderItem(): UTSJSONObject {
+	const out: UTSJSONObject = { id: '1927364500123456790', goodsId: 'goods-88001', skuId: 'sku-88001-2', title: '有机山茶油 500ml', imageUrl: 'https://picsum.photos/seed/goods-88001/200/200', skuText: '墨绿 / 500ml', priceFen: 12800, quantity: 2, refundStatus: '', isReviewed: false, afterSaleId: '' }
+	return out
+}
+
+export function mockOrderItemEmpty(): UTSJSONObject {
+	const out: UTSJSONObject = { id: '', goodsId: '', skuId: '', title: '', imageUrl: '', skuText: '', priceFen: 0, quantity: 0, refundStatus: '', isReviewed: false, afterSaleId: '' }
+	return out
+}
+
+export function mockOrderItemBoundary(): UTSJSONObject {
+	const out: UTSJSONObject = { id: '1927364500123456790', goodsId: 'goods-88001', skuId: 'sku-88001-2', title: '南山田舍高山油茶基地直供有机山茶油低温冷榨一级压榨家庭装 500ml 礼盒（双瓶装）🌾 商务馈赠与家庭自用两相宜', imageUrl: 'https://picsum.photos/seed/goods-88001/200/200', skuText: '深墨绿磨砂玻璃瓶 + 金色礼盒 / 500ml × 2 / Premium Cold-Pressed Camellia Oil Gift Set 🎁', priceFen: 99999900, quantity: 99, refundStatus: '', isReviewed: false, afterSaleId: '' }
+	return out
+}
+
+export function mockOrderItemError(): UTSJSONObject {
+	const out: UTSJSONObject = { id: '1927364500123456790', goodsId: 'goods-88001', skuId: 'sku-88001-2', title: '有机山茶油 500ml', imageUrl: '', skuText: '', priceFen: 0, quantity: 0, refundStatus: '', isReviewed: false, afterSaleId: '' }
+	return out
+}
+
+export function mockPayMethods(): Array<any> {
+	const m1: UTSJSONObject = { code: 'wechat', name: '微信支付', iconUrl: 'https://picsum.photos/seed/pay-wechat/80/80', balanceFen: 0, isDisabled: false, disabledReason: '', isRecommended: true }
+	const m2: UTSJSONObject = { code: 'alipay', name: '支付宝', iconUrl: 'https://picsum.photos/seed/pay-alipay/80/80', balanceFen: 0, isDisabled: false, disabledReason: '', isRecommended: false }
+	const m3: UTSJSONObject = { code: 'balance', name: '余额支付', iconUrl: 'https://picsum.photos/seed/pay-balance/80/80', balanceFen: 5000, isDisabled: true, disabledReason: '余额不足，还差 ¥230.00', isRecommended: false }
+	const out: Array<any> = [m1, m2, m3]
+	return out
+}
+
+export function mockPayMethodsEmpty(): Array<any> {
+	const out: Array<any> = []
+	return out
+}
+
+export function mockPayMethodsBoundary(): Array<any> {
+	const m1: UTSJSONObject = { code: 'wechat', name: '微信支付（支持零钱、绑定储蓄卡、信用卡与亲属卡，单笔限额与免密额度以银行与微信规则为准）', iconUrl: 'https://picsum.photos/seed/pay-wechat/80/80', balanceFen: 0, isDisabled: false, disabledReason: '', isRecommended: true }
+	const m2: UTSJSONObject = { code: 'alipay', name: '支付宝', iconUrl: 'https://picsum.photos/seed/pay-alipay/80/80', balanceFen: 0, isDisabled: false, disabledReason: '', isRecommended: false }
+	const m3: UTSJSONObject = { code: 'balance', name: '余额支付', iconUrl: 'https://picsum.photos/seed/pay-balance/80/80', balanceFen: 0, isDisabled: true, disabledReason: '账户余额不足，请先为账户充值或更换其他支付方式；如已完成充值，请稍后刷新页面重试', isRecommended: false }
+	const m4: UTSJSONObject = { code: 'cod', name: '货到付款', iconUrl: 'https://picsum.photos/seed/pay-cod/80/80', balanceFen: 0, isDisabled: true, disabledReason: '该商家暂不支持货到付款，请选择在线支付方式完成下单；如有疑问请联系店铺客服确认后再试', isRecommended: false }
+	const m5: UTSJSONObject = { code: 'wechat', name: '微信支付（免密支付）', iconUrl: 'https://picsum.photos/seed/pay-wechat-nopwd/80/80', balanceFen: 0, isDisabled: false, disabledReason: '', isRecommended: false }
+	const m6: UTSJSONObject = { code: 'alipay', name: '支付宝（花呗分期）', iconUrl: 'https://picsum.photos/seed/pay-alipay-huabei/80/80', balanceFen: 0, isDisabled: false, disabledReason: '', isRecommended: false }
+	const out: Array<any> = [m1, m2, m3, m4, m5, m6]
+	return out
+}
+
+export function mockOrderProgress(): UTSJSONObject {
+	const n1: UTSJSONObject = { code: 'created', title: '已下单', text: '订单已提交，等待付款', createdAt: '2026-10-28T10:11:02+08:00', isActive: false }
+	const n2: UTSJSONObject = { code: 'paid', title: '已付款', text: '微信支付 ¥280.00', createdAt: '2026-10-28T10:12:33+08:00', isActive: false }
+	const n3: UTSJSONObject = { code: 'shipped', title: '已发货', text: '顺丰速运 SF1234567890123', createdAt: '2026-10-29T09:30:00+08:00', isActive: false }
+	const n4: UTSJSONObject = { code: 'delivered', title: '已送达', text: '快递已放入丰巢柜，取件码 8821', createdAt: '2026-10-31T15:20:00+08:00', isActive: true }
+	const nodes: Array<any> = [n1, n2, n3, n4]
+	const out: UTSJSONObject = { nodes: nodes, currentIndex: 3, exceptionText: '' }
+	return out
+}
+
+export function mockOrderProgressEmpty(): UTSJSONObject {
+	const nodes: Array<any> = []
+	const out: UTSJSONObject = { nodes: nodes, currentIndex: 0, exceptionText: '' }
+	return out
+}
+
+export function mockOrderProgressBoundary(): UTSJSONObject {
+	const n1: UTSJSONObject = { code: 'created', title: '已下单', text: '订单已提交，等待付款', createdAt: '2026-10-28T10:11:02+08:00', isActive: false }
+	const n2: UTSJSONObject = { code: 'paid', title: '已付款', text: '支付成功，商家正在备货，预计 48 小时内发出', createdAt: '2026-10-28T10:12:33+08:00', isActive: false }
+	const n3: UTSJSONObject = { code: 'shipped', title: '已发货', text: '包裹已交接承运商，运单号 SF1234567890123，可在物流详情查看实时轨迹', createdAt: '2026-10-29T09:30:00+08:00', isActive: false }
+	const n4: UTSJSONObject = { code: 'delivered', title: '已送达', text: '快递员已送达收件地址，包裹放至门口快递柜并发送取件短信通知', createdAt: '2026-10-31T15:20:00+08:00', isActive: true }
+	const n5: UTSJSONObject = { code: 'received', title: '已收货', text: 'Recipient confirmed receipt of the parcel at the front desk', createdAt: '2026-10-31T18:05:00+08:00', isActive: false }
+	const n6: UTSJSONObject = { code: 'completed', title: '已完成', text: '订单已完成，感谢您的购买🎁', createdAt: '2026-11-07T18:05:00+08:00', isActive: false }
+	const n7: UTSJSONObject = { code: 'closed', title: '已关闭', text: '', createdAt: '', isActive: false }
+	const nodes: Array<any> = [n1, n2, n3, n4, n5, n6, n7]
+	const out: UTSJSONObject = { nodes: nodes, currentIndex: 4, exceptionText: '物流信息超过 48 小时未更新，已联系承运商核实，请耐心等待；Carrier response pending confirmation from the local depot🎁' }
+	return out
+}
+
+export function mockCarriers(): Array<any> {
+	const c1: UTSJSONObject = { code: 'SF', name: '顺丰速运', phone: '95338', logoUrl: 'https://picsum.photos/seed/carrier-sf/80/80' }
+	const c2: UTSJSONObject = { code: 'ZTO', name: '中通快递', phone: '95311', logoUrl: 'https://picsum.photos/seed/carrier-zto/80/80' }
+	const c3: UTSJSONObject = { code: 'YTO', name: '圆通速递', phone: '95554', logoUrl: 'https://picsum.photos/seed/carrier-yto/80/80' }
+	const out: Array<any> = [c1, c2, c3]
+	return out
+}
+
+export function mockCarriersEmpty(): Array<any> {
+	const out: Array<any> = []
+	return out
+}
+
+export function mockCarriersBoundary(): Array<any> {
+	const c1: UTSJSONObject = { code: 'SF', name: '顺丰速运（怀化鹤城营业点 · 迎丰中路服务部 · 同城急送专线 · 冷链生鲜优先配送服务）', phone: '95338', logoUrl: 'https://picsum.photos/seed/carrier-sf-boundary/80/80' }
+	const c2: UTSJSONObject = { code: 'ZTO', name: '中通快递', phone: '95311', logoUrl: '' }
+	const c3: UTSJSONObject = { code: 'YTO', name: '圆通速递', phone: '95554', logoUrl: '' }
+	const c4: UTSJSONObject = { code: 'STO', name: '申通快递', phone: '95543', logoUrl: '' }
+	const c5: UTSJSONObject = { code: 'YUNDA', name: '韵达快递', phone: '95546', logoUrl: '' }
+	const c6: UTSJSONObject = { code: 'JD', name: '京东物流', phone: '950616', logoUrl: '' }
+	const c7: UTSJSONObject = { code: 'EMS', name: '中国邮政 EMS', phone: '11183', logoUrl: '' }
+	const c8: UTSJSONObject = { code: 'DBL', name: '德邦快递🎁', phone: '95353', logoUrl: '' }
+	const out: Array<any> = [c1, c2, c3, c4, c5, c6, c7, c8]
+	return out
+}
+
+function makeDeliverySlot(id: string, text: string, startAt: string, endAt: string, feeFen: number, isAvailable: boolean, disabledReason: string): UTSJSONObject {
+	const out: UTSJSONObject = { id: id, text: text, startAt: startAt, endAt: endAt, feeFen: feeFen, isAvailable: isAvailable, disabledReason: disabledReason }
+	return out
+}
+
+function makeDeliveryDate(date: string, label: string, week: string, isDisabled: boolean, slots: Array<any>): UTSJSONObject {
+	const out: UTSJSONObject = { date: date, label: label, week: week, isDisabled: isDisabled, slots: slots }
+	return out
+}
+
+export function mockDeliveryDates(): Array<any> {
+	const day1Slots: Array<any> = [
+		makeDeliverySlot('slot-1101-0900', '09:00–11:00', '2026-11-01T09:00:00+08:00', '2026-11-01T11:00:00+08:00', 0, true, ''),
+		makeDeliverySlot('slot-1101-1400', '14:00–16:00', '2026-11-01T14:00:00+08:00', '2026-11-01T16:00:00+08:00', 0, false, '已约满'),
+		makeDeliverySlot('slot-1101-1900', '19:00–21:00', '2026-11-01T19:00:00+08:00', '2026-11-01T21:00:00+08:00', 500, true, '')
+	]
+	const day1: UTSJSONObject = makeDeliveryDate('2026-11-01', '明天', '周日', false, day1Slots)
+	const day2Slots: Array<any> = [
+		makeDeliverySlot('slot-1102-0900', '09:00–11:00', '2026-11-02T09:00:00+08:00', '2026-11-02T11:00:00+08:00', 0, true, ''),
+		makeDeliverySlot('slot-1102-1400', '14:00–16:00', '2026-11-02T14:00:00+08:00', '2026-11-02T16:00:00+08:00', 0, true, ''),
+		makeDeliverySlot('slot-1102-1900', '19:00–21:00', '2026-11-02T19:00:00+08:00', '2026-11-02T21:00:00+08:00', 500, true, '')
+	]
+	const day2: UTSJSONObject = makeDeliveryDate('2026-11-02', '后天', '周一', false, day2Slots)
+	const day3Slots: Array<any> = [
+		makeDeliverySlot('slot-1103-0900', '09:00–11:00', '2026-11-03T09:00:00+08:00', '2026-11-03T11:00:00+08:00', 0, false, '该日暂停配送'),
+		makeDeliverySlot('slot-1103-1400', '14:00–16:00', '2026-11-03T14:00:00+08:00', '2026-11-03T16:00:00+08:00', 0, false, '该日暂停配送'),
+		makeDeliverySlot('slot-1103-1900', '19:00–21:00', '2026-11-03T19:00:00+08:00', '2026-11-03T21:00:00+08:00', 500, false, '该日暂停配送')
+	]
+	const day3: UTSJSONObject = makeDeliveryDate('2026-11-03', '11月3日', '周二', true, day3Slots)
+	const out: Array<any> = [day1, day2, day3]
+	return out
+}
+
+export function mockDeliveryDatesEmpty(): Array<any> {
+	const out: Array<any> = []
+	return out
+}
+
+export function mockDeliveryDatesBoundary(): Array<any> {
+	const d1Slots: Array<any> = [
+		makeDeliverySlot('slot-1101-0800', '08:00–10:00', '2026-11-01T08:00:00+08:00', '2026-11-01T10:00:00+08:00', 0, true, ''),
+		makeDeliverySlot('slot-1101-1000', '10:00–12:00', '2026-11-01T10:00:00+08:00', '2026-11-01T12:00:00+08:00', 0, false, '该时段已约满，可联系客服协调加急配送或选择其他时段'),
+		makeDeliverySlot('slot-1101-1400', '14:00–16:00', '2026-11-01T14:00:00+08:00', '2026-11-01T16:00:00+08:00', 0, true, ''),
+		makeDeliverySlot('slot-1101-1900', '19:00–21:00', '2026-11-01T19:00:00+08:00', '2026-11-01T21:00:00+08:00', 9900, true, '')
+	]
+	const d1: UTSJSONObject = makeDeliveryDate('2026-11-01', '明天', '周日', false, d1Slots)
+	const d2Slots: Array<any> = [
+		makeDeliverySlot('slot-1102-0800', '08:00–10:00', '2026-11-02T08:00:00+08:00', '2026-11-02T10:00:00+08:00', 0, true, ''),
+		makeDeliverySlot('slot-1102-1000', '10:00–12:00', '2026-11-02T10:00:00+08:00', '2026-11-02T12:00:00+08:00', 500, true, ''),
+		makeDeliverySlot('slot-1102-1400', '14:00–16:00', '2026-11-02T14:00:00+08:00', '2026-11-02T16:00:00+08:00', 500, true, ''),
+		makeDeliverySlot('slot-1102-1900', '19:00–21:00', '2026-11-02T19:00:00+08:00', '2026-11-02T21:00:00+08:00', 9900, false, '夜间时段运力已排满')
+	]
+	const d2: UTSJSONObject = makeDeliveryDate('2026-11-02', '后天', '周一', false, d2Slots)
+	const d3Slots: Array<any> = [
+		makeDeliverySlot('slot-1103-0800', '08:00–10:00', '2026-11-03T08:00:00+08:00', '2026-11-03T10:00:00+08:00', 0, true, ''),
+		makeDeliverySlot('slot-1103-1000', '10:00–12:00', '2026-11-03T10:00:00+08:00', '2026-11-03T12:00:00+08:00', 0, true, ''),
+		makeDeliverySlot('slot-1103-1400', '14:00–16:00', '2026-11-03T14:00:00+08:00', '2026-11-03T16:00:00+08:00', 500, true, ''),
+		makeDeliverySlot('slot-1103-1900', '19:00–21:00', '2026-11-03T19:00:00+08:00', '2026-11-03T21:00:00+08:00', 9900, true, '')
+	]
+	const d3: UTSJSONObject = makeDeliveryDate('2026-11-03', '11月3日', '周二', false, d3Slots)
+	const d4Slots: Array<any> = [
+		makeDeliverySlot('slot-1104-0800', '08:00–10:00', '2026-11-04T08:00:00+08:00', '2026-11-04T10:00:00+08:00', 0, true, ''),
+		makeDeliverySlot('slot-1104-1000', '10:00–12:00', '2026-11-04T10:00:00+08:00', '2026-11-04T12:00:00+08:00', 0, true, ''),
+		makeDeliverySlot('slot-1104-1400', '14:00–16:00', '2026-11-04T14:00:00+08:00', '2026-11-04T16:00:00+08:00', 0, true, ''),
+		makeDeliverySlot('slot-1104-1900', '19:00–21:00', '2026-11-04T19:00:00+08:00', '2026-11-04T21:00:00+08:00', 500, true, '')
+	]
+	const d4: UTSJSONObject = makeDeliveryDate('2026-11-04', '11月4日', '周三', false, d4Slots)
+	const d5Slots: Array<any> = [
+		makeDeliverySlot('slot-1105-0800', '08:00–10:00', '2026-11-05T08:00:00+08:00', '2026-11-05T10:00:00+08:00', 0, true, ''),
+		makeDeliverySlot('slot-1105-1000', '10:00–12:00', '2026-11-05T10:00:00+08:00', '2026-11-05T12:00:00+08:00', 0, true, ''),
+		makeDeliverySlot('slot-1105-1400', '14:00–16:00', '2026-11-05T14:00:00+08:00', '2026-11-05T16:00:00+08:00', 500, true, ''),
+		makeDeliverySlot('slot-1105-1900', '19:00–21:00', '2026-11-05T19:00:00+08:00', '2026-11-05T21:00:00+08:00', 500, true, '')
+	]
+	const d5: UTSJSONObject = makeDeliveryDate('2026-11-05', '11月5日', '周四', false, d5Slots)
+	const d6Slots: Array<any> = [
+		makeDeliverySlot('slot-1106-0800', '08:00–10:00', '2026-11-06T08:00:00+08:00', '2026-11-06T10:00:00+08:00', 0, true, ''),
+		makeDeliverySlot('slot-1106-1000', '10:00–12:00', '2026-11-06T10:00:00+08:00', '2026-11-06T12:00:00+08:00', 0, true, ''),
+		makeDeliverySlot('slot-1106-1400', '14:00–16:00', '2026-11-06T14:00:00+08:00', '2026-11-06T16:00:00+08:00', 500, true, ''),
+		makeDeliverySlot('slot-1106-1900', '19:00–21:00', '2026-11-06T19:00:00+08:00', '2026-11-06T21:00:00+08:00', 500, true, '')
+	]
+	const d6: UTSJSONObject = makeDeliveryDate('2026-11-06', '11月6日', '周五', false, d6Slots)
+	const d7Slots: Array<any> = [
+		makeDeliverySlot('slot-1107-0800', '08:00–10:00', '2026-11-07T08:00:00+08:00', '2026-11-07T10:00:00+08:00', 0, false, '该日暂停配送（仓库盘点），请选择其他日期'),
+		makeDeliverySlot('slot-1107-1000', '10:00–12:00', '2026-11-07T10:00:00+08:00', '2026-11-07T12:00:00+08:00', 0, false, '该日暂停配送（仓库盘点），请选择其他日期'),
+		makeDeliverySlot('slot-1107-1400', '14:00–16:00', '2026-11-07T14:00:00+08:00', '2026-11-07T16:00:00+08:00', 0, false, '该日暂停配送（仓库盘点），请选择其他日期'),
+		makeDeliverySlot('slot-1107-1900', '19:00–21:00', '2026-11-07T19:00:00+08:00', '2026-11-07T21:00:00+08:00', 0, false, '该日暂停配送（仓库盘点），请选择其他日期')
+	]
+	const d7: UTSJSONObject = makeDeliveryDate('2026-11-07', '11月7日', '周六', true, d7Slots)
+	const out: Array<any> = [d1, d2, d3, d4, d5, d6, d7]
+	return out
+}
+
+export function mockDeliveryDatesError(): Array<any> {
+	const slots: Array<any> = []
+	const d1: UTSJSONObject = makeDeliveryDate('2026-11-01', '', '', true, slots)
+	const out: Array<any> = [d1]
+	return out
+}
+
+export function mockAddressRecognized(): UTSJSONObject {
+	const out: UTSJSONObject = { name: '刘**', phone: '138****6688', province: '湖南省', city: '怀化市', district: '鹤城区', street: '迎丰街道', detail: '迎丰中路 88 号 3 栋 2 单元 601', isSuccess: true }
+	return out
+}
+
+function makeLogisticsNode(id: string, status: string, text: string, address: string, createdAt: string): UTSJSONObject {
+	const out: UTSJSONObject = { id: id, status: status, text: text, address: address, createdAt: createdAt }
+	return out
+}
+
+export function mockLogisticsNodes(): Array<any> {
+	const n1: UTSJSONObject = makeLogisticsNode('node-7001-5', 'signed', '快件已由本人签收，感谢使用顺丰速运', '怀化市鹤城区', '2026-10-31T12:00:00+08:00')
+	const n2: UTSJSONObject = makeLogisticsNode('node-7001-4', 'delivering', '快递员正在派送，请保持电话畅通', '怀化市鹤城区', '2026-10-31T09:10:00+08:00')
+	const n3: UTSJSONObject = makeLogisticsNode('node-7001-3', 'in-transit', '快件已到达怀化转运中心', '怀化市鹤城区', '2026-10-30T18:00:00+08:00')
+	const n4: UTSJSONObject = makeLogisticsNode('node-7001-2', 'exception', '因大雾天气高速临时管制，运输时效预计顺延 2 小时', '沪昆高速怀化段', '2026-10-30T16:00:00+08:00')
+	const n5: UTSJSONObject = makeLogisticsNode('node-7001-1', 'pending', '商家已发货，等待揽收', '', '2026-10-29T09:00:00+08:00')
+	const out: Array<any> = [n1, n2, n3, n4, n5]
+	return out
+}
+
+export function mockLogisticsNodesEmpty(): Array<any> {
+	const out: Array<any> = []
+	return out
+}
+
+export function mockLogisticsNodesBoundary(): Array<any> {
+	const n1: UTSJSONObject = makeLogisticsNode('node-7001-b01', 'delivering', '快递员正在派送，请保持电话畅通', '怀化市鹤城区', '2026-10-31T09:10:00+08:00')
+	const n2: UTSJSONObject = makeLogisticsNode('node-7001-b02', 'in-transit', '快件已到达怀化转运中心', '怀化市鹤城区', '2026-10-30T18:00:00+08:00')
+	const n3: UTSJSONObject = makeLogisticsNode('node-7001-b03', 'pending', '商家已打包完成', '怀化市鹤城区', '2026-10-29T07:50:00+08:00')
+	const n4: UTSJSONObject = makeLogisticsNode('node-7001-b04', 'exception', '收件地址门牌号不清晰，快递员尝试联系收件人', '怀化市鹤城区', '2026-10-31T08:05:00+08:00')
+	const n5: UTSJSONObject = makeLogisticsNode('node-7001-b05', 'in-transit', '快件已离开长沙转运中心', '长沙市', '2026-10-30T22:30:00+08:00')
+	const n6: UTSJSONObject = makeLogisticsNode('node-7001-b06', 'pending', '节点时间缺失的占位记录', '', '')
+	const n7: UTSJSONObject = makeLogisticsNode('node-7001-b07', 'delivering', '快递员已从营业点出发', '怀化市鹤城区', '2026-10-31T08:50:00+08:00')
+	const n8: UTSJSONObject = makeLogisticsNode('node-7001-b08', 'in-transit', '快件已在怀化分拨中心完成扫描', '怀化市鹤城区', '2026-10-30T17:10:00+08:00')
+	const n9: UTSJSONObject = makeLogisticsNode('node-7001-b09', 'delivering', '快递员正在派送，请保持电话畅通', '怀化市鹤城区', '2026-10-31T09:10:00+08:00')
+	const n10: UTSJSONObject = makeLogisticsNode('node-7001-b10', 'in-transit', '快件已到达怀化鹤城营业点', '怀化市鹤城区', '2026-10-31T07:40:00+08:00')
+	const n11: UTSJSONObject = makeLogisticsNode('node-7001-b11', 'in-transit', '因怀化市鹤城区迎丰街道片区临时交通管制，快件在沪昆高速怀化南出口滞留超过四小时，网点已安排专人跟进并优先中转，预计今日二十点前恢复派送，给您带来不便敬请谅解，谢谢。', '湖南省怀化市鹤城区迎丰街道沪昆高速怀化南出口临时管制点', '2026-10-30T14:30:00+08:00')
+	const n12: UTSJSONObject = makeLogisticsNode('node-7001-b12', 'pending', '商家已发货，等待揽收', '', '2026-10-29T09:00:00+08:00')
+	const n13: UTSJSONObject = makeLogisticsNode('node-7001-b13', 'in-transit', 'International parcel scanned at Huaihua sorting facility, awaiting the next delivery wave 📦', '怀化市鹤城区', '2026-10-30T21:05:00+08:00')
+	const n14: UTSJSONObject = makeLogisticsNode('node-7001-b14', 'pending', '电子面单已生成', '怀化市鹤城区', '2026-10-29T08:30:00+08:00')
+	const n15: UTSJSONObject = makeLogisticsNode('node-7001-b15', 'exception', '因大雾天气高速临时管制，运输时效预计顺延 2 小时', '沪昆高速怀化段', '2026-10-30T20:15:00+08:00')
+	const n16: UTSJSONObject = makeLogisticsNode('node-7001-b16', 'exception', '受暴雨影响，部分道路封闭，派送时间待定 ☔', '怀化市鹤城区', '2026-10-30T13:10:00+08:00')
+	const n17: UTSJSONObject = makeLogisticsNode('node-7001-b17', 'in-transit', '快件已通过安检', '长沙市', '2026-10-30T16:20:00+08:00')
+	const n18: UTSJSONObject = makeLogisticsNode('node-7001-b18', 'in-transit', '快件已装车发往鹤城营业点', '怀化市鹤城区', '2026-10-30T19:20:00+08:00')
+	const n19: UTSJSONObject = makeLogisticsNode('node-7001-b19', 'in-transit', '快件已从长沙黄花机场转运中心发出', '长沙市', '2026-10-30T12:00:00+08:00')
+	const n20: UTSJSONObject = makeLogisticsNode('node-7001-b20', 'in-transit', '快件已到达中方县中转站', '中方县', '2026-10-30T15:40:00+08:00')
+	const out: Array<any> = [n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12, n13, n14, n15, n16, n17, n18, n19, n20]
+	return out
+}
+
+export function mockPickupPoints(): Array<any> {
+	const p1: UTSJSONObject = { id: 'pickup-9001', name: '南山田舍怀化店', address: '迎丰中路 88 号', distance: 800, phone: '0745-0000000', workTime: '09:00–21:00', isSelected: true }
+	const p2: UTSJSONObject = { id: 'pickup-9002', name: '南山田舍鹤城店', address: '鹤城区人民路 66 号', distance: 1200, phone: '0745-0000001', workTime: '08:30–22:00', isSelected: false }
+	const p3: UTSJSONObject = { id: 'pickup-9003', name: '南山田舍中方店', address: '中方县生态城 12 栋', distance: 3500, phone: '0745-0000002', workTime: '10:00–20:00', isSelected: false }
+	const out: Array<any> = [p1, p2, p3]
+	return out
+}
+
+export function mockPickupPointsEmpty(): Array<any> {
+	const out: Array<any> = []
+	return out
+}
+
+export function mockPickupPointsBoundary(): Array<any> {
+	const p1: UTSJSONObject = { id: 'pickup-9001-b01', name: '南山田舍怀化鹤城迎丰中路旗舰店（自提 / 冷链 / 家电安装咨询一站式服务中心）', address: '湖南省怀化市鹤城区迎丰街道迎丰中路 88 号 3 栋 1 楼', distance: 0, phone: '0745-0000000', workTime: '08:00–22:00', isSelected: false }
+	const p2: UTSJSONObject = { id: 'pickup-9002-b02', name: '南山田舍鹤城店', address: '鹤城区人民路 66 号', distance: 350, phone: '0745-0000001', workTime: '09:00–21:00', isSelected: true }
+	const p3: UTSJSONObject = { id: 'pickup-9003-b03', name: '南山田舍迎丰店', address: '迎丰中路 120 号', distance: 800, phone: '0745-0000002', workTime: '09:00–21:00', isSelected: false }
+	const p4: UTSJSONObject = { id: 'pickup-9004-b04', name: '南山田舍城中店', address: '鹤城区城中街道 18 号', distance: 1200, phone: '0745-0000003', workTime: '09:30–20:30', isSelected: false }
+	const p5: UTSJSONObject = { id: 'pickup-9005-b05', name: '南山田舍湖天店', address: '鹤城区湖天大道 9 号', distance: 2500, phone: '0745-0000004', workTime: '10:00–20:00', isSelected: false }
+	const p6: UTSJSONObject = { id: 'pickup-9006-b06', name: '南山田舍中方生态城店', address: '中方县生态城 12 栋', distance: 5000, phone: '0745-0000005', workTime: '10:00–20:00', isSelected: false }
+	const p7: UTSJSONObject = { id: 'pickup-9007-b07', name: '南山田舍芷江机场店 ✈️', address: '芷江侗族自治县机场路 1 号', distance: 20000, phone: '0745-0000006', workTime: '07:00–22:00', isSelected: false }
+	const p8: UTSJSONObject = { id: 'pickup-9008-b08', name: '南山田舍长沙南站店', address: '长沙市雨花区高铁南站西广场 B1', distance: 100000, phone: '0731-0000000', workTime: '07:00–23:00', isSelected: false }
+	const out: Array<any> = [p1, p2, p3, p4, p5, p6, p7, p8]
+	return out
+}
+
+export function mockAfterSaleItems(): Array<any> {
+	const i1: UTSJSONObject = { orderItemId: '1927364500123456790', goodsId: 'goods-88001', title: '有机山茶油 500ml', imageUrl: 'https://picsum.photos/seed/goods-88001/200/200', skuText: '墨绿 / 500ml', priceFen: 12800, quantity: 1, refundFen: 12800 }
+	const i2: UTSJSONObject = { orderItemId: '1927364500123456791', goodsId: 'goods-88002', title: '高山云雾绿茶礼盒 250g', imageUrl: 'https://picsum.photos/seed/goods-88002/200/200', skuText: '礼盒装 / 250g', priceFen: 6800, quantity: 2, refundFen: 13600 }
+	const i3: UTSJSONObject = { orderItemId: '1927364500123456792', goodsId: 'goods-88003', title: '古法红糖姜茶 12 条装', imageUrl: 'https://picsum.photos/seed/goods-88003/200/200', skuText: '原味 / 12 条', priceFen: 4800, quantity: 1, refundFen: 4800 }
+	const out: Array<any> = [i1, i2, i3]
+	return out
+}
+
+export function mockAfterSaleItemsEmpty(): Array<any> {
+	const out: Array<any> = []
+	return out
+}
+
+export function mockAfterSaleItemsBoundary(): Array<any> {
+	const i1: UTSJSONObject = { orderItemId: '1927364500123456790-b01', goodsId: 'goods-88001', title: '有机山茶油 500ml 冷压初榨礼盒装（含赠品与冷链包装，破损包退换，请当面验货）', imageUrl: 'https://picsum.photos/seed/goods-88001/200/200', skuText: '墨绿 / 500ml', priceFen: 12800, quantity: 1, refundFen: 12800 }
+	const i2: UTSJSONObject = { orderItemId: '1927364500123456791-b02', goodsId: 'goods-88002', title: '高山云雾绿茶礼盒 250g 🍵', imageUrl: 'https://picsum.photos/seed/goods-88002/200/200', skuText: '礼盒装 / 250g', priceFen: 6800, quantity: 2, refundFen: 13600 }
+	const i3: UTSJSONObject = { orderItemId: '1927364500123456792-b03', goodsId: 'goods-88003', title: 'Organic camellia oil premium gift set 500ml x 2 with cold chain packaging', imageUrl: 'https://picsum.photos/seed/goods-88003/200/200', skuText: '', priceFen: 9800, quantity: 1, refundFen: 9800 }
+	const i4: UTSJSONObject = { orderItemId: '1927364500123456793-b04', goodsId: 'goods-88004', title: '古法红糖姜茶 12 条装', imageUrl: 'https://picsum.photos/seed/goods-88004/200/200', skuText: '原味 / 12 条', priceFen: 4800, quantity: 3, refundFen: 14400 }
+	const i5: UTSJSONObject = { orderItemId: '1927364500123456794-b05', goodsId: 'goods-88005', title: '野生蜂蜜 500g 玻璃罐装', imageUrl: 'https://picsum.photos/seed/goods-88005/200/200', skuText: '百花蜜 / 500g', priceFen: 9800, quantity: 1, refundFen: 9800 }
+	const i6: UTSJSONObject = { orderItemId: '1927364500123456795-b06', goodsId: 'goods-88006', title: '芷江鸭礼盒 800g', imageUrl: 'https://picsum.photos/seed/goods-88006/200/200', skuText: '酱香 / 800g', priceFen: 12800, quantity: 1, refundFen: 12800 }
+	const i7: UTSJSONObject = { orderItemId: '1927364500123456796-b07', goodsId: 'goods-88007', title: '中方县刺葡萄 2.5kg 礼箱', imageUrl: 'https://picsum.photos/seed/goods-88007/200/200', skuText: '精品果 / 2.5kg', priceFen: 6800, quantity: 2, refundFen: 13600 }
+	const i8: UTSJSONObject = { orderItemId: '1927364500123456797-b08', goodsId: 'goods-88008', title: '侗族手工织锦围巾', imageUrl: 'https://picsum.photos/seed/goods-88008/200/200', skuText: '靛蓝 / 均码', priceFen: 19800, quantity: 1, refundFen: 19800 }
+	const out: Array<any> = [i1, i2, i3, i4, i5, i6, i7, i8]
+	return out
+}
+
+export function mockEvidence(): Array<any> {
+	const e1: UTSJSONObject = { type: 'image', url: '/static/shop/evidence/evidence-1.jpg', thumbnailUrl: '/static/shop/evidence/evidence-1-thumb.jpg' }
+	const e2: UTSJSONObject = { type: 'image', url: '/static/shop/evidence/evidence-2.jpg', thumbnailUrl: '/static/shop/evidence/evidence-2-thumb.jpg' }
+	const e3: UTSJSONObject = { type: 'video', url: '/static/shop/evidence/unboxing-1.mp4', thumbnailUrl: '/static/shop/evidence/unboxing-1-thumb.jpg' }
+	const e4: UTSJSONObject = { type: 'image', url: '/static/shop/evidence/evidence-3.jpg', thumbnailUrl: '/static/shop/evidence/evidence-3-thumb.jpg' }
+	const e5: UTSJSONObject = { type: 'video', url: '/static/shop/evidence/unboxing-2.mp4', thumbnailUrl: '/static/shop/evidence/unboxing-2-thumb.jpg' }
+	const out: Array<any> = [e1, e2, e3, e4, e5]
+	return out
+}
+
+export function mockDisputeMessages(): Array<any> {
+	const m1: UTSJSONObject = { id: 'dispute-msg-1', role: 'user', text: '商品收到时外包装破损，瓶身有裂纹，已上传照片', evidenceUrls: ['https://picsum.photos/seed/evidence-5001/600/800'], createdAt: '2026-10-30T10:00:00+08:00' }
+	const m2: UTSJSONObject = { id: 'dispute-msg-2', role: 'service', text: '已收到您的反馈，正在核实仓库出库记录，请稍等', evidenceUrls: [] as Array<any>, createdAt: '2026-10-30T10:30:00+08:00' }
+	const m3: UTSJSONObject = { id: 'dispute-msg-3', role: 'platform', text: '平台已介入，正在核对双方提交的凭证', evidenceUrls: [] as Array<any>, createdAt: '2026-10-30T11:00:00+08:00' }
+	const m4: UTSJSONObject = { id: 'dispute-msg-4', role: 'user', text: '核实结果如何？希望能尽快安排退货退款', evidenceUrls: [] as Array<any>, createdAt: '2026-10-30T14:00:00+08:00' }
+	const out: Array<any> = [m1, m2, m3, m4]
+	return out
+}
+
+export function mockDisputeMessagesEmpty(): Array<any> {
+	const out: Array<any> = []
+	return out
+}
+
+export function mockChatMessages(): Array<any> {
+	const m1: UTSJSONObject = { id: 'msg-3001-1', type: 'system', direction: 'in', status: 'sent', content: '', imageUrl: '', goods: {}, order: {}, systemText: '客服已接入，本次会话将全程加密', createdAt: '2026-10-30T18:00:00+08:00', sender: { id: 'system', name: '系统消息', avatar: '', role: 'system' } }
+	const m2: UTSJSONObject = { id: 'msg-3001-2', type: 'text', direction: 'in', status: 'sent', content: '您好，请问有什么可以帮您？', imageUrl: '', goods: {}, order: {}, systemText: '', createdAt: '2026-10-30T18:00:30+08:00', sender: { id: 'service-3001', name: '南山田舍客服', avatar: 'https://picsum.photos/seed/service-3001/80/80', role: 'service' } }
+	const m3: UTSJSONObject = { id: 'msg-3001-3', type: 'text', direction: 'out', status: 'failed', content: '图片好像没发出去，我再发一次', imageUrl: '', goods: {}, order: {}, systemText: '', createdAt: '2026-10-30T18:01:10+08:00', sender: { id: 'user-1001', name: '刘**', avatar: 'https://picsum.photos/seed/user-1001/80/80', role: 'user' } }
+	const m4: UTSJSONObject = { id: 'msg-3001-4', type: 'goods', direction: 'in', status: 'sent', content: '', imageUrl: '', goods: { id: 'goods-88001', title: '有机山茶油 500ml', imageUrl: 'https://picsum.photos/seed/goods-88001/200/200', priceFen: 12800 }, order: {}, systemText: '', createdAt: '2026-10-30T18:01:40+08:00', sender: { id: 'service-3001', name: '南山田舍客服', avatar: 'https://picsum.photos/seed/service-3001/80/80', role: 'service' } }
+	const m5: UTSJSONObject = { id: 'msg-3001-5', type: 'image', direction: 'out', status: 'sending', content: '', imageUrl: 'https://picsum.photos/seed/chat-3001-image/600/800', goods: {}, order: {}, systemText: '', createdAt: '2026-10-30T18:02:00+08:00', sender: { id: 'user-1001', name: '刘**', avatar: 'https://picsum.photos/seed/user-1001/80/80', role: 'user' } }
+	const m6: UTSJSONObject = { id: 'msg-3001-6', type: 'order', direction: 'in', status: 'sent', content: '', imageUrl: '', goods: {}, order: { id: '1927364500123456789', orderNo: 'SO2026102800012345', status: 'pending-receipt', statusText: '', shop: { id: 'shop-1001', name: '南山田舍旗舰店', logoUrl: 'https://picsum.photos/seed/shop-1001/80/80' }, items: [] as Array<any>, amounts: { goodsFen: 28000, freightFen: 0, discountFen: 0, couponFen: 0, pointsFen: 0, taxFen: 0, payableFen: 28000, paidFen: 28000, refundedFen: 0 }, address: { id: 'addr-2001', name: '刘**', phone: '138****6688', province: '湖南省', city: '怀化市', district: '鹤城区', street: '迎丰街道', detail: '迎丰中路 88 号', regionIds: ['430000', '431200', '431202'], isDefault: false, tag: 'home' }, payment: { method: 'wechat', amountFen: 28000, paidAt: '2026-10-28T10:12:33+08:00', transactionNo: '4200002185202610281234567890' }, delivery: { type: 'express', feeFen: 0, carrierName: '顺丰速运', trackingNo: 'SF1234567890123', estimatedAt: '2026-10-31T18:00:00+08:00' }, invoice: { type: 'normal', titleType: 'personal', title: '', taxNo: '', status: 'issued', amountFen: 28000 }, actions: [] as Array<any>, remark: '', afterSaleId: '', afterSaleDeadline: '', countdownMs: 0, createdAt: '2026-10-28T10:11:02+08:00', paidAt: '2026-10-28T10:12:33+08:00', shippedAt: '2026-10-29T09:30:00+08:00', finishedAt: '', closedAt: '' }, systemText: '', createdAt: '2026-10-30T18:02:30+08:00', sender: { id: 'service-3001', name: '南山田舍客服', avatar: 'https://picsum.photos/seed/service-3001/80/80', role: 'service' } }
+	const out: Array<any> = [m1, m2, m3, m4, m5, m6]
+	return out
+}
+
+export function mockChatMessagesEmpty(): Array<any> {
+	const out: Array<any> = []
+	return out
+}
+
+export function mockChatMessagesBoundary(): Array<any> {
+	const m1: UTSJSONObject = { id: 'msg-3001-b01', type: 'system', direction: 'in', status: 'sent', content: '', imageUrl: '', goods: {}, order: {}, systemText: '客服已接入，本次会话将全程加密 🔒', createdAt: '2026-10-30T18:00:00+08:00', sender: { id: 'system', name: '系统消息', avatar: '', role: 'system' } }
+	const m2: UTSJSONObject = { id: 'msg-3001-b02', type: 'text', direction: 'in', status: 'sent', content: '您好，您的订单目前已经由怀化仓完成打包并交给顺丰速运，正常情况下省内次日可达、周边省份两到三天可达，偏远地区可能需要三到五天，具体时效请以物流轨迹为准。山茶油属于玻璃瓶装易碎品，我们在出库时会加厚气泡膜并加装防撞角，如果您收到时发现外包装有明显挤压、瓶身渗漏或者封口破损，请先拍照并录制开箱视频保留证据，不要签收后直接丢弃外包装，然后在订单详情页点击申请售后，选择破损或漏液原因并上传凭证，客服会在二十四小时内完成审核。未拆封且不影响二次销售的商品支持七天无理由退货，退回运费由买家承担；因质量问题产生的退换货运费由店铺承担，退款会在仓库确认收货后一到三个工作日原路退回，积分与优惠券按原路退回规则处理，已过期券不补发。若您需要修改收货地址、配送时间或者预约上门安装，请在发货前联系在线客服，发货后只能由承运商协助改派，安装服务需在签收后七天内预约。发票方面，企业抬头请在下单时填写税号，电子发票会在确认收货后三个工作日内发送到预留邮箱；如需纸质发票，请在备注中说明并承担邮寄费用。会员积分会在确认收货后自动到账，可用于下次购物抵扣。我们会在每个环节通过消息中心同步进度，您也可以在订单详情页查看完整时间线。如果物流轨迹长时间没有更新，请及时联系在线客服，我们会协助联系承运商核实处理。感谢您的耐心等待，祝您生活愉快，如有其他问题随时联系我们。', imageUrl: '', goods: {}, order: {}, systemText: '', createdAt: '2026-10-30T18:01:00+08:00', sender: { id: 'service-3001', name: '南山田舍客服', avatar: 'https://picsum.photos/seed/service-3001/80/80', role: 'service' } }
+	const m3: UTSJSONObject = { id: 'msg-3001-b03', type: 'text', direction: 'out', status: 'sent', content: 'Could you please check whether my order has been shipped out today?', imageUrl: '', goods: {}, order: {}, systemText: '', createdAt: '2026-10-30T18:02:00+08:00', sender: { id: 'user-1001', name: '刘**', avatar: 'https://picsum.photos/seed/user-1001/80/80', role: 'user' } }
+	const m4: UTSJSONObject = { id: 'msg-3001-b04', type: 'image', direction: 'out', status: 'sending', content: '', imageUrl: 'https://picsum.photos/seed/chat-3001-boundary-image/600/800', goods: {}, order: {}, systemText: '', createdAt: '2026-10-30T18:03:00+08:00', sender: { id: 'user-1001', name: '刘**', avatar: 'https://picsum.photos/seed/user-1001/80/80', role: 'user' } }
+	const m5: UTSJSONObject = { id: 'msg-3001-b05', type: 'system', direction: 'in', status: 'sent', content: '', imageUrl: '', goods: {}, order: {}, systemText: '客服因交接班暂停回复，稍后继续为您服务 🕘', createdAt: '2026-10-30T18:04:00+08:00', sender: { id: 'system', name: '系统消息', avatar: '', role: 'system' } }
+	const m6: UTSJSONObject = { id: 'msg-3001-b06', type: 'text', direction: 'in', status: 'sent', content: '已经为您催促仓库优先出库，预计今天下午可以发出', imageUrl: '', goods: {}, order: {}, systemText: '', createdAt: '2026-10-30T18:05:00+08:00', sender: { id: 'service-3001', name: '南山田舍客服', avatar: 'https://picsum.photos/seed/service-3001/80/80', role: 'service' } }
+	const m7: UTSJSONObject = { id: 'msg-3001-b07', type: 'text', direction: 'out', status: 'sent', content: '好的，谢谢！麻烦备注一下轻拿轻放 🙏', imageUrl: '', goods: {}, order: {}, systemText: '', createdAt: '2026-10-30T18:06:00+08:00', sender: { id: 'user-1001', name: '刘**', avatar: 'https://picsum.photos/seed/user-1001/80/80', role: 'user' } }
+	const m8: UTSJSONObject = { id: 'msg-3001-b08', type: 'goods', direction: 'in', status: 'sent', content: '', imageUrl: '', goods: { id: 'goods-88002', title: '高山云雾绿茶礼盒 250g', imageUrl: 'https://picsum.photos/seed/goods-88002/200/200', priceFen: 6800 }, order: {}, systemText: '', createdAt: '2026-10-30T18:07:00+08:00', sender: { id: 'service-3001', name: '南山田舍客服', avatar: 'https://picsum.photos/seed/service-3001/80/80', role: 'service' } }
+	const m9: UTSJSONObject = { id: 'msg-3001-b09', type: 'order', direction: 'in', status: 'sent', content: '', imageUrl: '', goods: {}, order: { id: '1927364500123456799', orderNo: 'SO2026103000099999', status: 'pending-shipment', statusText: '待发货', amounts: { payableFen: 6800 } }, systemText: '', createdAt: '2026-10-30T18:08:00+08:00', sender: { id: 'service-3001', name: '南山田舍客服', avatar: 'https://picsum.photos/seed/service-3001/80/80', role: 'service' } }
+	const m10: UTSJSONObject = { id: 'msg-3001-b10', type: 'text', direction: 'out', status: 'sent', content: '礼盒是送人的，能不能帮忙系个丝带', imageUrl: '', goods: {}, order: {}, systemText: '', createdAt: '2026-10-30T18:09:00+08:00', sender: { id: 'user-1001', name: '刘**', avatar: 'https://picsum.photos/seed/user-1001/80/80', role: 'user' } }
+	const m11: UTSJSONObject = { id: 'msg-3001-b11', type: 'text', direction: 'in', status: 'sent', content: '可以的，已备注礼盒包装并加系丝带，不额外收费', imageUrl: '', goods: {}, order: {}, systemText: '', createdAt: '2026-10-30T18:10:00+08:00', sender: { id: 'service-3001', name: '南山田舍客服', avatar: 'https://picsum.photos/seed/service-3001/80/80', role: 'service' } }
+	const m12: UTSJSONObject = { id: 'msg-3001-b12', type: 'text', direction: 'out', status: 'failed', content: '那就麻烦你们了，地址不变', imageUrl: '', goods: {}, order: {}, systemText: '', createdAt: '2026-10-30T18:11:00+08:00', sender: { id: 'user-1001', name: '刘**', avatar: 'https://picsum.photos/seed/user-1001/80/80', role: 'user' } }
+	const m13: UTSJSONObject = { id: 'msg-3001-b13', type: 'system', direction: 'in', status: 'sent', content: '', imageUrl: '', goods: {}, order: {}, systemText: '您的消息发送失败，请检查网络后重试', createdAt: '2026-10-30T18:12:00+08:00', sender: { id: 'system', name: '系统消息', avatar: '', role: 'system' } }
+	const m14: UTSJSONObject = { id: 'msg-3001-b14', type: 'text', direction: 'out', status: 'sent', content: '那就麻烦你们了，地址不变', imageUrl: '', goods: {}, order: {}, systemText: '', createdAt: '2026-10-30T18:13:00+08:00', sender: { id: 'user-1001', name: '刘**', avatar: 'https://picsum.photos/seed/user-1001/80/80', role: 'user' } }
+	const m15: UTSJSONObject = { id: 'msg-3001-b15', type: 'image', direction: 'in', status: 'sent', content: '', imageUrl: 'https://picsum.photos/seed/chat-3001-package/600/800', goods: {}, order: {}, systemText: '', createdAt: '2026-10-30T18:14:00+08:00', sender: { id: 'service-3001', name: '南山田舍客服', avatar: 'https://picsum.photos/seed/service-3001/80/80', role: 'service' } }
+	const m16: UTSJSONObject = { id: 'msg-3001-b16', type: 'text', direction: 'in', status: 'sent', content: '这是打包完成后的照片，气泡膜和防撞角都已加固', imageUrl: '', goods: {}, order: {}, systemText: '', createdAt: '2026-10-30T18:15:00+08:00', sender: { id: 'service-3001', name: '南山田舍客服', avatar: 'https://picsum.photos/seed/service-3001/80/80', role: 'service' } }
+	const m17: UTSJSONObject = { id: 'msg-3001-b17', type: 'text', direction: 'out', status: 'sent', content: '看到了，很仔细，谢谢', imageUrl: '', goods: {}, order: {}, systemText: '', createdAt: '2026-10-30T18:16:00+08:00', sender: { id: 'user-1001', name: '刘**', avatar: 'https://picsum.photos/seed/user-1001/80/80', role: 'user' } }
+	const m18: UTSJSONObject = { id: 'msg-3001-b18', type: 'order', direction: 'in', status: 'sent', content: '', imageUrl: '', goods: {}, order: { id: '1927364500123456789', orderNo: 'SO2026102800012345', status: 'pending-receipt', statusText: '', amounts: { payableFen: 28000 } }, systemText: '', createdAt: '2026-10-30T18:17:00+08:00', sender: { id: 'service-3001', name: '南山田舍客服', avatar: 'https://picsum.photos/seed/service-3001/80/80', role: 'service' } }
+	const m19: UTSJSONObject = { id: 'msg-3001-b19', type: 'text', direction: 'in', status: 'sent', content: '顺丰单号已经更新，您可以在订单详情查看物流', imageUrl: '', goods: {}, order: {}, systemText: '', createdAt: '2026-10-30T18:18:00+08:00', sender: { id: 'service-3001', name: '南山田舍客服', avatar: 'https://picsum.photos/seed/service-3001/80/80', role: 'service' } }
+	const m20: UTSJSONObject = { id: 'msg-3001-b20', type: 'text', direction: 'out', status: 'sent', content: '收到，我这就去看', imageUrl: '', goods: {}, order: {}, systemText: '', createdAt: '2026-10-30T18:19:00+08:00', sender: { id: 'user-1001', name: '刘**', avatar: 'https://picsum.photos/seed/user-1001/80/80', role: 'user' } }
+	const m21: UTSJSONObject = { id: 'msg-3001-b21', type: 'system', direction: 'in', status: 'sent', content: '', imageUrl: '', goods: {}, order: {}, systemText: '本次会话已持续 20 分钟，如需人工客服请点击右上角', createdAt: '2026-10-30T18:20:00+08:00', sender: { id: 'system', name: '系统消息', avatar: '', role: 'system' } }
+	const m22: UTSJSONObject = { id: 'msg-3001-b22', type: 'text', direction: 'in', status: 'sent', content: '如果收到的商品有任何问题，随时回来找我们', imageUrl: '', goods: {}, order: {}, systemText: '', createdAt: '2026-10-30T18:21:00+08:00', sender: { id: 'service-3001', name: '南山田舍客服', avatar: 'https://picsum.photos/seed/service-3001/80/80', role: 'service' } }
+	const m23: UTSJSONObject = { id: 'msg-3001-b23', type: 'text', direction: 'out', status: 'sent', content: '好的，服务很周到', imageUrl: '', goods: {}, order: {}, systemText: '', createdAt: '2026-10-30T18:22:00+08:00', sender: { id: 'user-1001', name: '刘**', avatar: 'https://picsum.photos/seed/user-1001/80/80', role: 'user' } }
+	const m24: UTSJSONObject = { id: 'msg-3001-b24', type: 'image', direction: 'out', status: 'sending', content: '', imageUrl: 'https://picsum.photos/seed/chat-3001-thanks/600/800', goods: {}, order: {}, systemText: '', createdAt: '2026-10-30T18:23:00+08:00', sender: { id: 'user-1001', name: '刘**', avatar: 'https://picsum.photos/seed/user-1001/80/80', role: 'user' } }
+	const m25: UTSJSONObject = { id: 'msg-3001-b25', type: 'goods', direction: 'in', status: 'sent', content: '', imageUrl: '', goods: { id: 'goods-88003', title: '古法红糖姜茶 12 条装', imageUrl: 'https://picsum.photos/seed/goods-88003/200/200', priceFen: 4800 }, order: {}, systemText: '', createdAt: '2026-10-30T18:24:00+08:00', sender: { id: 'service-3001', name: '南山田舍客服', avatar: 'https://picsum.photos/seed/service-3001/80/80', role: 'service' } }
+	const m26: UTSJSONObject = { id: 'msg-3001-b26', type: 'text', direction: 'in', status: 'sent', content: '顺手给您推荐一款红糖姜茶，冬天煮着喝很暖', imageUrl: '', goods: {}, order: {}, systemText: '', createdAt: '2026-10-30T18:25:00+08:00', sender: { id: 'service-3001', name: '南山田舍客服', avatar: 'https://picsum.photos/seed/service-3001/80/80', role: 'service' } }
+	const m27: UTSJSONObject = { id: 'msg-3001-b27', type: 'text', direction: 'out', status: 'sent', content: '先收藏了，下次一起买', imageUrl: '', goods: {}, order: {}, systemText: '', createdAt: '2026-10-30T18:26:00+08:00', sender: { id: 'user-1001', name: '刘**', avatar: 'https://picsum.photos/seed/user-1001/80/80', role: 'user' } }
+	const m28: UTSJSONObject = { id: 'msg-3001-b28', type: 'system', direction: 'in', status: 'sent', content: '', imageUrl: '', goods: {}, order: {}, systemText: '客服将在会话结束后发送满意度评价邀请', createdAt: '2026-10-30T18:27:00+08:00', sender: { id: 'system', name: '系统消息', avatar: '', role: 'system' } }
+	const m29: UTSJSONObject = { id: 'msg-3001-b29', type: 'text', direction: 'in', status: 'sent', content: '感谢您的耐心等待，祝您生活愉快', imageUrl: '', goods: {}, order: {}, systemText: '', createdAt: '2026-10-30T18:28:00+08:00', sender: { id: 'service-3001', name: '南山田舍客服', avatar: 'https://picsum.photos/seed/service-3001/80/80', role: 'service' } }
+	const m30: UTSJSONObject = { id: 'msg-3001-b30', type: 'text', direction: 'out', status: 'sent', content: '谢谢，再见 👋', imageUrl: '', goods: {}, order: {}, systemText: '', createdAt: '2026-10-30T18:29:00+08:00', sender: { id: 'user-1001', name: '刘**', avatar: 'https://picsum.photos/seed/user-1001/80/80', role: 'user' } }
+	const out: Array<any> = [m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15, m16, m17, m18, m19, m20, m21, m22, m23, m24, m25, m26, m27, m28, m29, m30]
+	return out
+}
+
+export function mockRatingTags(): Array<any> {
+	const t1: UTSJSONObject = { code: 'attitude', text: '服务态度好', isSelected: true }
+	const t2: UTSJSONObject = { code: 'speed', text: '响应速度快', isSelected: true }
+	const t3: UTSJSONObject = { code: 'professional', text: '专业程度高', isSelected: false }
+	const t4: UTSJSONObject = { code: 'solve', text: '解决问题快', isSelected: false }
+	const out: Array<any> = [t1, t2, t3, t4]
+	return out
+}
+
+export function mockRatingTagsEmpty(): Array<any> {
+	const out: Array<any> = []
+	return out
+}
+
+export function mockRatingTagsBoundary(): Array<any> {
+	const t1: UTSJSONObject = { code: 'attitude', text: '服务态度热情周到，全程耐心解答疑问 😊', isSelected: true }
+	const t2: UTSJSONObject = { code: 'speed', text: '响应速度非常快，消息几乎秒回 ⚡', isSelected: true }
+	const t3: UTSJSONObject = { code: 'professional', text: '专业程度高，能准确识别问题根因并给出可执行的解决方案', isSelected: false }
+	const t4: UTSJSONObject = { code: 'solve', text: '问题一次解决，没有反复沟通', isSelected: false }
+	const t5: UTSJSONObject = { code: 'bilingual', text: 'Bilingual support: patiently explained the return policy in English and Chinese', isSelected: false }
+	const t6: UTSJSONObject = { code: 'followup', text: '主动回访跟进，确认商品到货后仍关心使用体验', isSelected: false }
+	const t7: UTSJSONObject = { code: 'polite', text: '用词礼貌，结束语规范', isSelected: true }
+	const t8: UTSJSONObject = { code: 'efficient', text: '退换货流程顺畅，处理时效超出预期 🎁', isSelected: false }
+	const out: Array<any> = [t1, t2, t3, t4, t5, t6, t7, t8]
+	return out
+}
+
+export function mockRatingTagsError(): Array<any> {
+	const t1: UTSJSONObject = { code: 'attitude', text: '', isSelected: false }
+	const out: Array<any> = [t1]
+	return out
+}
+
+export function mockServiceMessages(): Array<any> {
+	const s1: UTSJSONObject = { id: 'quick-msg-1', title: '如何退换货', content: '在订单详情页点击申请售后，选择退货退款并填写退回物流即可', createdAt: '2026-10-30T09:00:00+08:00', unread: 0 }
+	const s2: UTSJSONObject = { id: 'quick-msg-2', title: '多久可以发货', content: '现货商品在付款后 48 小时内发出，预售商品以详情页说明为准', createdAt: '2026-10-30T09:10:00+08:00', unread: 1 }
+	const s3: UTSJSONObject = { id: 'quick-msg-3', title: '如何预约安装', content: '签收后七天内可在订单详情页预约上门安装，师傅会提前电话联系', createdAt: '2026-10-30T09:20:00+08:00', unread: 0 }
+	const out: Array<any> = [s1, s2, s3]
+	return out
+}
+
+export function mockMessageGroups(): Array<any> {
+	const i1: UTSJSONObject = { id: 'msg-center-1', type: 'trade', title: '订单已发货', content: '您的订单已从怀化仓发出', status: 'unread', createdAt: '2026-10-30T09:00:00+08:00', url: '/pages/shop/logistics-card' }
+	const i2: UTSJSONObject = { id: 'msg-center-2', type: 'trade', title: '支付成功', content: '订单 SO2026102800012345 已支付 ¥280.00', status: 'read', createdAt: '2026-10-28T10:12:33+08:00', url: '/pages/shop/order-detail' }
+	const i3: UTSJSONObject = { id: 'msg-center-3', type: 'logistics', title: '运输中', content: '快件已到达怀化鹤城分拨中心', status: 'unread', createdAt: '2026-10-30T08:00:00+08:00', url: '/pages/shop/logistics-timeline' }
+	const i4: UTSJSONObject = { id: 'msg-center-4', type: 'after-sale', title: '售后审核通过', content: '请按页面提示寄回商品', status: 'read', createdAt: '2026-10-29T15:20:00+08:00', url: '/pages/shop/after-sale-detail' }
+	const i5: UTSJSONObject = { id: 'msg-center-5', type: 'activity', title: '双十一预热', content: '全场满 199 减 30', status: 'read', createdAt: '2026-10-28T20:00:00+08:00', url: '/pages/shop/index' }
+	const g1: UTSJSONObject = { type: 'trade', title: '交易消息', iconUrl: 'https://picsum.photos/seed/msg-trade/80/80', unread: 1, latestText: '您的订单已发货', latestAt: '2026-10-30T09:00:00+08:00', items: [i1, i2] }
+	const g2: UTSJSONObject = { type: 'logistics', title: '物流消息', iconUrl: 'https://picsum.photos/seed/msg-logistics/80/80', unread: 1, latestText: '快件已到达怀化鹤城分拨中心', latestAt: '2026-10-30T08:00:00+08:00', items: [i3] }
+	const g3: UTSJSONObject = { type: 'after-sale', title: '售后消息', iconUrl: 'https://picsum.photos/seed/msg-after-sale/80/80', unread: 0, latestText: '售后单已审核通过', latestAt: '2026-10-29T15:20:00+08:00', items: [i4] }
+	const g4: UTSJSONObject = { type: 'activity', title: '活动消息', iconUrl: 'https://picsum.photos/seed/msg-activity/80/80', unread: 0, latestText: '双十一预热开启', latestAt: '2026-10-28T20:00:00+08:00', items: [i5] }
+	const out: Array<any> = [g1, g2, g3, g4]
+	return out
+}
+
+export function mockMessageItems(): Array<any> {
+	const i1: UTSJSONObject = { id: 'msg-center-1', type: 'trade', title: '订单已发货', content: '您的订单已从怀化仓发出', status: 'unread', createdAt: '2026-10-30T09:00:00+08:00', url: '/pages/shop/logistics-card' }
+	const i2: UTSJSONObject = { id: 'msg-center-2', type: 'trade', title: '支付成功', content: '订单 SO2026102800012345 已支付 ¥280.00', status: 'read', createdAt: '2026-10-28T10:12:33+08:00', url: '/pages/shop/order-detail' }
+	const i3: UTSJSONObject = { id: 'msg-center-3', type: 'logistics', title: '运输中', content: '快件已到达怀化鹤城分拨中心', status: 'unread', createdAt: '2026-10-30T08:00:00+08:00', url: '/pages/shop/logistics-timeline' }
+	const i4: UTSJSONObject = { id: 'msg-center-4', type: 'after-sale', title: '售后审核通过', content: '请按页面提示寄回商品', status: 'read', createdAt: '2026-10-29T15:20:00+08:00', url: '/pages/shop/after-sale-detail' }
+	const i5: UTSJSONObject = { id: 'msg-center-5', type: 'activity', title: '双十一预热', content: '全场满 199 减 30', status: 'unread', createdAt: '2026-10-28T20:00:00+08:00', url: '/pages/shop/index' }
+	const out: Array<any> = [i1, i2, i3, i4, i5]
+	return out
+}
+
+export function mockConversations(): Array<any> {
+	const c1: UTSJSONObject = { id: 'conversation-3001', type: 'shop', name: '南山田舍旗舰店', avatar: 'https://picsum.photos/seed/shop-1001/80/80', lastText: '您的包裹已发出，预计明天送达', lastAt: '2026-10-30T18:20:00+08:00', unread: 2, isPinned: true, isMuted: false }
+	const c2: UTSJSONObject = { id: 'conversation-3002', type: 'platform', name: '平台客服', avatar: 'https://picsum.photos/seed/platform-3002/80/80', lastText: '您反馈的物流问题已受理', lastAt: '2026-10-30T17:40:00+08:00', unread: 120, isPinned: false, isMuted: true }
+	const c3: UTSJSONObject = { id: 'conversation-3003', type: 'system', name: '系统通知', avatar: 'https://picsum.photos/seed/system-3003/80/80', lastText: '您的会员积分即将到期', lastAt: '2026-10-30T12:00:00+08:00', unread: 0, isPinned: false, isMuted: false }
+	const c4: UTSJSONObject = { id: 'conversation-3004', type: 'shop', name: '南山田舍中方店', avatar: 'https://picsum.photos/seed/shop-1002/80/80', lastText: '到店自提请出示核销码', lastAt: '2026-10-29T09:00:00+08:00', unread: 0, isPinned: false, isMuted: false }
+	const out: Array<any> = [c1, c2, c3, c4]
+	return out
+}
+
+export function mockInvoiceTitles(): Array<any> {
+	const t1: UTSJSONObject = { id: 'title-3001', title: '怀化南山田舍科技有限公司', titleType: 'company', type: 'special', taxNo: '91431200MA4L000000', bankName: '中国建设银行怀化鹤城支行', bankAccount: '4300128800001234567', companyAddress: '湖南省怀化市鹤城区迎丰中路 88 号', companyPhone: '0745-8888888', status: 'issued', isDefault: true, createdAt: '2026-10-01T09:00:00+08:00' }
+	const t2: UTSJSONObject = { id: 'title-3002', title: '刘**', titleType: 'personal', type: 'normal', taxNo: '', bankName: '', bankAccount: '', companyAddress: '', companyPhone: '', status: 'issued', isDefault: false, createdAt: '2026-10-12T14:30:00+08:00' }
+	const t3: UTSJSONObject = { id: 'title-3003', title: '南山田舍（中方）农业专业合作社', titleType: 'company', type: 'normal', taxNo: '93431221MA4L000000', bankName: '', bankAccount: '', companyAddress: '', companyPhone: '', status: 'pending', isDefault: false, createdAt: '2026-10-20T10:00:00+08:00' }
+	const out: Array<any> = [t1, t2, t3]
+	return out
+}
+
+export function mockInvoiceTitlesEmpty(): Array<any> {
+	const out: Array<any> = []
+	return out
+}
+
+export function mockInvoiceTitlesBoundary(): Array<any> {
+	const t1: UTSJSONObject = { id: 'title-3001', title: '怀化南山田舍科技有限公司怀化国际陆港经济开发区农产品精深加工分公司（增值税专用发票抬头）🌾', titleType: 'company', type: 'special', taxNo: '91431200MA4L000000', bankName: '中国建设银行股份有限公司怀化分行鹤城支行营业部（对公业务专窗）', bankAccount: '4300128800001234567890123', companyAddress: '湖南省怀化市鹤城区迎丰中路 88 号南山田舍大厦 18 楼 1801-1806 室（国际陆港经济开发区管委会对面）', companyPhone: '0745-8888888 转 8016', status: 'pending', isDefault: false, createdAt: '2026-10-01T09:00:00+08:00' }
+	const t2: UTSJSONObject = { id: 'title-3002', title: '南山田舍（中方）农业专业合作社联合社湘潭分社', titleType: 'company', type: 'normal', taxNo: '93431221MA4L000000', bankName: '', bankAccount: '', companyAddress: '湖南省湘潭市岳塘区建设南路 66 号 A 座 12 层', companyPhone: '0731-5555555', status: 'issued', isDefault: true, createdAt: '2026-09-20T10:00:00+08:00' }
+	const out: Array<any> = [t1, t2]
+	return out
+}
+
+export function mockInvoiceTitlesError(): Array<any> {
+	const t1: UTSJSONObject = { id: 'title-3001', title: '', titleType: '', type: '', taxNo: '', bankName: '', bankAccount: '', companyAddress: '', companyPhone: '', status: '', isDefault: false, createdAt: '' }
+	const out: Array<any> = [t1]
+	return out
+}
+
+export function mockReceiveInvoices(): Array<any> {
+	const r1: UTSJSONObject = { id: 'receiver-3001', name: '刘**', phone: '138****6688', province: '湖南省', city: '怀化市', district: '鹤城区', detail: '迎丰中路 88 号 3 栋 2 单元 601', regionIds: ['430000', '431200', '431202', '431202001'], isDefault: true, ext: { key: 'email', label: '邮箱', value: 'buyer@example.com' }, email: 'buyer@example.com' }
+	const r2: UTSJSONObject = { id: 'receiver-3002', name: '向**', phone: '139****2233', province: '湖南省', city: '怀化市', district: '中方县', detail: '中方镇芙蓉路 12 号南山田舍门店', regionIds: ['430000', '431200', '431221', '431221100'], isDefault: false, ext: { key: 'phoneBackup', label: '备用电话', value: '0745-6666666' }, email: 'finance@example.com' }
+	const r3: UTSJSONObject = { id: 'receiver-3003', name: '张**', phone: '137****8899', province: '广东省', city: '广州市', district: '天河区', detail: '珠江新城华夏路 8 号 2 栋 1801', regionIds: ['440000', '440100', '440106', '440106001'], isDefault: false, ext: { key: 'email', label: '邮箱', value: 'zhang@example.com' }, email: 'zhang@example.com' }
+	const out: Array<any> = [r1, r2, r3]
+	return out
+}
+
+export function mockReceiveInvoicesEmpty(): Array<any> {
+	const out: Array<any> = []
+	return out
+}
+
+export function mockReceiveInvoicesBoundary(): Array<any> {
+	const ids1: Array<any> = ['430000', '431200', '431202', '431202001']
+	const ext1: UTSJSONObject = { key: 'email', label: '邮箱', value: 'very.long.invoice.mailbox+finance@example-enterprise.com.cn' }
+	const r1: UTSJSONObject = { id: 'receiver-3001', name: '刘**', phone: '138****6688', province: '湖南省', city: '怀化市', district: '鹤城区', detail: '迎丰中路 88 号南山田舍大厦 3 栋 2 单元 601 室（国际陆港经济开发区管委会对面，前台代收）', regionIds: ids1, isDefault: true, ext: ext1, email: 'very.long.invoice.mailbox+finance@example-enterprise.com.cn' }
+	const ids2: Array<any> = ['440000', '440100', '440106', '440106001']
+	const ext2: UTSJSONObject = { key: 'phoneBackup', label: '备用电话', value: '0745-6666666 转 3021' }
+	const r2: UTSJSONObject = { id: 'receiver-3002', name: '向**', phone: '139****2233', province: '广东省', city: '广州市', district: '天河区', detail: 'Room 1801, Building 2, No. 8 Huaxia Road, Zhujiang New Town, Tianhe District, Guangzhou, Guangdong Province, China 🇨🇳', regionIds: ids2, isDefault: false, ext: ext2, email: 'finance-team@example-enterprise.com.cn' }
+	const out: Array<any> = [r1, r2]
+	return out
+}
+
+export function mockReceiveInvoicesError(): Array<any> {
+	const ids: Array<any> = []
+	const ext: UTSJSONObject = {}
+	const r1: UTSJSONObject = { id: 'receiver-3001', name: '', phone: '', province: '', city: '', district: '', detail: '', regionIds: ids, isDefault: false, ext: ext, email: '' }
+	const out: Array<any> = [r1]
+	return out
+}
+
+export function mockInvoiceSelection(): UTSJSONObject {
+	const out: UTSJSONObject = { type: 'none', content: 'detail', titleId: '', receiveInvoiceId: '', email: '' }
+	return out
+}
+
+export function mockInvoiceSelectionEmpty(): UTSJSONObject {
+	const out: UTSJSONObject = { type: '', content: '', titleId: '', receiveInvoiceId: '', email: '' }
+	return out
+}
+
+export function mockInvoiceSelectionBoundary(): UTSJSONObject {
+	const out: UTSJSONObject = { type: 'special', content: 'category', titleId: 'title-3001', receiveInvoiceId: 'receiver-3001', email: 'very.long.invoice.mailbox+finance@example-enterprise.com.cn' }
+	return out
+}
+
+export function mockInvoiceSelectionError(): UTSJSONObject {
+	const out: UTSJSONObject = { type: 'special', content: '', titleId: '', receiveInvoiceId: '', email: '' }
+	return out
+}
+
+// R11-C 追加：账户板块（足迹 / 收藏夹）嵌套样例，键名逐条照 B1 字典的 ShopHistoryGroup / ShopHistoryItem / ShopFavoriteItem。
+export function mockHistoryGroups(): Array<any> {
+	const h1: UTSJSONObject = { id: 'history-item-1', goodsId: 'goods-88001', title: '有机山茶油 500ml', imageUrl: 'https://picsum.photos/seed/goods-88001/200/200', priceFen: 12800, visitedAt: '2026-10-31T09:12:00+08:00' }
+	const h2: UTSJSONObject = { id: 'history-item-2', goodsId: 'goods-88002', title: '南山田舍高山油茶基地直供有机山茶油低温冷榨一级压榨家庭装 500ml 礼盒', imageUrl: 'https://picsum.photos/seed/goods-88002/200/200', priceFen: 9900, visitedAt: '2026-10-31T08:40:00+08:00' }
+	const h3: UTSJSONObject = { id: 'history-item-3', goodsId: 'goods-88003', title: '湘西腊肉 500g', imageUrl: 'https://picsum.photos/seed/goods-88003/200/200', priceFen: 6800, visitedAt: '2026-10-30T21:05:00+08:00' }
+	const h4: UTSJSONObject = { id: 'history-item-4', goodsId: 'goods-88004', title: '野生葛根粉 300g', imageUrl: 'https://picsum.photos/seed/goods-88004/200/200', priceFen: 4500, visitedAt: '2026-10-24T15:30:00+08:00' }
+	const itemsToday: Array<any> = [h1, h2]
+	const itemsYesterday: Array<any> = [h3]
+	const itemsEarlier: Array<any> = [h4]
+	const g1: UTSJSONObject = { date: '2026-10-31', label: '今天', items: itemsToday }
+	const g2: UTSJSONObject = { date: '2026-10-30', label: '昨天', items: itemsYesterday }
+	const g3: UTSJSONObject = { date: '2026-10-24', label: '更早', items: itemsEarlier }
+	const out: Array<any> = [g1, g2, g3]
+	return out
+}
+
+export function mockFavoriteItems(): Array<any> {
+	const f1: UTSJSONObject = { id: 'favorite-item-1', type: 'goods', targetId: 'goods-88001', title: '有机山茶油 500ml', imageUrl: 'https://picsum.photos/seed/goods-88001/200/200', priceFen: 12800, isInvalid: false, invalidReason: '' }
+	const f2: UTSJSONObject = { id: 'favorite-item-2', type: 'goods', targetId: 'goods-88002', title: '南山田舍高山油茶基地直供有机山茶油低温冷榨一级压榨家庭装 500ml 礼盒', imageUrl: 'https://picsum.photos/seed/goods-88002/200/200', priceFen: 9900, isInvalid: true, invalidReason: '商品已下架' }
+	const f3: UTSJSONObject = { id: 'favorite-item-3', type: 'shop', targetId: 'shop-1001', title: '南山田舍旗舰店', imageUrl: 'https://picsum.photos/seed/shop-1001/200/200', priceFen: 0, isInvalid: false, invalidReason: '' }
+	const f4: UTSJSONObject = { id: 'favorite-item-4', type: 'shop', targetId: 'shop-1002', title: '湘西山货铺', imageUrl: 'https://picsum.photos/seed/shop-1002/200/200', priceFen: 0, isInvalid: false, invalidReason: '' }
+	const out: Array<any> = [f1, f2, f3, f4]
+	return out
+}
+
+export function mockFavoriteItemsEmpty(): Array<any> {
+	const out: Array<any> = []
+	return out
+}

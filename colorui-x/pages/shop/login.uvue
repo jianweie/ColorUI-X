@@ -1,0 +1,186 @@
+<template>
+	<scroll-view class="shop-demo" direction="vertical">
+		<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">默认</text>
+			<cu-shop-login :formParams="dParams" :loginButtonText="'登录'" :isGetCode="dGetCode" @inputChange="onInputChange" @loginBtnClick="onLoginBtnClick" @verifyBtnClick="onVerifyBtnClick" @forgetBtnClick="onForgetBtnClick" @inputClear="onInputClear" @loginTypeClick="onLoginTypeClick">
+				<template #protocol-text>
+					<text class="shop-demo__slot-t">我已阅读并同意《用户协议》与《隐私政策》</text>
+				</template>
+				<template #bottom>
+					<text class="shop-demo__slot-t">登录即代表同意本店服务条款</text>
+				</template>
+			</cu-shop-login>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">空态</text>
+			<cu-shop-login :formParams="dParams" @inputChange="onInputChange" @loginTypeClick="onLoginTypeClick">
+				<template #protocol-text>
+					<text class="shop-demo__slot-t">我已阅读并同意《用户协议》</text>
+				</template>
+			</cu-shop-login>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">长文本</text>
+			<cu-shop-login :formParams="dLongParams" :loginType="'pwd'" :title="'欢迎回来，请使用账号与密码登录（长文本换行验证）'" @inputChange="onInputChange" @loginTypeClick="onLoginTypeClick">
+				<template #protocol-text>
+					<text class="shop-demo__slot-t">我已阅读并同意《用户协议》《隐私政策》《会员服务协议》以及《自动续费规则》</text>
+				</template>
+				<template #input>
+					<text class="shop-demo__slot-t">自定义输入区（input 插槽）</text>
+				</template>
+			</cu-shop-login>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">错误（toastErrorText 内联展示，不弹 toast）</text>
+			<cu-shop-login :formParams="dErrorParams" :loginType="'pwd'" :toastErrorText="'账号或密码错误，请检查后重试'">
+				<template #protocol-text>
+					<text class="shop-demo__slot-t">我已阅读并同意《用户协议》</text>
+				</template>
+			</cu-shop-login>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">加载（本件无 loading prop，跳过）</text>
+			<cu-shop-login :formParams="dParams">
+				<template #protocol-text>
+					<text class="shop-demo__slot-t">我已阅读并同意《用户协议》</text>
+				</template>
+			</cu-shop-login>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">暗黑</text>
+			<view class="cu-theme-dark">
+				<cu-shop-login :formParams="dParams">
+					<template #protocol-text>
+						<text class="shop-demo__slot-t">我已阅读并同意《用户协议》</text>
+					</template>
+				</cu-shop-login>
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">品牌色</text>
+			<view class="cu-brand-pink">
+				<cu-shop-login :formParams="dParams">
+					<template #protocol-text>
+						<text class="shop-demo__slot-t">我已阅读并同意《用户协议》</text>
+					</template>
+				</cu-shop-login>
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// R1-1 演示页：login（表单值为组件内部 ref；页面只持 isGetCode 以触发倒计时）。
+	import CuShopLogin from '@/pages/shop/components/cu-shop-login/cu-shop-login.uvue'
+
+	function baseParams(): UTSJSONObject {
+		const out: UTSJSONObject = {
+			accountPlaceholder: '请输入账号',
+			telOrMailPlaceholder: '请输入手机号或邮箱',
+			passwordPlaceholder: '请输入密码',
+			verifyPlaceholder: '请输入验证码',
+			verifyButtonText: '获取验证码',
+			getCodeErrorToast: '请先填写手机号或邮箱',
+			switchLoginText1: '账号密码登录',
+			switchLoginText2: '验证码登录',
+			forgetPwdText: '忘记密码？'
+		}
+		return out
+	}
+
+	function longParams(): UTSJSONObject {
+		const out = baseParams()
+		out.set('accountPlaceholder', '请输入手机号、邮箱或会员账号（支持手机号、邮箱、会员名三种方式登录）')
+		out.set('passwordPlaceholder', '请输入登录密码（8-20 位，需包含字母与数字，区分大小写）')
+		out.set('forgetPwdText', '忘记密码？点此通过手机号或邮箱重置登录密码')
+		out.set('switchLoginText1', '没有账号？切换验证码登录或前往注册新账号')
+		return out
+	}
+
+	function errorParams(): UTSJSONObject {
+		const out = baseParams()
+		out.set('account', 'demo@example.com')
+		out.set('password', '123')
+		out.set('accountErrorText', '账号格式不正确，请检查后重试')
+		out.set('passwordErrorText', '密码至少 6 位')
+		return out
+	}
+
+	const dParams = ref(baseParams())
+	const dLongParams = ref(longParams())
+	const dErrorParams = ref(errorParams())
+	const dGetCode = ref<boolean>(false)
+	const echoText = ref<string>('—')
+
+	function echo(text: string): void {
+		echoText.value = text
+	}
+
+	function onInputChange(p: UTSJSONObject): void {
+		echo('inputChange ' + JSON.stringify(p))
+	}
+
+	function onLoginBtnClick(p: UTSJSONObject): void {
+		echo('loginBtnClick ' + JSON.stringify(p))
+	}
+
+	function onVerifyBtnClick(p: UTSJSONObject): void {
+		dGetCode.value = true
+		echo('verifyBtnClick ' + JSON.stringify(p))
+	}
+
+	function onForgetBtnClick(): void {
+		echo('forgetBtnClick')
+	}
+
+	function onInputClear(p: UTSJSONObject): void {
+		echo('inputClear ' + JSON.stringify(p))
+	}
+
+	function onLoginTypeClick(): void {
+		echo('loginTypeClick')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-demo {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__slot-t {
+		font-size: $cu-font-size-sm;
+		line-height: 1.4;
+		color: $cu-text-on-light;
+	}
+</style>

@@ -1,0 +1,245 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（关闭）</text></view>
+					<view class="shop-demo__btn" @tap="applyEnabled"><text class="shop-demo__btn-t">已开启</text></view>
+					<view class="shop-demo__btn" @tap="applyCapped"><text class="shop-demo__btn-t">达上限（1200）</text></view>
+					<view class="shop-demo__btn" @tap="applyLowCap"><text class="shop-demo__btn-t">低上限（500）</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyNoPoints"><text class="shop-demo__btn-t">无可用积分（整行禁用）</text></view>
+					<view class="shop-demo__btn" @tap="applyNoDetail"><text class="shop-demo__btn-t">不显示规则入口</text></view>
+					<view class="shop-demo__btn" @tap="applyExtra"><text class="shop-demo__btn-t">extra 插槽</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">积分与抵扣取 mockCheckout()：pointsAvailable=1200、pointsUsed=1000、deductFen=1000（演示页按 1 积分 = ¥0.01 的宿主汇率同步抵减）。maxPoints 演示档默认等于 availablePoints。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">开关受控：点按发 update:enabled。开启后输入积分，点按发 update:points；输入超过上限（默认 1200，低上限档为 500）时组件把输入夹到上限并回写 update:points（上限值），同时显示超限提示。汇率由宿主换算，组件不做积分到金额的计算。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-points-row :availablePoints="availablePoints" :points="points" :maxPoints="maxPoints"
+						:deductFen="deductFen" :enabled="enabled" :showDetail="showDetail"
+						@update:enabled="onEnabledChange" @update:points="onPointsChange" @clickDetail="onDetail">
+						<template #extra>
+							<view v-if="extraOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">extra 插槽：积分将于确认收货后 7 天入账</text>
+							</view>
+						</template>
+					</cu-shop-points-row>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R4-2 演示页：points-row（默认 / 已开启 / 达上限 / 低上限 / 无可用积分 / 不显示规则 / extra 插槽 / 暗黑 / 品牌色）。
+	// 积分数据只读 mockCheckout()；宿主侧按 1 积分 = ¥0.01 同步 deductFen，仅演示用。
+	import CuShopPointsRow from '@/pages/shop/components/cu-shop-points-row/cu-shop-points-row.uvue'
+	import { mockCheckout } from '@/common/shop/examples/mock/index.uts'
+
+	const checkout = mockCheckout()
+	const baseAvailable = checkout.getNumber('pointsAvailable', 0)
+	const basePoints = checkout.getNumber('pointsUsed', 0)
+	const baseDeduct = checkout.getNumber('deductFen', 0)
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const availablePoints = ref<number>(baseAvailable)
+	const points = ref<number>(basePoints)
+	const maxPoints = ref<number>(baseAvailable)
+	const deductFen = ref<number>(baseDeduct)
+	const enabled = ref<boolean>(false)
+	const showDetail = ref<boolean>(true)
+	const extraOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		availablePoints.value = baseAvailable
+		points.value = basePoints
+		maxPoints.value = baseAvailable
+		deductFen.value = baseDeduct
+		enabled.value = false
+		showDetail.value = true
+		extraOn.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认（关闭，可用 1200）'
+	}
+
+	function applyEnabled(): void {
+		resetAll()
+		enabled.value = true
+		echoText.value = '档位：已开启（最多抵 1200 积分）'
+	}
+
+	function applyCapped(): void {
+		resetAll()
+		enabled.value = true
+		points.value = 1200
+		deductFen.value = 1200
+		echoText.value = '档位：达上限（1200 积分）'
+	}
+
+	function applyLowCap(): void {
+		resetAll()
+		enabled.value = true
+		maxPoints.value = 500
+		points.value = 500
+		deductFen.value = 500
+		echoText.value = '档位：低上限（输入超过 500 触发夹取与提示）'
+	}
+
+	function applyNoPoints(): void {
+		resetAll()
+		availablePoints.value = 0
+		points.value = 0
+		maxPoints.value = 0
+		deductFen.value = 0
+		echoText.value = '档位：无可用积分（整行禁用）'
+	}
+
+	function applyNoDetail(): void {
+		resetAll()
+		showDetail.value = false
+		echoText.value = '档位：不显示规则入口（showDetail=false）'
+	}
+
+	function applyExtra(): void {
+		resetAll()
+		extraOn.value = true
+		echoText.value = '档位：extra 插槽'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function onEnabledChange(checked: boolean): void {
+		enabled.value = checked
+		echoText.value = 'update:enabled（' + checked.toString() + '）'
+	}
+
+	function onPointsChange(val: number): void {
+		points.value = val
+		deductFen.value = val
+		echoText.value = 'update:points（' + val.toString() + '）'
+	}
+
+	function onDetail(): void {
+		echoText.value = 'clickDetail'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

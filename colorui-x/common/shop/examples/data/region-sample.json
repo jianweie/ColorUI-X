@@ -1,0 +1,64 @@
+[
+	{
+		"id": "430000",
+		"name": "湖南省",
+		"level": 1,
+		"parentId": "",
+		"hasChildren": true,
+		"children": [
+			{
+				"id": "431200",
+				"name": "怀化市",
+				"level": 2,
+				"parentId": "430000",
+				"hasChildren": true,
+				"children": [
+					{ "id": "431202", "name": "鹤城区", "level": 3, "parentId": "431200", "hasChildren": false, "children": [] },
+					{ "id": "431221", "name": "中方县", "level": 3, "parentId": "431200", "hasChildren": false, "children": [] }
+				]
+			},
+			{
+				"id": "430100",
+				"name": "长沙市",
+				"level": 2,
+				"parentId": "430000",
+				"hasChildren": true,
+				"children": [
+					{ "id": "430102", "name": "芙蓉区", "level": 3, "parentId": "430100", "hasChildren": false, "children": [] },
+					{ "id": "430104", "name": "岳麓区", "level": 3, "parentId": "430100", "hasChildren": false, "children": [] }
+				]
+			}
+		]
+	},
+	{
+		"id": "440000",
+		"name": "广东省",
+		"level": 1,
+		"parentId": "",
+		"hasChildren": true,
+		"children": [
+			{
+				"id": "440100",
+				"name": "广州市",
+				"level": 2,
+				"parentId": "440000",
+				"hasChildren": true,
+				"children": [
+					{ "id": "440105", "name": "海珠区", "level": 3, "parentId": "440100", "hasChildren": false, "children": [] },
+					{ "id": "440106", "name": "天河区", "level": 3, "parentId": "440100", "hasChildren": false, "children": [] }
+				]
+			},
+			{
+				"id": "440300",
+				"name": "深圳市",
+				"level": 2,
+				"parentId": "440000",
+				"hasChildren": true,
+				"children": [
+					{ "id": "440304", "name": "福田区", "level": 3, "parentId": "440300", "hasChildren": false, "children": [] },
+					{ "id": "440305", "name": "南山区", "level": 3, "parentId": "440300", "hasChildren": false, "children": [] }
+				]
+			}
+		]
+	}
+]

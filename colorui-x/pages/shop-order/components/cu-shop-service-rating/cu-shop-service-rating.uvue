@@ -1,0 +1,530 @@
+<template>
+	<cu-popup :show="props.show" mode="bottom" round="24rpx" :closeOnClickOverlay="!props.submitting"
+		:safeAreaInsetBottom="true" @close="onCancelTap">
+		<view :class="rootClass" :style="[props.customStyle]">
+			<view class="cu-shop-service-rating__head">
+				<view class="cu-shop-service-rating__head-row">
+					<text class="cu-shop-service-rating__title">{{ titleText }}</text>
+					<view class="cu-shop-service-rating__close" hover-class="cu-shop-service-rating__close--hover"
+						@tap="onCancelTap">
+						<text class="cu-shop-service-rating__close-t">×</text>
+					</view>
+				</view>
+				<view class="cu-shop-service-rating__header">
+					<slot name="header"></slot>
+				</view>
+			</view>
+
+			<view v-if="thanks" class="cu-shop-service-rating__thanks">
+				<text class="cu-shop-service-rating__thanks-mark">✓</text>
+				<text class="cu-shop-service-rating__thanks-t">{{ thanksText }}</text>
+				<text class="cu-shop-service-rating__thanks-hint">{{ thanksHint }}</text>
+			</view>
+
+			<view v-else class="cu-shop-service-rating__body">
+				<view class="cu-shop-service-rating__score">
+					<cu-rate :value="props.score" :readonly="props.readonly" :size="28" :gutter="10"
+						@change="onScoreChange"></cu-rate>
+					<text class="cu-shop-service-rating__score-t">{{ scoreText }}</text>
+				</view>
+
+				<view v-if="tagRows.length > 0" class="cu-shop-service-rating__tags">
+					<view v-for="(row, index) in tagRows" :key="row.getString('code', '')"
+						class="cu-shop-service-rating__tag">
+						<cu-tag :text="row.getString('text', '')"
+							:type="row.getBoolean('selected', false) ? 'primary' : 'info'"
+							:plain="!row.getBoolean('selected', false)" @click="onTagTap(row)"></cu-tag>
+					</view>
+					<text v-if="tagHint != ''" class="cu-shop-service-rating__tag-hint">{{ tagHint }}</text>
+				</view>
+
+				<view v-if="!props.readonly" class="cu-shop-service-rating__content">
+					<cu-textarea :value="content" :placeholder="placeholderText" :height="120"
+						:maxlength="props.maxLength" :count="true" border="none" @input="onContentInput"></cu-textarea>
+				</view>
+
+				<view v-if="props.readonly" class="cu-shop-service-rating__readonly">
+					<text class="cu-shop-service-rating__readonly-t">{{ anonymousText }}</text>
+				</view>
+
+				<view v-if="!props.readonly" class="cu-shop-service-rating__anon" @tap="onAnonymousTap">
+					<view :class="anonBoxClass">
+						<text v-if="props.anonymous" class="cu-shop-service-rating__anon-check">✓</text>
+					</view>
+					<text class="cu-shop-service-rating__anon-t">{{ anonymousLabel }}</text>
+				</view>
+
+				<view class="cu-shop-service-rating__submit">
+					<cu-button v-if="!props.readonly" type="primary" shape="circle" :text="submitText"
+						:loading="props.submitting" :disabled="props.submitting" @click="onSubmitTap"></cu-button>
+					<cu-button v-else type="info" :plain="true" shape="circle" :text="closeText"
+						@click="onCloseTap"></cu-button>
+				</view>
+			</view>
+		</view>
+	</cu-popup>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-service-rating —— 客服评价（R9-2，自研，方案 §6.6）。
+	// 契约：8 条数据 props（含 §6.6 规则点名、prop 表漏列的 readonly）+ 4 条 mixin；
+	//       事件 update:show / update:score / update:selectedTags / update:anonymous / submit { data, valid } / cancel；插槽 header。
+	// 标签多选上限 3，超出替换最早选中的并就地提示；readonly 只做展示态。
+	// 提交有效时显示 1.5s 感谢态再 emit update:show=false；定时器在 show 关闭与 onUnmounted 清理；不弹轻提示。
+	import CuPopup from '@/uni_modules/colorui-x/components/cu-popup/cu-popup.uvue'
+	import CuRate from '@/uni_modules/colorui-x/components/cu-rate/cu-rate.uvue'
+	import CuTag from '@/uni_modules/colorui-x/components/cu-tag/cu-tag.uvue'
+	import CuTextarea from '@/uni_modules/colorui-x/components/cu-textarea/cu-textarea.uvue'
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		show: { type: Boolean, default: false },
+		score: { type: Number, default: 5 },
+		tags: { type: Array, default: (): Array<any> => [] },
+		selectedTags: { type: Array, default: (): Array<any> => [] },
+		maxLength: { type: Number, default: 200 },
+		anonymous: { type: Boolean, default: false },
+		submitting: { type: Boolean, default: false },
+		readonly: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits([
+		'update:show',
+		'update:score',
+		'update:selectedTags',
+		'update:anonymous',
+		'submit',
+		'cancel'
+	])
+
+	const content = ref<string>('')
+	const tagHint = ref<string>('')
+	const thanks = ref<boolean>(false)
+	let thanksTimerId = 0
+
+	const titleText = computed((): string => {
+		if (props.readonly) {
+			return cuShopT('shop.serviceRating.readonlyTitle')
+		}
+		return cuShopT('shop.serviceRating.title')
+	})
+	const thanksText = computed((): string => cuShopT('shop.serviceRating.thanks'))
+	const thanksHint = computed((): string => cuShopT('shop.serviceRating.thanksHint'))
+	const placeholderText = computed((): string => cuShopT('shop.serviceRating.placeholder'))
+	const anonymousLabel = computed((): string => cuShopT('shop.serviceRating.anonymous'))
+	const closeText = computed((): string => cuShopT('shop.common.close'))
+
+	const submitText = computed((): string => {
+		if (props.submitting) {
+			return cuShopT('shop.serviceRating.submitting')
+		}
+		return cuShopT('shop.serviceRating.submit')
+	})
+
+	const anonymousText = computed((): string => {
+		if (props.anonymous) {
+			return cuShopT('shop.serviceRating.readonlyAnonymous')
+		}
+		return cuShopT('shop.serviceRating.readonlyNamed')
+	})
+
+	const scoreKey = computed((): number => {
+		let value = Math.round(props.score)
+		if (value < 1) {
+			value = 1
+		}
+		if (value > 5) {
+			value = 5
+		}
+		return value
+	})
+
+	function scoreKeyOf(value: number): string {
+		if (value <= 1) {
+			return 'shop.serviceRating.score1'
+		}
+		if (value == 2) {
+			return 'shop.serviceRating.score2'
+		}
+		if (value == 3) {
+			return 'shop.serviceRating.score3'
+		}
+		if (value == 4) {
+			return 'shop.serviceRating.score4'
+		}
+		return 'shop.serviceRating.score5'
+	}
+
+	const scoreText = computed((): string => cuShopT(scoreKeyOf(scoreKey.value)))
+
+	function selectedCodeList(): Array<string> {
+		const out: Array<string> = []
+		for (let i = 0; i < props.selectedTags.length; i++) {
+			const raw = props.selectedTags[i]
+			if (raw != null) {
+				out.push(raw as string)
+			}
+		}
+		return out
+	}
+
+	function buildTagRows(): Array<UTSJSONObject> {
+		const selected = selectedCodeList()
+		const out: Array<UTSJSONObject> = []
+		for (let i = 0; i < props.tags.length; i++) {
+			const raw = props.tags[i]
+			if (raw == null) {
+				continue
+			}
+			const tag = raw as UTSJSONObject
+			const code = tag.getString('code', '')
+			if (code == '') {
+				continue
+			}
+			let isOn = false
+			for (let j = 0; j < selected.length; j++) {
+				if (selected[j] == code) {
+					isOn = true
+					break
+				}
+			}
+			const row: UTSJSONObject = {
+				code: code,
+				text: tag.getString('text', ''),
+				selected: isOn
+			}
+			out.push(row)
+		}
+		return out
+	}
+
+	const tagRows = computed((): Array<UTSJSONObject> => buildTagRows())
+
+	const anonBoxClass = computed((): string => {
+		let cls = 'cu-shop-service-rating__anon-box'
+		if (props.anonymous) {
+			cls += ' cu-shop-service-rating__anon-box--on'
+		}
+		return cls
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-service-rating'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function clearThanksTimer(): void {
+		if (thanksTimerId != 0) {
+			clearTimeout(thanksTimerId)
+			thanksTimerId = 0
+		}
+	}
+
+	function startThanks(): void {
+		clearThanksTimer()
+		thanks.value = true
+		thanksTimerId = setTimeout((): void => {
+			thanksTimerId = 0
+			thanks.value = false
+			emit('update:show', false)
+		}, 1500)
+	}
+
+	watch((): boolean => props.show, (value: boolean) => {
+		if (value) {
+			clearThanksTimer()
+			thanks.value = false
+			content.value = ''
+			tagHint.value = ''
+			return
+		}
+		clearThanksTimer()
+		thanks.value = false
+	})
+
+	onUnmounted((): void => {
+		clearThanksTimer()
+	})
+
+	function onScoreChange(value: number): void {
+		if (props.readonly) {
+			return
+		}
+		emit('update:score', value)
+	}
+
+	function onTagTap(row: UTSJSONObject): void {
+		if (props.readonly || props.submitting) {
+			return
+		}
+		const code = row.getString('code', '')
+		if (code == '') {
+			return
+		}
+		const current = selectedCodeList()
+		const next: Array<string> = []
+		let exists = false
+		for (let i = 0; i < current.length; i++) {
+			if (current[i] == code) {
+				exists = true
+			} else {
+				next.push(current[i])
+			}
+		}
+		if (!exists) {
+			if (current.length < 3) {
+				for (let i = 0; i < current.length; i++) {
+					next.push(current[i])
+				}
+				next.push(code)
+				tagHint.value = ''
+			} else {
+				for (let i = 1; i < current.length; i++) {
+					next.push(current[i])
+				}
+				next.push(code)
+				tagHint.value = cuShopT('shop.serviceRating.tagLimit')
+			}
+		} else {
+			tagHint.value = ''
+		}
+		emit('update:selectedTags', next)
+	}
+
+	function onContentInput(value: string): void {
+		content.value = value
+	}
+
+	function onAnonymousTap(): void {
+		if (props.readonly || props.submitting) {
+			return
+		}
+		emit('update:anonymous', !props.anonymous)
+	}
+
+	function onSubmitTap(): void {
+		if (props.readonly || props.submitting) {
+			return
+		}
+		const value = scoreKey.value
+		const valid = value >= 1 && value <= 5
+		const data: UTSJSONObject = {
+			score: value,
+			tags: selectedCodeList(),
+			content: content.value.trim(),
+			isAnonymous: props.anonymous
+		}
+		const payload: UTSJSONObject = { data: data, valid: valid }
+		emit('submit', payload)
+		if (valid) {
+			startThanks()
+		}
+	}
+
+	function onCancelTap(): void {
+		if (props.submitting) {
+			return
+		}
+		clearThanksTimer()
+		thanks.value = false
+		emit('cancel')
+		emit('update:show', false)
+	}
+
+	function onCloseTap(): void {
+		emit('update:show', false)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-service-rating {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		padding: $shop-space-sm $shop-space-sm $shop-space-base $shop-space-sm;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-service-rating__head {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-service-rating__head-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.cu-shop-service-rating__title {
+		font-size: $shop-font-lg;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-service-rating__close {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 56rpx;
+		height: 56rpx;
+	}
+
+	.cu-shop-service-rating__close--hover {
+		opacity: 0.6;
+	}
+
+	.cu-shop-service-rating__close-t {
+		font-size: $shop-font-xl;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-service-rating__header {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-service-rating__body {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-service-rating__score {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-service-rating__score-t {
+		margin-left: $shop-space-sm;
+		font-size: $shop-font-base;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-service-rating__tags {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-service-rating__tag {
+		display: flex;
+		flex-direction: row;
+		margin-right: $shop-space-xs;
+		margin-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-service-rating__tag-hint {
+		width: 100%;
+		font-size: $shop-font-xs;
+		color: $shop-color-warning;
+	}
+
+	.cu-shop-service-rating__content {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-service-rating__anon {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $shop-space-sm;
+		padding-top: 8rpx;
+		padding-bottom: 8rpx;
+	}
+
+	.cu-shop-service-rating__anon-box {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 34rpx;
+		height: 34rpx;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $shop-border-base;
+		border-radius: $shop-radius-circle;
+	}
+
+	.cu-shop-service-rating__anon-box--on {
+		border-color: $shop-color-primary;
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-service-rating__anon-check {
+		font-size: $shop-font-xs;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-service-rating__anon-t {
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-service-rating__readonly {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-service-rating__readonly-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-service-rating__submit {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-base;
+	}
+
+	.cu-shop-service-rating__thanks {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding-top: $shop-space-lg;
+		padding-bottom: $shop-space-lg;
+	}
+
+	.cu-shop-service-rating__thanks-mark {
+		width: 96rpx;
+		height: 96rpx;
+		line-height: 96rpx;
+		text-align: center;
+		border-radius: $shop-radius-circle;
+		background-color: $shop-color-success;
+		font-size: $shop-font-xl;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-service-rating__thanks-t {
+		margin-top: $shop-space-sm;
+		font-size: $shop-font-lg;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-service-rating__thanks-hint {
+		margin-top: 8rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+</style>

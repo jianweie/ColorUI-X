@@ -1,0 +1,35 @@
+// Bingo 风格轴运行时（R1-2，方案 §2.4 第三轴）。
+// 职责：保存当前风格名（a–f），产出页面根节点要挂的 class 串；
+// 变量值本体在 theme/bingo-theme.css，本文件不写任何色值，也不做持久化。
+//
+// 用法（页面）：
+//   import { cuBingoStyle, cuBingoStyleRootClass, setBingoStyle } from '.../store/style.uts'
+//   const styleClass = computed((): string => cuBingoStyleRootClass())
+//   <scroll-view :class="rootClass + ' ' + styleClass">
+// 页面里包一层 computed 的原因同 store/theme.uts：模板表达式不能直接调用外部导入的函数。
+
+import { ref } from 'vue'
+import { cuThemeIsDark } from '@/uni_modules/colorui-x/store/theme.uts'
+
+/** 可选风格：a 现代扁平节庆 / b 轻拟物软 3D / c 线性极简（默认）/ d 国潮新中式 / e 霓虹赛博 / f 黑金奢华 */
+export const cuBingoStyleList: string[] = ['a', 'b', 'c', 'd', 'e', 'f']
+
+/** 当前风格，默认 c（2026-11-07 用户裁定，取代 D19（原默认风格裁定）的默认 a）；未挂对应类时组件按 A 的变量兜底显示 */
+export const cuBingoStyle = ref<string>('c')
+
+/** 切换风格；取值应在 cuBingoStyleList 内 */
+export function setBingoStyle(name: string): void {
+	cuBingoStyle.value = name
+}
+
+/**
+ * 页面根节点要挂的风格类；只拼单一 class，不依赖复合 / 后代选择器。
+ * 暗色时追加 `<风格>-dark`：App 端自定义属性值不支持嵌套 var()，暗色值只能由独立类覆盖。
+ */
+export function cuBingoStyleRootClass(): string {
+	const cls = 'cu-bingo-style-' + cuBingoStyle.value
+	if (cuThemeIsDark()) {
+		return cls + ' ' + cls + '-dark'
+	}
+	return cls
+}

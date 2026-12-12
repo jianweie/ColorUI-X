@@ -1,0 +1,21 @@
+{
+	"id": "return-5001-boundary",
+	"afterSaleId": "after-5001-boundary",
+	"carrier": {
+		"code": "SF",
+		"name": "顺丰速运国际冷链生鲜专线湖南省怀化市鹤城区全境上门揽收含冰袋防震包装服务承诺加急 SF Cold Chain Fresh Delivery Service 🚚",
+		"phone": "95338",
+		"logoUrl": ""
+	},
+	"trackingNo": "SF123456789012345678901234567890",
+	"shippedAt": "2026-10-30T15:30:00+08:00",
+	"evidenceUrls": [
+		"https://picsum.photos/seed/return-evidence-premium-cold-chain-parcel-5003/600/800",
+		"https://picsum.photos/seed/return-evidence-premium-cold-chain-parcel-5004/600/800",
+		"https://picsum.photos/seed/return-evidence-premium-cold-chain-parcel-5005/600/800",
+		"https://picsum.photos/seed/return-evidence-premium-cold-chain-parcel-5006/600/800",
+		"https://picsum.photos/seed/return-evidence-premium-cold-chain-parcel-5007/600/800"
+	],
+	"status": "received",
+	"submittedAt": "2026-10-30T15:35:00+08:00"
+}

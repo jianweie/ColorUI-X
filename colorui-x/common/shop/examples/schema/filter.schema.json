@@ -1,0 +1,24 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/filter.schema.json",
+	"title": "ShopFilterGroup[]",
+	"type": "array",
+	"items": {
+		"type": "object",
+		"required": ["id", "title", "type", "options", "values", "selected", "isMultiple", "isExpanded", "minFen", "maxFen", "isCustomPrice"],
+		"additionalProperties": false,
+		"properties": {
+			"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+			"title": { "type": "string", "maxLength": 120 },
+			"type": { "type": "string", "maxLength": 20 },
+			"options": { "type": "array", "items": { "type": "string" } },
+			"values": { "type": "array", "items": { "type": "string" } },
+			"selected": { "type": "array", "items": { "type": "string" } },
+			"isMultiple": { "type": "boolean" },
+			"isExpanded": { "type": "boolean" },
+			"minFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+			"maxFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+			"isCustomPrice": { "type": "boolean" }
+		}
+	}
+}

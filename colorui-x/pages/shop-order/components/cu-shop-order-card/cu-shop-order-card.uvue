@@ -1,0 +1,866 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<view v-if="props.loading" class="cu-shop-order-card__skeleton">
+			<view class="cu-shop-order-card__sk-line cu-shop-order-card__sk-line--lg"></view>
+			<view class="cu-shop-order-card__sk-row">
+				<view class="cu-shop-order-card__sk-img"></view>
+				<view class="cu-shop-order-card__sk-col">
+					<view class="cu-shop-order-card__sk-line"></view>
+					<view class="cu-shop-order-card__sk-line cu-shop-order-card__sk-line--short"></view>
+				</view>
+			</view>
+			<view class="cu-shop-order-card__sk-row">
+				<view class="cu-shop-order-card__sk-img"></view>
+				<view class="cu-shop-order-card__sk-col">
+					<view class="cu-shop-order-card__sk-line"></view>
+					<view class="cu-shop-order-card__sk-line cu-shop-order-card__sk-line--short"></view>
+				</view>
+			</view>
+		</view>
+		<view v-else class="cu-shop-order-card__body" @tap="onCardTap">
+			<view class="cu-shop-order-card__header">
+				<slot name="header">
+					<view class="cu-shop-order-card__shop">
+						<image v-if="shopLogo != ''" class="cu-shop-order-card__shop-logo" :src="shopLogo"
+							mode="aspectFill"></image>
+						<view v-else class="cu-shop-order-card__shop-logo-empty">
+							<text class="cu-shop-order-card__shop-logo-empty-t">·</text>
+						</view>
+						<view class="cu-shop-order-card__shop-info">
+							<text class="cu-shop-order-card__shop-name">{{ shopName }}</text>
+							<text v-if="orderNo != ''" class="cu-shop-order-card__order-no">{{ orderNo }}</text>
+						</view>
+					</view>
+				</slot>
+			</view>
+
+			<view class="cu-shop-order-card__items">
+				<slot name="items">
+					<view v-if="items.length == 0" class="cu-shop-order-card__empty">
+						<text class="cu-shop-order-card__empty-t">{{ emptyText }}</text>
+					</view>
+					<view v-for="(item, index) in visibleItems" :key="index" class="cu-shop-order-card__item"
+						hover-class="cu-shop-order-card__item--hover" @tap.stop="onItemTap(item, index)">
+						<image v-if="imageOf(item) != ''" class="cu-shop-order-card__item-img" :src="imageOf(item)"
+							mode="aspectFill"></image>
+						<view v-else class="cu-shop-order-card__item-img-empty">
+							<text class="cu-shop-order-card__item-img-empty-t">·</text>
+						</view>
+						<view class="cu-shop-order-card__item-info">
+							<text class="cu-shop-order-card__item-title">{{ titleOf(item) }}</text>
+							<text v-if="skuOf(item) != ''" class="cu-shop-order-card__item-sku">{{ skuOf(item) }}</text>
+							<text v-if="refundOf(item) != ''"
+								class="cu-shop-order-card__item-refund">{{ refundOf(item) }}</text>
+						</view>
+						<view class="cu-shop-order-card__item-right">
+							<text class="cu-shop-order-card__item-price">{{ priceOf(item) }}</text>
+							<text class="cu-shop-order-card__item-qty">×{{ qtyOf(item) }}</text>
+						</view>
+					</view>
+				</slot>
+			</view>
+
+			<view v-if="canCollapse" class="cu-shop-order-card__toggle"
+				hover-class="cu-shop-order-card__toggle--hover" @tap.stop="onToggleCollapse">
+				<text class="cu-shop-order-card__toggle-t">{{ toggleText }}</text>
+				<text v-if="!expanded" class="cu-shop-order-card__toggle-arrow">&gt;</text>
+			</view>
+
+			<view v-if="props.countdown > 0" class="cu-shop-order-card__countdown">
+				<text class="cu-shop-order-card__countdown-label">{{ countdownLabel }}</text>
+				<cu-count-down :time="props.countdown" format="HH:mm:ss" @finish="onCountdownFinish"></cu-count-down>
+			</view>
+
+			<view class="cu-shop-order-card__footer">
+				<slot name="footer">
+					<view class="cu-shop-order-card__amounts">
+						<view class="cu-shop-order-card__amount-row">
+							<text class="cu-shop-order-card__amount-label">{{ goodsLabel }}</text>
+							<text class="cu-shop-order-card__amount-value">{{ goodsText }}</text>
+						</view>
+						<view v-if="freightFen > 0" class="cu-shop-order-card__amount-row">
+							<text class="cu-shop-order-card__amount-label">{{ freightLabel }}</text>
+							<text class="cu-shop-order-card__amount-value">+{{ freightText }}</text>
+						</view>
+						<view v-if="discountFen > 0" class="cu-shop-order-card__amount-row">
+							<text class="cu-shop-order-card__amount-label">{{ discountLabel }}</text>
+							<text class="cu-shop-order-card__amount-value">-{{ discountText }}</text>
+						</view>
+						<view class="cu-shop-order-card__amount-row cu-shop-order-card__amount-row--paid">
+							<text class="cu-shop-order-card__paid-label">{{ paidLabel }}</text>
+							<text class="cu-shop-order-card__paid-value">{{ paidText }}</text>
+						</view>
+						<view v-if="!amountConsistent" class="cu-shop-order-card__detail"
+							hover-class="cu-shop-order-card__detail--hover" @tap.stop="onToggleDetail">
+							<text class="cu-shop-order-card__detail-t">{{ detailLabel }}</text>
+							<text class="cu-shop-order-card__detail-arrow">&gt;</text>
+						</view>
+						<view v-if="!amountConsistent && detailOpen" class="cu-shop-order-card__amount-row">
+							<text class="cu-shop-order-card__amount-label">{{ diffLabel }}</text>
+							<text class="cu-shop-order-card__amount-value">{{ diffText }}</text>
+						</view>
+					</view>
+				</slot>
+			</view>
+
+			<view v-if="props.showActions && visibleActions.length > 0" class="cu-shop-order-card__actions">
+				<slot name="action">
+					<view v-for="(action, index) in visibleActions" :key="index" :class="actionClass(action)"
+						hover-class="cu-shop-order-card__action--hover" @tap.stop="onActionTap(action)">
+						<text :class="actionTextClass(action)">{{ actionLabelOf(action) }}</text>
+					</view>
+					<view v-if="extraActions.length > 0" class="cu-shop-order-card__action"
+						hover-class="cu-shop-order-card__action--hover" @tap.stop="onMoreTap">
+						<text class="cu-shop-order-card__action-t">{{ moreLabel }}</text>
+					</view>
+				</slot>
+			</view>
+		</view>
+
+		<cu-popup :show="moreOpen" mode="bottom" round="24rpx" :safeAreaInsetBottom="true" @close="onMoreClose">
+			<view class="cu-shop-order-card__more-panel" @tap.stop="onNoop">
+				<text class="cu-shop-order-card__more-title">{{ moreTitle }}</text>
+				<view v-for="(action, index) in extraActions" :key="index" class="cu-shop-order-card__more-item"
+					hover-class="cu-shop-order-card__more-item--hover" @tap.stop="onMoreActionTap(action)">
+					<text class="cu-shop-order-card__more-item-t">{{ actionLabelOf(action) }}</text>
+				</view>
+				<view class="cu-shop-order-card__more-cancel" hover-class="cu-shop-order-card__more-cancel--hover"
+					@tap.stop="onMoreClose">
+					<text class="cu-shop-order-card__more-cancel-t">{{ cancelLabel }}</text>
+				</view>
+			</view>
+		</cu-popup>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-order-card —— 订单卡片（R5-1，方案 §6.4）。
+	// 契约：7 条数据 props + 4 条 mixin；事件 click{order} / clickItem{item,index,order} / clickAction{action,order} / countdownFinish{order}；
+	//       插槽 header / items / footer / action。
+	// 动作走 utils/order.uts 的 resolveActions，金额走 orderAmountCheck；折叠只改内部状态不 emit；
+	// 动作最多 3 个，超出进 cu-popup。不请求接口、不持久化、不弹 toast。
+	import CuCountDown from '@/uni_modules/colorui-x/components/cu-count-down/cu-count-down.uvue'
+	import CuPopup from '@/uni_modules/colorui-x/components/cu-popup/cu-popup.uvue'
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+	import { resolveActions, orderAmountCheck } from '@/common/shop/utils/order.uts'
+
+	const props = defineProps({
+		order: { type: Object, default: (): UTSJSONObject => ({}) },
+		showActions: { type: Boolean, default: true },
+		actions: { type: Array, default: (): Array<any> => [] },
+		collapseAfter: { type: Number, default: 3 },
+		countdown: { type: Number, default: 0 },
+		clickable: { type: Boolean, default: true },
+		loading: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['click', 'clickItem', 'clickAction', 'countdownFinish'])
+
+	const expanded = ref<boolean>(false)
+	const detailOpen = ref<boolean>(false)
+	const moreOpen = ref<boolean>(false)
+	const finished = ref<boolean>(false)
+
+	watch((): number => props.countdown, (val: number) => {
+		if (val > 0) {
+			finished.value = false
+		}
+	})
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function moneyOf(fen: number): string {
+		return formatFen(fen, true, shopCurrencySymbol.value)
+	}
+
+	function hasKey(list: Array<any>, key: string): boolean {
+		for (let i = 0; i < list.length; i++) {
+			if (toObj(list[i]).getString('key', '') == key) {
+				return true
+			}
+		}
+		return false
+	}
+
+	function buildAction(key: string, primary: boolean): UTSJSONObject {
+		const out: UTSJSONObject = { key: key, primary: primary }
+		return out
+	}
+
+	const orderObj = computed((): UTSJSONObject => toObj(props.order))
+
+	const items = computed((): Array<any> => {
+		const arr = orderObj.value.getArray('items')
+		if (arr == null) {
+			const empty: Array<any> = []
+			return empty
+		}
+return arr as Array<any>
+r
+	})
+
+	const canCollapse = computed((): boolean => props.collapseAfter > 0 && items.value.length > props.collapseAfter)
+
+	const visibleItems = computed((): Array<any> => {
+		if (!canCollapse.value || expanded.value) {
+			return items.value
+		}
+		return items.value.slice(0, props.collapseAfter)
+	})
+
+	const shopName = computed((): string => {
+		const shop = orderObj.value.getJSON('shop')
+		return shop == null ? '' : shop.getString('name', '')
+	})
+
+	const shopLogo = computed((): string => {
+		const shop = orderObj.value.getJSON('shop')
+		return shop == null ? '' : shop.getString('logoUrl', '')
+	})
+
+	const orderNo = computed((): string => orderObj.value.getString('orderNo', ''))
+
+	const amountCheck = computed((): UTSJSONObject => orderAmountCheck(orderObj.value))
+
+	const amountConsistent = computed((): boolean => amountCheck.value.getBoolean('consistent', true))
+
+	const diffFen = computed((): number => amountCheck.value.getNumber('diffFen', 0))
+
+	const goodsFen = computed((): number => {
+		const amounts = orderObj.value.getJSON('amounts')
+		return amounts == null ? 0 : amounts.getNumber('goodsFen', 0)
+	})
+
+	const freightFen = computed((): number => {
+		const amounts = orderObj.value.getJSON('amounts')
+		return amounts == null ? 0 : amounts.getNumber('freightFen', 0)
+	})
+
+	const discountFen = computed((): number => {
+		const amounts = orderObj.value.getJSON('amounts')
+		return amounts == null ? 0 : amounts.getNumber('discountFen', 0)
+	})
+
+	const paidFen = computed((): number => {
+		const amounts = orderObj.value.getJSON('amounts')
+		return amounts == null ? 0 : amounts.getNumber('paidFen', 0)
+	})
+
+	const goodsText = computed((): string => moneyOf(goodsFen.value))
+
+	const freightText = computed((): string => moneyOf(freightFen.value))
+
+	const discountText = computed((): string => moneyOf(discountFen.value))
+
+	const paidText = computed((): string => moneyOf(paidFen.value))
+
+	const diffText = computed((): string => {
+		const value = diffFen.value
+		if (value < 0) {
+			return '-' + moneyOf(0 - value)
+		}
+		return '+' + moneyOf(value)
+	})
+
+	const actions = computed((): Array<any> => {
+		const base = resolveActions(orderObj.value)
+		if (props.actions.length == 0) {
+			return base
+		}
+		const out: Array<any> = []
+		for (let i = 0; i < props.actions.length; i++) {
+			const raw = props.actions[i]
+			const key = raw == null ? '' : raw as string
+			if (key == '' || hasKey(out, key)) {
+				continue
+			}
+			let primary = false
+			for (let j = 0; j < base.length; j++) {
+				const item = toObj(base[j])
+				if (item.getString('key', '') == key) {
+					primary = item.getBoolean('primary', false)
+				}
+			}
+			out.push(buildAction(key, primary))
+		}
+		return out
+	})
+
+	const visibleActions = computed((): Array<any> => actions.value.slice(0, 3))
+
+	const extraActions = computed((): Array<any> => {
+		if (actions.value.length <= 3) {
+			const empty: Array<any> = []
+			return empty
+		}
+		return actions.value.slice(3)
+	})
+
+	const toggleText = computed((): string => {
+		if (expanded.value) {
+			return cuShopT('shop.orderCard.collapse')
+		}
+		return cuShopTf('shop.orderCard.itemCount', 'n', items.value.length.toString())
+	})
+
+	const emptyText = computed((): string => cuShopT('shop.orderCard.empty'))
+
+	const goodsLabel = computed((): string => cuShopT('shop.orderCard.goods'))
+
+	const freightLabel = computed((): string => cuShopT('shop.orderCard.freight'))
+
+	const discountLabel = computed((): string => cuShopT('shop.orderCard.discount'))
+
+	const paidLabel = computed((): string => cuShopT('shop.orderCard.paid'))
+
+	const detailLabel = computed((): string => cuShopT('shop.orderCard.detail'))
+
+	const diffLabel = computed((): string => cuShopT('shop.orderCard.diff'))
+
+	const countdownLabel = computed((): string => cuShopT('shop.orderCard.countdown'))
+
+	const moreLabel = computed((): string => cuShopT('shop.orderCard.more'))
+
+	const moreTitle = computed((): string => cuShopT('shop.orderCard.moreTitle'))
+
+	const cancelLabel = computed((): string => cuShopT('shop.orderCard.cancel'))
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-order-card'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function imageOf(value: any | null): string {
+		return toObj(value).getString('imageUrl', '')
+	}
+
+	function titleOf(value: any | null): string {
+		return toObj(value).getString('title', '')
+	}
+
+	function skuOf(value: any | null): string {
+		return toObj(value).getString('skuText', '')
+	}
+
+	function refundOf(value: any | null): string {
+		return toObj(value).getString('refundStatus', '')
+	}
+
+	function priceOf(value: any | null): string {
+		return moneyOf(toObj(value).getNumber('priceFen', 0))
+	}
+
+	function qtyOf(value: any | null): string {
+		return toObj(value).getNumber('quantity', 0).toString()
+	}
+
+	function actionLabelOf(action: any | null): string {
+		const key = toObj(action).getString('key', '')
+		if (key == '') {
+			return ''
+		}
+		return cuShopT('shop.order.action.' + key)
+	}
+
+	function actionClass(action: any | null): string {
+		if (toObj(action).getBoolean('primary', false)) {
+			return 'cu-shop-order-card__action cu-shop-order-card__action--primary'
+		}
+		return 'cu-shop-order-card__action'
+	}
+
+	function actionTextClass(action: any | null): string {
+		if (toObj(action).getBoolean('primary', false)) {
+			return 'cu-shop-order-card__action-t cu-shop-order-card__action-t--primary'
+		}
+		return 'cu-shop-order-card__action-t'
+	}
+
+	function onCardTap(): void {
+		if (props.loading || !props.clickable) {
+			return
+		}
+		const payload: UTSJSONObject = { order: orderObj.value }
+		emit('click', payload)
+	}
+
+	function onItemTap(item: any | null, index: number): void {
+		const payload: UTSJSONObject = { item: toObj(item), index: index, order: orderObj.value }
+		emit('clickItem', payload)
+	}
+
+	function onActionTap(action: any | null): void {
+		const payload: UTSJSONObject = { action: toObj(action), order: orderObj.value }
+		emit('clickAction', payload)
+	}
+
+	function onToggleCollapse(): void {
+		expanded.value = !expanded.value
+	}
+
+	function onToggleDetail(): void {
+		detailOpen.value = !detailOpen.value
+	}
+
+	function onMoreTap(): void {
+		moreOpen.value = true
+	}
+
+	function onMoreClose(): void {
+		moreOpen.value = false
+	}
+
+	function onMoreActionTap(action: any | null): void {
+		moreOpen.value = false
+		onActionTap(action)
+	}
+
+	function onNoop(): void {
+	}
+
+	function onCountdownFinish(): void {
+		if (finished.value) {
+			return
+		}
+		finished.value = true
+		const payload: UTSJSONObject = { order: orderObj.value }
+		emit('countdownFinish', payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-order-card {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-order-card__body {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-order-card__header {
+		display: flex;
+		flex-direction: column;
+		padding-bottom: $shop-space-sm;
+	}
+
+	.cu-shop-order-card__shop {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-order-card__shop-logo {
+		width: 44rpx;
+		height: 44rpx;
+		border-radius: $shop-radius-circle;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-order-card__shop-logo-empty {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 44rpx;
+		height: 44rpx;
+		border-radius: $shop-radius-circle;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-order-card__shop-logo-empty-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-order-card__shop-info {
+		display: flex;
+		flex-direction: column;
+		margin-left: $shop-space-sm;
+	}
+
+	.cu-shop-order-card__shop-name {
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-order-card__order-no {
+		margin-top: 4rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-order-card__items {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-order-card__empty {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-lg;
+		padding-bottom: $shop-space-lg;
+	}
+
+	.cu-shop-order-card__empty-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-order-card__item {
+		display: flex;
+		flex-direction: row;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-order-card__item--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-order-card__item-img {
+		width: 120rpx;
+		height: 120rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-order-card__item-img-empty {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 120rpx;
+		height: 120rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-order-card__item-img-empty-t {
+		font-size: $shop-font-lg;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-order-card__item-info {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $shop-space-sm;
+	}
+
+	.cu-shop-order-card__item-title {
+		font-size: $shop-font-base;
+		line-height: $shop-line-base;
+		color: $shop-text-main;
+		max-height: 80rpx;
+		overflow: hidden;
+	}
+
+	.cu-shop-order-card__item-sku {
+		margin-top: 8rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-order-card__item-refund {
+		margin-top: 8rpx;
+		font-size: $shop-font-xs;
+		color: $shop-color-warning;
+	}
+
+	.cu-shop-order-card__item-right {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		margin-left: $shop-space-sm;
+	}
+
+	.cu-shop-order-card__item-price {
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-order-card__item-qty {
+		margin-top: 8rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-order-card__toggle {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+		border-top-width: 1rpx;
+		border-top-style: solid;
+		border-top-color: $shop-border-light;
+	}
+
+	.cu-shop-order-card__toggle--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-order-card__toggle-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-order-card__toggle-arrow {
+		margin-left: 8rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-order-card__countdown {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: flex-end;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-order-card__countdown-label {
+		margin-right: 8rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-order-card__footer {
+		display: flex;
+		flex-direction: column;
+		padding-top: $shop-space-sm;
+		border-top-width: 1rpx;
+		border-top-style: solid;
+		border-top-color: $shop-border-light;
+	}
+
+	.cu-shop-order-card__amounts {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-order-card__amount-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding-top: 6rpx;
+		padding-bottom: 6rpx;
+	}
+
+	.cu-shop-order-card__amount-row--paid {
+		padding-top: $shop-space-xs;
+	}
+
+	.cu-shop-order-card__amount-label {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-order-card__amount-value {
+		font-size: $shop-font-sm;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-order-card__paid-label {
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-order-card__paid-value {
+		font-size: $shop-font-lg;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-order-card__detail {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: flex-end;
+		padding-top: 4rpx;
+		padding-bottom: 4rpx;
+	}
+
+	.cu-shop-order-card__detail--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-order-card__detail-t {
+		font-size: $shop-font-xs;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-order-card__detail-arrow {
+		margin-left: 6rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-order-card__actions {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		padding-top: $shop-space-sm;
+	}
+
+	.cu-shop-order-card__action {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-left: $shop-space-sm;
+		margin-top: $shop-space-xs;
+		padding: 10rpx 28rpx;
+		border-radius: $shop-radius-round;
+		border-width: 1rpx;
+		border-style: solid;
+		border-color: $shop-border-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-order-card__action--primary {
+		border-color: $shop-color-primary;
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-order-card__action--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-order-card__action-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-order-card__action-t--primary {
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-order-card__more-panel {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-sm;
+	}
+
+	.cu-shop-order-card__more-title {
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-sm;
+		text-align: center;
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-order-card__more-item {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+		border-top-width: 1rpx;
+		border-top-style: solid;
+		border-top-color: $shop-border-light;
+	}
+
+	.cu-shop-order-card__more-item--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-order-card__more-item-t {
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-order-card__more-cancel {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-top: $shop-space-sm;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-order-card__more-cancel--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-order-card__more-cancel-t {
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-order-card__skeleton {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-order-card__sk-row {
+		display: flex;
+		flex-direction: row;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-order-card__sk-img {
+		width: 120rpx;
+		height: 120rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-order-card__sk-col {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $shop-space-sm;
+	}
+
+	.cu-shop-order-card__sk-line {
+		height: 28rpx;
+		margin-bottom: 14rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-order-card__sk-line--lg {
+		width: 60%;
+	}
+
+	.cu-shop-order-card__sk-line--short {
+		width: 40%;
+	}
+</style>

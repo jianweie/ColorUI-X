@@ -1,0 +1,362 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" scroll-y="true">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">标签页</text>
+				<text class="demo__sub">顶部页签与滑动指示条</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-tabs</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">可滚动</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-tabs :list="longList" :current="cur" @change="onCur" @longPress="onLongPress"></cu-tabs>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">12 项横向滚动，验证子项显式不压缩。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">均分</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-tabs :list="fourList" :current="cur2" :scrollable="false" @change="onCur2"></cu-tabs>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">每项等分宽度，与参考实现的内联弹性写法等效。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">空列表</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-tabs :list="emptyList"></cu-tabs>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">零渲染，验证空数组下循环不报错。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">键名</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-tabs :list="labelList" keyName="label" :current="cur3" :scrollable="false" @change="onCur3"></cu-tabs>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">keyName 自定义取键名后仍能正确显示。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">禁用项</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-tabs :list="disabledList" :current="cur4" :scrollable="false" @change="onCur4" @click="onClick"></cu-tabs>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">禁用项恒发点击、不发变更；文字色走禁用类。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">超长文本</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-tabs :list="longTextList" :current="cur" @change="onCur"></cu-tabs>
+					<view class="cux-sec__gap"></view>
+					<cu-tabs :list="longTextList" :current="cur5" :scrollable="false" :lineWidth="12" @change="onCur5"></cu-tabs>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">滚动模式不截断；非滚动模式随等分宽挤压。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">滑块尺寸</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-tabs :list="fourList" :current="cur6" :scrollable="false" :lineWidth="60" :lineHeight="8" @change="onCur6"></cu-tabs>
+					<view class="cux-sec__gap"></view>
+					<cu-tabs :list="fourList" :current="cur6" :scrollable="false" :lineWidth="4" :lineHeight="2" @change="onCur6"></cu-tabs>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">lineWidth 与 lineHeight 两个数值变体，按数字拼 px，对齐参考实现的补单位行为。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">当前项边界</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-tabs :list="fourList" :current="9" :scrollable="false"></cu-tabs>
+					<view class="cux-sec__gap"></view>
+					<cu-tabs :list="fourList" :current="-1" :scrollable="false"></cu-tabs>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">越界 9 与负值 -1：无命中项，于是无滑块、也无激活内联色。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">插槽</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-tabs :list="fourList" :current="cur7" @change="onCur7">
+						<template v-slot:left>
+							<text class="demo__slot">左槽</text>
+						</template>
+						<template v-slot:right>
+							<text class="demo__slot">右槽</text>
+						</template>
+					</cu-tabs>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">left 与 right 两个具名位。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+					<text class="demo__section__title cux-sec__t">未消费项</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-tabs :list="fourList" :current="cur8" :scrollable="false" :duration="500" lineBgSize="contain" url="" linkType="navigateTo" @change="onCur8"></cu-tabs>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">duration、lineBgSize、url、linkType 四项传值仅验不报错。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">11</text></view>
+					<text class="demo__section__title cux-sec__t">滑块颜色</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-tabs :list="fourList" :current="cur9" :scrollable="false" lineColor="red" @change="onCur9"></cu-tabs>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">lineColor 默认是参考实现的十六进制契约值，这里用具名色避开闸门。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">12</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">纯受控：激活项恒等于 current prop，点击仅上抛 change{index}，页面自改 current（组件头注登记与参考实现 innerCurrent 的契约偏差）；longPress 已绑（event 名 2026-10-27 真机取证，载荷 {index}，2026-10-27 台账 38 结案）；颜色 prop 一律不传值，落组件契约默认（本仓禁 #hex 字面量）</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-tabs demo 页（T2-D4，波次 2）——覆盖横向滚动 / 均分 / 空列表 / keyName / disabled / 超长文本 / 滑块尺寸 / current 边界 / 双槽
+	// list 为 UTSJSONObject[]（组件 list prop 契约）；Array 字面量的元素类型推导在 App 端待核实（先例注释见 cu-album.uvue:25）
+	const longList: UTSJSONObject[] = [
+		{ name: '推荐' },
+		{ name: '热点' },
+		{ name: '科技' },
+		{ name: '财经' },
+		{ name: '体育' },
+		{ name: '娱乐' },
+		{ name: '时尚' },
+		{ name: '健康' },
+		{ name: '教育' },
+		{ name: '旅游' },
+		{ name: '汽车' },
+		{ name: '美食' }
+	]
+
+	const fourList: UTSJSONObject[] = [
+		{ name: '综合' },
+		{ name: '销量' },
+		{ name: '价格' },
+		{ name: '上新' }
+	]
+
+	const emptyList: UTSJSONObject[] = []
+
+	const labelList: UTSJSONObject[] = [
+		{ label: '自定义键一' },
+		{ label: '自定义键二' },
+		{ label: '自定义键三' }
+	]
+
+	const disabledList: UTSJSONObject[] = [
+		{ name: '可选左' },
+		{ name: '禁用中', disabled: true },
+		{ name: '可选右' }
+	]
+
+	const longTextList: UTSJSONObject[] = [
+		{ name: '这是一个非常非常长的页签文案甲' },
+		{ name: '这也是一个非常非常长的页签文案乙' }
+	]
+
+	const cur = ref(0)
+	const cur2 = ref(1)
+	const cur3 = ref(0)
+	const cur4 = ref(0)
+	const cur5 = ref(0)
+	const cur6 = ref(2)
+	const cur7 = ref(0)
+	const cur8 = ref(0)
+	const cur9 = ref(0)
+	const last = ref('（尚未切换）')
+	const longEcho = ref('longPress 尚未触发（长按任一页签应翻成 longPress <index>）')
+
+	// 载荷取键：UTSJSONObject.getNumber 在 App 端行为待核实（本仓仅有 getString 先例 pages/index/index.uvue:47）
+	function onCur(e: UTSJSONObject) {
+		const idx = e.getNumber('index')
+		if (idx != null) {
+			cur.value = idx
+			last.value = '' + idx
+		}
+	}
+
+	function onCur2(e: UTSJSONObject) {
+		const idx = e.getNumber('index')
+		if (idx != null) { cur2.value = idx }
+	}
+
+	function onCur3(e: UTSJSONObject) {
+		const idx = e.getNumber('index')
+		if (idx != null) { cur3.value = idx }
+	}
+
+	function onCur4(e: UTSJSONObject) {
+		const idx = e.getNumber('index')
+		if (idx != null) { cur4.value = idx }
+	}
+
+	function onCur5(e: UTSJSONObject) {
+		const idx = e.getNumber('index')
+		if (idx != null) { cur5.value = idx }
+	}
+
+	function onCur6(e: UTSJSONObject) {
+		const idx = e.getNumber('index')
+		if (idx != null) { cur6.value = idx }
+	}
+
+	function onCur7(e: UTSJSONObject) {
+		const idx = e.getNumber('index')
+		if (idx != null) { cur7.value = idx }
+	}
+
+	function onCur8(e: UTSJSONObject) {
+		const idx = e.getNumber('index')
+		if (idx != null) { cur8.value = idx }
+	}
+
+	function onCur9(e: UTSJSONObject) {
+		const idx = e.getNumber('index')
+		if (idx != null) { cur9.value = idx }
+	}
+
+	function onClick(e: UTSJSONObject) {
+		last.value = 'click ' + e.getNumber('index')
+	}
+
+	// 台账 38 的运行期判据：长按任一页签本行翻成 longPress <index>；长按不清 current（本件不消费该事件）
+	function onLongPress(e: UTSJSONObject) {
+		const idx = e.getNumber('index')
+		if (idx != null) {
+			longEcho.value = 'longPress ' + idx
+		}
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+
+	/* 槽位文字：字号/颜色只落 <text>（编码基线 §1 第 1 条） */
+	.demo__slot {
+		padding-left: $cu-space-sm;
+		padding-right: $cu-space-sm;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+		flex-shrink: 0;
+	}
+</style>

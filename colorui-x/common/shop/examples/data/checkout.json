@@ -1,0 +1,139 @@
+{
+	"id": "checkout-6001",
+	"type": "cart",
+	"items": [
+		{
+			"id": "1927364500123456790",
+			"goodsId": "goods-88001",
+			"skuId": "sku-88001-2",
+			"title": "有机山茶油 500ml",
+			"imageUrl": "https://picsum.photos/seed/goods-88001/200/200",
+			"skuText": "墨绿 / 500ml",
+			"priceFen": 12800,
+			"quantity": 2,
+			"refundStatus": "",
+			"isReviewed": false,
+			"afterSaleId": ""
+		},
+		{
+			"id": "1927364500123456791",
+			"goodsId": "goods-88002",
+			"skuId": "sku-88002-1",
+			"title": "手工红薯粉条 农家自晒 干货 1kg",
+			"imageUrl": "https://picsum.photos/seed/goods-88002/200/200",
+			"skuText": "1kg / 袋装",
+			"priceFen": 3600,
+			"quantity": 1,
+			"refundStatus": "",
+			"isReviewed": false,
+			"afterSaleId": ""
+		}
+	],
+	"address": {
+		"id": "addr-2001",
+		"name": "刘**",
+		"phone": "138****6688",
+		"province": "湖南省",
+		"city": "怀化市",
+		"district": "鹤城区",
+		"street": "迎丰街道",
+		"detail": "迎丰中路 88 号 3 栋 2 单元 601",
+		"regionIds": ["430000", "431200", "431202", "431202001"],
+		"isDefault": true,
+		"tag": "home"
+	},
+	"delivery": {
+		"id": "delivery-9001",
+		"orderId": "1927364500123456789",
+		"type": "express",
+		"feeFen": 800,
+		"estimatedAt": "2026-11-01T18:00:00+08:00",
+		"addressId": "addr-2001",
+		"dates": [
+			{
+				"date": "2026-11-01",
+				"label": "明天",
+				"week": "周日",
+				"isDisabled": false,
+				"slots": [
+					{
+						"id": "slot-1430",
+						"text": "14:00–16:00",
+						"startAt": "2026-11-01T14:00:00+08:00",
+						"endAt": "2026-11-01T16:00:00+08:00",
+						"feeFen": 0,
+						"isAvailable": true,
+						"disabledReason": ""
+					},
+					{
+						"id": "slot-1830",
+						"text": "18:00–20:00",
+						"startAt": "2026-11-01T18:00:00+08:00",
+						"endAt": "2026-11-01T20:00:00+08:00",
+						"feeFen": 0,
+						"isAvailable": true,
+						"disabledReason": ""
+					}
+				]
+			},
+			{
+				"date": "2026-11-02",
+				"label": "后天",
+				"week": "周一",
+				"isDisabled": false,
+				"slots": [
+					{
+						"id": "slot-0900",
+						"text": "09:00–11:00",
+						"startAt": "2026-11-02T09:00:00+08:00",
+						"endAt": "2026-11-02T11:00:00+08:00",
+						"feeFen": 0,
+						"isAvailable": true,
+						"disabledReason": ""
+					}
+				]
+			}
+		]
+	},
+	"selectedCouponId": "uc-8001",
+	"pointsAvailable": 1200,
+	"pointsUsed": 1000,
+	"deductFen": 1000,
+	"amounts": {
+		"goodsFen": 29200,
+		"freightFen": 800,
+		"discountFen": 2000,
+		"couponFen": 1000,
+		"pointsFen": 1000,
+		"taxFen": 0,
+		"payableFen": 28000,
+		"paidFen": 0,
+		"refundedFen": 0
+	},
+	"agreements": [
+		{
+			"id": "agreement-payment",
+			"type": "payment",
+			"title": "支付服务协议",
+			"url": "https://example.com/agreement/payment",
+			"isRequired": true,
+			"isChecked": false
+		},
+		{
+			"id": "agreement-after-sale",
+			"type": "after-sale",
+			"title": "售后服务协议",
+			"url": "https://example.com/agreement/after-sale",
+			"isRequired": false,
+			"isChecked": true
+		}
+	],
+	"invoice": {
+		"type": "normal",
+		"content": "detail",
+		"titleId": "title-3001",
+		"receiveInvoiceId": "receiver-3001",
+		"email": "buyer@example.com"
+	},
+	"remark": ""
+}

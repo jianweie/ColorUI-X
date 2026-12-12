@@ -1,0 +1,270 @@
+<template>
+	<view v-if="barKeys.length > 0" :class="rootClass" :style="[props.customStyle]">
+		<slot>
+			<view class="cu-shop-after-sale-entry__bar">
+				<view v-for="(key, index) in shownKeys" :key="index" class="cu-shop-after-sale-entry__btn">
+					<cu-button :type="primaryOf(key) ? 'primary' : 'info'" :plain="!primaryOf(key)" size="small"
+						:text="labelOf(key)" @click="onActionTap(key)"></cu-button>
+				</view>
+				<view v-if="canToggle" class="cu-shop-after-sale-entry__more"
+					hover-class="cu-shop-after-sale-entry__more--hover" @tap="onToggleMore">
+					<text class="cu-shop-after-sale-entry__more-t">{{ moreText }}</text>
+				</view>
+			</view>
+		</slot>
+		<view class="cu-shop-after-sale-entry__extra">
+			<slot name="extra"></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-after-sale-entry —— 售后入口条（R8-1，自研，方案 §6.5）。
+	// 契约：3 条数据 props（order / actions / maxVisible）+ 4 条 mixin；事件 click { action, order }；插槽 default、extra。
+	// 可用动作由订单状态 + 售后状态 + 售后期限推导：不可用动作不渲染；没有可用动作时整件不渲染。
+	// 动作 code 只认 apply / refund / return / exchange / reship / cancel 六个；actions 非空时作为候选覆盖内置集合，仍要过可用性过滤。
+	// 不改订单、不请求接口、不持久化、不弹轻提示。
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+	import { normalizeOrderStatus } from '@/common/shop/utils/order.uts'
+	import { formatDate } from '@/uni_modules/colorui-x/utils/date.uts'
+
+	const props = defineProps({
+		order: { type: Object, default: (): UTSJSONObject => ({}) },
+		actions: { type: Array, default: (): Array<any> => [] },
+		maxVisible: { type: Number, default: 3 },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['click'])
+
+	// type: Object 的 prop 在 UTS 里推断为 Any，直接取字段编不过（getString/getJSON 找不到名称）。
+	// 统一经此函数转 UTSJSONObject 再取值。
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	const expanded = ref<boolean>(false)
+
+	// 顺序即展示顺序；apply 与 cancel 是主按钮。
+	const BUILTIN_ACTIONS: Array<string> = ['apply', 'refund', 'return', 'exchange', 'reship', 'cancel']
+
+	function normalizeAction(code: string): string {
+		const lower = code.toLowerCase()
+		if (lower == 'apply' || lower == 'apply-after-sale') {
+			return 'apply'
+		}
+		if (lower == 'refund' || lower == 'refund-only') {
+			return 'refund'
+		}
+		if (lower == 'return' || lower == 'return-refund') {
+			return 'return'
+		}
+		if (lower == 'exchange') {
+			return 'exchange'
+		}
+		if (lower == 'reship') {
+			return 'reship'
+		}
+		if (lower == 'cancel' || lower == 'withdraw' || lower == 'cancel-after-sale') {
+			return 'cancel'
+		}
+		return ''
+	}
+
+	function hasKey(list: Array<string>, key: string): boolean {
+		for (let i = 0; i < list.length; i++) {
+			if (list[i] == key) {
+				return true
+			}
+		}
+		return false
+	}
+
+	function isDeadlinePassed(): boolean {
+		const deadline = toObj(props.order).getString('afterSaleDeadline', '')
+		if (deadline.length < 10) {
+			return false
+		}
+		const today = formatDate(Date.now(), 'YYYY-MM-DD')
+		return deadline.substring(0, 10) < today
+	}
+
+	const orderStatus = computed((): string => normalizeOrderStatus(toObj(props.order).getString('status', '')))
+
+	const hasAfterSale = computed((): boolean => toObj(props.order).getString('afterSaleId', '') != '' || orderStatus.value == 'after-sale')
+
+	function isAvailable(code: string): boolean {
+		const status = orderStatus.value
+		if (status == 'unknown' || status == 'closed' || status == 'pending-payment') {
+			return false
+		}
+		if (hasAfterSale.value) {
+			return code == 'cancel' && status == 'after-sale'
+		}
+		if (isDeadlinePassed()) {
+			return false
+		}
+		if (code == 'apply') {
+			return status == 'pending-shipment' || status == 'pending-receipt' || status == 'completed'
+		}
+		if (code == 'refund') {
+			return status == 'pending-shipment' || status == 'pending-receipt'
+		}
+		if (code == 'return' || code == 'exchange' || code == 'reship') {
+			return status == 'completed'
+		}
+		return false
+	}
+
+	function candidateKeys(): Array<string> {
+		const out: Array<string> = []
+		for (let i = 0; i < props.actions.length; i++) {
+			const item = props.actions[i]
+			if (item == null || typeof item != 'string') {
+				continue
+			}
+			const code = normalizeAction(item as string)
+			if (code == '' || hasKey(out, code)) {
+				continue
+			}
+			out.push(code)
+		}
+		if (out.length > 0) {
+			return out
+		}
+		for (let i = 0; i < BUILTIN_ACTIONS.length; i++) {
+			out.push(BUILTIN_ACTIONS[i])
+		}
+		return out
+	}
+
+	const barKeys = computed((): Array<string> => {
+		const out: Array<string> = []
+		const candidates = candidateKeys()
+		for (let i = 0; i < candidates.length; i++) {
+			if (isAvailable(candidates[i])) {
+				out.push(candidates[i])
+			}
+		}
+		return out
+	})
+
+	const shownKeys = computed((): Array<string> => {
+		const all = barKeys.value
+		if (expanded.value || props.maxVisible <= 0 || all.length <= props.maxVisible) {
+			return all
+		}
+		return all.slice(0, props.maxVisible)
+	})
+
+	const canToggle = computed((): boolean => props.maxVisible > 0 && barKeys.value.length > props.maxVisible)
+
+	const moreText = computed((): string => {
+		if (expanded.value) {
+			return cuShopT('shop.afterSaleEntry.collapse')
+		}
+		return cuShopT('shop.afterSaleEntry.more')
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-after-sale-entry'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function labelOf(code: string): string {
+		if (code == 'apply') {
+			return cuShopT('shop.afterSaleEntry.actionApply')
+		}
+		if (code == 'refund') {
+			return cuShopT('shop.afterSaleEntry.actionRefund')
+		}
+		if (code == 'return') {
+			return cuShopT('shop.afterSaleEntry.actionReturn')
+		}
+		if (code == 'exchange') {
+			return cuShopT('shop.afterSaleEntry.actionExchange')
+		}
+		if (code == 'reship') {
+			return cuShopT('shop.afterSaleEntry.actionReship')
+		}
+		return cuShopT('shop.afterSaleEntry.actionCancel')
+	}
+
+	function primaryOf(code: string): boolean {
+		return code == 'apply' || code == 'cancel'
+	}
+
+	function onToggleMore(): void {
+		expanded.value = !expanded.value
+	}
+
+	function onActionTap(code: string): void {
+		const payload: UTSJSONObject = { action: code, order: props.order }
+		emit('click', payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-after-sale-entry {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-sm $shop-space-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-after-sale-entry__bar {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+	}
+
+	.cu-shop-after-sale-entry__btn {
+		display: flex;
+		flex-direction: row;
+		margin-top: 6rpx;
+		margin-bottom: 6rpx;
+		margin-left: $shop-space-sm;
+	}
+
+	.cu-shop-after-sale-entry__more {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-top: 6rpx;
+		margin-bottom: 6rpx;
+		margin-left: $shop-space-sm;
+		padding: 8rpx 20rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-after-sale-entry__more--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-after-sale-entry__more-t {
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-after-sale-entry__extra {
+		display: flex;
+		flex-direction: column;
+	}
+</style>

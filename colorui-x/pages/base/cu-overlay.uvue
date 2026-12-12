@@ -1,0 +1,242 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">遮罩层</text>
+				<text class="demo__sub">全屏半透明遮罩</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-overlay</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开默认遮罩" type="primary" @click="openDefault"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">opacity 0.5、zIndex 10070，无插槽内容。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">透明度</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="opacity 0" size="small" @click="openOpacity(0)"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<cu-button text="opacity 0.2" size="small" @click="openOpacity(0.2)"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<cu-button text="opacity 0.8" size="small" @click="openOpacity(0.8)"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<cu-button text="opacity 1" size="small" @click="openOpacity(1)"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">五档 0 / 0.2 / 0.5（默认）/ 0.8 / 1；0 全透明但仍拦截点击。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">插槽</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="遮罩 + 居中卡片" type="info" @click="openCard"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">遮罩内部是列向 flex，插槽内容从顶部开始排列。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">层级</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="zIndex 1" size="small" type="warning" @click="openZIndex(1)"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<cu-button text="zIndex 20000" size="small" type="warning" @click="openZIndex(20000)"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">zIndex 取 1 会被本页卡片压住，取 20000 浮在最上。App 端 z-index 渲染语义属真机待验项。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">自定义样式</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="customClass 圆角遮罩" size="small" type="success" @click="openCustom"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customStyle 以对象形式拼在组件内联串之后，customClass 拼在类名串末位。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">边界</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<text class="demo__p">累计点击遮罩次数：{{ clickCount }}</text>
+					<view class="cux-sec__gap"></view>
+					<text class="demo__p">这是一段用于观察遮罩是否影响正文排版的超长文案，超长文案继续重复以撑满整行并触发换行，遮罩收起后本段应恢复正常流式排版、不被裁切。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">show 为假时整节点不渲染；click 计数只在真实点击时递增。</text>
+			</view>
+		</view>
+
+		<cu-overlay :show="defaultShow" @click="closeAll"></cu-overlay>
+		<cu-overlay :show="opacityShow" :opacity="opacityValue" @click="closeAll"></cu-overlay>
+		<cu-overlay :show="cardShow" @click="closeAll">
+			<view class="demo__card">
+				<text class="demo__card__t">遮罩内的内容节点</text>
+				<text class="demo__card__p">slot 兜底：这里放一段超长说明文字，用来观察遮罩列向 flex 下内容是否被压缩，实际项目中通常放弹窗主体。</text>
+			</view>
+		</cu-overlay>
+		<cu-overlay :show="zIndexShow" :zIndex="zIndexValue" @click="closeAll"></cu-overlay>
+		<cu-overlay :show="customShow" customClass="demo__custom-overlay" @click="closeAll"></cu-overlay>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的遮罩：opacity 为 0 到 1 的数字、zIndex 为数字、show 为布尔、内容走默认插槽；click 在点遮罩时触发。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-overlay demo：遮罩是全屏层，本页每个实例都靠自身 click 事件收起（页面侧只做状态复位，不代做动画，duration 参考实现交给 u-transition）
+	const clickCount = ref(0)
+	const defaultShow = ref(false)
+	const opacityShow = ref(false)
+	const opacityValue = ref(0.5)
+	const cardShow = ref(false)
+	const zIndexShow = ref(false)
+	const zIndexValue = ref(10070)
+	const customShow = ref(false)
+
+	function openDefault() {
+		defaultShow.value = true
+	}
+
+	function openOpacity(v: Number) {
+		opacityValue.value = v
+		opacityShow.value = true
+	}
+
+	function openCard() {
+		cardShow.value = true
+	}
+
+	function openZIndex(v: Number) {
+		zIndexValue.value = v
+		zIndexShow.value = true
+	}
+
+	function openCustom() {
+		customShow.value = true
+	}
+
+	function onOverlayClick() {
+		clickCount.value = clickCount.value + 1
+	}
+
+	function closeAll() {
+		defaultShow.value = false
+		opacityShow.value = false
+		cardShow.value = false
+		zIndexShow.value = false
+		customShow.value = false
+		onOverlayClick()
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.demo__p {
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+	}
+
+	/* 遮罩内的卡片：演示 slot 落位用 */
+	.demo__card {
+		display: flex;
+		flex-direction: column;
+		width: 500rpx;
+		margin: 200rpx 125rpx 0 125rpx;
+		padding: 30rpx;
+		background-color: $cu-bg-surface;
+		border-radius: $cu-radius-md;
+	}
+
+	.demo__card__t {
+		font-size: $cu-font-size-lg;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.demo__card__p {
+		margin-top: 10rpx;
+		font-size: $cu-font-size-base;
+		color: $cu-text-placeholder;
+	}
+
+	/* 传给 customClass 的覆写类：作用到子组件根节点属「样式隔离 2.0 语义未实测」（docs/03-规则与台账/编码基线.md §6 第 6 条）→ 观察项 */
+	.demo__custom-overlay {
+		border-radius: $cu-radius-lg;
+	}
+</style>

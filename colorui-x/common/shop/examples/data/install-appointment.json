@@ -1,0 +1,25 @@
+{
+	"id": "install-9001",
+	"orderId": "1927364500123456789",
+	"status": "booked",
+	"appointmentDate": "2026-11-02",
+	"slot": "14:00–16:00",
+	"address": {
+		"id": "addr-2001",
+		"name": "刘**",
+		"phone": "138****6688",
+		"province": "湖南省",
+		"city": "怀化市",
+		"district": "鹤城区",
+		"street": "迎丰街道",
+		"detail": "迎丰中路 88 号 3 栋 2 单元 601",
+		"regionIds": ["430000", "431200", "431202", "431202001"],
+		"isDefault": true,
+		"tag": "home"
+	},
+	"contactName": "刘**",
+	"contactPhone": "138****6688",
+	"remark": "请提前电话联系，家中有人",
+	"createdAt": "2026-10-30T09:00:00+08:00",
+	"updatedAt": "2026-10-30T09:30:00+08:00"
+}

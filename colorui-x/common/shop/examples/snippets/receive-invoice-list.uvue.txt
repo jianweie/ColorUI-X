@@ -1,0 +1,84 @@
+<!-- cu-shop-receive-invoice-list · 样例数据已内联为片段内字面量，不依赖全量库示例数据；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref<Array<any>>(JSON.parseArray(`
+[
+	{
+		"id": "receiver-3001",
+		"name": "刘**",
+		"phone": "138****6688",
+		"province": "湖南省",
+		"city": "怀化市",
+		"district": "鹤城区",
+		"detail": "迎丰中路 88 号 3 栋 2 单元 601",
+		"regionIds": [
+			"430000",
+			"431200",
+			"431202",
+			"431202001"
+		],
+		"isDefault": true,
+		"ext": {
+			"key": "email",
+			"label": "邮箱",
+			"value": "buyer@example.com"
+		},
+		"email": "buyer@example.com"
+	},
+	{
+		"id": "receiver-3002",
+		"name": "向**",
+		"phone": "139****2233",
+		"province": "湖南省",
+		"city": "怀化市",
+		"district": "中方县",
+		"detail": "中方镇芙蓉路 12 号南山田舍门店",
+		"regionIds": [
+			"430000",
+			"431200",
+			"431221",
+			"431221100"
+		],
+		"isDefault": false,
+		"ext": {
+			"key": "phoneBackup",
+			"label": "备用电话",
+			"value": "0745-6666666"
+		},
+		"email": "finance@example.com"
+	},
+	{
+		"id": "receiver-3003",
+		"name": "张**",
+		"phone": "137****8899",
+		"province": "广东省",
+		"city": "广州市",
+		"district": "天河区",
+		"detail": "珠江新城华夏路 8 号 2 栋 1801",
+		"regionIds": [
+			"440000",
+			"440100",
+			"440106",
+			"440106001"
+		],
+		"isDefault": false,
+		"ext": {
+			"key": "email",
+			"label": "邮箱",
+			"value": "zhang@example.com"
+		},
+		"email": "zhang@example.com"
+	}
+]
+`)!)
+
+function onEdit() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-receive-invoice-list :list="data" @edit="onEdit" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

@@ -1,0 +1,292 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（5 条）</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空数据</text></view>
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（20 条乱序）</text></view>
+					<view class="shop-demo__btn" @tap="applyError"><text class="shop-demo__btn-t">错误</text></view>
+					<view class="shop-demo__btn" @tap="applyLoading"><text class="shop-demo__btn-t">加载中</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+					<view class="shop-demo__btn" @tap="applyCurrent"><text class="shop-demo__btn-t">currentIndex=2</text></view>
+					<view class="shop-demo__btn" @tap="applyCall"><text class="shop-demo__btn-t">显示承运商电话</text></view>
+					<view class="shop-demo__btn" @tap="applyLong"><text class="shop-demo__btn-t">长文本（82 字）</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applySlots"><text class="shop-demo__btn-t">node + footer 插槽</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">默认取 mockLogisticsNodes()（5 条倒序）；空档取 mockLogisticsNodesEmpty()；边界档取 mockLogisticsNodesBoundary()（20 条乱序 + 1 条无 createdAt）。组件内部先 sortLogisticsNodes 再渲染。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">点节点发 clickNode { node, index }；长按节点文本发 copy { text }；错误档点「重新加载」发 retry；显示电话档点「联系承运商」发 call { phone }。节点超过 40 字默认折叠 2 行，点「展开 / 收起」切换。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-logistics-timeline :nodes="nodes" :currentIndex="currentIndex" :loading="loading"
+						:error="error" :showCall="showCall" :phone="phone" @retry="onRetry" @call="onCall"
+						@copy="onCopy" @clickNode="onClickNode">
+						<template #footer>
+							<view class="shop-demo__extra">
+								<text class="shop-demo__extra-t">footer 插槽：轨迹信息由承运商提供</text>
+							</view>
+						</template>
+					</cu-shop-logistics-timeline>
+				</view>
+			</view>
+
+			<view v-if="slotsOn" class="shop-demo__sec"><text class="shop-demo__h">node + empty 插槽实例</text>
+				<view :class="themeClass">
+					<cu-shop-logistics-timeline :nodes="slotNodes" :showCall="false">
+						<template #node="{ node, index }">
+							<view class="shop-demo__slot">
+								<text class="shop-demo__slot-t">自定义节点 {{ index }}：{{ nodeText(node) }}</text>
+							</view>
+						</template>
+						<template #empty>
+							<view class="shop-demo__slot">
+								<text class="shop-demo__slot-t">自定义空态：暂无轨迹</text>
+							</view>
+						</template>
+					</cu-shop-logistics-timeline>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R7-1 演示页：logistics-timeline（默认 / 空 / 边界乱序 / 错误 / 加载 / 暗黑 / 品牌色 / 指定高亮 / 电话 / 长文本 / 插槽）。
+	import CuShopLogisticsTimeline from '@/pages/shop/components/cu-shop-logistics-timeline/cu-shop-logistics-timeline.uvue'
+	import { mockLogisticsNodes, mockLogisticsNodesEmpty, mockLogisticsNodesBoundary } from '@/common/shop/examples/mock/nested.uts'
+
+	const baseNodes = mockLogisticsNodes()
+	const emptyNodes = mockLogisticsNodesEmpty()
+	const boundaryNodes = mockLogisticsNodesBoundary()
+	const longNodes: Array<any> = [boundaryNodes[10]]
+	const noNodes: Array<any> = []
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const nodes = ref<Array<any>>(baseNodes)
+	const slotNodes = ref<Array<any>>(baseNodes)
+	const currentIndex = ref<number>(0)
+	const loading = ref<boolean>(false)
+	const error = ref<string>('')
+	const showCall = ref<boolean>(false)
+	const phone = ref<string>('95338')
+	const slotsOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		nodes.value = baseNodes
+		slotNodes.value = baseNodes
+		currentIndex.value = 0
+		loading.value = false
+		error.value = ''
+		showCall.value = false
+		slotsOn.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认（5 条，首节点高亮）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		nodes.value = emptyNodes
+		echoText.value = '档位：空数据（不画竖线）'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		nodes.value = boundaryNodes
+		echoText.value = '档位：边界（20 条乱序入参，组件内按 createdAt 倒序；无 createdAt 的条目排末尾）'
+	}
+
+	function applyError(): void {
+		resetAll()
+		error.value = '物流信息加载失败，请稍后重试'
+		echoText.value = '档位：错误（error 文案 + 重新加载）'
+	}
+
+	function applyLoading(): void {
+		resetAll()
+		loading.value = true
+		echoText.value = '档位：加载中'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function applyCurrent(): void {
+		resetAll()
+		currentIndex.value = 2
+		echoText.value = '档位：currentIndex=2（第 3 个节点高亮）'
+	}
+
+	function applyCall(): void {
+		resetAll()
+		showCall.value = true
+		echoText.value = '档位：显示承运商电话（95338）'
+	}
+
+	function applyLong(): void {
+		resetAll()
+		nodes.value = longNodes
+		echoText.value = '档位：长文本（1 条 82 字，默认折叠 2 行，点展开 / 收起）'
+	}
+
+	function applySlots(): void {
+		resetAll()
+		slotsOn.value = true
+		slotNodes.value = baseNodes
+		echoText.value = '档位：node + footer 插槽（下方第二实例）'
+	}
+
+	function nodeText(node: any | null): string {
+		if (node == null) {
+			return ''
+		}
+		return (node as UTSJSONObject).getString('text', '')
+	}
+
+	function onRetry(): void {
+		echoText.value = 'retry'
+	}
+
+	function onCall(payload: UTSJSONObject): void {
+		echoText.value = 'call（' + payload.getString('phone', '') + '）'
+	}
+
+	function onCopy(payload: UTSJSONObject): void {
+		echoText.value = 'copy（' + payload.getString('text', '') + '）'
+	}
+
+	function onClickNode(payload: UTSJSONObject): void {
+		const node = payload.getJSON('node')
+		const text = node != null ? node.getString('text', '') : ''
+		echoText.value = 'clickNode（index=' + payload.getNumber('index', -1).toString() + '，' + text + '）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__slot {
+		display: flex;
+		flex-direction: row;
+		padding: 8rpx 0;
+	}
+
+	.shop-demo__slot-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

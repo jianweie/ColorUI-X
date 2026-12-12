@@ -1,0 +1,13 @@
+{
+	"id": "addr-2001",
+	"name": "刘**（怀化南山田舍科技有限公司前台代收）",
+	"phone": "138****6688",
+	"province": "湖南省",
+	"city": "怀化市",
+	"district": "鹤城区",
+	"street": "迎丰街道",
+	"detail": "迎丰中路 88 号 3 栋 2 单元 601 室，进小区南门后左转沿主路直行约两百米，看到红色快递柜后右转上六楼，门口有绿植和门牌🪴 Building 3, Unit 2, Room 601, No. 88 Yingfeng Middle Road",
+	"regionIds": ["430000", "431200", "431202", "431202001"],
+	"isDefault": false,
+	"tag": "company"
+}

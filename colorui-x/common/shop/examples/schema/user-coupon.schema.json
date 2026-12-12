@@ -1,0 +1,29 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/user-coupon.schema.json",
+	"title": "ShopUserCoupon",
+	"type": "object",
+	"required": [
+		"id",
+		"coupon",
+		"status",
+		"isUsable",
+		"reason",
+		"isBest",
+		"isSelected",
+		"discountFen",
+		"expiresAt"
+	],
+	"additionalProperties": false,
+	"properties": {
+		"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+		"coupon": { "$ref": "coupon.schema.json" },
+		"status": { "type": "string", "enum": ["available", "locked", "used", "expired"] },
+		"isUsable": { "type": "boolean" },
+		"reason": { "type": "string", "maxLength": 200 },
+		"isBest": { "type": "boolean" },
+		"isSelected": { "type": "boolean" },
+		"discountFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"expiresAt": { "type": "string" }
+	}
+}

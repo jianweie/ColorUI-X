@@ -1,0 +1,458 @@
+<template>
+	<view class="cu-bingo-lotto-roll" :class="rootClass" :style="rootStyle">
+		<view
+			v-for="(reel, reelIndex) in reelList"
+			:key="reelIndex"
+			class="cu-bingo-lotto-roll__reel"
+			:style="reelStyle"
+		>
+			<view class="cu-bingo-lotto-roll__strip" :style="stripStyles[reelIndex]">
+				<view
+					v-for="(prizeIndex, rowIndex) in stripRows"
+					:key="rowIndex"
+					class="cu-bingo-lotto-roll__row"
+					:class="rowClass(prizeIndex)"
+					:style="rowStyle"
+				>
+					<image
+						v-if="prizeImageAt(prizeIndex) != ''"
+						class="cu-bingo-lotto-roll__img"
+						:src="prizeImageAt(prizeIndex)"
+						mode="aspectFit"
+					></image>
+					<view v-else-if="prizeIndex >= 0" class="cu-bingo-lotto-roll__dot" :style="dotStyle(prizeIndex)"></view>
+					<text v-if="prizeNameAt(prizeIndex) != ''" class="cu-bingo-lotto-roll__name">{{ prizeNameAt(prizeIndex) }}</text>
+					<text v-else class="cu-bingo-lotto-roll__name cu-bingo-lotto-roll__name--empty">--</text>
+				</view>
+			</view>
+			<view class="cu-bingo-lotto-roll__mask" :style="maskStyle(true)"></view>
+			<view class="cu-bingo-lotto-roll__mask" :style="maskStyle(false)"></view>
+			<view class="cu-bingo-lotto-roll__line" :style="lineStyle"></view>
+			<view v-if="reelIndex < reelList.length - 1" class="cu-bingo-lotto-roll__divider"></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-bingo-lotto-roll —— 摇奖机（R2-3，方案 §7.6）。
+	// 1–5 列纵向滚动、逐列错峰停止；行高由 item-height 常量直接算，不读 DOM。
+	// 滚动位移取整圈模，列表重复 3 份（奖池过小时自动加份），任意帧都不出现空白。
+	import type { BingoTicker } from '../../utils/ticker.uts'
+	import { startTicker } from '../../utils/ticker.uts'
+	import { easeOutCubic } from '../../utils/ease.uts'
+	import { randomInt } from '../../utils/random.uts'
+	import { strOf } from '../../types.uts'
+
+	const props = defineProps({
+		prizeList: { type: Array, default: (): UTSJSONObject[] => [] },
+		prizeIndex: { type: Number, default: -1 },
+		prizeIndexList: { type: Array, default: (): number[] => [] },
+		reelCount: { type: Number, default: 3 },
+		visibleCount: { type: Number, default: 3 },
+		itemHeight: { type: String, default: '60px' },
+		reelWidth: { type: String, default: '80px' },
+		duration: { type: Number, default: 6000 },
+		stagger: { type: Number, default: 2000 },
+		turnsNumber: { type: Number, default: 3 },
+		disabled: { type: Boolean, default: false }
+	})
+
+	const emit = defineEmits(['start', 'end'])
+
+	const phase = ref<string>('idle')
+	// App（VDOM）端内部数组 ref 的多轮更新不可靠：tick 写数组 ref，第二轮起 strip 不再重绘
+	// （2026-10-30 真机复现，加每帧变化的原始值 ref 才恢复）。改以原始值 ref 作动画时钟，
+	// stripStyles 直接依赖它，逐帧变化即可命中模板。
+	const clock = ref(0)
+
+	let ticker: BingoTicker | null = null
+	let targets: number[] = []
+	let finalDistances: number[] = []
+	let reelDurations: number[] = []
+	let totalDuration = 0
+	let startedAt = 0
+	let totalReels = 3
+
+	// props.prizeList 元素静态类型是 Any?，直接当 UTSJSONObject 用会被 kotlin 拒（BLK-22，口径同 cu-bingo-marquee.uvue）
+	const prizes = computed((): UTSJSONObject[] => {
+		const out: UTSJSONObject[] = []
+		for (const it of props.prizeList) { out.push(it as UTSJSONObject) }
+		return out
+	})
+
+	function pxOf(value: string, fallback: number): number {
+		const n = parseFloat(value)
+		if (isNaN(n) || n <= 0) { return fallback }
+		return n
+	}
+
+	const itemH = computed((): number => pxOf(props.itemHeight, 60))
+	const reelW = computed((): number => pxOf(props.reelWidth, 80))
+
+	const visibleRows = computed((): number => {
+		const n = Math.floor(props.visibleCount)
+		if (n < 1) { return 1 }
+		return n
+	})
+
+	const centerRow = computed((): number => Math.floor((visibleRows.value - 1) / 2))
+
+	const turnsCount = computed((): number => {
+		const t = Math.floor(props.turnsNumber)
+		if (t < 0) { return 0 }
+		return t
+	})
+
+	const reels = computed((): number => {
+		const n = Math.floor(props.reelCount)
+		if (n < 1) { return 1 }
+		if (n > 5) { return 5 }
+		return n
+	})
+
+	const reelList = computed((): number[] => {
+		const out: number[] = []
+		for (let i = 0; i < reels.value; i++) { out.push(i) }
+		return out
+	})
+
+	function copiesFor(n: number, rows: number): number {
+		let c = 2 + Math.ceil((rows - 1) / n)
+		if (c < 3) { c = 3 }
+		return c
+	}
+
+	const stripRows = computed((): number[] => {
+		const out: number[] = []
+		const n = prizes.value.length
+		if (n == 0) {
+			for (let i = 0; i < visibleRows.value; i++) { out.push(-1) }
+			return out
+		}
+		const total = copiesFor(n, visibleRows.value) * n
+		for (let i = 0; i < total; i++) { out.push(i % n) }
+		return out
+	})
+
+	const rootClass = computed((): string => {
+		let c = 'cu-bingo-lotto-roll'
+		if (props.disabled) { c = c + ' cu-bingo-lotto-roll--disabled' }
+		return c
+	})
+
+	const rootStyle = computed((): string => {
+		const w = reels.value * reelW.value
+		return 'width:' + w + 'px;'
+	})
+
+	const reelStyle = computed((): string => {
+		return 'width:' + reelW.value + 'px;height:' + visibleRows.value * itemH.value + 'px;'
+	})
+
+	const rowStyle = computed((): string => {
+		return 'height:' + itemH.value + 'px;'
+	})
+
+	const lineStyle = computed((): string => {
+		const top = centerRow.value * itemH.value
+		return 'top:' + top + 'px;height:' + itemH.value + 'px;'
+	})
+
+	function maskStyle(isTop: boolean): string {
+		const h = centerRow.value * itemH.value
+		let top = 0
+		if (!isTop) {
+			top = visibleRows.value * itemH.value - h
+		}
+		return 'top:' + top + 'px;height:' + h + 'px;'
+	}
+
+	function prizeAt(index: number): UTSJSONObject | null {
+		const list = prizes.value
+		if (index < 0 || index >= list.length) { return null }
+		return list[index]
+	}
+
+	function prizeNameAt(index: number): string {
+		const p = prizeAt(index)
+		if (p == null) { return '' }
+		return strOf(p, 'name')
+	}
+
+	function prizeImageAt(index: number): string {
+		const p = prizeAt(index)
+		if (p == null) { return '' }
+		return strOf(p, 'image')
+	}
+
+	function prizeColorAt(index: number): string {
+		const p = prizeAt(index)
+		if (p == null) { return '' }
+		return strOf(p, 'color')
+	}
+
+	function dotStyle(index: number): string {
+		const color = prizeColorAt(index)
+		if (color == '') { return '' }
+		return 'background-color:' + color + ';'
+	}
+
+	function rowClass(prizeIndex: number): string {
+		if (prizeIndex < 0) { return 'cu-bingo-lotto-roll__row--empty' }
+		return ''
+	}
+
+	function idleRow(): number {
+		const n = prizes.value.length
+		if (n == 0) { return 0 }
+		let r = (0 - centerRow.value) % n
+		if (r < 0) { r = r + n }
+		return r
+	}
+
+	// 逐列 top 统一由 computed 算出，依赖原始值时钟 clock：App 端模板对内部数组 ref 的
+	// 多轮更新不重绘（2026-10-30 真机复现），时钟逐帧变化才稳定驱动 strip。
+	const stripStyles = computed((): string[] => {
+		const out: string[] = []
+		const count = reels.value
+		const n = prizes.value.length
+		if (n == 0) {
+			for (let i = 0; i < count; i++) { out.push('top:0px;') }
+			return out
+		}
+		const period = n * itemH.value
+		const base = idleRow() * itemH.value
+		const elapsed = clock.value
+		for (let i = 0; i < count; i++) {
+			let p = 0
+			let d = 0
+			if (i < reelDurations.length) { d = reelDurations[i] }
+			if (d <= 0) {
+				p = elapsed > 0 ? 1 : 0
+			} else {
+				p = elapsed / d
+				if (p > 1) { p = 1 }
+				if (p < 0) { p = 0 }
+			}
+			let dist = 0
+			if (i < finalDistances.length) { dist = finalDistances[i] }
+			let offset = (base + dist * easeOutCubic(p)) % period
+			if (offset < 0) { offset = offset + period }
+			const top = -period - offset
+			out.push('top:' + (Math.round(top * 1000) / 1000) + 'px;')
+		}
+		return out
+	})
+
+	function validIndex(value: number, n: number): number {
+		const v = Math.floor(value)
+		if (v < 0 || v >= n) { return -1 }
+		return v
+	}
+
+	function listIndexOf(i: number): number {
+		const list = props.prizeIndexList
+		if (i < 0 || i >= list.length) { return -1 }
+		const raw = list[i]
+		if (raw == null) { return -1 }
+		if (typeof raw == 'number') { return raw as number }
+		return -1
+	}
+
+	function stopTick(): void {
+		const t = ticker
+		if (t == null) { return }
+		t.cancel()
+	}
+
+	function finish(): void {
+		stopTick()
+		// +1：duration=0 时也要让时钟 > 0，零时长列才会被判为 p=1 落到目标行
+		clock.value = totalDuration + 1
+		phase.value = 'result'
+		const prizesOut: UTSJSONObject[] = []
+		for (let i = 0; i < totalReels; i++) {
+			// 逐列给出副本：同一奖品落在多列时不共享引用，消费方 JSON 序列化不会被去重成 null
+			const p = prizes.value[targets[i]]
+			prizesOut.push({ id: strOf(p, 'id'), name: strOf(p, 'name'), image: strOf(p, 'image'), color: strOf(p, 'color') })
+		}
+		const payload: UTSJSONObject = {
+			index: targets[0],
+			prize: prizeAt(targets[0]),
+			indices: targets,
+			prizes: prizesOut
+		}
+		emit('end', payload)
+	}
+
+	function tick(): void {
+		if (phase.value != 'running') { return }
+		const elapsed = Date.now() - startedAt
+		clock.value = elapsed
+		if (elapsed >= totalDuration) { finish() }
+	}
+
+	ticker = startTicker(tick, 16)
+
+	function start(indices: number[] = []): boolean {
+		if (props.disabled) { return false }
+		if (phase.value == 'running') { return false }
+		const n = prizes.value.length
+		if (n == 0) { return false }
+		const count = reels.value
+		const out: number[] = []
+		for (let i = 0; i < count; i++) {
+			let t = -1
+			if (i < indices.length) { t = validIndex(indices[i], n) }
+			if (t < 0) { t = validIndex(listIndexOf(i), n) }
+			if (t < 0) { t = validIndex(props.prizeIndex, n) }
+			if (t < 0) { t = randomInt(0, n - 1) }
+			out.push(t)
+		}
+		targets = out
+		totalReels = count
+		const dists: number[] = []
+		const durs: number[] = []
+		let maxDur = 0
+		for (let i = 0; i < count; i++) {
+			const dist = (turnsCount.value * n + targets[i]) * itemH.value
+			dists.push(dist)
+			let d = props.duration + i * props.stagger
+			if (d < 0) { d = 0 }
+			durs.push(d)
+			if (d > maxDur) { maxDur = d }
+		}
+		finalDistances = dists
+		reelDurations = durs
+		totalDuration = maxDur
+		clock.value = 0
+		phase.value = 'running'
+		startedAt = Date.now()
+		const payload: UTSJSONObject = { index: targets[0] }
+		emit('start', payload)
+		if (maxDur <= 0) {
+			finish()
+			return true
+		}
+		const t = ticker
+		if (t != null) { t.run() }
+		return true
+	}
+
+	function reset(): void {
+		stopTick()
+		phase.value = 'idle'
+		clock.value = 0
+		targets = []
+		finalDistances = []
+		reelDurations = []
+		totalDuration = 0
+	}
+
+	onUnmounted(() => {
+		stopTick()
+	})
+
+	defineExpose({ start, reset })
+</script>
+
+<style lang="scss" scoped>
+	@import '../../theme/bingo-token.scss';
+
+	.cu-bingo-lotto-roll {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		box-sizing: border-box;
+		background-color: var(--cu-bingo-cream, #fef2ce);
+		border-radius: $cu-bingo-radius;
+		overflow: hidden;
+	}
+
+	.cu-bingo-lotto-roll--disabled {
+		opacity: 0.6;
+	}
+
+	.cu-bingo-lotto-roll__reel {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		box-sizing: border-box;
+		overflow: hidden;
+		background-color: var(--cu-bingo-cream, #fef2ce);
+	}
+
+	.cu-bingo-lotto-roll__strip {
+		position: absolute;
+		left: 0;
+		width: 100%;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-bingo-lotto-roll__row {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		box-sizing: border-box;
+		overflow: hidden;
+	}
+
+	.cu-bingo-lotto-roll__row--empty {
+		background-color: var(--cu-bingo-card, #ffffff);
+	}
+
+	.cu-bingo-lotto-roll__img {
+		width: 48rpx;
+		height: 48rpx;
+	}
+
+	.cu-bingo-lotto-roll__dot {
+		width: 32rpx;
+		height: 32rpx;
+		border-radius: 16rpx;
+		background-color: var(--cu-bingo-gold, #fbbd08);
+	}
+
+	.cu-bingo-lotto-roll__name {
+		margin-top: 4rpx;
+		width: 100%;
+		text-align: center;
+		font-size: 20rpx;
+		color: var(--cu-bingo-ink, #333333);
+	}
+
+	.cu-bingo-lotto-roll__name--empty {
+		color: var(--cu-bingo-ink, #999999);
+	}
+
+	.cu-bingo-lotto-roll__mask {
+		position: absolute;
+		left: 0;
+		width: 100%;
+		background-color: var(--cu-bingo-cream, #fef2ce);
+		opacity: 0.55;
+	}
+
+	.cu-bingo-lotto-roll__line {
+		position: absolute;
+		left: 0;
+		width: 100%;
+		box-sizing: border-box;
+		border-width: 2rpx;
+		border-style: solid;
+		border-color: var(--cu-bingo-gold, #fbbd08);
+		border-radius: 6rpx;
+	}
+
+	.cu-bingo-lotto-roll__divider {
+		position: absolute;
+		right: 0;
+		top: 0;
+		width: 1px;
+		height: 100%;
+		background-color: var(--cu-bingo-line, #dddddd);
+	}
+</style>

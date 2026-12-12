@@ -1,0 +1,12 @@
+{
+	"id": "shop-1001",
+	"name": "南山田舍旗舰店",
+	"logoUrl": "https://picsum.photos/seed/shop-1001/80/80",
+	"coverUrl": "https://picsum.photos/seed/shop-1001/750/300",
+	"description": "湖南怀化山货直供，山茶油、野生菌与当季新米产地直发",
+	"rating": 4.9,
+	"followers": 12800,
+	"goodsCount": 128,
+	"status": "open",
+	"followed": false
+}

@@ -1,0 +1,177 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass" direction="vertical" style="flex: 1">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 44 · Q1 与 W1 主选</text>
+				<cu-tag text="待补结论" type="warning" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：内层绝对定位盒与 flex 两种主选</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：分页与宽度均可量</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/_shots/w2r/swiper-paging8.png · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<text class="probe__t">承 7 页（_shots/w2r/swiper-paging7.png 量方）：Q1 内层绝对定位盒 + 图片 100%×100% aspectFill、Q2 同构只写 left/top、
+			Q5 图片绝对定位四边 0 + 100%×100% 三格顶行全是三段（34..318 / 456..853 / 991..1275，每格 414px）⇒ 结构套几层都不救，
+			只要图片自己带显式宽就退回三张并排；Q3（同 Q1 结构、mode 换 scaleToFill）顶行一段 34..1275 = 1242px 铺满且分页正常；
+			Q4（四边 0 不写宽高）顶行一段 34..985 = 952px = 固有宽。
+			⇒ 致因收敛为「aspectFill + 图片自带 width 声明」这一条，与宽度值/定位方式/嵌套层数无关。
+			本页问的是：能不能让图片的宽度不是自己声明出来的（改由 flex 交叉轴拉伸给宽），从而保住 aspectFill 又铺满。
+			判读两问：①一格只见一张 = 分页正常；②绿色铺到内容右缘（1275）= 宽度正常。</text>
+
+		<text class="probe__h">W1 主选：外层盒 display:flex + flex-direction:row，图片 flex: 1 + 确定高，不写 width，aspectFill</text>
+		<swiper class="probe__sw">
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<view class="probe__row">
+					<image class="probe__w1" :src="imgs[n]" mode="aspectFill"></image>
+				</view>
+			</swiper-item>
+		</swiper>
+
+		<text class="probe__h">W2 次选：外层盒 display:flex + flex-direction:column，图片靠交叉轴默认拉伸拿宽（只写确定高，不写 width），aspectFill</text>
+		<swiper class="probe__sw">
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<view class="probe__col">
+					<image class="probe__w2" :src="imgs[n]" mode="aspectFill"></image>
+				</view>
+			</swiper-item>
+		</swiper>
+
+		<text class="probe__h">W3 退路：图片走文档流 width:100% 不写高，mode 换 widthFix（保比例不裁切，靠外层 overflow 裁高）</text>
+		<swiper class="probe__sw">
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<view class="probe__clipbox">
+					<image class="probe__w3" :src="imgs[n]" mode="widthFix"></image>
+				</view>
+			</swiper-item>
+		</swiper>
+
+		<text class="probe__h">W4 阴性对照：图片文档流 width/height 100% + aspectFill（= 6 页 P5 形状）⇒ 预期退回三张并排</text>
+		<swiper class="probe__sw">
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<view class="probe__clipbox">
+					<image class="probe__w4" :src="imgs[n]" mode="aspectFill"></image>
+				</view>
+			</swiper-item>
+		</swiper>
+
+		<text class="probe__h">W5 阳性对照：7 页 Q3 形状（绝对定位内层盒 + 图片 100%×100% + scaleToFill）⇒ 预期分页正常且铺满，复核跨轮稳定性</text>
+		<swiper class="probe__sw">
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<view class="probe__box">
+					<view class="probe__clip">
+						<image class="probe__w5" :src="imgs[n]" mode="scaleToFill"></image>
+					</view>
+				</view>
+			</swiper-item>
+		</swiper>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// swiper 分页语义探针第八页：把「图片带宽」换成「父盒把宽拉伸给它」，看 aspectFill 能否既分页又铺满
+	const idxs: number[] = [0, 1, 2]
+	const imgs: string[] = ['/static/logo.png', '/static/logo.png', '/static/logo.png']
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.probe__t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.probe__h {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-main;
+	}
+
+	.probe__sw {
+		height: 160rpx;
+	}
+
+	/* W1 父盒：行向 flex，宽度由 flex 分给图片 */
+	.probe__row {
+		display: flex;
+		flex-direction: row;
+		width: 100%;
+		height: 160rpx;
+		overflow: hidden;
+	}
+
+	/* W2 父盒：列向 flex，图片走交叉轴拉伸 */
+	.probe__col {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		height: 160rpx;
+		overflow: hidden;
+	}
+
+	/* W3/W4 父盒：文档流定高盒 + 裁高，供 widthFix 溢出时用 */
+	.probe__clipbox {
+		position: relative;
+		width: 100%;
+		height: 160rpx;
+		overflow: hidden;
+	}
+
+	/* W5 用：7 页 Q3 的原形状（relative 盒 + 内层绝对定位盒） */
+	.probe__box {
+		position: relative;
+		width: 100%;
+		height: 160rpx;
+	}
+
+	.probe__clip {
+		position: absolute;
+		left: 0;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		width: 100%;
+		height: 100%;
+	}
+
+	/* 以下四式：只有 W1/W2 不声明 width —— 这是本页要验的那一个变量 */
+	.probe__w1 {
+		flex: 1;
+		height: 160rpx;
+	}
+
+	.probe__w2 {
+		height: 160rpx;
+	}
+
+	.probe__w3 {
+		width: 100%;
+	}
+
+	.probe__w4 {
+		width: 100%;
+		height: 100%;
+	}
+
+	.probe__w5 {
+		width: 100%;
+		height: 100%;
+	}
+</style>

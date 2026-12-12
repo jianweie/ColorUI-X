@@ -1,0 +1,392 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（6 条混合类型）</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空数据</text></view>
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（30 条）</text></view>
+					<view class="shop-demo__btn" @tap="applyError"><text class="shop-demo__btn-t">错误（仅失败消息）</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyLoading"><text class="shop-demo__btn-t">加载中</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+					<view class="shop-demo__btn" @tap="applySlots"><text class="shop-demo__btn-t">header + input + message 插槽</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyKeyboard"><text class="shop-demo__btn-t">键盘 300px 占位</text></view>
+					<view class="shop-demo__btn" @tap="applyPrepend"><text class="shop-demo__btn-t">前插 3 条历史</text></view>
+					<view class="shop-demo__btn" @tap="applyNoInput"><text class="shop-demo__btn-t">关闭输入区</text></view>
+					<view class="shop-demo__btn" @tap="applyEmptySlot"><text class="shop-demo__btn-t">空态插槽</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">默认取 mockChatMessages()；空档取 mockChatMessagesEmpty()；边界档取 mockChatMessagesBoundary()（30 条，含长文本 / 图片 / 商品 / 订单 / 系统消息）；错误档取默认档第 3 条（status=failed）。本件只读 props，不请求接口。</text>
+				<text class="shop-demo__p">scroll 事件读数：top={{ scrollTopReadout }}。前插历史后应停在原消息位置（读数按新增高度回填，不跳回顶部或底部）。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">输入条发送发 send { text }（宿主清空草稿）；滚到顶部发 load-more；点失败消息前的「!」发 retry-message { message }；点气泡发 click-message；点图片发 click-image；滚动发 scroll { top }。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<view class="shop-demo__stage">
+						<cu-shop-chat-window :messages="messages" :selfId="selfId" :serviceName="serviceName"
+							:loading="loading" :hasMore="hasMore" :showInput="showInput" :keyboardHeight="keyboardHeight"
+							@send="onSend" @load-more="onLoadMore" @retry-message="onRetryMessage"
+							@click-message="onClickMessage" @click-image="onClickImage" @scroll="onScroll">
+							<template #header>
+								<view v-if="slotsOn" class="shop-demo__extra">
+									<text class="shop-demo__extra-t">header 插槽：南山田舍客服 · 在线（9:00-21:00）</text>
+								</view>
+							</template>
+							<template #empty>
+								<view v-if="emptySlotOn" class="shop-demo__extra">
+									<text class="shop-demo__extra-t">empty 插槽：还没有聊天记录，发条消息试试</text>
+								</view>
+							</template>
+							<template #input>
+								<view v-if="slotsOn" class="shop-demo__extra">
+									<text class="shop-demo__extra-t">input 插槽：输入条由宿主接管</text>
+								</view>
+							</template>
+							<template #message="{ message, self }">
+								<view v-if="slotsOn" class="shop-demo__extra">
+									<text class="shop-demo__extra-t">message 插槽：{{ self ? '我方' : '对方' }} · type={{ slotMsgType(message) }}</text>
+								</view>
+							</template>
+						</cu-shop-chat-window>
+					</view>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R9-1 演示页：chat-window（默认 / 空 / 边界 / 错误 / 加载 / 暗黑 / 品牌色 / 四个插槽 / 键盘占位 / 前插历史）。
+	import CuShopChatWindow from '@/pages/shop-order/components/cu-shop-chat-window/cu-shop-chat-window.uvue'
+	import { mockChatMessages, mockChatMessagesEmpty, mockChatMessagesBoundary } from '@/common/shop/examples/mock/nested.uts'
+
+	const baseMessages: Array<any> = mockChatMessages()
+	const emptyMessages: Array<any> = mockChatMessagesEmpty()
+	const boundaryMessages: Array<any> = mockChatMessagesBoundary()
+	const failedMessages: Array<any> = []
+	if (baseMessages.length > 2) {
+		failedMessages.push(baseMessages[2])
+	}
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const messages = ref<Array<any>>(baseMessages)
+	const selfId = ref<string>('user-1001')
+	const serviceName = ref<string>('南山田舍客服')
+	const loading = ref<boolean>(false)
+	const hasMore = ref<boolean>(true)
+	const showInput = ref<boolean>(true)
+	const keyboardHeight = ref<number>(0)
+	const slotsOn = ref<boolean>(false)
+	const emptySlotOn = ref<boolean>(false)
+	const scrollTopReadout = ref<string>('—')
+
+	// 插槽作用域变量在 UTS 模板里不保留类型（推断为 any），取字段经此函数转 UTSJSONObject。
+	function slotMsgType(msg: any | null): string {
+		if (msg == null) {
+			return ''
+		}
+		return (msg as UTSJSONObject).getString('type', '')
+	}
+
+	let prependSeq = 0
+	let localSeq = 0
+
+	function resetAll(): void {
+		themeClass.value = ''
+		messages.value = baseMessages
+		selfId.value = 'user-1001'
+		serviceName.value = '南山田舍客服'
+		loading.value = false
+		hasMore.value = true
+		showInput.value = true
+		keyboardHeight.value = 0
+		slotsOn.value = false
+		emptySlotOn.value = false
+		scrollTopReadout.value = '—'
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认（6 条混合类型）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		messages.value = emptyMessages
+		hasMore.value = false
+		echoText.value = '档位：空数据'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		messages.value = boundaryMessages
+		echoText.value = '档位：边界（30 条，含长文本 / 五种消息体）'
+	}
+
+	function applyError(): void {
+		resetAll()
+		messages.value = failedMessages
+		showInput.value = false
+		echoText.value = '档位：错误（仅一条发送失败消息，输入区关闭）'
+	}
+
+	function applyLoading(): void {
+		resetAll()
+		messages.value = emptyMessages
+		loading.value = true
+		echoText.value = '档位：加载中（首屏 loading）'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function applySlots(): void {
+		resetAll()
+		slotsOn.value = true
+		echoText.value = '档位：header + input + message 插槽'
+	}
+
+	function applyKeyboard(): void {
+		resetAll()
+		keyboardHeight.value = 300
+		echoText.value = '档位：键盘 300px 占位（底部输入区上移）'
+	}
+
+	function applyNoInput(): void {
+		resetAll()
+		showInput.value = false
+		echoText.value = '档位：showInput=false（只读会话）'
+	}
+
+	function applyEmptySlot(): void {
+		resetAll()
+		messages.value = emptyMessages
+		hasMore.value = false
+		emptySlotOn.value = true
+		echoText.value = '档位：空态插槽'
+	}
+
+	function makeOlder(seq: number): UTSJSONObject {
+		const no = seq.toString()
+		const minute = 40 + seq
+		const minuteText = minute < 10 ? '0' + minute.toString() : minute.toString()
+		const fromService = seq % 2 == 0
+		const sender: UTSJSONObject = {
+			id: fromService ? 'service-3001' : 'user-1001',
+			name: fromService ? '南山田舍客服' : '刘**',
+			avatar: '',
+			role: fromService ? 'service' : 'user'
+		}
+		const msg: UTSJSONObject = {
+			id: 'msg-history-' + no,
+			type: 'text',
+			direction: fromService ? 'in' : 'out',
+			status: 'sent',
+			content: '历史消息 ' + no + '：这是前插的较早记录，用来核对滚动位置不跳',
+			imageUrl: '',
+			goods: {},
+			order: {},
+			systemText: '',
+			createdAt: '2026-10-30T17:' + minuteText + ':00+08:00',
+			sender: sender
+		}
+		return msg
+	}
+
+	function applyPrepend(): void {
+		const list: Array<any> = []
+		for (let i = 1; i <= 3; i++) {
+			prependSeq = prependSeq + 1
+			list.push(makeOlder(prependSeq))
+		}
+		for (let i = 0; i < messages.value.length; i++) {
+			list.push(messages.value[i] as any)
+		}
+		messages.value = list
+		hasMore.value = true
+		echoText.value = '前插 3 条历史（观察 scroll 读数按新增高度回填）'
+	}
+
+	function onSend(payload: UTSJSONObject): void {
+		const text = payload.getString('text', '')
+		echoText.value = 'send（' + text + '）'
+		localSeq = localSeq + 1
+		const sender: UTSJSONObject = { id: 'user-1001', name: '刘**', avatar: '', role: 'user' }
+		const msg: UTSJSONObject = {
+			id: 'msg-local-' + localSeq.toString(),
+			type: 'text',
+			direction: 'out',
+			status: 'sent',
+			content: text,
+			imageUrl: '',
+			goods: {},
+			order: {},
+			systemText: '',
+			createdAt: '2026-10-30T18:30:00+08:00',
+			sender: sender
+		}
+		const list: Array<any> = []
+		for (let i = 0; i < messages.value.length; i++) {
+			list.push(messages.value[i] as any)
+		}
+		list.push(msg)
+		messages.value = list
+	}
+
+	function onLoadMore(): void {
+		echoText.value = 'load-more（hasMore=' + hasMore.value.toString() + '）'
+	}
+
+	function onRetryMessage(payload: UTSJSONObject): void {
+		const msg = payload.getJSON('message')
+		let id = ''
+		if (msg != null) {
+			id = msg.getString('id', '')
+		}
+		echoText.value = 'retry-message（' + id + '）'
+	}
+
+	function onClickMessage(payload: UTSJSONObject): void {
+		const msg = payload.getJSON('message')
+		let content = ''
+		if (msg != null) {
+			content = msg.getString('content', '')
+		}
+		echoText.value = 'click-message（' + content + '）'
+	}
+
+	function onClickImage(payload: UTSJSONObject): void {
+		const msg = payload.getJSON('message')
+		let id = ''
+		if (msg != null) {
+			id = msg.getString('id', '')
+		}
+		echoText.value = 'click-image（' + id + ' · index=' + payload.getNumber('index', 0).toString() + '）'
+	}
+
+	function onScroll(payload: UTSJSONObject): void {
+		scrollTopReadout.value = payload.getNumber('top', 0).toString()
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__stage {
+		display: flex;
+		flex-direction: column;
+		height: 640px;
+		margin-top: $cu-space-xs;
+		border-radius: $cu-radius-base;
+		overflow: hidden;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: column;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

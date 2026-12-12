@@ -1,0 +1,245 @@
+{
+	"openapi": "3.1.0",
+	"info": {
+		"title": "ColorUI Shop X Mock API",
+		"version": "0.11.0"
+	},
+	"servers": [
+		{ "url": "http://127.0.0.1:8787" }
+	],
+	"paths": {
+		"/user": {
+			"get": {
+				"operationId": "getUser",
+				"summary": "账户头部资料",
+				"x-used-by": ["user-header"],
+				"responses": {
+					"200": {
+						"description": "用户",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/user.schema.json" }
+							}
+						}
+					},
+					"401": {
+						"description": "未登录（UNAUTHORIZED）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/member": {
+			"get": {
+				"operationId": "getMember",
+				"summary": "会员卡片",
+				"x-used-by": ["member-card"],
+				"responses": {
+					"200": {
+						"description": "会员",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/member.schema.json" }
+							}
+						}
+					},
+					"401": {
+						"description": "未登录（UNAUTHORIZED）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/points": {
+			"get": {
+				"operationId": "getPoints",
+				"summary": "积分中心余额",
+				"x-used-by": ["points-center"],
+				"responses": {
+					"200": {
+						"description": "积分",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/points.schema.json" }
+							}
+						}
+					},
+					"401": {
+						"description": "未登录（UNAUTHORIZED）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/favorites": {
+			"get": {
+				"operationId": "getFavorites",
+				"summary": "收藏夹列表",
+				"x-used-by": ["favorites"],
+				"parameters": [
+					{ "name": "type", "in": "query", "required": false, "schema": { "type": "string", "enum": ["goods", "shop"] } },
+					{ "name": "page", "in": "query", "required": false, "schema": { "type": "integer" } },
+					{ "name": "pageSize", "in": "query", "required": false, "schema": { "type": "integer" } }
+				],
+				"responses": {
+					"200": {
+						"description": "收藏夹",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/favorite.schema.json" }
+							}
+						}
+					},
+					"401": {
+						"description": "未登录（UNAUTHORIZED）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/history": {
+			"get": {
+				"operationId": "getHistory",
+				"summary": "浏览足迹分组",
+				"x-used-by": ["history"],
+				"parameters": [
+					{ "name": "page", "in": "query", "required": false, "schema": { "type": "integer" } },
+					{ "name": "pageSize", "in": "query", "required": false, "schema": { "type": "integer" } }
+				],
+				"responses": {
+					"200": {
+						"description": "足迹",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/history.schema.json" }
+							}
+						}
+					},
+					"401": {
+						"description": "未登录（UNAUTHORIZED）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			},
+			"delete": {
+				"operationId": "clearHistory",
+				"summary": "清空浏览足迹",
+				"x-used-by": ["history"],
+				"responses": {
+					"200": {
+						"description": "清空后的足迹",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/history.schema.json" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/wallet": {
+			"get": {
+				"operationId": "getWallet",
+				"summary": "钱包余额",
+				"x-used-by": ["wallet-card"],
+				"responses": {
+					"200": {
+						"description": "钱包",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/wallet.schema.json" }
+							}
+						}
+					},
+					"401": {
+						"description": "未登录（UNAUTHORIZED）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/favorites/{targetId}": {
+			"put": {
+				"operationId": "toggleFavorite",
+				"summary": "收藏 / 取消收藏",
+				"x-used-by": ["favorites", "detail-action-bar", "goods-card", "shop-card"],
+				"parameters": [
+					{ "name": "targetId", "in": "path", "required": true, "schema": { "type": "string", "minLength": 1, "maxLength": 64 } }
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/ShopFavoriteToggle" }
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "收藏夹",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/favorite.schema.json" }
+							}
+						}
+					},
+					"404": {
+						"description": "收藏对象不存在（NOT_FOUND）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		}
+	},
+	"components": {
+		"schemas": {
+			"ErrorEnvelope": { "$ref": "../schema/common.schema.json#/$defs/ErrorEnvelope" },
+			"ShopUser": { "$ref": "../schema/user.schema.json" },
+			"ShopMember": { "$ref": "../schema/member.schema.json" },
+			"ShopPoints": { "$ref": "../schema/points.schema.json" },
+			"ShopWallet": { "$ref": "../schema/wallet.schema.json" },
+			"ShopFavorite": { "$ref": "../schema/favorite.schema.json" },
+			"ShopHistory": { "$ref": "../schema/history.schema.json" },
+			"ShopHistoryGroup": { "$ref": "../schema/common.schema.json#/$defs/ShopHistoryGroup" },
+			"ShopHistoryItem": { "$ref": "../schema/common.schema.json#/$defs/ShopHistoryItem" },
+			"ShopFavoriteItem": { "$ref": "../schema/common.schema.json#/$defs/ShopFavoriteItem" },
+			"ShopFavoriteToggle": {
+				"type": "object",
+				"required": ["type", "favorited"],
+				"additionalProperties": false,
+				"properties": {
+					"type": { "type": "string", "enum": ["goods", "shop"] },
+					"favorited": { "type": "boolean" }
+				}
+			}
+		}
+	}
+}

@@ -1,0 +1,260 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<view v-if="loading" class="cu-shop-amount-summary__skeleton">
+			<view class="cu-shop-amount-summary__skeleton-row"></view>
+			<view class="cu-shop-amount-summary__skeleton-row"></view>
+			<view class="cu-shop-amount-summary__skeleton-row"></view>
+		</view>
+
+		<view v-else class="cu-shop-amount-summary__rows">
+			<view v-for="(item, index) in rows" :key="index" class="cu-shop-amount-summary__row" @tap="onRow(item, index)">
+				<view class="cu-shop-amount-summary__row-left">
+					<text class="cu-shop-amount-summary__row-label">{{ labelOf(item) }}</text>
+					<text v-if="showFormula && formulaOf(item) != ''" class="cu-shop-amount-summary__row-formula">{{ formulaOf(item) }}</text>
+				</view>
+				<text :class="amountClass(item)">{{ amountText(item) }}</text>
+			</view>
+			<text v-if="showFormula && formulaLine != ''" class="cu-shop-amount-summary__formula">{{ formulaLine }}</text>
+		</view>
+
+		<view v-if="!loading" class="cu-shop-amount-summary__total" @tap="onTotal">
+			<text class="cu-shop-amount-summary__total-label">{{ totalLabel }}</text>
+			<text :class="totalAmountClass">{{ totalText }}</text>
+		</view>
+
+		<text v-if="!loading && showMismatch" class="cu-shop-amount-summary__mismatch">{{ mismatchText }}</text>
+
+		<slot name="extra"></slot>
+		<slot name="footer"></slot>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-amount-summary —— 金额明细（R1-1，方案 §6.1 自研件）。
+	// 组件不重算展示金额；只做带符号合计与 totalFen 的核对，不等时显示词条红字。
+	// 行字段以 docs/01-交付与接入/电商数据字典.md 的 ShopAmountRow 为准（type / label / amountFen / isEmphasized / formula）。
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+	import { formatFen, sumFen } from '@/common/shop/utils/price.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+
+	const props = defineProps({
+		rows: { type: Array, default: (): Array<any> => [] },
+		totalFen: { type: Number, default: 0 },
+		totalLabel: { type: String, default: '合计' },
+		showFormula: { type: Boolean, default: true },
+		emphasize: { type: Boolean, default: true },
+		loading: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['clickRow', 'clickTotal'])
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function labelOf(value: any | null): string {
+		return toObj(value).getString('label', '')
+	}
+
+	function formulaOf(value: any | null): string {
+		return toObj(value).getString('formula', '')
+	}
+
+	function typeOf(value: any | null): string {
+		return toObj(value).getString('type', '')
+	}
+
+	function amountOf(value: any | null): number {
+		return toObj(value).getNumber('amountFen', 0)
+	}
+
+	function isDeduction(rowType: string): boolean {
+		return rowType == 'discount' || rowType == 'refund' || rowType == 'points'
+	}
+
+	function amountText(value: any | null): string {
+		const amount = amountOf(value)
+		if (isDeduction(typeOf(value))) {
+			return '−' + formatFen(Math.abs(amount), true, shopCurrencySymbol.value)
+		}
+		return formatFen(amount, true, shopCurrencySymbol.value)
+	}
+
+	function amountClass(value: any | null): string {
+		if (isDeduction(typeOf(value))) {
+			return 'cu-shop-amount-summary__amount cu-shop-amount-summary__amount--deduction'
+		}
+		return 'cu-shop-amount-summary__amount'
+	}
+
+	const totalText = computed((): string => formatFen(props.totalFen, true, shopCurrencySymbol.value))
+
+	const totalAmountClass = computed((): string => {
+		if (props.emphasize) {
+			return 'cu-shop-amount-summary__total-amount cu-shop-amount-summary__total-amount--strong'
+		}
+		return 'cu-shop-amount-summary__total-amount'
+	})
+
+	const formulaLine = computed((): string => {
+		let out = ''
+		for (let i = 0; i < props.rows.length; i++) {
+			const row = toObj(props.rows[i])
+			const label = row.getString('label', '')
+			if (label == '') { continue }
+			const sign = isDeduction(row.getString('type', '')) ? ' − ' : ' + '
+			if (out == '') {
+				out = label
+			} else {
+				out = out + sign + label
+			}
+		}
+		return out
+	})
+
+	const showMismatch = computed((): boolean => {
+		if (props.rows.length == 0) { return false }
+		const signed: number[] = []
+		for (let i = 0; i < props.rows.length; i++) {
+			const row = toObj(props.rows[i])
+			const amount = row.getNumber('amountFen', 0)
+			if (isDeduction(row.getString('type', ''))) {
+				signed.push(-Math.abs(amount))
+			} else {
+				signed.push(amount)
+			}
+		}
+		return sumFen(signed) != props.totalFen
+	})
+
+	const mismatchText = computed((): string => cuShopT('shop.amountSummary.mismatch'))
+
+	const rootClass = computed((): string => {
+		return 'cu-shop-amount-summary' + (props.customClass == '' ? '' : ' ' + props.customClass)
+	})
+
+	function onRow(item: any | null, index: number): void {
+		const payload: UTSJSONObject = { row: toObj(item), index: index }
+		emit('clickRow', payload)
+	}
+
+	function onTotal(): void {
+		emit('clickTotal')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-amount-summary {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-sm;
+		background-color: $shop-bg-surface;
+		border-radius: $shop-radius-md;
+	}
+
+	.cu-shop-amount-summary__skeleton {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-amount-summary__skeleton-row {
+		height: 32rpx;
+		margin-top: $shop-space-xs;
+		margin-bottom: $shop-space-xs;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-amount-summary__rows {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-amount-summary__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-amount-summary__row-left {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+	}
+
+	.cu-shop-amount-summary__row-label {
+		font-size: $shop-font-base;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-amount-summary__row-formula {
+		margin-top: $shop-space-xs;
+		font-size: $shop-font-xs;
+		line-height: $shop-line-base;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-amount-summary__amount {
+		margin-left: $shop-space-sm;
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-amount-summary__amount--deduction {
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-amount-summary__formula {
+		margin-top: $shop-space-xs;
+		font-size: $shop-font-xs;
+		line-height: $shop-line-base;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-amount-summary__total {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: $shop-space-sm;
+		padding-top: $shop-space-sm;
+		border-top-width: 1px;
+		border-top-style: solid;
+		border-top-color: $shop-border-light;
+	}
+
+	.cu-shop-amount-summary__total-label {
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-amount-summary__total-amount {
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-amount-summary__total-amount--strong {
+		font-size: $shop-font-xl;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-amount-summary__mismatch {
+		margin-top: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-color-danger;
+	}
+</style>

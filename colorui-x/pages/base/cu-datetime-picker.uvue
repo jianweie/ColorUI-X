@@ -1,0 +1,623 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">日期时间选择器</text>
+				<text class="demo__sub">基于滚轮的日期时间选择，支持年/年月/年月日/时/分五种模式与范围限制</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-datetime-picker</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">闰年</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开闰年三帧档" size="mini" type="primary" @click="openLeap"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">mode=date，选中 2024-02-29 且落在可选区间内，immediateChange 为真。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开默认档" size="mini" type="primary" @click="openDefault"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">mode 不传即五列；value 不传给当前时间并夹到区间内；五条事件全接并计数。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">模式列数</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-datetime-picker-demo__row">
+						<cu-button text="date" size="mini" type="success" @click="openDate"></cu-button>
+						<cu-button text="year-month" size="mini" type="success" @click="openYearMonth"></cu-button>
+						<cu-button text="year" size="mini" type="success" @click="openYear"></cu-button>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">date 三列、year-month 两列、year 一列。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">时间模式</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开 time 档（value='09:30'）" size="mini" type="warning" @click="openTime"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">mode=time 两列，并回传时分字符串，不是时间戳。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">上界收窄</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开上边界档" size="mini" type="error" @click="openMaxEdge"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">选中日落在 maxDate 当天时，时列只到 18，18 时只到 30 分。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">下界收窄</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开下边界档" size="mini" type="error" @click="openMinEdge"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">minHour 8、minMinute 15，选中日落在 minDate 当天。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">越界夹取</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-datetime-picker-demo__row">
+						<cu-button text="早于 minDate（2023-06-15）" size="mini" type="info" @click="openLow"></cu-button>
+						<cu-button text="晚于 maxDate（2030-06-15）" size="mini" type="info" @click="openHigh"></cu-button>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">早于下界或晚于上界时夹到边界，并补发一次 change。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">工具条</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-datetime-picker-demo__row">
+						<cu-button text="无工具条" size="mini" @click="openNoToolbar"></cu-button>
+						<cu-button text="自定义文案与色" size="mini" @click="openTexts"></cu-button>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">showToolbar 为假时没有取消与确认，只能靠遮罩或页内按钮关；附自定义文案与具名色。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">滚轮尺寸</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-datetime-picker-demo__row">
+						<cu-button text="itemHeight=30" size="mini" type="primary" @click="openSmall"></cu-button>
+						<cu-button text="visibleItemCount=6" size="mini" type="primary" @click="openEven"></cu-button>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">行高 30 渲染 60rpx，可视行数传 6 时取奇成 7 行。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+					<text class="demo__section__title cux-sec__t">加载态</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开 loading 档" size="mini" type="info" @click="openLoading"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">loading 为真时滚轮区换占位，点确认不触发 confirm。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">11</text></view>
+					<text class="demo__section__title cux-sec__t">函数型 prop</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开 filter/formatter 档" size="mini" type="info" @click="openApi"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">filter、formatter、defaultIndex 收成非函数型且不执行。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">12</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的时间选择器：mode 四档、minDate 与 maxDate 与 value 为日期串、itemHeight 与 visibleItemCount 为数字、loading 与 immediateChange 为布尔；confirm 与 cancel 与 change 为主事件。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-datetime-picker demo 页（《开发推进表》T4-B / §12.6）：10 组 16 例，覆盖 PRD §6.3 的 V-05（闰年三帧）/ V-06（maxHour 收窄）/ V-07（'HH:mm' 回传）
+	// 版式沿用既有 demo 页约定（theme/demo-page.scss 的色带与组头；本件属反馈与弹层族 ⇒ 橙色条，同 pages/base/cu-popup.uvue:13）
+	// 组件靠 easycom 解析，页面不写 import（先例 pages/base/cu-album.uvue:145）
+	// 正午锚点：本仓 value 走 parseFloat，取 12:00 而不是 00:00 落值 ⇒ 即使数值精度有尾差也不会跨到前一天（三帧判据只看年月日）
+	function tsText(y: number, mo: number, d: number): string {
+		return new Date(y, mo - 1, d, 12, 0).getTime().toFixed(0)
+	}
+
+	function tsNum(y: number, mo: number, d: number): number {
+		return new Date(y, mo - 1, d, 12, 0).getTime()
+	}
+
+	// 正数补零，只给月/日/时/分的展示文案用
+	function padText(v: number): string {
+		if (v < 10) { return '0' + v.toFixed(0) }
+		return v.toFixed(0)
+	}
+
+	// 时间戳 → 本地 'YYYY-MM-DD HH:mm'（全程本地时区，与组件的 fieldsOf 同口径，不做 UTC 换算）
+	function dateText(ts: number): string {
+		const dt = new Date(ts)
+		return dt.getFullYear().toFixed(0) + '-' + padText(dt.getMonth() + 1) + '-' + padText(dt.getDate()) + ' ' + padText(dt.getHours()) + ':' + padText(dt.getMinutes())
+	}
+
+	// 载荷取值：{ value, mode }。非 time 档 value 是毫秒时间戳 ⇒ 走 getNumber；time 档是 'HH:mm' ⇒ getNumber 取不到，回落 getString（照 cu-count-down.uvue:121-131 的判空口径）
+	function fmtPayload(p: UTSJSONObject): string {
+		const m = p.getString('mode')
+		const t = p.getNumber('value')
+		if (t != null) { return 'mode=「' + m + '」value=「' + dateText(t) + '」时间戳=' + t.toFixed(0) }
+		return 'mode=「' + m + '」value=「' + p.getString('value') + '」（字符串档，非时间戳）'
+	}
+
+	// ============ 档位 1：V-05 闰年三帧 ============
+	const showLeap = ref(false)
+	const leapValue: string = tsText(2024, 2, 29)
+	const leapMin: number = tsNum(2024, 1, 1)
+	const leapMax: number = tsNum(2028, 12, 31)
+	const leapEcho = ref('尚未滚动')
+	const leapColEcho = ref('尚未滚动')
+
+	function openLeap() {
+		showLeap.value = true
+	}
+
+	function onLeapChange(p: UTSJSONObject) {
+		leapEcho.value = '@change ⇒ ' + fmtPayload(p)
+	}
+
+	function onLeapColumn(p: UTSJSONObject) {
+		const c = p.getNumber('column')
+		const i = p.getNumber('index')
+		if (c != null && i != null) {
+			leapColEcho.value = '@columnchange ⇒ 第 ' + c.toFixed(0) + ' 列滚到第 ' + i.toFixed(0) + ' 项'
+		} else {
+			leapColEcho.value = '@columnchange 载荷取不到数值档（需真机核实）'
+		}
+	}
+
+	function onLeapConfirm(p: UTSJSONObject) {
+		showLeap.value = false
+		leapEcho.value = '@confirm ⇒ ' + fmtPayload(p)
+	}
+
+	function onLeapCancel() {
+		showLeap.value = false
+		leapEcho.value = '收到 @cancel（弹层由宿主关闭，本件不自动关）'
+	}
+
+	// ============ 档位 2：默认档 + 五事件计数 ============
+	const showDefault = ref(false)
+	const cConfirm = ref(0)
+	const cCancel = ref(0)
+	const cChange = ref(0)
+	const cClose = ref(0)
+	const cCol = ref(0)
+
+	function openDefault() {
+		showDefault.value = true
+	}
+
+	function onDefaultConfirm(p: UTSJSONObject) {
+		showDefault.value = false
+		cConfirm.value = cConfirm.value + 1
+		console.log('[cu-datetime-picker demo] 默认档 @confirm ' + fmtPayload(p))
+	}
+
+	function onDefaultCancel() {
+		showDefault.value = false
+		cCancel.value = cCancel.value + 1
+	}
+
+	function onDefaultChange(p: UTSJSONObject) {
+		cChange.value = cChange.value + 1
+		console.log('[cu-datetime-picker demo] 默认档 @change ' + fmtPayload(p))
+	}
+
+	function onDefaultClose() {
+		cClose.value = cClose.value + 1
+	}
+
+	function onDefaultColumn(p: UTSJSONObject) {
+		cCol.value = cCol.value + 1
+	}
+
+	// ============ 档位 3：mode 三档共用一条回显 ============
+	const showDate = ref(false)
+	const showYearMonth = ref(false)
+	const showYear = ref(false)
+	const modeEcho = ref('尚未确认')
+
+	function openDate() {
+		showDate.value = true
+	}
+
+	function openYearMonth() {
+		showYearMonth.value = true
+	}
+
+	function openYear() {
+		showYear.value = true
+	}
+
+	function onDateConfirm(p: UTSJSONObject) {
+		showDate.value = false
+		modeEcho.value = 'date 档 @confirm ⇒ ' + fmtPayload(p)
+	}
+
+	function onDateCancel() {
+		showDate.value = false
+		modeEcho.value = 'date 档 @cancel（弹层关闭）'
+	}
+
+	function onYearMonthConfirm(p: UTSJSONObject) {
+		showYearMonth.value = false
+		modeEcho.value = 'year-month 档 @confirm ⇒ ' + fmtPayload(p)
+	}
+
+	function onYearMonthCancel() {
+		showYearMonth.value = false
+		modeEcho.value = 'year-month 档 @cancel（弹层关闭）'
+	}
+
+	function onYearConfirm(p: UTSJSONObject) {
+		showYear.value = false
+		modeEcho.value = 'year 档 @confirm ⇒ ' + fmtPayload(p)
+	}
+
+	function onYearCancel() {
+		showYear.value = false
+		modeEcho.value = 'year 档 @cancel（弹层关闭）'
+	}
+
+	// ============ 档位 4：V-07 mode='time' 回传 'HH:mm' ============
+	const showTime = ref(false)
+	const timeEcho = ref('尚未确认')
+
+	function openTime() {
+		showTime.value = true
+	}
+
+	function onTimeConfirm(p: UTSJSONObject) {
+		showTime.value = false
+		timeEcho.value = '@confirm ⇒ ' + fmtPayload(p)
+	}
+
+	function onTimeCancel() {
+		showTime.value = false
+		timeEcho.value = '收到 @cancel'
+	}
+
+	// ============ 档位 5：V-06 maxDate 当天 + maxHour / maxMinute 收窄 ============
+	const showMaxEdge = ref(false)
+	const edgeValue: string = tsText(2026, 10, 15)
+	const edgeMax: number = tsNum(2026, 10, 15)
+	const edgeMin: number = tsNum(2026, 10, 1)
+	const maxEcho = ref('尚未滚动')
+
+	function openMaxEdge() {
+		showMaxEdge.value = true
+	}
+
+	function onMaxChange(p: UTSJSONObject) {
+		maxEcho.value = '@change ⇒ ' + fmtPayload(p)
+	}
+
+	function onMaxConfirm(p: UTSJSONObject) {
+		showMaxEdge.value = false
+		maxEcho.value = '@confirm ⇒ ' + fmtPayload(p)
+	}
+
+	function onMaxCancel() {
+		showMaxEdge.value = false
+		maxEcho.value = '收到 @cancel'
+	}
+
+	// ============ 档位 6：minDate 当天 + minHour / minMinute 收窄 ============
+	const showMinEdge = ref(false)
+	const edgeValueMin: string = tsText(2026, 10, 1)
+	const minEcho = ref('尚未滚动')
+
+	function openMinEdge() {
+		showMinEdge.value = true
+	}
+
+	function onMinChange(p: UTSJSONObject) {
+		minEcho.value = '@change ⇒ ' + fmtPayload(p)
+	}
+
+	function onMinConfirm(p: UTSJSONObject) {
+		showMinEdge.value = false
+		minEcho.value = '@confirm ⇒ ' + fmtPayload(p)
+	}
+
+	function onMinCancel() {
+		showMinEdge.value = false
+		minEcho.value = '收到 @cancel'
+	}
+
+	// ============ 档位 7：value 越界夹取（异常表第 1/2 行）============
+	const showLow = ref(false)
+	const showHigh = ref(false)
+	const lowValue: string = tsText(2023, 6, 15)
+	const highValue: string = tsText(2030, 6, 15)
+	const rangeMin: number = tsNum(2024, 1, 1)
+	const rangeMax: number = tsNum(2024, 12, 31)
+	const lowEcho = ref('待补发')
+	const highEcho = ref('待补发')
+
+	function openLow() {
+		showLow.value = true
+	}
+
+	function openHigh() {
+		showHigh.value = true
+	}
+
+	function onLowChange(p: UTSJSONObject) {
+		lowEcho.value = '@change ⇒ ' + fmtPayload(p)
+	}
+
+	function onLowConfirm(p: UTSJSONObject) {
+		showLow.value = false
+		lowEcho.value = '@confirm ⇒ ' + fmtPayload(p)
+	}
+
+	function onLowCancel() {
+		showLow.value = false
+	}
+
+	function onHighChange(p: UTSJSONObject) {
+		highEcho.value = '@change ⇒ ' + fmtPayload(p)
+	}
+
+	function onHighConfirm(p: UTSJSONObject) {
+		showHigh.value = false
+		highEcho.value = '@confirm ⇒ ' + fmtPayload(p)
+	}
+
+	function onHighCancel() {
+		showHigh.value = false
+	}
+
+	// ============ 档位 8：工具条两档 ============
+	const showNoToolbar = ref(false)
+	const showTexts = ref(false)
+	const barEcho = ref('尚未操作')
+
+	function openNoToolbar() {
+		showNoToolbar.value = true
+	}
+
+	function openTexts() {
+		showTexts.value = true
+	}
+
+	function onNoToolbarCancel() {
+		showNoToolbar.value = false
+		barEcho.value = '无工具条档：收到 @cancel（点遮罩关闭 ⇒ close 与 cancel 各一次）'
+	}
+
+	function onTextsConfirm(p: UTSJSONObject) {
+		showTexts.value = false
+		barEcho.value = '自定义文案档 @confirm ⇒ ' + fmtPayload(p)
+	}
+
+	function onTextsCancel() {
+		showTexts.value = false
+		barEcho.value = '自定义文案档：收到 @cancel'
+	}
+
+	// ============ 档位 9：滚轮尺寸两档 ============
+	const showSmall = ref(false)
+	const showEven = ref(false)
+	const smallClass = ref('cu-datetime-picker-demo__custom')
+	const sizeEcho = ref('尚未确认')
+
+	function openSmall() {
+		showSmall.value = true
+	}
+
+	function openEven() {
+		showEven.value = true
+	}
+
+	function onSmallConfirm(p: UTSJSONObject) {
+		showSmall.value = false
+		sizeEcho.value = 'itemHeight=30 档 @confirm ⇒ ' + fmtPayload(p)
+	}
+
+	function onSmallCancel() {
+		showSmall.value = false
+	}
+
+	function onEvenConfirm(p: UTSJSONObject) {
+		showEven.value = false
+		sizeEcho.value = 'visibleItemCount=6 取奇档 @confirm ⇒ ' + fmtPayload(p)
+	}
+
+	function onEvenCancel() {
+		showEven.value = false
+	}
+
+	// ============ 档位 10：loading 档 ============
+	const showLoading = ref(false)
+	const loadConfirm = ref(0)
+	const loadEcho = ref('尚未点击')
+
+	function openLoading() {
+		showLoading.value = true
+	}
+
+	function onLoadingConfirm() {
+		loadConfirm.value = loadConfirm.value + 1
+		loadEcho.value = '页面侧 @confirm 计数 = ' + loadConfirm.value + '（组件在 loading 时提前 return ⇒ 应为 0）'
+	}
+
+	function onLoadingCancel() {
+		showLoading.value = false
+		loadEcho.value = 'loading 档收到 @cancel（已关闭）'
+	}
+
+	// ============ 档位 11：filter / formatter / defaultIndex（声明未消费）============
+	const showApi = ref(false)
+	const apiEcho = ref('尚未确认')
+	// 对象型 props 在脚本里定型，不在模板写内联字面量（先例 pages/base/cu-count-down.uvue:135）
+	const filterProbe: UTSJSONObject = { 'probe': 'filter 声明未消费' }
+	const formatterProbe: UTSJSONObject = { 'probe': 'formatter 声明未消费' }
+	const defaultIndexProbe: number[] = [0, 0, 0]
+
+	function openApi() {
+		showApi.value = true
+	}
+
+	function onApiConfirm(p: UTSJSONObject) {
+		showApi.value = false
+		apiEcho.value = '@confirm ⇒ ' + fmtPayload(p) + '（列内容未因 filter/formatter 改变）'
+	}
+
+	function onApiCancel() {
+		showApi.value = false
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.cu-datetime-picker-demo__note {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.cu-datetime-picker-demo__echo {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	/* 横排按钮组：flex-wrap 语法层可用、渲染未核实（同 pages/base/cu-popup.uvue:254 的口径） */
+	.cu-datetime-picker-demo__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $cu-space-xs;
+	}
+
+	/* 传给 customClass 的覆写类：只改底色，兼作「样式隔离 2.0 语义未实测」观察项（docs/03-规则与台账/编码基线.md §6 第 6 条） */
+	.cu-datetime-picker-demo__custom {
+		background-color: $cu-bg-grey-light;
+	}
+</style>

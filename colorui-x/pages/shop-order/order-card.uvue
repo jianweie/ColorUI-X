@@ -1,0 +1,355 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（待收货 2 行）</text></view>
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（6 行折叠）</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空态</text></view>
+					<view class="shop-demo__btn" @tap="applyLoading"><text class="shop-demo__btn-t">骨架</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyNoActions"><text class="shop-demo__btn-t">隐藏动作</text></view>
+					<view class="shop-demo__btn" @tap="applyNoClick"><text class="shop-demo__btn-t">整卡不可点</text></view>
+					<view class="shop-demo__btn" @tap="applyActionMore"><text class="shop-demo__btn-t">动作 &gt;3</text></view>
+					<view class="shop-demo__btn" @tap="applyAmountDiff"><text class="shop-demo__btn-t">金额不一致</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyCountdown"><text class="shop-demo__btn-t">待付款 + 倒计时</text></view>
+					<view class="shop-demo__btn" @tap="applySlots"><text class="shop-demo__btn-t">插槽 header / footer / action</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">6 种状态动作矩阵</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyStatusPendingPayment"><text class="shop-demo__btn-t">待付款</text></view>
+					<view class="shop-demo__btn" @tap="applyStatusPendingShipment"><text class="shop-demo__btn-t">待发货</text></view>
+					<view class="shop-demo__btn" @tap="applyStatusPendingReceipt"><text class="shop-demo__btn-t">待收货</text></view>
+					<view class="shop-demo__btn" @tap="applyStatusCompleted"><text class="shop-demo__btn-t">已完成</text></view>
+					<view class="shop-demo__btn" @tap="applyStatusClosed"><text class="shop-demo__btn-t">已关闭</text></view>
+					<view class="shop-demo__btn" @tap="applyStatusAfterSale"><text class="shop-demo__btn-t">售后中</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">默认档取 mockOrder()（2 行商品，实付 280.00 = 商品 292.00 − 优惠 20.00 + 运费 8.00）；边界档取 mockOrderBoundary()（6 行、总 1067.90）；空态取 mockOrderEmpty()。状态档均在克隆订单上改 status，不改 mock 对象。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">点整卡发 click { order }；点商品行发 clickItem { item, index, order }；点动作发 clickAction { action, order }；折叠 / 收起与「明细」只改内部状态，不发事件。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-order-card :order="order" :showActions="showActions" :actions="actionOverride"
+						:collapseAfter="collapseAfter" :countdown="cardCountdown" :clickable="clickable" :loading="loading"
+						@click="onCardClick" @clickItem="onCardClickItem" @clickAction="onCardClickAction"
+						@countdownFinish="onCardCountdownFinish">
+						<template #header>
+							<view v-if="headerOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">header 插槽：订单号 {{ order.getString('orderNo', '') }}</text>
+							</view>
+						</template>
+						<template #footer>
+							<view v-if="footerOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">footer 插槽：金额以结算页明细为准</text>
+							</view>
+						</template>
+						<template #action>
+							<view v-if="actionSlotOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">action 插槽：动作区由宿主自定义</text>
+							</view>
+						</template>
+					</cu-shop-order-card>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R5-1 演示页：order-card（默认 / 边界折叠 / 空态 / 骨架 / 隐藏动作 / 不可点 / 动作 >3 / 金额不一致 / 6 状态矩阵 / 插槽 / 暗黑 / 品牌色）。
+	// 订单只读 mockOrder*()，状态与金额改动一律先克隆；动作矩阵经 utils/order.uts 的 resolveActions 回显 key。
+	import CuShopOrderCard from '@/pages/shop-order/components/cu-shop-order-card/cu-shop-order-card.uvue'
+	import { mockOrder, mockOrderBoundary, mockOrderEmpty } from '@/common/shop/examples/mock/index.uts'
+	import { resolveActions } from '@/common/shop/utils/order.uts'
+
+	const baseOrder = mockOrder()
+	const boundaryOrder = mockOrderBoundary()
+	const emptyOrder = mockOrderEmpty()
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const order = ref<UTSJSONObject>(baseOrder)
+	const showActions = ref<boolean>(true)
+	const actionOverride = ref<Array<any>>([])
+	const collapseAfter = ref<number>(3)
+	const cardCountdown = ref<number>(0)
+	const clickable = ref<boolean>(true)
+	const loading = ref<boolean>(false)
+	const headerOn = ref<boolean>(false)
+	const footerOn = ref<boolean>(false)
+	const actionSlotOn = ref<boolean>(false)
+
+	function cloneOrder(source: UTSJSONObject): UTSJSONObject {
+		return JSON.parseObject(JSON.stringify(source))!
+	}
+
+	function actionKeysOf(value: UTSJSONObject): string {
+		const list = resolveActions(value)
+		let out = ''
+		for (let i = 0; i < list.length; i++) {
+			const item = list[i] as UTSJSONObject
+			if (i > 0) {
+				out += ' / '
+			}
+			out += item.getString('key', '')
+		}
+		return out
+	}
+
+	function resetAll(): void {
+		themeClass.value = ''
+		order.value = baseOrder
+		showActions.value = true
+		actionOverride.value = []
+		collapseAfter.value = 3
+		cardCountdown.value = 0
+		clickable.value = true
+		loading.value = false
+		headerOn.value = false
+		footerOn.value = false
+		actionSlotOn.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认（动作 key：' + actionKeysOf(order.value) + '）'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		order.value = boundaryOrder
+		echoText.value = '档位：边界（6 行折叠 3 行；动作 key：' + actionKeysOf(order.value) + '）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		order.value = emptyOrder
+		echoText.value = '档位：空态（0 行商品）'
+	}
+
+	function applyLoading(): void {
+		resetAll()
+		loading.value = true
+		echoText.value = '档位：骨架（loading=true）'
+	}
+
+	function applyNoActions(): void {
+		resetAll()
+		showActions.value = false
+		echoText.value = '档位：隐藏动作（showActions=false）'
+	}
+
+	function applyNoClick(): void {
+		resetAll()
+		clickable.value = false
+		echoText.value = '档位：整卡不可点（clickable=false）'
+	}
+
+	function applyActionMore(): void {
+		resetAll()
+		const keys: Array<any> = ['logistics', 'confirm', 'after-sale', 'service', 'review']
+		actionOverride.value = keys
+		echoText.value = '档位：动作 >3（指定 5 个 key，3 个常显 + 更多）'
+	}
+
+	function applyAmountDiff(): void {
+		resetAll()
+		const copy = cloneOrder(baseOrder)
+		const amounts = copy.getJSON('amounts')!
+		amounts.set('paidFen', amounts.getNumber('paidFen', 0) + 300)
+		order.value = copy
+		echoText.value = '档位：金额不一致（paidFen +300，显示「明细」入口）'
+	}
+
+	function applyStatus(status: string, label: string): void {
+		resetAll()
+		const copy = cloneOrder(baseOrder)
+		copy.set('status', status)
+		order.value = copy
+		echoText.value = '状态：' + label + '（动作 key：' + actionKeysOf(copy) + '）'
+	}
+
+	function applyStatusPendingPayment(): void {
+		applyStatus('pending-payment', '待付款')
+	}
+
+	function applyStatusPendingShipment(): void {
+		applyStatus('pending-shipment', '待发货')
+	}
+
+	function applyStatusPendingReceipt(): void {
+		applyStatus('pending-receipt', '待收货')
+	}
+
+	function applyStatusCompleted(): void {
+		applyStatus('completed', '已完成')
+	}
+
+	function applyStatusClosed(): void {
+		applyStatus('closed', '已关闭')
+	}
+
+	function applyStatusAfterSale(): void {
+		applyStatus('after-sale', '售后中')
+	}
+
+	function applyCountdown(): void {
+		resetAll()
+		const copy = cloneOrder(baseOrder)
+		copy.set('status', 'pending-payment')
+		order.value = copy
+		cardCountdown.value = 3600000
+		echoText.value = '档位：待付款 + 倒计时（3600000ms）'
+	}
+
+	function applySlots(): void {
+		resetAll()
+		headerOn.value = true
+		footerOn.value = true
+		actionSlotOn.value = true
+		echoText.value = '档位：插槽 header / footer / action'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function onCardClick(payload: UTSJSONObject): void {
+		const value = payload.getJSON('order')
+		const no = value == null ? '' : value.getString('orderNo', '')
+		echoText.value = 'click（' + no + '）'
+	}
+
+	function onCardClickItem(payload: UTSJSONObject): void {
+		const item = payload.getJSON('item')
+		const index = payload.getNumber('index', 0)
+		const title = item == null ? '' : item.getString('title', '')
+		echoText.value = 'clickItem（index=' + index.toString() + '，' + title + '）'
+	}
+
+	function onCardClickAction(payload: UTSJSONObject): void {
+		const action = payload.getJSON('action')
+		const key = action == null ? '' : action.getString('key', '')
+		echoText.value = 'clickAction（key=' + key + '）'
+	}
+
+	function onCardCountdownFinish(payload: UTSJSONObject): void {
+		echoText.value = 'countdownFinish（只发一次）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

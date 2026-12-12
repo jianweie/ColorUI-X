@@ -1,0 +1,77 @@
+// 金额格式化与分段。26 件共用；单件包只带 colorui-promo-x 目录，故本文件零 import。
+// 分组算法照 colorui-x/utils/number.uts:31-63 的 formatMoney（倒序逐字符、每 3 位插逗号）自持实现，
+// 不 import 全量包 utils 的理由：跨包 import 会把 colorui-x 全量包拖进单件净室安装（P0-1 判据）。
+
+export type PromoPriceParts = {
+	int: string
+	dec: string
+	hasDec: boolean
+}
+
+// decimals 只接受 -1（自动）/ 0 / 1 / 2；其余值（含 <0 除 -1、>2）一律按 -1 处理。
+function promoDecimals(decimals: number): number {
+	if (decimals == 0 || decimals == 1 || decimals == 2) { return decimals }
+	return -1
+}
+
+// NaN 与 ±Infinity 都满足 n - n != 0（NaN != 0 为真）；有限值必为 0。
+function promoFinite(value: number): boolean {
+	if (isNaN(value)) { return false }
+	if (value - value != 0) { return false }
+	return true
+}
+
+export function promoMoney(value: number, decimals: number, thousands: boolean): string {
+	const safe = promoFinite(value) ? value : 0
+	let dec = promoDecimals(decimals)
+	if (dec == -1) {
+		dec = (safe == Math.floor(safe)) ? 0 : 2
+	}
+	const fixed = safe.toFixed(dec)
+	// 极大数的 toFixed 返回科学计数法时原样返回，避免把 `1e+21` 分组成 `1e,+21`（同 number.uts 边界）。
+	if (fixed.indexOf('e') >= 0 || fixed.indexOf('E') >= 0) {
+		return fixed
+	}
+	let sign = ''
+	let body = fixed
+	if (body.charAt(0) == '-') {
+		sign = '-'
+		body = body.substring(1, body.length)
+	}
+	const dot = body.indexOf('.')
+	let intPart = body
+	let decPart = ''
+	if (dot >= 0) {
+		intPart = body.substring(0, dot)
+		decPart = body.substring(dot, body.length)
+	}
+	if (thousands) {
+		let grouped = ''
+		let group = 0
+		for (let i = intPart.length - 1; i >= 0; i--) {
+			grouped = intPart.charAt(i) + grouped
+			group = group + 1
+			if (group == 3 && i > 0) {
+				grouped = ',' + grouped
+				group = 0
+			}
+		}
+		intPart = grouped
+	}
+	return sign + intPart + decPart
+}
+
+export function promoPriceParts(value: number, decimals: number, thousands: boolean): PromoPriceParts {
+	const money = promoMoney(value, decimals, thousands)
+	const dot = money.indexOf('.')
+	if (dot < 0) {
+		const plain: PromoPriceParts = { int: money, dec: '', hasDec: false }
+		return plain
+	}
+	const split: PromoPriceParts = {
+		int: money.substring(0, dot),
+		dec: money.substring(dot + 1, money.length),
+		hasDec: true
+	}
+	return split
+}

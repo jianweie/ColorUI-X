@@ -1,0 +1,344 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<scroll-view class="cu-shop-product-feed__scroll" scroll-y="true" :refresher-enabled="true"
+			:refresher-triggered="loading" @refresherrefresh="onRefresh" @scrolltolower="onScrollToLower"
+			@scroll="onScroll" :show-scrollbar="false">
+			<view v-if="shownData.length == 0" class="cu-shop-product-feed__empty">
+				<cu-empty :show="true" :text="emptyText"></cu-empty>
+			</view>
+			<view v-else :class="listClass">
+				<view v-for="(item, index) in shownData" :key="keyOf(item, index)" :class="cardClass" :style="[cardStyle]"
+					@tap="onCard(item, index)">
+					<view class="cu-shop-product-feed__cover" @tap.stop="onImage(item, index)">
+						<image v-if="imgSrcOf(item) != ''" class="cu-shop-product-feed__img" :style="imgStyle"
+							:src="imgSrcOf(item)" mode="aspectFill" :lazy-load="isImageLazy"
+							@error="onImgError(item)"></image>
+						<view v-else class="cu-shop-product-feed__img cu-shop-product-feed__img--empty"></view>
+						<view class="cu-shop-product-feed__tag">
+							<slot name="img-tag" :item="item" :index="index"></slot>
+						</view>
+					</view>
+					<slot name="product" :item="item" :index="index">
+						<view class="cu-shop-product-feed__info">
+							<text class="cu-shop-product-feed__title">{{ titleOf(item) }}</text>
+							<view class="cu-shop-product-feed__price-row">
+								<text class="cu-shop-product-feed__price">{{ priceTextOf(item) }}</text>
+								<text v-if="salesTextOf(item) != ''"
+									class="cu-shop-product-feed__sales">{{ salesTextOf(item) }}</text>
+							</view>
+						</view>
+					</slot>
+				</view>
+			</view>
+			<view v-if="loading" class="cu-shop-product-feed__foot">
+				<cu-loading-icon :show="true" :text="loadingText"></cu-loading-icon>
+			</view>
+			<view v-else-if="!hasMore && shownData.length > 0" class="cu-shop-product-feed__foot">
+				<text class="cu-shop-product-feed__foot-t">{{ noMoreText }}</text>
+			</view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-product-feed —— 商品 Feed 流（R2-1，参考 ProductFeed，`_ref_api.md#cu-shop-product-feed`）。
+	// 强制差异：删除 infiniteloadingProps；新增 hasMore / loading 与 loadMore / refresh / scrollChange；
+	// customProduct 改具名插槽 product（作用域 { item, index }）；imgTag 改具名插槽 img-tag；双列与图片懒加载照读数。
+	// 受控模型：上拉触底只在 openInfiniteloading && hasMore && !loading 时 emit loadMore，下拉刷新 emit refresh，关闭加载态由宿主改 loading。
+	// 数据入参为 ShopGoods 实体（title / imageUrl / priceFen / salesCount）；金额只走 formatFen。
+	// 只 emit，不请求接口、不持久化。
+	import CuEmpty from '@/uni_modules/colorui-x/components/cu-empty/cu-empty.uvue'
+	import CuLoadingIcon from '@/uni_modules/colorui-x/components/cu-loading-icon/cu-loading-icon.uvue'
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+
+	const props = defineProps({
+		data: { type: Array, default: (): Array<any> => [] },
+		itemKey: { type: String, default: 'id' },
+		openInfiniteloading: { type: Boolean, default: true },
+		initProductNum: { type: Number, default: 6 },
+		col: { type: Number, default: 2 },
+		padding: { type: String, default: '10px' },
+		borderRadius: { type: String, default: '8px' },
+		imgUrl: { type: String, default: '' },
+		imgWidth: { type: String, default: '150px' },
+		imgHeight: { type: String, default: '150px' },
+		isImageLazy: { type: Boolean, default: true },
+		loadingImg: { type: String, default: '' },
+		errorImg: { type: String, default: '' },
+		hasMore: { type: Boolean, default: false },
+		loading: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['click', 'imageClick', 'loadMore', 'refresh', 'scrollChange'])
+
+	const failedKeys = ref<Array<string>>([])
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function idOf(value: any | null): string {
+		return toObj(value).getString('id', '')
+	}
+
+	function titleOf(value: any | null): string {
+		return toObj(value).getString('title', '')
+	}
+
+	function imageUrlOf(value: any | null): string {
+		return toObj(value).getString('imageUrl', '')
+	}
+
+	function keyOf(value: any | null, index: number): string {
+		const key = toObj(value).getString(props.itemKey, '')
+		if (key != '') {
+			return key
+		}
+		return index.toString()
+	}
+
+	function contains(list: Array<string>, key: string): boolean {
+		for (let i = 0; i < list.length; i++) {
+			if (list[i] == key) {
+				return true
+			}
+		}
+		return false
+	}
+
+	function imgSrcOf(value: any | null): string {
+		const key = idOf(value)
+		if (contains(failedKeys.value, key)) {
+			return props.errorImg
+		}
+		const url = imageUrlOf(value)
+		if (url != '') {
+			return url
+		}
+		if (props.imgUrl != '') {
+			return props.imgUrl
+		}
+		return props.loadingImg
+	}
+
+	function onImgError(value: any | null): void {
+		const key = idOf(value)
+		if (key == '' || contains(failedKeys.value, key)) {
+			return
+		}
+		failedKeys.value.push(key)
+	}
+
+	const priceTextOf = (value: any | null): string => {
+		return formatFen(toObj(value).getNumber('priceFen', 0), true, shopCurrencySymbol.value)
+	}
+
+	const salesTextOf = (value: any | null): string => {
+		const count = toObj(value).getNumber('salesCount', 0)
+		if (count <= 0) {
+			return ''
+		}
+		return cuShopTf('shop.productFeed.soldCount', 'n', count.toString())
+	}
+
+	// initProductNum 只裁剪渲染层：<=0 不限，>= 总数全量；不改 data 本身，也不改 hasMore / loadMore 口径
+	const shownData = computed((): Array<any> => {
+		const list = props.data as Array<any>
+		const n = props.initProductNum
+		if (n <= 0 || n >= list.length) {
+			return list
+		}
+		return list.slice(0, n)
+	})
+
+	const emptyText = computed((): string => cuShopT('shop.common.empty'))
+	const loadingText = computed((): string => cuShopT('shop.common.loading'))
+	const noMoreText = computed((): string => cuShopT('shop.productFeed.noMore'))
+
+	const rootClass = computed((): string => {
+		if (props.customClass == '') {
+			return 'cu-shop-product-feed'
+		}
+		return 'cu-shop-product-feed ' + props.customClass
+	})
+
+	const listClass = computed((): string => {
+		if (props.col == 1) {
+			return 'cu-shop-product-feed__list cu-shop-product-feed__list--one'
+		}
+		return 'cu-shop-product-feed__list'
+	})
+
+	const cardClass = computed((): string => {
+		if (props.col == 1) {
+			return 'cu-shop-product-feed__card cu-shop-product-feed__card--one'
+		}
+		return 'cu-shop-product-feed__card'
+	})
+
+	const cardStyle = computed((): UTSJSONObject => {
+		return { padding: props.padding, borderRadius: props.borderRadius } as UTSJSONObject
+	})
+
+	const imgStyle = computed((): UTSJSONObject => {
+		if (props.col == 1) {
+			return { height: props.imgHeight, width: props.imgWidth } as UTSJSONObject
+		}
+		return { height: props.imgHeight } as UTSJSONObject
+	})
+
+	function onCard(value: any | null, index: number): void {
+		const payload: UTSJSONObject = { item: value, index: index }
+		emit('click', payload)
+	}
+
+	function onImage(value: any | null, index: number): void {
+		const payload: UTSJSONObject = { item: value, index: index }
+		emit('imageClick', payload)
+	}
+
+	function onScrollToLower(): void {
+		if (!props.openInfiniteloading || !props.hasMore || props.loading) {
+			return
+		}
+		emit('loadMore')
+	}
+
+	function onRefresh(): void {
+		if (props.loading) {
+			return
+		}
+		emit('refresh')
+	}
+
+	function onScroll(e: UniScrollEvent): void {
+		emit('scrollChange', e.detail.scrollTop)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-product-feed {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+		background-color: $shop-bg-page;
+	}
+
+	.cu-shop-product-feed__scroll {
+		flex: 1;
+	}
+
+	.cu-shop-product-feed__list {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		padding-left: $shop-space-sm;
+		padding-right: $shop-space-sm;
+		padding-top: $shop-space-sm;
+	}
+
+	.cu-shop-product-feed__card {
+		display: flex;
+		flex-direction: column;
+		width: 48%;
+		margin-bottom: $shop-space-sm;
+		background-color: $shop-bg-surface;
+		overflow: hidden;
+	}
+
+	.cu-shop-product-feed__card--one {
+		display: flex;
+		flex-direction: row;
+		width: 100%;
+	}
+
+	.cu-shop-product-feed__cover {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-product-feed__img {
+		width: 100%;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-product-feed__img--empty {
+		height: 150px;
+	}
+
+	.cu-shop-product-feed__tag {
+		position: absolute;
+		top: 0;
+		left: 0;
+	}
+
+	.cu-shop-product-feed__info {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		padding-top: $shop-space-xs;
+	}
+
+	.cu-shop-product-feed__title {
+		font-size: $shop-font-sm;
+		line-height: $shop-line-base;
+		color: $shop-text-main;
+		max-height: 60rpx;
+		overflow: hidden;
+	}
+
+	.cu-shop-product-feed__price-row {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-end;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-product-feed__price {
+		font-size: $shop-font-md;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-product-feed__sales {
+		flex: 1;
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+		text-align: right;
+	}
+
+	.cu-shop-product-feed__empty {
+		display: flex;
+		flex-direction: column;
+		padding-top: $shop-space-xl;
+	}
+
+	.cu-shop-product-feed__foot {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-base;
+	}
+
+	.cu-shop-product-feed__foot-t {
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+</style>

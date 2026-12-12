@@ -1,0 +1,1 @@
+<cu-promo-rank type="normal-1" :items="items" />

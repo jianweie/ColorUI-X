@@ -1,0 +1,185 @@
+<template>
+	<scroll-view class="shop-demo" direction="vertical">
+		<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">默认</text>
+			<cu-shop-scroll-row @clickMask="onClickMask" @scrollRight="onScrollRight" @scrollChange="onScrollChange">
+				<view v-for="(item, index) in gDefault" :key="index" class="shop-demo__card">
+					<image class="shop-demo__card-img" :src="imageOf(item)" mode="aspectFill"></image>
+					<text class="shop-demo__card-title">{{ titleOf(item) }}</text>
+					<text class="shop-demo__card-price">{{ priceOf(item) }}</text>
+				</view>
+			</cu-shop-scroll-row>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">空态</text>
+			<cu-shop-scroll-row @clickMask="onClickMask" @scrollRight="onScrollRight" @scrollChange="onScrollChange"></cu-shop-scroll-row>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">长文本</text>
+			<cu-shop-scroll-row :maskShadowType="'shadow'" @clickMask="onClickMask" @scrollRight="onScrollRight" @scrollChange="onScrollChange">
+				<view v-for="(item, index) in gBoundary" :key="index" class="shop-demo__card">
+					<image class="shop-demo__card-img" :src="imageOf(item)" mode="aspectFill"></image>
+					<text class="shop-demo__card-title">{{ titleOf(item) }}</text>
+					<text class="shop-demo__card-price">{{ priceOf(item) }}</text>
+				</view>
+			</cu-shop-scroll-row>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">错误（本件无 error prop，以零值数据代替）</text>
+			<cu-shop-scroll-row :maskPosition="'left'" @clickMask="onClickMask" @scrollRight="onScrollRight" @scrollChange="onScrollChange">
+				<view v-for="(item, index) in gError" :key="index" class="shop-demo__card">
+					<image class="shop-demo__card-img" :src="imageOf(item)" mode="aspectFill"></image>
+					<text class="shop-demo__card-title">{{ titleOf(item) }}</text>
+					<text class="shop-demo__card-price">{{ priceOf(item) }}</text>
+				</view>
+			</cu-shop-scroll-row>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">加载（本件无 loading prop，跳过）</text>
+			<cu-shop-scroll-row @clickMask="onClickMask">
+				<view v-for="(item, index) in gDefault" :key="index" class="shop-demo__card">
+					<text class="shop-demo__card-title">{{ titleOf(item) }}</text>
+				</view>
+			</cu-shop-scroll-row>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">暗黑</text>
+			<view class="cu-theme-dark">
+				<cu-shop-scroll-row @clickMask="onClickMask" @scrollRight="onScrollRight" @scrollChange="onScrollChange">
+					<view v-for="(item, index) in gDefault" :key="index" class="shop-demo__card">
+						<image class="shop-demo__card-img" :src="imageOf(item)" mode="aspectFill"></image>
+						<text class="shop-demo__card-title">{{ titleOf(item) }}</text>
+						<text class="shop-demo__card-price">{{ priceOf(item) }}</text>
+					</view>
+				</cu-shop-scroll-row>
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">品牌色</text>
+			<view class="cu-brand-pink">
+				<cu-shop-scroll-row @clickMask="onClickMask" @scrollRight="onScrollRight" @scrollChange="onScrollChange">
+					<view v-for="(item, index) in gDefault" :key="index" class="shop-demo__card">
+						<image class="shop-demo__card-img" :src="imageOf(item)" mode="aspectFill"></image>
+						<text class="shop-demo__card-title">{{ titleOf(item) }}</text>
+						<text class="shop-demo__card-price">{{ priceOf(item) }}</text>
+					</view>
+				</cu-shop-scroll-row>
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// R1-2 演示页：scroll-row（子卡用纯 view，不 import goods-card）；数据 mockGoodsList(6)。
+	import CuShopScrollRow from '@/pages/shop/components/cu-shop-scroll-row/cu-shop-scroll-row.uvue'
+	import { mockGoodsList, mockGoodsBoundary, mockGoodsError } from '@/common/shop/examples/mock/index.uts'
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+
+	const gDefault = ref(mockGoodsList(6))
+	const gError = ref([mockGoodsError()])
+	const gBoundary: UTSJSONObject[] = []
+	for (let i = 0; i < 12; i++) {
+		gBoundary.push(mockGoodsBoundary())
+	}
+	const echoText = ref<string>('—')
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function imageOf(value: any | null): string {
+		return toObj(value).getString('imageUrl', '')
+	}
+
+	function titleOf(value: any | null): string {
+		return toObj(value).getString('title', '')
+	}
+
+	function priceOf(value: any | null): string {
+		return formatFen(toObj(value).getNumber('priceFen', 0), true, shopCurrencySymbol.value)
+	}
+
+	function onClickMask(): void {
+		echoText.value = 'clickMask'
+	}
+
+	function onScrollRight(): void {
+		echoText.value = 'scrollRight'
+	}
+
+	function onScrollChange(val: number): void {
+		echoText.value = 'scrollChange ' + val.toFixed(0)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-demo {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__card {
+		display: flex;
+		flex-direction: column;
+		flex-shrink: 0;
+		width: 220rpx;
+		margin-right: $cu-space-sm;
+		padding: $cu-space-xs;
+		border-radius: $cu-radius-md;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-demo__card-img {
+		width: 100%;
+		height: 180rpx;
+		border-radius: $cu-radius-base;
+	}
+
+	.shop-demo__card-title {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__card-price {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		font-weight: bold;
+		color: $cu-color-red;
+	}
+</style>

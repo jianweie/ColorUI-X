@@ -1,0 +1,155 @@
+<template>
+	<!-- 第 56 轮加到 P8 后正文长过一屏，而根节点是普通 view ⇒ 屏外内容既看不见也点不到（swipe 打不动非滚动容器）。
+	     改按本仓长页约定包一层 scroll-view（取证 pages/base/cu-tag.uvue:2：class + style="flex: 1" + direction）。 -->
+	<scroll-view class="cu-page" style="flex: 1" direction="vertical">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 07 · component :is 动态组件</text>
+				<cu-tag text="已取证" type="success" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：8 组动态构造对照</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：p6/p7/p8 读数可见、构造不崩</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/波次2-集成记录.md · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<!-- 试玩台的前置探针（方案见 docs/02-方案与决策/组件目录与试玩台-方案.md §5）：回答「App-Android VDOM 下能否按名动态渲染组件、能否整包传 props」。 -->
+		<!-- 判据分两层：语法层看编译产物 colorui-x/pages/probe/dyn-component.kt；渲染层看本页真机截图的墨带。任一构造若在语法层就被拒，本页会真 FAIL， -->
+		<!-- 届时把被拒构造删除后重跑一轮，并把编译器原文记进 docs/04-测试与验收/实测记录/波次2-集成记录.md —— 被拒本身就是结论。 -->
+		<text>0. 静态对照（恒应渲出，作为阳性基线）</text>
+		<cu-tag text="P0 静态 cu-tag primary" type="primary"></cu-tag>
+
+		<!-- 1/2. <component :is="字符串名"> 编译期即被拒：[plugin:uts] <component is=""/> is not supported
+		     （结论：不支持按名动态渲染组件，故原构造已删除）。 -->
+		<text>1/2. component :is 构造不被支持（详见上方注释）</text>
+
+		<text>3. v-bind 整包 UTSJSONObject 传 props（期望 text 与 type 都落到组件上）</text>
+		<cu-tag v-bind="dynObj"></cu-tag>
+
+		<text>4. 逐键响应式绑定（试玩台的最低需求：改 ref 即改渲染）</text>
+		<cu-tag :text="'P4 type=' + dynType" :type="dynType"></cu-tag>
+		<cu-button text="把 type 换成 error" type="primary" @click="flipType"></cu-button>
+
+		<text>5a. v-bind 普通对象（非响应式）+ 改键 —— 期望不重渲，作 5b/5c 的阴性对照</text>
+		<cu-tag v-bind="plainObj"></cu-tag>
+		<cu-button text="改 plainObj 的 type" type="warning" @click="bumpPlain"></cu-button>
+
+		<text>5b. v-bind 被 ref 包住的整包 + 改对象键（试玩台控件区最省事的写法）</text>
+		<cu-tag v-bind="refObj"></cu-tag>
+		<cu-button text="改 refObj 的 type" type="primary" @click="bumpRefKey"></cu-button>
+
+		<text>5c. v-bind 被 ref 包住的整包 + 整体换新对象（保底写法）</text>
+		<cu-tag v-bind="refObj2"></cu-tag>
+		<cu-button text="整体替换 refObj2" type="warning" @click="swapRefObj"></cu-button>
+
+		<text>6. 控件区形态判据：v-for 字段表 + 按动态键写回 + 整体替换（三件同时成立才可用通用控件区）</text>
+		<cu-tag v-bind="p6Obj"></cu-tag>
+		<view v-for="(f, i) in p6Fields" :key="i">
+			<cu-button :text="'改 ' + f.key" type="info" @click="p6Bump(f.key)"></cu-button>
+		</view>
+		<text>P6 现值 type={{ p6Show('type') }} size={{ p6Show('size') }} plain={{ p6Show('plain') }} closable={{ p6Show('closable') }}</text>
+
+		<text>7. $event 透传（通用控件区的命门：一个处理函数 + 字段标识 + 组件载荷）</text>
+		<cu-switch :value="sw7" :asyncChange="true" @change="onSw7($event, 'sw7')"></cu-switch>
+		<text>7 回显 sw7={{ sw7 }} 载荷={{ p7 }}</text>
+
+		<text>8. $event 透传 Number 载荷（cu-subsection 的 change 给下标，试玩台枚举档要用）</text>
+		<cu-subsection :list="p8list" :current="p8" @change="onP8($event)"></cu-subsection>
+		<text>8 回显 current={{ p8 }}</text>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// 本页不写样式：探针页只看「渲没渲出来」，样式参与判据会引入干扰变量。
+	const dynType = ref('success')
+	const dynObj: UTSJSONObject = { 'text': 'P3 来自 v-bind 整包', 'type': 'error' }
+
+	const plainObj: UTSJSONObject = { 'text': 'P5a 普通对象', 'type': 'success' }
+	const refObj = ref<UTSJSONObject>({ 'text': 'P5b ref整包改键', 'type': 'success' })
+	const refObj2 = ref<UTSJSONObject>({ 'text': 'P5c 初版对象', 'type': 'success' })
+
+	// P6 的字段表：控件由这张表 v-for 出来，写回时按 f.key 取键 —— 试玩台通用控件区就是这个形状。
+	class P6Field {
+		key: string = ''
+		constructor(k: string) {
+			this.key = k
+		}
+	}
+	const p6Fields: P6Field[] = [new P6Field('type'), new P6Field('size'), new P6Field('plain'), new P6Field('closable')]
+	const p6Obj = ref<UTSJSONObject>({ 'text': 'P6 字段表驱动', 'type': 'success', 'size': 'medium', 'plain': false, 'closable': false })
+
+	function flipType() {
+		dynType.value = dynType.value == 'success' ? 'error' : 'success'
+	}
+
+	// 写回只用 set(key, any)：第 53 轮实测 setString / setBool / 实例 getKeys 三个名字全部不存在
+	// （_logs/compile-wave2-53.log 5 处 error「找不到名称」；UTSJSONObject.d.ts:36-608 实例方法只有
+	//  get/set/getAny/getBoolean/getNumber/getString/getJSON/getArray/toMap/parse，keys 是静态 UTSJSONObject.keys(item)）。
+	function bumpPlain() {
+		plainObj.set('type', plainObj.getString('type') == 'success' ? 'warning' : 'success')
+	}
+
+	function bumpRefKey() {
+		const o = refObj.value
+		if (o == null) { return }
+		o.set('type', o.getString('type') == 'success' ? 'warning' : 'success')
+	}
+
+	function swapRefObj() {
+		const cur = refObj2.value
+		const nextType = cur != null && cur.getString('type') == 'success' ? 'warning' : 'success'
+		refObj2.value = { 'text': 'P5c 已整体替换', 'type': nextType } as UTSJSONObject
+	}
+
+	// —— P7/P8：$event 能否在 App-Android 模板里透传（本仓 77 张 demo 页至今零处 $event，属未核实机制）——
+	const sw7 = ref(false)
+	const p7 = ref('未触发')
+	const p8 = ref(0)
+	const p8list: string[] = ['alpha', 'beta', 'gamma']
+
+	function onSw7(v: any, k: string) {
+		p7.value = k + '<-' + v
+		sw7.value = v == true
+	}
+
+	function onP8(v: any) {
+		// 第 55 轮实测：$event 传进来的形参在 kotlin 侧是 Any，赋给 ref<number> 会报 Assignment type mismatch，必须显式收数
+		p8.value = (v as number)
+	}
+
+	function p6Show(k: string): string {
+		const o = p6Obj.value
+		if (o == null) { return 'null' }
+		return '' + o.get(k)
+	}
+
+	// 写回一律走「整包换新」：改键能否被响应式追踪正是 5b 要回答的问题，P6 不预设它成立。
+	function p6Bump(k: string) {
+		const o = p6Obj.value
+		if (o == null) { return }
+		const next: UTSJSONObject = {}
+		UTSJSONObject.keys(o).forEach((key: string) => {
+			next.set(key, o.get(key))
+		})
+		if (k == 'type') {
+			next.set('type', o.getString('type') == 'success' ? 'warning' : 'success')
+		} else if (k == 'size') {
+			next.set('size', o.getString('size') == 'medium' ? 'mini' : 'medium')
+		} else {
+			next.set(k, o.getBoolean(k) != true)
+		}
+		p6Obj.value = next
+	}
+</script>
+
+<style lang="scss">
+</style>

@@ -1,0 +1,11 @@
+{
+	"id": "receipt-9001",
+	"orderId": "1927364500123456789",
+	"receiverName": "刘**",
+	"receiverPhone": "138****6688",
+	"addressText": "湖南省怀化市鹤城区迎丰中路 88 号 3 栋 2 单元 601",
+	"estimatedAt": "2026-10-31T18:00:00+08:00",
+	"status": "pending",
+	"isConfirmable": true,
+	"confirmedAt": ""
+}

@@ -1,0 +1,17 @@
+{
+	"id": "user-1001",
+	"nickname": "南山田舍高山油茶基地直供有机山茶油与湘西山货组合礼盒限定用户昵称超长展示验证专用样张🌾",
+	"avatar": "https://picsum.photos/seed/user-1001-nanshan-tianshe-oil-tea-estate-special-edition/120/120",
+	"phone": "13800138866",
+	"memberLevel": "diamond",
+	"memberName": "Nanshan-Tianshe-Oil-Tea-Estate-Special-Edition",
+	"memberGrowth": 20000,
+	"memberNextGrowth": 0,
+	"entries": [
+		{ "code": "pending-payment", "title": "待付款", "iconUrl": "https://picsum.photos/seed/order-entry-payment/80/80", "count": 99 },
+		{ "code": "pending-shipment", "title": "待发货", "iconUrl": "https://picsum.photos/seed/order-entry-shipment/80/80", "count": 99 },
+		{ "code": "pending-receipt", "title": "待收货", "iconUrl": "https://picsum.photos/seed/order-entry-receipt/80/80", "count": 99 },
+		{ "code": "pending-review", "title": "待评价", "iconUrl": "https://picsum.photos/seed/order-entry-review/80/80", "count": 99 },
+		{ "code": "all", "title": "全部订单", "iconUrl": "https://picsum.photos/seed/order-entry-all/80/80", "count": 999 }
+	]
+}

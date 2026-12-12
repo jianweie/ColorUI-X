@@ -1,0 +1,432 @@
+<template>
+	<view class="cu-promo-heart-price" :class="rootClass" :style="customStyle">
+		<slot>
+			<view v-if="hasTop" class="cu-promo-heart-price__band cu-promo-heart-price__band--top">
+				<view class="cu-promo-heart-price__cell cu-promo-heart-price__cell--left">
+					<slot name="top-left">
+						<text v-if="topLeftText != ''" class="cu-promo-heart-price__text">{{ topLeftText }}</text>
+					</slot>
+				</view>
+				<view class="cu-promo-heart-price__cell cu-promo-heart-price__cell--center">
+					<slot name="top-center">
+						<text v-if="topCenterText != ''" class="cu-promo-heart-price__text">{{ topCenterText }}</text>
+					</slot>
+				</view>
+				<view class="cu-promo-heart-price__cell cu-promo-heart-price__cell--right">
+					<slot name="top-right">
+						<text v-if="topRightText != ''" class="cu-promo-heart-price__text">{{ topRightText }}</text>
+					</slot>
+				</view>
+			</view>
+			<view class="cu-promo-heart-price__shape">
+				<view v-if="typeValue == 'bight'" class="cu-promo-heart-price__diamond"></view>
+				<view v-if="typeValue == 'bight'" class="cu-promo-heart-price__lobe cu-promo-heart-price__lobe--left"></view>
+				<view v-if="typeValue == 'bight'" class="cu-promo-heart-price__lobe cu-promo-heart-price__lobe--right"></view>
+				<view v-if="typeValue == 'bight'" class="cu-promo-heart-price__price">
+					<view class="cu-promo-price cu-promo-price--bold cu-promo-heart-price__price-text">
+						<text class="cu-promo-price__symbol">¥</text>
+						<text class="cu-promo-price__int">{{ priceInt }}</text>
+						<text v-if="priceHasDec" class="cu-promo-price__dec">.{{ priceDec }}</text>
+					</view>
+				</view>
+				<view v-if="typeValue == 'line'" class="cu-promo-heart-price__bar cu-promo-heart-price__bar--1"></view>
+				<view v-if="typeValue == 'line'" class="cu-promo-heart-price__bar cu-promo-heart-price__bar--2"></view>
+				<view v-if="typeValue == 'line'" class="cu-promo-heart-price__bar cu-promo-heart-price__bar--3"></view>
+				<view v-if="typeValue == 'line'" class="cu-promo-heart-price__riser cu-promo-heart-price__riser--1"></view>
+				<view v-if="typeValue == 'line'" class="cu-promo-heart-price__riser cu-promo-heart-price__riser--2"></view>
+			</view>
+			<view v-if="hasBottom" class="cu-promo-heart-price__band cu-promo-heart-price__band--bottom">
+				<view class="cu-promo-heart-price__cell cu-promo-heart-price__cell--left">
+					<slot name="bottom-left">
+						<text v-if="bottomLeftText != ''" class="cu-promo-heart-price__text">{{ bottomLeftText }}</text>
+					</slot>
+				</view>
+				<view class="cu-promo-heart-price__cell cu-promo-heart-price__cell--center">
+					<slot name="bottom-center">
+						<text v-if="bottomCenterText != ''" class="cu-promo-heart-price__text">{{ bottomCenterText }}</text>
+					</slot>
+				</view>
+				<view class="cu-promo-heart-price__cell cu-promo-heart-price__cell--right">
+					<slot name="bottom-right">
+						<text v-if="bottomRightText != ''" class="cu-promo-heart-price__text">{{ bottomRightText }}</text>
+					</slot>
+				</view>
+			</view>
+		</slot>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-promo-heart-price —— 两档价格展示（R4-6）：bight 心形 + 中心价、line 阶梯线（不显示价）。
+	// 上/下两排的显示前提是对应 prop 文案非空（§3.5 禁读插槽集合）：只传具名插槽不传 prop 时整排不渲染。
+	// 参考件心形/折线均为位图背景，本件按卡面几何表用 3 个节点（2 瓣 + 1 菱形）与 5 段线自绘。
+	import type { PromoPriceParts } from '../../utils/price.uts'
+	import { promoPriceParts } from '../../utils/price.uts'
+	import { cuWarn } from '@/uni_modules/colorui-x/utils/logger.uts'
+
+	const props = defineProps({
+		items: { type: Array, default: (): UTSJSONObject[] => [] },
+		fieldMapping: { type: Object, default: (): UTSJSONObject => ({}) },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' },
+		type: { type: String, default: 'bight' },
+		size: { type: String, default: 'normal' },
+		price: { type: Number, default: 0 },
+		top: { type: Object, default: (): UTSJSONObject => ({}) },
+		bottom: { type: Object, default: (): UTSJSONObject => ({}) }
+	})
+
+	// 角位文案：缺键 / 非字符串 → 空串（getString 越界返回 null）
+	function bandText(band: UTSJSONObject, key: string): string {
+		const v: string | null = band.getString(key)
+		if (v == null) { return '' }
+		return v
+	}
+
+	const typeValue = computed((): string => {
+		const t: string = props.type
+		if (t == 'bight' || t == 'line') { return t }
+		// broken 是参考件旧名：按 line 处理且不告警
+		if (t == 'broken') { return 'line' }
+		cuWarn('[cu-promo-heart-price] 未知 type: ' + t + '，已落 bight')
+		return 'bight'
+	})
+
+	const sizeValue = computed((): string => {
+		const s: string = props.size
+		if (s == 'small' || s == 'normal' || s == 'big') { return s }
+		cuWarn('[cu-promo-heart-price] 未知 size: ' + s + '，已落 normal')
+		return 'normal'
+	})
+
+	const topObj = computed((): UTSJSONObject => props.top as UTSJSONObject)
+	const bottomObj = computed((): UTSJSONObject => props.bottom as UTSJSONObject)
+
+	const topLeftText = computed((): string => bandText(topObj.value, 'left'))
+	const topCenterText = computed((): string => bandText(topObj.value, 'center'))
+	const topRightText = computed((): string => bandText(topObj.value, 'right'))
+	const bottomLeftText = computed((): string => bandText(bottomObj.value, 'left'))
+	const bottomCenterText = computed((): string => bandText(bottomObj.value, 'center'))
+	const bottomRightText = computed((): string => bandText(bottomObj.value, 'right'))
+
+	const hasTop = computed((): boolean => {
+		return topLeftText.value != '' || topCenterText.value != '' || topRightText.value != ''
+	})
+
+	const hasBottom = computed((): boolean => {
+		return bottomLeftText.value != '' || bottomCenterText.value != '' || bottomRightText.value != ''
+	})
+
+	const parts = computed((): PromoPriceParts => {
+		const safe: number = props.price < 0 ? 0 : props.price
+		return promoPriceParts(safe, -1, false)
+	})
+
+	const priceInt = computed((): string => parts.value.int)
+	const priceDec = computed((): string => parts.value.dec)
+	const priceHasDec = computed((): boolean => parts.value.hasDec)
+
+	// 动态类只能走 :class 绑定：class 属性里的 {{ }} 在 H5 原样进 DOM（R1-3 取证）
+	const rootClass = computed((): string => {
+		let c = 'cu-promo-heart-price--' + typeValue.value + ' cu-promo-heart-price--' + sizeValue.value
+		if (props.customClass != '') { c = c + ' ' + props.customClass }
+		return c
+	})
+</script>
+
+<style lang="scss" scoped>
+	@import '../../theme/promo-price.scss';
+	@import '../../theme/promo-token.scss';
+
+	.cu-promo-heart-price {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		max-width: 480rpx;
+		margin: 0 auto;
+	}
+
+	.cu-promo-heart-price__band {
+		width: 100%;
+		height: 44rpx;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-promo-heart-price__cell {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-promo-heart-price__cell--left {
+		width: 120rpx;
+		justify-content: flex-start;
+	}
+
+	.cu-promo-heart-price__cell--center {
+		flex: 1;
+		justify-content: center;
+	}
+
+	.cu-promo-heart-price__cell--right {
+		width: 120rpx;
+		justify-content: flex-end;
+	}
+
+	.cu-promo-heart-price__text {
+		font-size: 20rpx;
+		color: $promo-text-sub;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	.cu-promo-heart-price__shape {
+		position: relative;
+	}
+
+	.cu-promo-heart-price__lobe {
+		position: absolute;
+		background-color: $promo-price;
+		z-index: $cu-z-anchor;
+	}
+
+	.cu-promo-heart-price__diamond {
+		position: absolute;
+		background-color: $promo-price;
+		z-index: $cu-z-anchor;
+		border-radius: 8rpx;
+		transform: rotate(45deg);
+	}
+
+	.cu-promo-heart-price__price {
+		position: absolute;
+		left: 0;
+		right: 0;
+		z-index: $cu-z-raised;
+	}
+
+	/* App-Android 的 color 只认在 <text> 上（R1-3 取证），白色由下方三段文本各自声明；居中由本行 flex 的 justify-content 承担 */
+	.cu-promo-heart-price__price-text {
+		justify-content: center;
+	}
+
+	.cu-promo-heart-price__price-text .cu-promo-price__symbol,
+	.cu-promo-heart-price__price-text .cu-promo-price__int,
+	.cu-promo-heart-price__price-text .cu-promo-price__dec {
+		color: #ffffff;
+	}
+
+	.cu-promo-heart-price__bar {
+		position: absolute;
+		height: 3rpx;
+		background-color: $promo-price;
+	}
+
+	.cu-promo-heart-price__riser {
+		position: absolute;
+		width: 3rpx;
+		background-color: $promo-price;
+	}
+
+	/* small：心 240×225，瓣径 136，菱形 114 */
+	.cu-promo-heart-price--small .cu-promo-heart-price__shape {
+		width: 240rpx;
+		height: 225rpx;
+	}
+
+	.cu-promo-heart-price--small .cu-promo-heart-price__lobe {
+		width: 136rpx;
+		height: 136rpx;
+		border-radius: 68rpx;
+	}
+
+	.cu-promo-heart-price--small .cu-promo-heart-price__lobe--left {
+		left: 6rpx;
+		top: 15rpx;
+	}
+
+	.cu-promo-heart-price--small .cu-promo-heart-price__lobe--right {
+		left: 98rpx;
+		top: 15rpx;
+	}
+
+	.cu-promo-heart-price--small .cu-promo-heart-price__diamond {
+		width: 114rpx;
+		height: 114rpx;
+		left: 63rpx;
+		top: 63rpx;
+	}
+
+	.cu-promo-heart-price--small .cu-promo-heart-price__price {
+		top: 72rpx;
+	}
+
+	.cu-promo-heart-price--small .cu-promo-heart-price__price-text .cu-promo-price__int {
+		font-size: 32rpx;
+	}
+
+	.cu-promo-heart-price--small .cu-promo-heart-price__bar--1 {
+		left: 0;
+		top: 68rpx;
+		width: 75rpx;
+	}
+
+	.cu-promo-heart-price--small .cu-promo-heart-price__bar--2 {
+		left: 75rpx;
+		top: 158rpx;
+		width: 90rpx;
+	}
+
+	.cu-promo-heart-price--small .cu-promo-heart-price__bar--3 {
+		left: 165rpx;
+		top: 68rpx;
+		width: 75rpx;
+	}
+
+	.cu-promo-heart-price--small .cu-promo-heart-price__riser--1 {
+		left: 73rpx;
+		top: 68rpx;
+		height: 90rpx;
+	}
+
+	.cu-promo-heart-price--small .cu-promo-heart-price__riser--2 {
+		left: 163rpx;
+		top: 68rpx;
+		height: 90rpx;
+	}
+
+	/* normal：心 320×300，瓣径 180，菱形 152 */
+	.cu-promo-heart-price--normal .cu-promo-heart-price__shape {
+		width: 320rpx;
+		height: 300rpx;
+	}
+
+	.cu-promo-heart-price--normal .cu-promo-heart-price__lobe {
+		width: 180rpx;
+		height: 180rpx;
+		border-radius: 90rpx;
+	}
+
+	.cu-promo-heart-price--normal .cu-promo-heart-price__lobe--left {
+		left: 6rpx;
+		top: 20rpx;
+	}
+
+	.cu-promo-heart-price--normal .cu-promo-heart-price__lobe--right {
+		left: 134rpx;
+		top: 20rpx;
+	}
+
+	.cu-promo-heart-price--normal .cu-promo-heart-price__diamond {
+		width: 152rpx;
+		height: 152rpx;
+		left: 84rpx;
+		top: 84rpx;
+	}
+
+	.cu-promo-heart-price--normal .cu-promo-heart-price__price {
+		top: 96rpx;
+	}
+
+	.cu-promo-heart-price--normal .cu-promo-heart-price__bar--1 {
+		left: 0;
+		top: 90rpx;
+		width: 100rpx;
+	}
+
+	.cu-promo-heart-price--normal .cu-promo-heart-price__bar--2 {
+		left: 100rpx;
+		top: 210rpx;
+		width: 120rpx;
+	}
+
+	.cu-promo-heart-price--normal .cu-promo-heart-price__bar--3 {
+		left: 220rpx;
+		top: 90rpx;
+		width: 100rpx;
+	}
+
+	.cu-promo-heart-price--normal .cu-promo-heart-price__riser--1 {
+		left: 98rpx;
+		top: 90rpx;
+		height: 120rpx;
+	}
+
+	.cu-promo-heart-price--normal .cu-promo-heart-price__riser--2 {
+		left: 218rpx;
+		top: 90rpx;
+		height: 120rpx;
+	}
+
+	/* big：心 400×375，瓣径 224，菱形 192 */
+	.cu-promo-heart-price--big .cu-promo-heart-price__shape {
+		width: 400rpx;
+		height: 375rpx;
+	}
+
+	.cu-promo-heart-price--big .cu-promo-heart-price__lobe {
+		width: 224rpx;
+		height: 224rpx;
+		border-radius: 112rpx;
+	}
+
+	.cu-promo-heart-price--big .cu-promo-heart-price__lobe--left {
+		left: 8rpx;
+		top: 25rpx;
+	}
+
+	.cu-promo-heart-price--big .cu-promo-heart-price__lobe--right {
+		left: 168rpx;
+		top: 25rpx;
+	}
+
+	.cu-promo-heart-price--big .cu-promo-heart-price__diamond {
+		width: 192rpx;
+		height: 192rpx;
+		left: 104rpx;
+		top: 104rpx;
+	}
+
+	.cu-promo-heart-price--big .cu-promo-heart-price__price {
+		top: 120rpx;
+	}
+
+	.cu-promo-heart-price--big .cu-promo-heart-price__price-text .cu-promo-price__int {
+		font-size: 48rpx;
+	}
+
+	.cu-promo-heart-price--big .cu-promo-heart-price__bar--1 {
+		left: 0;
+		top: 112rpx;
+		width: 125rpx;
+	}
+
+	.cu-promo-heart-price--big .cu-promo-heart-price__bar--2 {
+		left: 125rpx;
+		top: 262rpx;
+		width: 150rpx;
+	}
+
+	.cu-promo-heart-price--big .cu-promo-heart-price__bar--3 {
+		left: 275rpx;
+		top: 112rpx;
+		width: 125rpx;
+	}
+
+	.cu-promo-heart-price--big .cu-promo-heart-price__riser--1 {
+		left: 123rpx;
+		top: 112rpx;
+		height: 150rpx;
+	}
+
+	.cu-promo-heart-price--big .cu-promo-heart-price__riser--2 {
+		left: 273rpx;
+		top: 112rpx;
+		height: 150rpx;
+	}
+</style>

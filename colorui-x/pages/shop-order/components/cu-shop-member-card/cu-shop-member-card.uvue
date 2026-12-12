@@ -1,0 +1,503 @@
+<template>
+	<view class="cu-shop-member-card" :class="rootClass" :style="[customStyle]">
+		<view class="cu-shop-member-card__bg">
+			<slot name="background"></slot>
+		</view>
+
+		<view v-if="props.loading" class="cu-shop-member-card__loading">
+			<cu-loading-icon :show="true" mode="circle" :size="28" :vertical="true" :text="loadingText"></cu-loading-icon>
+		</view>
+
+		<view v-else class="cu-shop-member-card__inner">
+			<view class="cu-shop-member-card__top">
+				<view :class="accentClass"></view>
+				<text class="cu-shop-member-card__name">{{ displayName }}</text>
+				<view class="cu-shop-member-card__extra">
+					<slot name="extra"></slot>
+				</view>
+			</view>
+
+			<view v-if="showProgress" class="cu-shop-member-card__growth">
+				<view class="cu-shop-member-card__track">
+					<view :class="fillClass" :style="[fillStyle]"></view>
+				</view>
+				<text class="cu-shop-member-card__growth-t">{{ growthText }}</text>
+			</view>
+
+			<view v-if="showUpgradeRow" class="cu-shop-member-card__upgrade">
+				<text class="cu-shop-member-card__upgrade-t">{{ upgradeTipText }}</text>
+				<cu-button type="warning" size="mini" plain :text="upgradeText" @click="onUpgrade"></cu-button>
+			</view>
+
+			<view v-if="expireDate != ''" class="cu-shop-member-card__expire">
+				<text class="cu-shop-member-card__expire-label">{{ expireLabel }}</text>
+				<text class="cu-shop-member-card__expire-date">{{ expireDate }}</text>
+			</view>
+
+			<view v-if="showRenewTip" class="cu-shop-member-card__renew">
+				<text class="cu-shop-member-card__renew-t">{{ renewTipText }}</text>
+				<cu-button v-if="renewText != ''" type="error" size="mini" :text="renewText" @click="onRenew"></cu-button>
+			</view>
+
+			<view v-if="showBenefits && shownBenefits.length > 0" class="cu-shop-member-card__benefits">
+				<text class="cu-shop-member-card__benefits-title">{{ benefitTitleText }}</text>
+				<view class="cu-shop-member-card__benefits-row">
+					<view v-for="(benefit, index) in shownBenefits" :key="index" class="cu-shop-member-card__benefit"
+						hover-class="cu-shop-member-card__benefit--hover" @tap="onBenefit(benefit, index)">
+						<text class="cu-shop-member-card__benefit-t">{{ benefitText(benefit) }}</text>
+					</view>
+				</view>
+				<text v-if="hasMoreBenefits" class="cu-shop-member-card__benefits-more">{{ viewAllText }}</text>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-member-card —— 会员卡（R11-1，方案 §6.9）。
+	// 契约：4 条数据 props（member / showBenefits / showUpgrade / loading）+ 4 条 mixin；
+	//       事件 click-benefit{ benefit, index } / click-upgrade / click-renew；插槽 background、extra。
+	// 换算：权益元素按 B11 裁定是 plain string，本件自绘胶囊 chip（可点，发 click-benefit），不引图标；
+	//       等级色由 __accent 小条 + 进度条 fill 承担，五档各一修饰类且只取 $shop-* 变量（静态门 S6 禁裸 hex）；
+	//       进度条用动态百分比宽度（本仓先例 cu-shop-ecard.uvue:151）；背景图只能由 background 插槽给（S2 禁 background-image）。
+	// 口径：等级名取字典 ShopMember.name（「等级名称」），不另造徽标文案；满级判定只走 utils/account.uts 的
+	//       nextLevel(level) == level，满级不显示成长值进度；成长值进度调 progressToNext(growth, 0, nextGrowth)；
+	//       续费提示调 isExpiringSoon(expireAt, Date.now(), 30)，续费按钮按字典「renewText 空串不展示」渲染；
+	//       权益最多 6 条，超出只追加「查看全部」文字 —— 卡面未定义查看更多事件，该行不 emit（见报告 §七-2）。
+	// ISO 串取毫秒：本仓 uvue 无 `new Date(字符串)` 先例，按 YYYY-MM-DD 拆年月日构造 Date（照 cu-calendar.uvue:331 写法）。
+	// 不请求接口、不持久化、不弹 toast；升级 / 续费只 emit。
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import CuLoadingIcon from '@/uni_modules/colorui-x/components/cu-loading-icon/cu-loading-icon.uvue'
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+	import { nextLevel, progressToNext, isExpiringSoon } from '@/common/shop/utils/account.uts'
+	import { formatMoney } from '@/uni_modules/colorui-x/utils/number.uts'
+
+	const props = defineProps({
+		member: { type: Object, default: (): UTSJSONObject => ({}), required: true },
+		showBenefits: { type: Boolean, default: true },
+		showUpgrade: { type: Boolean, default: true },
+		loading: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['click-benefit', 'click-upgrade', 'click-renew'])
+
+	const loadingText = computed((): string => cuShopT('shop.memberCard.loading'))
+
+	const growthLabel = computed((): string => cuShopT('shop.memberCard.growthLabel'))
+
+	const benefitTitleText = computed((): string => cuShopT('shop.memberCard.benefitTitle'))
+
+	const viewAllText = computed((): string => cuShopT('shop.memberCard.viewAllText'))
+
+	const upgradeText = computed((): string => cuShopT('shop.memberCard.upgradeText'))
+
+	const expireLabel = computed((): string => cuShopT('shop.memberCard.expireLabel'))
+
+	const unnamedText = computed((): string => cuShopT('shop.memberCard.unnamedText'))
+
+	// UTS 不做前向引用：取数与格式化函数一律排在消费它们的 computed 之前。
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function intText(value: number): string {
+		return formatMoney(value, 0, false)
+	}
+
+	// 权益元素按 B11 裁定是 plain string；非字符串元素一律判空跳过，不强转未知类型。
+	function benefitText(item: any | null): string {
+		if (item == null) {
+			return ''
+		}
+		if (typeof item == 'string') {
+			return item as string
+		}
+		return ''
+	}
+
+	function dateMs(iso: string): number {
+		if (iso.length < 10) {
+			return 0
+		}
+		const y = parseInt(iso.substring(0, 4))
+		const mo = parseInt(iso.substring(5, 7))
+		const d = parseInt(iso.substring(8, 10))
+		if (isNaN(y) || isNaN(mo) || isNaN(d)) {
+			return 0
+		}
+		return new Date(y, mo - 1, d, 0, 0, 0, 0).getTime()
+	}
+
+	// 字典 member.level 五档之外的 code 一律走 --unknown，不猜档名。
+	function levelSuffix(value: string): string {
+		if (value == 'normal' || value == 'silver' || value == 'gold' || value == 'platinum' || value == 'diamond') {
+			return value
+		}
+		return 'unknown'
+	}
+
+	const node = computed((): UTSJSONObject => toObj(props.member))
+
+	const level = computed((): string => node.value.getString('level', ''))
+
+	const memberName = computed((): string => node.value.getString('name', ''))
+
+	const growth = computed((): number => node.value.getNumber('growth', 0))
+
+	const nextGrowth = computed((): number => node.value.getNumber('nextGrowth', 0))
+
+	const upgradeTipText = computed((): string => node.value.getString('upgradeTip', ''))
+
+	const renewText = computed((): string => node.value.getString('renewText', ''))
+
+	const expireAt = computed((): string => node.value.getString('expireAt', ''))
+
+	const expireDate = computed((): string => {
+		if (expireAt.value.length < 10) {
+			return ''
+		}
+		return expireAt.value.substring(0, 10)
+	})
+
+	const displayName = computed((): string => memberName.value != '' ? memberName.value : unnamedText.value)
+
+	const isMaxLevel = computed((): boolean => {
+		const nxt = nextLevel(level.value)
+		return nxt != '' && nxt == level.value
+	})
+
+	const showProgress = computed((): boolean => !isMaxLevel.value)
+
+	const progress = computed((): number => progressToNext(growth.value, 0, nextGrowth.value))
+
+	const fillStyle = computed((): UTSJSONObject => {
+		const pct = (progress.value * 100).toFixed(1) + '%'
+		return { width: pct } as UTSJSONObject
+	})
+
+	const growthText = computed((): string => growthLabel.value + ' ' + intText(growth.value) + ' / ' + intText(nextGrowth.value))
+
+	const showUpgradeRow = computed((): boolean => props.showUpgrade && !isMaxLevel.value && upgradeTipText.value != '')
+
+	const expireMs = computed((): number => dateMs(expireAt.value))
+
+	const showRenewTip = computed((): boolean => expireMs.value > 0 && isExpiringSoon(expireMs.value, Date.now(), 30))
+
+	// 续费提示要插到期日，走 {d} 占位而非拼接，英文语序才成立。
+	const renewTipText = computed((): string => cuShopTf('shop.memberCard.expireTip', 'd', expireDate.value))
+
+	const allBenefits = computed((): Array<any> => {
+		const out: Array<any> = []
+		const list = node.value.getArray('benefits')
+		if (list == null) {
+			return out
+		}
+		for (let i = 0; i < list.length; i++) {
+			const item = list[i]
+			// getArray 元素是 CapturedType(*)，push 形参要非空，先收窄
+			if (item == null) {
+				continue
+			}
+			if (benefitText(item) == '') {
+				continue
+			}
+			out.push(item)
+		}
+		return out
+	})
+
+	// 卡面「权益 ≤6 条，超出「查看全部」」：只渲染前 6 条，其余折叠不显示。
+	const shownBenefits = computed((): Array<any> => {
+		const out: Array<any> = []
+		const list = allBenefits.value
+		for (let i = 0; i < list.length && i < 6; i++) {
+			const item = list[i]
+			// list 的元素是 Any?/CapturedType(*)，push/取字段前先收窄
+			if (item == null) {
+				continue
+			}
+			out.push(item)
+		}
+		return out
+	})
+
+	const hasMoreBenefits = computed((): boolean => allBenefits.value.length > shownBenefits.value.length)
+
+	const accentClass = computed((): string => 'cu-shop-member-card__accent cu-shop-member-card__accent--' + levelSuffix(level.value))
+
+	const fillClass = computed((): string => 'cu-shop-member-card__fill cu-shop-member-card__fill--' + levelSuffix(level.value))
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-member-card'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function onBenefit(benefit: any | null, index: number): void {
+		const payload: UTSJSONObject = { benefit: benefitText(benefit), index: index }
+		emit('click-benefit', payload)
+	}
+
+	function onUpgrade(): void {
+		emit('click-upgrade')
+	}
+
+	function onRenew(): void {
+		emit('click-renew')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-member-card {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+		border-radius: $shop-radius-lg;
+	}
+
+	.cu-shop-member-card__bg {
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		border-radius: $shop-radius-lg;
+		overflow: hidden;
+	}
+
+	.cu-shop-member-card__inner {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-member-card__loading {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-lg;
+		padding-bottom: $shop-space-lg;
+	}
+
+	.cu-shop-member-card__top {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-member-card__accent {
+		width: 8rpx;
+		height: 32rpx;
+		flex-shrink: 0;
+		margin-right: $shop-space-xs;
+		border-radius: $shop-radius-round;
+	}
+
+	/* 等级色只取 $shop-* 变量档，不写裸 hex（静态门 S6）；未知档走中性色。 */
+	.cu-shop-member-card__accent--normal {
+		background-color: $shop-color-info;
+	}
+
+	.cu-shop-member-card__accent--silver {
+		background-color: $shop-text-placeholder;
+	}
+
+	.cu-shop-member-card__accent--gold {
+		background-color: $shop-color-warning;
+	}
+
+	.cu-shop-member-card__accent--platinum {
+		background-color: $shop-color-success;
+	}
+
+	.cu-shop-member-card__accent--diamond {
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-member-card__accent--unknown {
+		background-color: $shop-border-base;
+	}
+
+	.cu-shop-member-card__name {
+		flex: 1;
+		font-size: $shop-font-lg;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-member-card__extra {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-shrink: 0;
+	}
+
+	.cu-shop-member-card__growth {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-member-card__track {
+		display: flex;
+		flex-direction: row;
+		flex: 1;
+		height: 12rpx;
+		border-radius: $shop-radius-round;
+		background-color: $shop-bg-muted;
+		overflow: hidden;
+	}
+
+	.cu-shop-member-card__fill {
+		height: 12rpx;
+		border-radius: $shop-radius-round;
+	}
+
+	.cu-shop-member-card__fill--normal {
+		background-color: $shop-color-info;
+	}
+
+	.cu-shop-member-card__fill--silver {
+		background-color: $shop-text-placeholder;
+	}
+
+	.cu-shop-member-card__fill--gold {
+		background-color: $shop-color-warning;
+	}
+
+	.cu-shop-member-card__fill--platinum {
+		background-color: $shop-color-success;
+	}
+
+	.cu-shop-member-card__fill--diamond {
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-member-card__fill--unknown {
+		background-color: $shop-border-base;
+	}
+
+	.cu-shop-member-card__growth-t {
+		margin-left: $shop-space-xs;
+		flex-shrink: 0;
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-member-card__upgrade {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: $shop-space-sm;
+		padding: $shop-space-xs $shop-space-sm;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-member-card__upgrade-t {
+		flex: 1;
+		margin-right: $shop-space-xs;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-member-card__expire {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-member-card__expire-label {
+		margin-right: 6rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-member-card__expire-date {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-member-card__renew {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-member-card__renew-t {
+		flex: 1;
+		margin-right: $shop-space-xs;
+		font-size: $shop-font-sm;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-member-card__benefits {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+		padding-top: $shop-space-sm;
+		border-top-width: 1px;
+		border-top-style: solid;
+		border-top-color: $shop-border-light;
+	}
+
+	.cu-shop-member-card__benefits-title {
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-member-card__benefits-row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-member-card__benefit {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-right: $shop-space-xs;
+		margin-bottom: $shop-space-xs;
+		padding-left: $shop-space-xs;
+		padding-right: $shop-space-xs;
+		padding-top: 6rpx;
+		padding-bottom: 6rpx;
+		border-radius: $shop-radius-round;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-member-card__benefit--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-member-card__benefit-t {
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-member-card__benefits-more {
+		margin-top: 6rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+</style>

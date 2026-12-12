@@ -1,0 +1,60 @@
+<!-- cu-shop-review-summary · 样例数据已内联为片段内字面量，不依赖全量库示例数据，图片已本地化（片段不联网）；复制片段前请把本包 examples/assets/images/ 整个目录拷到宿主项目 static/cu-shop-images/ 下，片段内图片引用形如 /static/cu-shop-images/xxx.jpg；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref(JSON.parseObject(`
+{
+	"id": "review-4001",
+	"goodsId": "goods-88001",
+	"orderItemId": "1927364500123456790",
+	"userName": "山**客",
+	"avatar": "/static/cu-shop-images/user-4001_80x80.jpg",
+	"score": 5,
+	"content": "油很香，包装仔细，物流很快，日期也新鲜。",
+	"images": [
+		"/static/cu-shop-images/review-4001-1_600x600.jpg",
+		"/static/cu-shop-images/review-4001-2_600x600.jpg",
+		"/static/cu-shop-images/review-4001-3_600x600.jpg"
+	],
+	"skuText": "500ml / 单瓶装",
+	"anonymous": false,
+	"status": "published",
+	"tags": [
+		{
+			"text": "质量好",
+			"type": "quality",
+			"count": 128
+		},
+		{
+			"text": "物流快",
+			"type": "logistics",
+			"count": 96
+		},
+		{
+			"text": "服务好",
+			"type": "service",
+			"count": 41
+		}
+	],
+	"appendContent": "追评：第二瓶也吃完了，油烟比之前的油小，值得回购。",
+	"appendImages": [
+		"/static/cu-shop-images/review-4001-append-1_600x600.jpg"
+	],
+	"appendAt": "2026-10-31T09:00:00+08:00",
+	"reply": "感谢您的认可，山茶油低温冷榨，建议阴凉避光保存。",
+	"replyAt": "2026-10-31T10:00:00+08:00",
+	"likeCount": 23,
+	"liked": false,
+	"createdAt": "2026-10-29T20:30:00+08:00"
+}
+`)!)
+
+function onClickTag() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-review-summary :summary="data" @click-tag="onClickTag" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

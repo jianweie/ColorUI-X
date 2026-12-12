@@ -1,0 +1,235 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（快递 ¥8.00）</text></view>
+					<view class="shop-demo__btn" @tap="applyPickup"><text class="shop-demo__btn-t">自提</text></view>
+					<view class="shop-demo__btn" @tap="applyLocal"><text class="shop-demo__btn-t">同城</text></view>
+					<view class="shop-demo__btn" @tap="applyFree"><text class="shop-demo__btn-t">免运费</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyCustom"><text class="shop-demo__btn-t">自定义 detail</text></view>
+					<view class="shop-demo__btn" @tap="applyStatic"><text class="shop-demo__btn-t">不可点击</text></view>
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（¥25.00 / 11月3日）</text></view>
+					<view class="shop-demo__btn" @tap="applyExtra"><text class="shop-demo__btn-t">extra 插槽</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">默认档取 mockCheckout() 的 delivery：type=express、feeFen=800、estimatedAt=2026-11-01T18:00:00+08:00，detail 留空由组件拼「¥8.00 · 预计 11月1日送达」；边界档取 mockCheckoutBoundary() 的 delivery：feeFen=2500、estimatedAt=2026-11-03T21:00:00+08:00。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">clickable=true 时点整行发 click（配送方式面板由宿主接）；clickable=false 时点按被拦且不显示箭头。estimateAt 只取 ISO 串的月日，英文 locale 下显示 YYYY-MM-DD。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-delivery-tip :type="type" :title="title" :detail="detail" :feeFen="feeFen"
+						:estimateAt="estimateAt" :clickable="clickable" @click="onClick">
+						<template #extra>
+							<view v-if="extraOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">extra 插槽：满 ¥99 免运费，本单已减 ¥8.00</text>
+							</view>
+						</template>
+					</cu-shop-delivery-tip>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R4-2 演示页：delivery-tip（默认 / 自提 / 同城 / 免运费 / 自定义 detail / 不可点击 / 边界 / extra 插槽 / 暗黑 / 品牌色）。
+	// 配送数据只读 mockCheckout*()，不修改 mock 对象。
+	import CuShopDeliveryTip from '@/pages/shop/components/cu-shop-delivery-tip/cu-shop-delivery-tip.uvue'
+	import { mockCheckout, mockCheckoutBoundary } from '@/common/shop/examples/mock/index.uts'
+
+	const checkout = mockCheckout()
+	const delivery = checkout.getJSON('delivery')!
+	const boundaryCheckout = mockCheckoutBoundary()
+	const boundaryDelivery = boundaryCheckout.getJSON('delivery')!
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const type = ref<string>(delivery.getString('type', 'express'))
+	const title = ref<string>('')
+	const detail = ref<string>('')
+	const feeFen = ref<number>(delivery.getNumber('feeFen', 0))
+	const estimateAt = ref<string>(delivery.getString('estimatedAt', ''))
+	const clickable = ref<boolean>(true)
+	const extraOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		type.value = delivery.getString('type', 'express')
+		title.value = ''
+		detail.value = ''
+		feeFen.value = delivery.getNumber('feeFen', 0)
+		estimateAt.value = delivery.getString('estimatedAt', '')
+		clickable.value = true
+		extraOn.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认（快递 ¥8.00，预计 11月1日送达）'
+	}
+
+	function applyPickup(): void {
+		resetAll()
+		type.value = 'pickup'
+		echoText.value = '档位：自提'
+	}
+
+	function applyLocal(): void {
+		resetAll()
+		type.value = 'local-delivery'
+		echoText.value = '档位：同城'
+	}
+
+	function applyFree(): void {
+		resetAll()
+		feeFen.value = 0
+		echoText.value = '档位：免运费（feeFen=0）'
+	}
+
+	function applyCustom(): void {
+		resetAll()
+		title.value = '配送至 怀化市鹤城区迎丰街道'
+		detail.value = '工作日 18:00 前下单，次日达'
+		echoText.value = '档位：自定义 title / detail'
+	}
+
+	function applyStatic(): void {
+		resetAll()
+		clickable.value = false
+		echoText.value = '档位：不可点击（clickable=false）'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		type.value = boundaryDelivery.getString('type', 'express')
+		feeFen.value = boundaryDelivery.getNumber('feeFen', 0)
+		estimateAt.value = boundaryDelivery.getString('estimatedAt', '')
+		echoText.value = '档位：边界（¥25.00 / 预计 11月3日送达）'
+	}
+
+	function applyExtra(): void {
+		resetAll()
+		extraOn.value = true
+		echoText.value = '档位：extra 插槽'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function onClick(): void {
+		echoText.value = 'click（配送方式面板由宿主接）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-xs $cu-space-sm;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

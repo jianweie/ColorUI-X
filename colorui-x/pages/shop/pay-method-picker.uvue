@@ -1,0 +1,302 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（未勾协议）</text></view>
+					<view class="shop-demo__btn" @tap="applyAgreed"><text class="shop-demo__btn-t">已勾协议</text></view>
+					<view class="shop-demo__btn" @tap="applySubmitting"><text class="shop-demo__btn-t">提交中</text></view>
+					<view class="shop-demo__btn" @tap="applyNoAgreement"><text class="shop-demo__btn-t">无协议</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyNoSelection"><text class="shop-demo__btn-t">未选支付方式</text></view>
+					<view class="shop-demo__btn" @tap="applyBalanceEnough"><text class="shop-demo__btn-t">余额充足（¥30.00）</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空态</text></view>
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（6 方法）</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applySlots"><text class="shop-demo__btn-t">header / footer 插槽</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">methods 取 mockPayMethods()（微信 / 支付宝 / 余额支付，余额 5000 分对 ¥280.00 订单显示「余额不足，还差 ¥230.00」）；amountFen 取 mockPay().amountFen=28000；边界档取 mockPayMethodsBoundary() + mockPayBoundary().amountFen。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">value / agreed 均为受控：点行发 update:value，勾协议发 update:agreed（协议链接 @tap.stop 发 clickAgreement）。余额不足行置灰且不可选。协议未勾选或未选支付方式时提交按钮禁用；submitting=true 时按钮切「支付中…」并拦截点击。组件不调支付 SDK，金额只展示不重算。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-pay-method-picker v-if="!slotsOn" :methods="methods" :value="value" :amountFen="amountFen"
+						:showAgreement="showAgreement" :agreed="agreed" :submitting="submitting"
+						@update:value="onValueChange" @update:agreed="onAgreedChange" @submit="onSubmit"
+						@clickAgreement="onAgreement" />
+					<cu-shop-pay-method-picker v-else :methods="methods" :value="value" :amountFen="amountFen"
+						:showAgreement="showAgreement" :agreed="agreed" :submitting="submitting"
+						@update:value="onValueChange" @update:agreed="onAgreedChange" @submit="onSubmit"
+						@clickAgreement="onAgreement">
+						<template #header>
+							<view class="shop-demo__slot-head">
+								<text class="shop-demo__slot-head-t">支付方式（header 插槽）</text>
+								<text class="shop-demo__slot-head-v">应付 ¥280.00</text>
+							</view>
+						</template>
+						<template #footer>
+							<view class="shop-demo__slot-btn" @tap="onSlotSubmit">
+								<text class="shop-demo__slot-btn-t">footer 插槽：确认支付</text>
+							</view>
+						</template>
+					</cu-shop-pay-method-picker>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R4-2 演示页：pay-method-picker（默认 / 已勾协议 / 提交中 / 无协议 / 未选 / 余额充足 / 空态 / 边界 / 插槽 / 暗黑 / 品牌色）。
+	// methods 与金额只读 mockPay*() / mockPayMethods*()，不修改 mock 对象。
+	import CuShopPayMethodPicker from '@/pages/shop/components/cu-shop-pay-method-picker/cu-shop-pay-method-picker.uvue'
+	import { mockPay, mockPayBoundary } from '@/common/shop/examples/mock/index.uts'
+	import { mockPayMethods, mockPayMethodsBoundary } from '@/common/shop/examples/mock/nested.uts'
+
+	const pay = mockPay()
+	const payMethods = mockPayMethods()
+	const payBoundary = mockPayBoundary()
+	const boundaryMethods = mockPayMethodsBoundary()
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const methods = ref<Array<any>>(payMethods)
+	const value = ref<string>(pay.getString('selectedMethod', ''))
+	const amountFen = ref<number>(pay.getNumber('amountFen', 0))
+	const showAgreement = ref<boolean>(true)
+	const agreed = ref<boolean>(false)
+	const submitting = ref<boolean>(false)
+	const slotsOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		methods.value = payMethods
+		value.value = pay.getString('selectedMethod', '')
+		amountFen.value = pay.getNumber('amountFen', 0)
+		showAgreement.value = true
+		agreed.value = false
+		submitting.value = false
+		slotsOn.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认（微信支付已选、协议未勾，提交禁用；余额不足行置灰）'
+	}
+
+	function applyAgreed(): void {
+		resetAll()
+		agreed.value = true
+		echoText.value = '档位：已勾协议（提交可用）'
+	}
+
+	function applySubmitting(): void {
+		resetAll()
+		agreed.value = true
+		submitting.value = true
+		echoText.value = '档位：提交中（按钮切「支付中…」并拦截点击）'
+	}
+
+	function applyNoAgreement(): void {
+		resetAll()
+		showAgreement.value = false
+		echoText.value = '档位：无协议（showAgreement=false，提交只看是否选中）'
+	}
+
+	function applyNoSelection(): void {
+		resetAll()
+		value.value = ''
+		echoText.value = '档位：未选支付方式（提交禁用）'
+	}
+
+	function applyBalanceEnough(): void {
+		resetAll()
+		amountFen.value = 3000
+		echoText.value = '档位：余额充足（¥30.00 < 余额 ¥50.00，余额支付可选）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		const emptyMethods: Array<any> = []
+		methods.value = emptyMethods
+		echoText.value = '档位：空态（无可用支付方式）'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		methods.value = boundaryMethods
+		amountFen.value = payBoundary.getNumber('amountFen', 0)
+		echoText.value = '档位：边界（6 个方法、长名称与长禁用原因、超大金额）'
+	}
+
+	function applySlots(): void {
+		resetAll()
+		slotsOn.value = true
+		echoText.value = '档位：header / footer 插槽'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function onValueChange(val: string): void {
+		value.value = val
+		echoText.value = 'update:value（' + val + '）'
+	}
+
+	function onAgreedChange(checked: boolean): void {
+		agreed.value = checked
+		echoText.value = 'update:agreed（' + checked.toString() + '）'
+	}
+
+	function onSubmit(payload: UTSJSONObject): void {
+		const method = payload.getJSON('method')
+		if (method == null) {
+			echoText.value = 'submit（method=null）'
+		} else {
+			echoText.value = 'submit（' + method.getString('code', '') + '）'
+		}
+	}
+
+	function onAgreement(): void {
+		echoText.value = 'clickAgreement（协议页由宿主打开）'
+	}
+
+	function onSlotSubmit(): void {
+		echoText.value = 'footer 插槽提交（宿主自行调起支付）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__slot-head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__slot-head-t {
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__slot-head-v {
+		font-size: $cu-font-size-base;
+		color: $cu-color-red;
+	}
+
+	.shop-demo__slot-btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		height: 80rpx;
+		margin-top: $cu-space-xs;
+		border-radius: 40rpx;
+		background-color: $cu-color-blue;
+	}
+
+	.shop-demo__slot-btn-t {
+		font-size: $cu-font-size-base;
+		color: $cu-color-white;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

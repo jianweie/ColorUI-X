@@ -1,0 +1,299 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（黄金·未满级）</text></view>
+					<view class="shop-demo__btn" @tap="applyMaxLevel"><text class="shop-demo__btn-t">满级钻石</text></view>
+					<view class="shop-demo__btn" @tap="applyManyBenefits"><text class="shop-demo__btn-t">权益 8 条</text></view>
+					<view class="shop-demo__btn" @tap="applyExpiring"><text class="shop-demo__btn-t">即将到期（≤30 天）</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空</text></view>
+					<view class="shop-demo__btn" @tap="applyError"><text class="shop-demo__btn-t">错误零值</text></view>
+					<view class="shop-demo__btn" @tap="applyLoading"><text class="shop-demo__btn-t">加载中</text></view>
+					<view class="shop-demo__btn" @tap="applyHidden"><text class="shop-demo__btn-t">隐藏权益与升级</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyNoRenew"><text class="shop-demo__btn-t">无续费入口</text></view>
+					<view class="shop-demo__btn" @tap="applySlot"><text class="shop-demo__btn-t">background / extra 插槽</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">默认取 mockMember()（黄金 3200 / 5000，4 条权益，到期 2027-10-30）；满级档改 level=diamond、nextGrowth=0；权益 8 条档在原 4 条后补 4 条；即将到期档把 expireAt 改成 2026-11-20（距今 ≤30 天才出续费提示）；无续费入口档清空 renewText；空档传零值对象；错误零值档只留 id（值同 `data/scenarios/member.*.json`，页内构造，原因见台账 219）。成长值进度只走 utils/account.uts 的 progressToNext，等级色只走 $shop-* 变量。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">点权益胶囊发 click-benefit { benefit, index }；点升级按钮发 click-upgrade；点续费按钮发 click-renew。满级不显示进度条与升级行；权益只渲染前 6 条，第 7 条起改「查看全部」文字（本件未定义查看更多事件，该行不 emit）；renewText 为空串时不渲染续费按钮。组件不请求接口、不写存储、不弹 toast。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-member-card v-if="!slotsOn" :member="member" :showBenefits="showBenefits"
+						:showUpgrade="showUpgrade" :loading="loading" @click-benefit="onClickBenefit"
+						@click-upgrade="onClickUpgrade" @click-renew="onClickRenew" />
+					<cu-shop-member-card v-else :member="member" :showBenefits="showBenefits" :showUpgrade="showUpgrade"
+						:loading="loading" @click-benefit="onClickBenefit" @click-upgrade="onClickUpgrade" @click-renew="onClickRenew">
+						<template #background>
+							<view class="shop-demo__slot-bg">
+								<text class="shop-demo__slot-t">background 插槽：卡面底图位</text>
+							</view>
+						</template>
+						<template #extra>
+							<view class="shop-demo__slot" @tap="onSlotExtra">
+								<text class="shop-demo__slot-t">extra 插槽：卡号尾号 8866</text>
+							</view>
+						</template>
+					</cu-shop-member-card>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R11-1 演示页：member-card（默认 / 满级 / 权益 8 条 / 即将到期 / 空 / 错误零值 / 加载中 / 隐藏权益升级 / 无续费入口 / 插槽 / 暗黑 / 品牌色）。
+	// benefits 元素按 B11 裁定是 plain string；空 / 错误零值两档页内构造（台账 219：点号扁平 key 在 H5 与微信取不到）。
+	import CuShopMemberCard from '@/pages/shop-order/components/cu-shop-member-card/cu-shop-member-card.uvue'
+	import { mockMember } from '@/common/shop/examples/mock/index.uts'
+
+	const emptyMember: UTSJSONObject = {}
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const member = ref<UTSJSONObject>(mockMember())
+	const showBenefits = ref<boolean>(true)
+	const showUpgrade = ref<boolean>(true)
+	const loading = ref<boolean>(false)
+	const slotsOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		member.value = mockMember()
+		showBenefits.value = true
+		showUpgrade.value = true
+		loading.value = false
+		slotsOn.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认（黄金 3200 / 5000）'
+	}
+
+	function applyMaxLevel(): void {
+		resetAll()
+		const item = mockMember()
+		item.set('level', 'diamond')
+		item.set('name', '钻石会员')
+		item.set('growth', 20000)
+		item.set('nextGrowth', 0)
+		item.set('upgradeTip', '')
+		member.value = item
+		echoText.value = '档位：满级钻石（进度条与升级行都不出）'
+	}
+
+	function applyManyBenefits(): void {
+		resetAll()
+		const item = mockMember()
+		const list = item.getArray('benefits')! as Array<any>
+		list.push('专享客服')
+		list.push('线下体验课')
+		list.push('年度答谢礼')
+		list.push('机场贵宾厅')
+		item.set('benefits', list)
+		member.value = item
+		echoText.value = '档位：权益 8 条（前 6 条渲染，其余走「查看全部」）'
+	}
+
+	function applyExpiring(): void {
+		resetAll()
+		const item = mockMember()
+		item.set('expireAt', '2026-11-20T23:59:59+08:00')
+		member.value = item
+		echoText.value = '档位：即将到期（2026-11-20，出续费提示与续费按钮）'
+	}
+
+	function applyNoRenew(): void {
+		resetAll()
+		const item = mockMember()
+		item.set('renewText', '')
+		item.set('expireAt', '2026-11-20T23:59:59+08:00')
+		member.value = item
+		echoText.value = '档位：无续费入口（renewText 空串，只留提示行）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		member.value = emptyMember
+		echoText.value = '档位：空（零值对象，等级名回落「会员」）'
+	}
+
+	function applyError(): void {
+		resetAll()
+		const none: Array<string> = []
+		const item = mockMember()
+		item.set('level', '')
+		item.set('name', '')
+		item.set('growth', 0)
+		item.set('nextGrowth', 0)
+		item.set('benefits', none)
+		item.set('upgradeTip', '')
+		item.set('renewText', '')
+		item.set('expireAt', '')
+		member.value = item
+		echoText.value = '档位：错误零值（等级色走未知档）'
+	}
+
+	function applyLoading(): void {
+		resetAll()
+		loading.value = true
+		echoText.value = '档位：加载中'
+	}
+
+	function applyHidden(): void {
+		resetAll()
+		showBenefits.value = false
+		showUpgrade.value = false
+		echoText.value = '档位：隐藏权益与升级'
+	}
+
+	function applySlot(): void {
+		resetAll()
+		slotsOn.value = true
+		echoText.value = '档位：background / extra 插槽'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function onSlotExtra(): void {
+		echoText.value = 'extra 插槽：本页只占位'
+	}
+
+	function onClickBenefit(payload: UTSJSONObject): void {
+		echoText.value = 'click-benefit（' + payload.getString('benefit', '') + ' · index='
+			+ payload.getNumber('index', 0).toString() + '）'
+	}
+
+	function onClickUpgrade(): void {
+		echoText.value = 'click-upgrade'
+	}
+
+	function onClickRenew(): void {
+		echoText.value = 'click-renew'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__slot {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__slot-bg {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		height: 200rpx;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__slot-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

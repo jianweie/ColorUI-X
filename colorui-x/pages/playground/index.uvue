@@ -1,0 +1,1919 @@
+<template>
+	<!-- 本文件由 `node docs/04-测试与验收/实测记录/_playground_gen.mjs` 机械生成，请勿手改：改 props 表 → 重跑生成器。 -->
+	<!-- 生成时间 2026-11-12 08:55　数据源 docs/04-测试与验收/实测记录/_playground_options.tsv（1325 条 prop / 91 件） -->
+	<!-- 根节点必须是带 flex:1 的 scroll-view：试玩台一页最多 30+ 行控件，普通 view 根节点无法整页滚动（第 56 轮 P8 屏外点不到的成因，见 §13.4）；写法照 pages/base/cu-tag.uvue:2 -->
+	<scroll-view class="cu-page" style="flex: 1" direction="vertical">
+		<!-- 链路标识走页头 pill（与 demo 页同款），色带已退役（推进表 T6） -->
+		<view class="pg__head">
+			<text class="pg__title">{{ comp }}　{{ cnOf(comp) }}</text>
+			<view class="cux-pill"><text class="cux-pill__t">试玩</text></view>
+			<text class="pg__sub">{{ descOf(comp) }}</text>
+			<view class="pg__nav">
+				<view class="pg__navitem">
+					<cu-tag text="上一件" type="info" @click="step(-1)"></cu-tag>
+				</view>
+				<view class="pg__navitem">
+					<cu-tag :text="idxText" type="primary"></cu-tag>
+				</view>
+				<view class="pg__navitem">
+					<cu-tag text="下一件" type="info" @click="step(1)"></cu-tag>
+				</view>
+			</view>
+		</view>
+
+		<!-- 预览区：91 分支静态标签（探针 P1/P2 实测 <component :is="字符串名"> 在 App-Android 不渲） -->
+		<view class="cux-card">
+			<view class="cux-sec">
+				<view class="cux-sec__bar cux-sec__bar--blue"></view>
+				<text class="cux-sec__t">预览</text>
+			</view>
+			<view class="pg__stage">
+				<cu-action-sheet v-if="comp == 'cu-action-sheet'" v-bind="propsObj" @select="onEv('select')" @close="onEv('close')"></cu-action-sheet>
+				<cu-album v-if="comp == 'cu-album'" v-bind="propsObj"></cu-album>
+				<cu-alert v-if="comp == 'cu-alert'" v-bind="propsObj" @click="onEv('click')"></cu-alert>
+				<cu-avatar v-if="comp == 'cu-avatar'" v-bind="propsObj" @click="onEv('click')"></cu-avatar>
+				<cu-avatar-group v-if="comp == 'cu-avatar-group'" v-bind="propsObj"></cu-avatar-group>
+				<cu-back-top v-if="comp == 'cu-back-top'" v-bind="propsObj" @click="onEv('click')"></cu-back-top>
+				<cu-badge v-if="comp == 'cu-badge'" v-bind="propsObj"></cu-badge>
+				<cu-button v-if="comp == 'cu-button'" v-bind="propsObj" @click="onEv('click')" @getphonenumber="onEv('getphonenumber')" @getuserinfo="onEv('getuserinfo')" @error="onEv('error')" @opensetting="onEv('opensetting')" @launchapp="onEv('launchapp')" @agreeprivacyauthorization="onEv('agreeprivacyauthorization')"></cu-button>
+				<cu-calendar v-if="comp == 'cu-calendar'" v-bind="propsObj" @confirm="onEv('confirm')" @close="onEv('close')"></cu-calendar>
+				<cu-capsule v-if="comp == 'cu-capsule'" v-bind="propsObj"></cu-capsule>
+				<cu-card v-if="comp == 'cu-card'" v-bind="propsObj"></cu-card>
+				<cu-cascader v-if="comp == 'cu-cascader'" v-bind="propsObj" @change="onEv('change')" @confirm="onEv('confirm')" @cancel="onEv('cancel')"></cu-cascader>
+				<cu-cell v-if="comp == 'cu-cell'" v-bind="propsObj" @click="onEv('click')"></cu-cell>
+				<cu-cell-group v-if="comp == 'cu-cell-group'" v-bind="propsObj"></cu-cell-group>
+				<cu-chat v-if="comp == 'cu-chat'" v-bind="propsObj"></cu-chat>
+				<cu-checkbox v-if="comp == 'cu-checkbox'" v-bind="propsObj" @change="onEv('change')"></cu-checkbox>
+				<cu-checkbox-group v-if="comp == 'cu-checkbox-group'" v-bind="propsObj" @change="onEv('change')" @input="onEv('input')"></cu-checkbox-group>
+				<cu-code v-if="comp == 'cu-code'" v-bind="propsObj" @change="onEv('change')" @start="onEv('start')" @end="onEv('end')"></cu-code>
+				<cu-code-input v-if="comp == 'cu-code-input'" v-bind="propsObj" @change="onEv('change')" @input="onEv('input')" @finish="onEv('finish')"></cu-code-input>
+				<cu-collapse v-if="comp == 'cu-collapse'" v-bind="propsObj" @change="onEv('change')" @open="onEv('open')" @close="onEv('close')"></cu-collapse>
+				<cu-collapse-item v-if="comp == 'cu-collapse-item'" v-bind="propsObj" @change="onEv('change')"></cu-collapse-item>
+				<cu-column-notice v-if="comp == 'cu-column-notice'" v-bind="propsObj" @click="onEv('click')" @close="onEv('close')"></cu-column-notice>
+				<cu-count-down v-if="comp == 'cu-count-down'" v-bind="propsObj" @change="onEv('change')" @finish="onEv('finish')"></cu-count-down>
+				<cu-count-to v-if="comp == 'cu-count-to'" v-bind="propsObj" @end="onEv('end')"></cu-count-to>
+				<cu-custom v-if="comp == 'cu-custom'" v-bind="propsObj"></cu-custom>
+				<cu-datetime-picker v-if="comp == 'cu-datetime-picker'" v-bind="propsObj" @confirm="onEv('confirm')" @cancel="onEv('cancel')" @change="onEv('change')" @columnchange="onEv('columnchange')" @close="onEv('close')"></cu-datetime-picker>
+				<cu-divider v-if="comp == 'cu-divider'" v-bind="propsObj" @click="onEv('click')"></cu-divider>
+				<cu-dropdown v-if="comp == 'cu-dropdown'" v-bind="propsObj" @change="onEv('change')"></cu-dropdown>
+				<cu-dropdown-item v-if="comp == 'cu-dropdown-item'" v-bind="propsObj" @click="onEv('click')" @change="onEv('change')" @close="onEv('close')"></cu-dropdown-item>
+				<cu-empty v-if="comp == 'cu-empty'" v-bind="propsObj"></cu-empty>
+				<cu-form v-if="comp == 'cu-form'" v-bind="propsObj"></cu-form>
+				<cu-form-item v-if="comp == 'cu-form-item'" v-bind="propsObj" @click="onEv('click')"></cu-form-item>
+				<cu-gap v-if="comp == 'cu-gap'" v-bind="propsObj"></cu-gap>
+				<cu-grid v-if="comp == 'cu-grid'" v-bind="propsObj" @click="onEv('click')"></cu-grid>
+				<cu-grid-item v-if="comp == 'cu-grid-item'" v-bind="propsObj" @click="onEv('click')"></cu-grid-item>
+				<cu-icon v-if="comp == 'cu-icon'" v-bind="propsObj"></cu-icon>
+				<cu-image v-if="comp == 'cu-image'" v-bind="propsObj" @click="onEv('click')" @error="onEv('error')" @load="onEv('load')"></cu-image>
+				<cu-index-anchor v-if="comp == 'cu-index-anchor'" v-bind="propsObj"></cu-index-anchor>
+				<cu-index-item v-if="comp == 'cu-index-item'" v-bind="propsObj"></cu-index-item>
+				<cu-index-list v-if="comp == 'cu-index-list'" v-bind="propsObj"></cu-index-list>
+				<cu-input v-if="comp == 'cu-input'" v-bind="propsObj" @input="onEv('input')" @change="onEv('change')" @blur="onEv('blur')" @focus="onEv('focus')" @confirm="onEv('confirm')" @clear="onEv('clear')" @keyboardheightchange="onEv('keyboardheightchange')"></cu-input>
+				<cu-line v-if="comp == 'cu-line'" v-bind="propsObj"></cu-line>
+				<cu-link v-if="comp == 'cu-link'" v-bind="propsObj" @click="onEv('click')"></cu-link>
+				<cu-list v-if="comp == 'cu-list'" v-bind="propsObj" @scroll="onEv('scroll')" @scrolltolower="onEv('scrolltolower')" @scrolltoupper="onEv('scrolltoupper')"></cu-list>
+				<cu-list-item v-if="comp == 'cu-list-item'" v-bind="propsObj"></cu-list-item>
+				<cu-loading-icon v-if="comp == 'cu-loading-icon'" v-bind="propsObj"></cu-loading-icon>
+				<cu-loading-page v-if="comp == 'cu-loading-page'" v-bind="propsObj"></cu-loading-page>
+				<cu-modal v-if="comp == 'cu-modal'" v-bind="propsObj" @confirm="onEv('confirm')" @cancel="onEv('cancel')" @close="onEv('close')"></cu-modal>
+				<cu-navbar v-if="comp == 'cu-navbar'" v-bind="propsObj"></cu-navbar>
+				<cu-no-network v-if="comp == 'cu-no-network'" v-bind="propsObj" @retry="onEv('retry')" @connected="onEv('connected')" @disconnected="onEv('disconnected')"></cu-no-network>
+				<cu-notice-bar v-if="comp == 'cu-notice-bar'" v-bind="propsObj" @click="onEv('click')" @close="onEv('close')"></cu-notice-bar>
+				<cu-notify v-if="comp == 'cu-notify'" v-bind="propsObj" @close="onEv('close')"></cu-notify>
+				<cu-number-box v-if="comp == 'cu-number-box'" v-bind="propsObj" @change="onEv('change')" @input="onEv('input')" @blur="onEv('blur')" @focus="onEv('focus')" @overlimit="onEv('overlimit')" @minus="onEv('minus')" @plus="onEv('plus')"></cu-number-box>
+				<cu-number-keyboard v-if="comp == 'cu-number-keyboard'" v-bind="propsObj" @change="onEv('change')" @backspace="onEv('backspace')"></cu-number-keyboard>
+				<cu-overlay v-if="comp == 'cu-overlay'" v-bind="propsObj" @click="onEv('click')"></cu-overlay>
+				<cu-parse v-if="comp == 'cu-parse'" v-bind="propsObj" @tap="onEv('tap')"></cu-parse>
+				<cu-picker v-if="comp == 'cu-picker'" v-bind="propsObj" @change="onEv('change')" @confirm="onEv('confirm')" @cancel="onEv('cancel')" @close="onEv('close')" @columnchange="onEv('columnchange')"></cu-picker>
+				<cu-popup v-if="comp == 'cu-popup'" v-bind="propsObj" @open="onEv('open')" @close="onEv('close')" @click="onEv('click')"></cu-popup>
+				<cu-progress v-if="comp == 'cu-progress'" v-bind="propsObj"></cu-progress>
+				<cu-radio v-if="comp == 'cu-radio'" v-bind="propsObj" @change="onEv('change')"></cu-radio>
+				<cu-radio-group v-if="comp == 'cu-radio-group'" v-bind="propsObj" @change="onEv('change')" @input="onEv('input')"></cu-radio-group>
+				<cu-rate v-if="comp == 'cu-rate'" v-bind="propsObj" @change="onEv('change')"></cu-rate>
+				<cu-read-more v-if="comp == 'cu-read-more'" v-bind="propsObj" @open="onEv('open')" @close="onEv('close')"></cu-read-more>
+				<cu-row-notice v-if="comp == 'cu-row-notice'" v-bind="propsObj" @click="onEv('click')" @close="onEv('close')"></cu-row-notice>
+				<cu-scroll-list v-if="comp == 'cu-scroll-list'" v-bind="propsObj" @left="onEv('left')" @right="onEv('right')"></cu-scroll-list>
+				<cu-search v-if="comp == 'cu-search'" v-bind="propsObj" @change="onEv('change')" @input="onEv('input')" @focus="onEv('focus')" @blur="onEv('blur')" @clear="onEv('clear')" @action="onEv('action')" @click="onEv('click')"></cu-search>
+				<cu-skeleton v-if="comp == 'cu-skeleton'" v-bind="propsObj"></cu-skeleton>
+				<cu-slider v-if="comp == 'cu-slider'" v-bind="propsObj" @changing="onEv('changing')" @change="onEv('change')"></cu-slider>
+				<cu-steps v-if="comp == 'cu-steps'" v-bind="propsObj"></cu-steps>
+				<cu-steps-item v-if="comp == 'cu-steps-item'" v-bind="propsObj"></cu-steps-item>
+				<cu-sticky v-if="comp == 'cu-sticky'" v-bind="propsObj"></cu-sticky>
+				<cu-subsection v-if="comp == 'cu-subsection'" v-bind="propsObj" @change="onEv('change')"></cu-subsection>
+				<cu-swipe-action v-if="comp == 'cu-swipe-action'" v-bind="propsObj"></cu-swipe-action>
+				<cu-swipe-action-item v-if="comp == 'cu-swipe-action-item'" v-bind="propsObj" @click="onEv('click')" @open="onEv('open')" @close="onEv('close')"></cu-swipe-action-item>
+				<cu-swiper v-if="comp == 'cu-swiper'" v-bind="propsObj" @change="onEv('change')" @click="onEv('click')"></cu-swiper>
+				<cu-swiper-indicator v-if="comp == 'cu-swiper-indicator'" v-bind="propsObj"></cu-swiper-indicator>
+				<cu-switch v-if="comp == 'cu-switch'" v-bind="propsObj" @change="onEv('change')" @input="onEv('input')"></cu-switch>
+				<cu-tabbar v-if="comp == 'cu-tabbar'" v-bind="propsObj" @change="onEv('change')"></cu-tabbar>
+				<cu-tabbar-item v-if="comp == 'cu-tabbar-item'" v-bind="propsObj" @click="onEv('click')"></cu-tabbar-item>
+				<cu-tabs v-if="comp == 'cu-tabs'" v-bind="propsObj" @click="onEv('click')" @change="onEv('change')"></cu-tabs>
+				<cu-tabs-item v-if="comp == 'cu-tabs-item'" v-bind="propsObj"></cu-tabs-item>
+				<cu-tag v-if="comp == 'cu-tag'" v-bind="propsObj" @click="onEv('click')" @close="onEv('close')"></cu-tag>
+				<cu-text v-if="comp == 'cu-text'" v-bind="propsObj" @click="onEv('click')"></cu-text>
+				<cu-textarea v-if="comp == 'cu-textarea'" v-bind="propsObj" @input="onEv('input')" @change="onEv('change')" @blur="onEv('blur')" @focus="onEv('focus')" @confirm="onEv('confirm')" @linechange="onEv('linechange')" @keyboardheightchange="onEv('keyboardheightchange')"></cu-textarea>
+				<cu-timeline v-if="comp == 'cu-timeline'" v-bind="propsObj"></cu-timeline>
+				<cu-timeline-item v-if="comp == 'cu-timeline-item'" v-bind="propsObj"></cu-timeline-item>
+				<cu-toast v-if="comp == 'cu-toast'" v-bind="propsObj" @close="onEv('close')"></cu-toast>
+				<cu-toolbar v-if="comp == 'cu-toolbar'" v-bind="propsObj" @cancel="onEv('cancel')" @confirm="onEv('confirm')"></cu-toolbar>
+				<cu-tooltip v-if="comp == 'cu-tooltip'" v-bind="propsObj" @click="onEv('click')"></cu-tooltip>
+				<cu-transition v-if="comp == 'cu-transition'" v-bind="propsObj" @click="onEv('click')"></cu-transition>
+				<cu-upload v-if="comp == 'cu-upload'" v-bind="propsObj" @delete="onEv('delete')" @oversize="onEv('oversize')" @retry="onEv('retry')"></cu-upload>
+			</view>
+		</view>
+
+		<!-- 控件区：通用 v-for（探针 P6/P7/P8 实测「字段表驱动 + $event + 整包替换」三件成立）；按控件档分卡，档见 groupOf -->
+		<view class="pg__tools">
+			<text class="pg__sec">props 控件（{{ fields.length }} 条）</text>
+			<view class="pg__navitem">
+				<cu-tag text="注入预置" type="success" @click="applyAllPresets()"></cu-tag>
+			</view>
+			<view class="pg__navitem">
+				<cu-tag text="全部回默认" type="warning" @click="resetAll()"></cu-tag>
+			</view>
+		</view>
+		<view v-for="(grp, gi) in groups" :key="grp.kind" class="cux-card">
+			<view class="cux-sec">
+				<view class="cux-sec__bar cux-sec__bar--blue"></view>
+				<text class="cux-sec__t">{{ grp.title }}（{{ grp.items.length }} 条）</text>
+			</view>
+			<view class="pg__rows">
+				<view v-for="(f, i) in grp.items" :key="i" class="pg__row">
+					<text class="pg__key">{{ f.name }}</text>
+					<text class="pg__kind">{{ f.kind }} = {{ showVal(f) }}</text>
+					<cu-switch v-if="f.kind == 'bool'" :value="boolOf(f)" :asyncChange="true" @change="flipBool(f)"></cu-switch>
+					<cu-input v-if="f.kind == 'str'" :value="strOf(f)" @change="onText(f, $event)"></cu-input>
+					<cu-input v-if="f.kind == 'num'" type="number" :value="strOf(f)" @change="onNum(f, $event)"></cu-input>
+					<cu-subsection v-if="f.kind == 'enum'" :list="f.values" :current="curIdx(f)" @change="onEnum(f, $event)"></cu-subsection>
+					<cu-button v-if="f.preset != ''" :text="'应用 ' + f.name + ' 预设'" type="primary" @click="applyPreset(f)"></cu-button>
+					<cu-button v-if="f.preset != ''" text="该键回默认" type="info" @click="dropKey(f)"></cu-button>
+				</view>
+			</view>
+		</view>
+
+		<view class="pg__echo">
+			<text class="pg__sec">事件回显</text>
+			<text>{{ echo }}</text>
+			<text class="pg__muted">已改的 props：{{ keysText }}</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// 控件类型与写回姿势全部照探针结论办（本文件头注有指路）。
+	class PgField {
+		name: string = ''
+		kind: string = ''
+		ds: string = ''
+		dn: number = 0
+		db: boolean = false
+		values: string[] = []
+		preset: string = ''
+	}
+
+	class PgGroup {
+		title: string = ''
+		kind: string = ''
+		items: PgField[] = []
+	}
+
+	const comps: string[] = ['cu-action-sheet', 'cu-album', 'cu-alert', 'cu-avatar', 'cu-avatar-group', 'cu-back-top', 'cu-badge', 'cu-button', 'cu-calendar', 'cu-capsule', 'cu-card', 'cu-cascader', 'cu-cell', 'cu-cell-group', 'cu-chat', 'cu-checkbox', 'cu-checkbox-group', 'cu-code', 'cu-code-input', 'cu-collapse', 'cu-collapse-item', 'cu-column-notice', 'cu-count-down', 'cu-count-to', 'cu-custom', 'cu-datetime-picker', 'cu-divider', 'cu-dropdown', 'cu-dropdown-item', 'cu-empty', 'cu-form', 'cu-form-item', 'cu-gap', 'cu-grid', 'cu-grid-item', 'cu-icon', 'cu-image', 'cu-index-anchor', 'cu-index-item', 'cu-index-list', 'cu-input', 'cu-line', 'cu-link', 'cu-list', 'cu-list-item', 'cu-loading-icon', 'cu-loading-page', 'cu-modal', 'cu-navbar', 'cu-no-network', 'cu-notice-bar', 'cu-notify', 'cu-number-box', 'cu-number-keyboard', 'cu-overlay', 'cu-parse', 'cu-picker', 'cu-popup', 'cu-progress', 'cu-radio', 'cu-radio-group', 'cu-rate', 'cu-read-more', 'cu-row-notice', 'cu-scroll-list', 'cu-search', 'cu-skeleton', 'cu-slider', 'cu-steps', 'cu-steps-item', 'cu-sticky', 'cu-subsection', 'cu-swipe-action', 'cu-swipe-action-item', 'cu-swiper', 'cu-swiper-indicator', 'cu-switch', 'cu-tabbar', 'cu-tabbar-item', 'cu-tabs', 'cu-tabs-item', 'cu-tag', 'cu-text', 'cu-textarea', 'cu-timeline', 'cu-timeline-item', 'cu-toast', 'cu-toolbar', 'cu-tooltip', 'cu-transition', 'cu-upload']
+	const namesCn: UTSJSONObject = { 'cu-action-sheet': '动作面板', 'cu-action-sheet__desc': '底部滑出的操作列表，带标题与取消项', 'cu-album': '相册', 'cu-album__desc': '九宫格图片聚合，超出折叠', 'cu-alert': '警告条', 'cu-alert__desc': '页面内常驻提示条，可关闭', 'cu-avatar': '头像', 'cu-avatar__desc': '图片或文字头像，可加角标', 'cu-avatar-group': '头像组', 'cu-avatar-group__desc': '多头像叠放与 +N 计数', 'cu-back-top': '回到顶部', 'cu-back-top__desc': '滚过阈值后出现的回顶按钮', 'cu-badge': '徽标', 'cu-badge__desc': '数字与小红点角标', 'cu-button': '按钮', 'cu-button__desc': '5 档类型 × 4 档尺寸 × 2 档形状', 'cu-calendar': '日历', 'cu-calendar__desc': '月历面板，单日/多日/区间三档选择，可显示农历与自定义标记', 'cu-capsule': '胶囊条', 'cu-capsule__desc': '双色胶囊标签，左文本右数值', 'cu-card': '卡片', 'cu-card__desc': '带标题、副标题与脚注的内容卡', 'cu-cascader': '级联选择器', 'cu-cascader__desc': '底部弹出的多级联动选择面板，带层级标签条、双列选项与取消确定', 'cu-cell': '单元格', 'cu-cell__desc': '左标题右值，可跳转可点击的列表行', 'cu-cell-group': '单元格组', 'cu-cell-group__desc': '带标题与分隔线的列表容器', 'cu-chat': '聊天', 'cu-chat__desc': '消息气泡与快捷操作区', 'cu-checkbox': '复选框', 'cu-checkbox__desc': '勾选单个选项，支持形状与禁用', 'cu-checkbox-group': '复选组', 'cu-checkbox-group__desc': '多选中管理与上限', 'cu-code': '验证码倒计时', 'cu-code__desc': '获取验证码按钮加倒计时，点击后 N 秒不可点并显示剩余秒数', 'cu-code-input': '验证码输入', 'cu-code-input__desc': '分格验证码输入框', 'cu-collapse': '折叠面板', 'cu-collapse__desc': '手风琴与多选展开容器', 'cu-collapse-item': '折叠项', 'cu-collapse-item__desc': '折叠面板里的单个可展开条目', 'cu-column-notice': '纵向公告', 'cu-column-notice__desc': '上下翻行的公告条', 'cu-count-down': '倒计时', 'cu-count-down__desc': '到点回调的倒计时显示', 'cu-count-to': '数字滚动', 'cu-count-to__desc': '起止数值的递增动画', 'cu-custom': '自定义导航容器', 'cu-custom__desc': '状态栏与胶囊区的高度占位', 'cu-datetime-picker': '日期时间选择器', 'cu-datetime-picker__desc': '基于滚轮的日期时间选择，支持年/年月/年月日/时/分五种模式与范围限制', 'cu-divider': '分割线', 'cu-divider__desc': '水平线与带文字分割线', 'cu-dropdown': '下拉菜单', 'cu-dropdown__desc': '页面顶部筛选条，点标题展开面板选项，列表页多条件筛选的标准形态', 'cu-dropdown-item': '下拉菜单项', 'cu-dropdown-item__desc': '下拉菜单的单条标题与展开面板，必须嵌在 cu-dropdown 里', 'cu-empty': '空缺页', 'cu-empty__desc': '图标加文案的空状态占位', 'cu-form': '表单', 'cu-form__desc': '表单容器与提交入口', 'cu-form-item': '表单项', 'cu-form-item__desc': '带标签与内容槽的表单行', 'cu-gap': '间隔', 'cu-gap__desc': '留白占位块，可做安全区', 'cu-grid': '宫格', 'cu-grid__desc': '多列图标入口网格', 'cu-grid-item': '宫格项', 'cu-grid-item__desc': '宫格里的单个入口', 'cu-icon': '图标', 'cu-icon__desc': '字体图标类名外壳，字形需自备', 'cu-image': '图片', 'cu-image__desc': '带形状、加载中与错误占位', 'cu-index-anchor': '索引锚', 'cu-index-anchor__desc': '索引列表的分组标题行', 'cu-index-item': '索引项', 'cu-index-item__desc': '索引列表的单个分组', 'cu-index-list': '索引列表', 'cu-index-list__desc': '右侧字母索引跳转的列表', 'cu-input': '输入框', 'cu-input__desc': '单行输入，含前后图标与计数', 'cu-line': '线条', 'cu-line__desc': '细分割线，1rpx 与 2rpx 两档', 'cu-link': '链接', 'cu-link__desc': '文本链接，可带颜色与下划线', 'cu-list': '列表', 'cu-list__desc': '带边框与分组的列表容器', 'cu-list-item': '列表项', 'cu-list-item__desc': '列表内单行，含滑动操作槽', 'cu-loading-icon': '加载图标', 'cu-loading-icon__desc': '转圈指示器，多档模式', 'cu-loading-page': '加载页', 'cu-loading-page__desc': '整屏遮罩加载', 'cu-modal': '对话框', 'cu-modal__desc': '居中弹窗，含标题内容与按钮', 'cu-navbar': '导航栏', 'cu-navbar__desc': '顶部标题栏与左右插槽', 'cu-no-network': '无网络提示', 'cu-no-network__desc': '断网时的占位提示', 'cu-notice-bar': '通知栏', 'cu-notice-bar__desc': '横向滚动的公告条', 'cu-notify': '通知', 'cu-notify__desc': '顶部滑出的消息通知', 'cu-number-box': '步进器', 'cu-number-box__desc': '减号、数字框、加号三段数量选择器，支持长按', 'cu-number-keyboard': '数字键盘', 'cu-number-keyboard__desc': '四列等宽数字与符号键盘，退格支持长按连删连增、小数位与异步变更', 'cu-overlay': '遮罩层', 'cu-overlay__desc': '全屏半透明遮罩', 'cu-parse': '富文本解析', 'cu-parse__desc': 'HTML 字符串渲染', 'cu-picker': '滚轮选择器', 'cu-picker__desc': '底部弹出的多列滚轮选择器，支持单列、多列独立、多列联动三种数据形态', 'cu-popup': '弹出层', 'cu-popup__desc': '五向滑出面板', 'cu-progress': '进度条', 'cu-progress__desc': '线性进度与颜色档', 'cu-radio': '单选框', 'cu-radio__desc': '圆形或勾形单选', 'cu-radio-group': '单选组', 'cu-radio-group__desc': '互斥选中管理', 'cu-rate': '评分', 'cu-rate__desc': '星形评分，支持半星、只读、禁用与拖动评分', 'cu-read-more': '展开全文', 'cu-read-more__desc': '折叠文本与展开按钮', 'cu-row-notice': '横向公告', 'cu-row-notice__desc': '单行水平滚动公告', 'cu-scroll-list': '横滑列表', 'cu-scroll-list__desc': '可横向滑动的列表容器', 'cu-search': '搜索框', 'cu-search__desc': '带搜索图标、清除按钮与右侧动作按钮的搜索输入框', 'cu-skeleton': '骨架屏', 'cu-skeleton__desc': '加载占位栅格', 'cu-slider': '滑动条', 'cu-slider__desc': '单值滑动条，支持步长、禁用与实时值显示', 'cu-steps': '步骤条', 'cu-steps__desc': '横向流程节点条', 'cu-steps-item': '步骤项', 'cu-steps-item__desc': '流程里的单个节点', 'cu-sticky': '吸顶容器', 'cu-sticky__desc': 'App 端 sticky 不生效，退为静态容器', 'cu-subsection': '分段器', 'cu-subsection__desc': '二到多段的单选切换条', 'cu-swipe-action': '滑动操作', 'cu-swipe-action__desc': '滑删列表容器，同组互斥', 'cu-swipe-action-item': '滑动项', 'cu-swipe-action-item__desc': '左滑露出操作按钮的单行', 'cu-swiper': '轮播', 'cu-swiper__desc': '图片轮播，含卡片档与 full 铺满档', 'cu-swiper-indicator': '轮播指示器', 'cu-swiper-indicator__desc': '点、条、数字三态指示', 'cu-switch': '开关', 'cu-switch__desc': '开关切换，支持异步改值', 'cu-tabbar': '标签栏', 'cu-tabbar__desc': '底部固定导航栏', 'cu-tabbar-item': '标签栏项', 'cu-tabbar-item__desc': '底部栏的单个 tab', 'cu-tabs': '标签页', 'cu-tabs__desc': '顶部页签与滑动指示条', 'cu-tabs-item': '标签项', 'cu-tabs-item__desc': '页签的内容面板', 'cu-tag': '标签', 'cu-tag__desc': '实心与镂空标签，可关闭', 'cu-text': '文本', 'cu-text__desc': '基础文本节点，带颜色字号档', 'cu-textarea': '文本域', 'cu-textarea__desc': '多行输入与自动高度', 'cu-timeline': '时间轴', 'cu-timeline__desc': '垂直时间线容器', 'cu-timeline-item': '时间轴项', 'cu-timeline-item__desc': '时间线上的单个节点', 'cu-toast': '轻提示', 'cu-toast__desc': '居中浮层提示', 'cu-toolbar': '弹层工具条', 'cu-toolbar__desc': '底部弹层顶部的取消—标题—确认三段条，picker 族公共附属件', 'cu-tooltip': '文字提示', 'cu-tooltip__desc': '长按冒出的气泡提示', 'cu-transition': '过渡', 'cu-transition__desc': '进出场动画包裹层', 'cu-upload': '图片上传', 'cu-upload__desc': '图片选择、预览、删除与上传状态展示的九宫格组件' }
+
+	function cnOf(n: string): string { const v = namesCn.getString(n); return v == null ? '' : v }
+	function descOf(n: string): string { const v = namesCn.getString(n + '__desc'); return v == null ? '' : v }
+
+	// props 表：一行一 prop，控件档由 _playground_options.tsv 的 kind 列决定
+	function mkS(nm: string, d: string): PgField { const f = new PgField(); f.name = nm; f.kind = 'str'; f.ds = d; return f }
+	function mkN(nm: string, d: number): PgField { const f = new PgField(); f.name = nm; f.kind = 'num'; f.dn = d; f.ds = '' + d; return f }
+	function mkB(nm: string, d: boolean): PgField { const f = new PgField(); f.name = nm; f.kind = 'bool'; f.db = d; return f }
+	function mkE(nm: string, d: string, vs: string[]): PgField { const f = new PgField(); f.name = nm; f.kind = 'enum'; f.ds = d; f.values = vs; return f }
+	function mkD(nm: string, kd: string, ps: string): PgField { const f = new PgField(); f.name = nm; f.kind = kd; f.preset = ps; return f }
+
+	// 预设表：字面量整段抄自该组件 demo 页里已渲过的数据（出处见 _playground_options.tsv 第 8 列），不新造数据
+	function presetOf(key: string): any | null {
+		if (key == 'cu-avatar.customStyle') { return { 'margin-left': '20rpx' } }
+		if (key == 'cu-avatar-group.urls') { return ['/static/logo.png', '/static/logo.png', '/static/logo.png'] }
+		if (key == 'cu-avatar-group.customStyle') { return { 'padding': '10rpx' } }
+		if (key == 'cu-back-top.iconStyle') { return { 'fontSize': '38rpx', 'color': 'grey' } }
+		if (key == 'cu-back-top.customStyle') { return { 'padding': '20rpx' } }
+		if (key == 'cu-badge.customStyle') { return { 'margin-left': '20rpx' } }
+		if (key == 'cu-cascader.customStyle') { return { paddingTop: '16rpx' } }
+		if (key == 'cu-cell.iconStyle') { return { 'padding-left': '40px', 'background-color': '#f5f5f5' } }
+		if (key == 'cu-cell.rightIconStyle') { return { 'padding-left': '40px', 'background-color': '#f5f5f5' } }
+		if (key == 'cu-cell.titleStyle') { return { 'padding-left': '40px', 'background-color': '#f5f5f5' } }
+		if (key == 'cu-cell.customStyle') { return { 'padding-left': '40px', 'background-color': '#f5f5f5' } }
+		if (key == 'cu-cell-group.customStyle') { return { 'padding-left': '40px', 'background-color': '#f5f5f5' } }
+		if (key == 'cu-collapse.customStyle') { return { 'padding-top': '10rpx', 'padding-bottom': '10rpx' } }
+		if (key == 'cu-collapse-item.customStyle') { return { 'padding-left': '20rpx', 'background-color': '#f5f5f5' } }
+		if (key == 'cu-column-notice.text') { return ['第一条轮播内容', '第二条轮播内容', '第三条轮播内容'] }
+		if (key == 'cu-column-notice.customStyle') { return { 'padding': '10rpx' } }
+		if (key == 'cu-count-down.customStyle') { return { 'padding-left': '20rpx' } }
+		if (key == 'cu-datetime-picker.filter') { return { 'probe': 'filter 声明未消费' } }
+		if (key == 'cu-datetime-picker.formatter') { return { 'probe': 'formatter 声明未消费' } }
+		if (key == 'cu-datetime-picker.defaultIndex') { return [0, 0, 0] }
+		if (key == 'cu-dropdown-item.options') { return [ { label: '综合推荐', value: 'recommend' }, { label: '销量优先', value: 'sales' }, { label: '上新优先', value: 'newest' } ] }
+		if (key == 'cu-empty.customStyle') { return { 'background-color': 'transparent' } }
+		if (key == 'cu-form.model') { return { nickname: '' } }
+		if (key == 'cu-form.rules') { return { nickname: [{ required: true, message: '请输入昵称', trigger: ['blur', 'change'] }] } }
+		if (key == 'cu-form.labelStyle') { return { 'font-size': '30rpx' } }
+		if (key == 'cu-form.customStyle') { return { 'margin-top': '30rpx', 'margin-bottom': '30rpx' } }
+		if (key == 'cu-form-item.customStyle') { return { 'margin-top': '20rpx', 'margin-bottom': '20rpx' } }
+		if (key == 'cu-grid.customStyle') { return { 'padding': '20rpx' } }
+		if (key == 'cu-grid-item.customStyle') { return { 'padding': '20rpx' } }
+		if (key == 'cu-image.customStyle') { return { 'margin-top': '20rpx' } }
+		if (key == 'cu-index-anchor.customStyle') { return { 'margin-top': '20rpx', 'margin-bottom': '20rpx' } }
+		if (key == 'cu-index-item.customStyle') { return { 'margin-top': '20rpx', 'margin-bottom': '20rpx' } }
+		if (key == 'cu-index-list.indexList') { return ['热门', '常', 'AB'] }
+		if (key == 'cu-index-list.customStyle') { return { 'padding-top': '20rpx', 'padding-bottom': '20rpx' } }
+		if (key == 'cu-input.customStyle') { return { 'margin-top': '20rpx', 'margin-bottom': '20rpx' } }
+		if (key == 'cu-link.customStyle') { return { 'margin-bottom': '20rpx' } }
+		if (key == 'cu-list.customStyle') { return { 'height': '300rpx', 'flex-grow': '0', 'flex-shrink': '0', 'flex-basis': 'auto' } }
+		if (key == 'cu-list-item.customStyle') { return { 'background-color': '#e7ebed' } }
+		if (key == 'cu-loading-page.customStyle') { return { paddingBottom: '40rpx' } }
+		if (key == 'cu-notice-bar.text') { return ['这是一条横向通知，跑马灯未实现所以是静态整行文本'] }
+		if (key == 'cu-notice-bar.customStyle') { return { 'marginTop': '10rpx' } }
+		if (key == 'cu-number-box.customStyle') { return { 'margin-top': '20rpx', 'margin-bottom': '20rpx' } }
+		if (key == 'cu-number-keyboard.customStyle') { return { paddingTop: '16rpx' } }
+		if (key == 'cu-picker.defaultIndex') { return [2] }
+		if (key == 'cu-picker.customStyle') { return { paddingTop: '12rpx' } }
+		if (key == 'cu-rate.customStyle') { return { 'margin': '10rpx', 'backgroundColor': 'gray' } }
+		if (key == 'cu-row-notice.customStyle') { return { 'padding': '10rpx' } }
+		if (key == 'cu-scroll-list.indicatorStyle') { return { 'margin-top': '10rpx' } }
+		if (key == 'cu-scroll-list.customStyle') { return { 'padding-bottom': '0rpx' } }
+		if (key == 'cu-search.actionStyle') { return { 'color': 'green' } }
+		if (key == 'cu-search.inputStyle') { return { 'color': 'red' } }
+		if (key == 'cu-skeleton.customStyle') { return { 'padding': '10rpx' } }
+		if (key == 'cu-slider.customStyle') { return { 'margin-top': '20rpx', 'margin-bottom': '20rpx', 'padding': '10rpx' } }
+		if (key == 'cu-steps.customStyle') { return { 'padding': '20rpx' } }
+		if (key == 'cu-steps-item.customStyle') { return { 'margin': '10rpx' } }
+		if (key == 'cu-sticky.customStyle') { return { 'padding-left': '20rpx', 'padding-right': '20rpx' } }
+		if (key == 'cu-subsection.list') { return ['流沙河', '白信操', '羽尊梦'] }
+		if (key == 'cu-subsection.customStyle') { return { 'margin-bottom': '20rpx' } }
+		if (key == 'cu-swipe-action-item.options') { return [ { text: '取消' }, { text: '删除' } ] }
+		if (key == 'cu-swipe-action-item.customStyle') { return { marginBottom: '10rpx' } }
+		if (key == 'cu-swiper.list') { return ['/static/logo.png', '/static/logo.png', '/static/logo.png'] }
+		if (key == 'cu-tabs.list') { return [ { name: '推荐' }, { name: '热点' }, { name: '科技' }, { name: '财经' }, { name: '体育' }, { name: '娱乐' }, { name: '时尚' }, { name: '健康' }, { name: '教育' }, { name: '旅游' }, { name: '汽车' }, { name: '美食' } ] }
+		if (key == 'cu-textarea.customStyle') { return { 'margin-top': '20rpx', 'margin-bottom': '20rpx' } }
+		return null
+	}
+
+	function fieldsOf(n: string): PgField[] {
+		const out: PgField[] = []
+		if (n == 'cu-action-sheet') {
+			out.push(mkB('show', false))
+			out.push(mkS('title', ''))
+			out.push(mkS('description', ''))
+			out.push(mkD('actions', 'arr', ''))
+			out.push(mkS('cancelText', ''))
+			out.push(mkB('closeOnClickAction', true))
+			out.push(mkB('safeAreaInsetBottom', true))
+			out.push(mkS('openType', ''))
+			out.push(mkB('closeOnClickOverlay', true))
+			out.push(mkS('round', '0'))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-album') {
+			out.push(mkD('urls', 'arr', ''))
+			out.push(mkS('keyName', ''))
+			out.push(mkN('singleSize', 180))
+			out.push(mkN('multipleSize', 70))
+			out.push(mkN('space', 6))
+			out.push(mkS('singleMode', 'scaleToFill'))
+			out.push(mkS('multipleMode', 'aspectFill'))
+			out.push(mkN('maxCount', 9))
+			out.push(mkB('previewFullImage', true))
+			out.push(mkN('rowCount', 3))
+			out.push(mkB('showMore', true))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-alert') {
+			out.push(mkE('title', '', ['这是一条默认档提示', 'primary', 'success', 'warning', 'error', 'info', 'primary dark', 'success dark', 'warning dark', 'error dark', 'info dark', '带辅助文字', '居中排版', 'success 图标', 'info 图标（dark）', 'fontSize 12', 'fontSize 14（默认）', 'fontSize 18', '这是一条用于观察提示条换行的超长标题，超长标题继续重复以撑满整行并触发换行', '可关闭：点右侧叉号', '可关闭 + 图标 + 居中', 'customClass 大圆角']))
+			out.push(mkS('type', 'warning'))
+			out.push(mkE('description', '', ['辅助文字颜色比标题浅一档、字号同由 fontSize 决定。', 'center 为真时标题与辅助文字都居中。', '超长辅助文字：重复第三轮以观察关闭图标是否压住文字、内容区右内距是否如实留出、以及文字会不会被容器裁切。', '关闭按钮是 position: absolute 的浮层，App 端绝对定位未实测 ⇒ 真机验证项。']))
+			out.push(mkB('closable', false))
+			out.push(mkB('showIcon', false))
+			out.push(mkE('effect', 'light', ['light', 'dark']))
+			out.push(mkB('center', false))
+			out.push(mkN('fontSize', 14))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-avatar') {
+			out.push(mkS('src', ''))
+			out.push(mkS('shape', 'circle'))
+			out.push(mkN('size', 40))
+			out.push(mkE('mode', 'scaleToFill', ['aspectFit', 'widthFix']))
+			out.push(mkE('text', '', ['A', '张三', '超长文字用来观察是否溢出容器', 'B', 'C', 'D']))
+			out.push(mkE('bgColor', '#c0c4cc', ['#0081ff', '#e03997']))
+			out.push(mkS('color', '#ffffff'))
+			out.push(mkN('fontSize', 18))
+			out.push(mkE('icon', '', ['cuIcon-my', 'cuIcon-pic', 'cuIcon-favorfill', 'notInWhitelistIcon']))
+			out.push(mkB('mpAvatar', false))
+			out.push(mkB('randomBgColor', false))
+			out.push(mkS('defaultUrl', ''))
+			out.push(mkS('colorIndex', ''))
+			out.push(mkS('name', ''))
+			out.push(mkD('customStyle', 'obj', 'cu-avatar.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-avatar-group') {
+			out.push(mkD('urls', 'arr', 'cu-avatar-group.urls'))
+			out.push(mkN('maxCount', 5))
+			out.push(mkE('shape', 'circle', ['circle', 'square']))
+			out.push(mkS('mode', 'scaleToFill'))
+			out.push(mkB('showMore', true))
+			out.push(mkN('size', 40))
+			out.push(mkS('keyName', ''))
+			out.push(mkN('gap', 0.5))
+			out.push(mkN('extraValue', 0))
+			out.push(mkD('customStyle', 'obj', 'cu-avatar-group.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-back-top') {
+			out.push(mkE('mode', 'circle', ['circle', 'square']))
+			out.push(mkS('icon', 'cuIcon-top'))
+			out.push(mkE('text', '', ['圆', '方', '非法', '无图标', '顶部', '回到顶部超长超长超长文案观察宽度撑破', '贴角', '高位', '负边', '永不出现']))
+			out.push(mkN('duration', 100))
+			out.push(mkN('scrollTop', 0))
+			out.push(mkN('top', 400))
+			out.push(mkN('bottom', 100))
+			out.push(mkN('right', 20))
+			out.push(mkN('zIndex', 9))
+			out.push(mkD('iconStyle', 'obj', 'cu-back-top.iconStyle'))
+			out.push(mkD('customStyle', 'obj', 'cu-back-top.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-badge') {
+			out.push(mkB('isDot', false))
+			out.push(mkE('value', '', ['5', '0', '1', '2', '3', '4', '6', 'NEW', '100', '1500', '25000', '999', '新', '8', '7', '9', 'A', 'B']))
+			out.push(mkB('show', true))
+			out.push(mkN('max', 999))
+			out.push(mkE('type', 'error', ['error', 'warning', 'success', 'primary', 'info']))
+			out.push(mkB('showZero', false))
+			out.push(mkE('bgColor', '', ['#39b54a', '#303133']))
+			out.push(mkS('color', ''))
+			out.push(mkS('shape', 'circle'))
+			out.push(mkE('numberType', 'overflow', ['ellipsis', 'limit']))
+			out.push(mkD('offset', 'arr', ''))
+			out.push(mkB('inverted', false))
+			out.push(mkB('absolute', false))
+			out.push(mkD('customStyle', 'obj', 'cu-badge.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-button') {
+			out.push(mkB('hairline', false))
+			out.push(mkE('type', 'info', ['info', 'success', 'primary', 'error', 'warning']))
+			out.push(mkE('size', 'normal', ['large', 'normal', 'small', 'mini']))
+			out.push(mkE('shape', 'square', ['square', 'circle']))
+			out.push(mkB('plain', false))
+			out.push(mkB('disabled', false))
+			out.push(mkB('loading', false))
+			out.push(mkE('loadingText', '', ['提交中', 'circle 模式']))
+			out.push(mkS('loadingMode', 'spinner'))
+			out.push(mkN('loadingSize', 15))
+			out.push(mkS('openType', ''))
+			out.push(mkS('formType', ''))
+			out.push(mkS('appParameter', ''))
+			out.push(mkB('hoverStopPropagation', true))
+			out.push(mkS('lang', 'en'))
+			out.push(mkS('sessionFrom', ''))
+			out.push(mkS('sendMessageTitle', ''))
+			out.push(mkS('sendMessagePath', ''))
+			out.push(mkS('sendMessageImg', ''))
+			out.push(mkB('showMessageCard', false))
+			out.push(mkS('dataName', ''))
+			out.push(mkN('throttleTime', 0))
+			out.push(mkN('hoverStartTime', 0))
+			out.push(mkN('hoverStayTime', 200))
+			out.push(mkE('text', '', ['info 默认', 'success', 'primary', 'error', 'warning', 'info plain', 'success plain', 'primary plain', 'error plain', 'warning plain', 'large', 'normal', 'small', 'mini', 'square', 'circle', 'disabled 实心', 'disabled 镂空', 'loading 无文案', '不该显示', 'hairline + plain', 'color 实心', 'color 镂空', '带 icon', 'icon 指定色', '点我触发 @click']))
+			out.push(mkS('icon', ''))
+			out.push(mkS('iconColor', ''))
+			out.push(mkS('color', ''))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-calendar') {
+			out.push(mkE('title', '日期选择', ['多选（上限 3 天）', '区间选择（先起点后终点）', '区间 + allowSameDay', 'maxRange = 7 天', '农历 + 月份水印', 'customList 标注', 'minDate 晚于 maxDate', '自定义主色 + 圆角']))
+			out.push(mkB('showTitle', true))
+			out.push(mkB('showSubtitle', true))
+			out.push(mkE('mode', 'single', ['multiple', 'range']))
+			out.push(mkS('startText', '开始'))
+			out.push(mkS('endText', '结束'))
+			out.push(mkD('customList', 'arr', ''))
+			out.push(mkS('color', ''))
+			out.push(mkN('minDate', -1))
+			out.push(mkN('maxDate', -1))
+			out.push(mkD('defaultDate', 'arr', ''))
+			out.push(mkN('maxCount', -1))
+			out.push(mkN('rowHeight', -1))
+			out.push(mkD('formatter', 'obj', ''))
+			out.push(mkB('showLunar', false))
+			out.push(mkB('showMark', true))
+			out.push(mkS('confirmText', '确定'))
+			out.push(mkS('confirmDisabledText', ''))
+			out.push(mkB('show', false))
+			out.push(mkB('closeOnClickOverlay', false))
+			out.push(mkB('readonly', false))
+			out.push(mkB('showConfirm', true))
+			out.push(mkN('maxRange', -1))
+			out.push(mkS('rangePrompt', ''))
+			out.push(mkB('showRangePrompt', true))
+			out.push(mkB('allowSameDay', false))
+			out.push(mkB('round', false))
+			out.push(mkN('monthNum', -1))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-capsule') {
+			out.push(mkE('leftText', '', ['720\'P', '1080\'P', '4K', '热', '蓝', '渐变', '浅底', 'SM', 'normal', '超长超长的一段左文字', 'shape=big', 'A', 'B']))
+			out.push(mkE('rightText', '', ['普清', '全高', '超清', '飙升', '描边', '端点', '白字对比', '胶囊', '对照', '超长的一段右文字', '非法档', '片']))
+			out.push(mkE('color', '', ['#e54d42', '#0081ff', 'linear-gradient(to right', ' #f43f3b', ' #ec008c)', '#fef2ce', '#39b54a', '#f37b1d', '#1cbbb4', '#9c26b0']))
+			out.push(mkE('shape', 'square', ['radius', 'round', 'big']))
+			out.push(mkE('size', 'normal', ['sm', 'normal']))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-card') {
+			out.push(mkE('mode', 'normal', ['article', 'dynamic', 'case', 'normal']))
+			out.push(mkB('noCard', false))
+			out.push(mkE('title', '', ['3. article + title prop（上游 .title :2280-2286，字号 30upx/行高 100upx 原值，字重与行高需真机验证）', '7. 边界：超长标题超长标题超长标题超长标题超长标题超长标题超长标题', '8. title 传了但 mode=normal → 不渲染（title 仅服务 article 态，:2280）']))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-cascader') {
+			out.push(mkB('show', false))
+			out.push(mkD('data', 'arr', ''))
+			out.push(mkD('modelValue', 'arr', ''))
+			out.push(mkS('valueKey', 'value'))
+			out.push(mkS('labelKey', 'label'))
+			out.push(mkS('childrenKey', 'children'))
+			out.push(mkB('maskCloseAble', true))
+			out.push(mkN('zIndex', 0))
+			out.push(mkB('autoClose', false))
+			out.push(mkS('headerDirection', 'row'))
+			out.push(mkN('optionsCols', 2))
+			out.push(mkB('closeable', true))
+			out.push(mkD('customStyle', 'obj', 'cu-cascader.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-cell') {
+			out.push(mkE('title', '', ['只有 title', 'title + value', 'title + label + value', 'value 较长', 'value 极端长（负向对照）', '左图标 cuIcon-homefill', '左图标 cuIcon-phone', 'isLink=true（默认右图标 cuIcon-right）', 'rightIcon 换成本仓合法名', 'arrowDirection=up', 'arrowDirection=down', 'arrowDirection=left（上游无样式）', 'isLink=false 时 rightIcon 不渲染', 'center=false（默认，上下撑满）', 'center=true', 'disabled=true', 'border=false（无下分割线）', 'size 默认', 'size=large（唯一生效值）', 'size=small（非 large 等同默认）', 'required=true ⇒ 不出现星号', 'clickable=true ⇒ 与不传无差别', 'iconStyle / rightIconStyle 不消费', 'stop=true 不绑 .stop', 'titleStyle 是唯一消费的对象 prop', '点击回传 name', '不传 name ⇒ 载荷空串', 'disabled 后不再触发', 'navigateTo → cu-icon demo 页', 'redirectTo → cu-tag 页（本页被替换）', '非法 linkType（四分支外，不跳转）', 'customStyle 直接落到根节点', 'customClass 作为根节点唯一动态类']))
+			out.push(mkE('label', '', ['label 副标题在 title 下方', '带 label 时顶部对齐', '带 label 时垂直居中', '不 emit、不跳转，三段文字变灰']))
+			out.push(mkE('value', '', ['右侧值', '右侧值较长时的表现', '这里是很长的一段右侧文本用来观察 value 区的换行与对齐表现', '138****8888', '值', '上游声明但模板零消费', '@tap 无条件绑在根节点', 'cu-icon 契约无对应入口', '蒸汽模式事件类型未实测', '左侧内边距 40px']))
+			out.push(mkE('icon', '', ['cuIcon-homefill', 'cuIcon-phone']))
+			out.push(mkB('disabled', false))
+			out.push(mkB('border', true))
+			out.push(mkB('center', false))
+			out.push(mkE('url', '', ['/pages/base/cu-icon', '/pages/base/cu-tag', '/pages/base/cu-button']))
+			out.push(mkE('linkType', 'navigateTo', ['redirectTo', 'pushWindow']))
+			out.push(mkB('clickable', false))
+			out.push(mkB('isLink', false))
+			out.push(mkB('required', false))
+			out.push(mkE('rightIcon', 'cuIcon-right', ['cuIcon-rounddown', 'cuIcon-warnfill']))
+			out.push(mkE('arrowDirection', '', ['up', 'down', 'left']))
+			out.push(mkD('iconStyle', 'obj', 'cu-cell.iconStyle'))
+			out.push(mkD('rightIconStyle', 'obj', 'cu-cell.rightIconStyle'))
+			out.push(mkD('titleStyle', 'obj', 'cu-cell.titleStyle'))
+			out.push(mkE('size', '', ['large', 'small']))
+			out.push(mkB('stop', true))
+			out.push(mkE('name', '', ['evt-cell-1', 'evt-cell-disabled']))
+			out.push(mkD('customStyle', 'obj', 'cu-cell.customStyle'))
+			out.push(mkS('customClass', ''))
+		}
+		if (n == 'cu-cell-group') {
+			out.push(mkE('title', '', ['带标题的分组', 'border=false（顶部细线消失）', 'border=true（默认，顶部一条 1px 细线）', '传了 url 也不跳转', 'customStyle 落到根节点', 'customClass 作为根节点唯一动态类', '分组 A', '分组 B']))
+			out.push(mkB('border', true))
+			out.push(mkD('customStyle', 'obj', 'cu-cell-group.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-chat') {
+			out.push(mkS('avatar', ''))
+			out.push(mkE('text', '', ['在的，请问需要哪款配色？', '只有气泡没有时间的档', '我想要蓝色渐变那一套', '无头像的 self 档（avatar 空值）', '浅蓝底气泡', '绿底己方气泡（上游是 bg-green text-white 两个类，本仓改内联）', '超长文本档：上游 .main 的 max-width 是 calc(100% - 260upx)，本仓 calc 被编译拒，改 flex: 1 承担宽度上限，所以这段超长文字会把主区撑到可用宽度上限后换行，用来观察气泡是否仍然贴左、头像是否被压缩']))
+			out.push(mkE('info', '', ['对方已通过好友申请', '上游 rgba(0', '0', '0', '0.2) 半透明黑底无 token 档，本档只出文字与圆角内距，底色缺失']))
+			out.push(mkE('date', '', ['09:12', '09:13', '09:20']))
+			out.push(mkB('self', false))
+			out.push(mkE('color', '', ['#333333', '#ffffff']))
+			out.push(mkE('bgColor', '', ['#cce6ff', '#39b54a']))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-checkbox') {
+			out.push(mkE('name', '', ['cb-3', 'cb-8']))
+			out.push(mkE('shape', '', ['circle', 'square']))
+			out.push(mkS('size', ''))
+			out.push(mkB('checked', false))
+			out.push(mkB('disabled', false))
+			out.push(mkS('activeColor', ''))
+			out.push(mkS('inactiveColor', ''))
+			out.push(mkS('iconSize', ''))
+			out.push(mkS('iconColor', ''))
+			out.push(mkE('label', '', ['shape 未传 ⇒ 兜底 circle', 'shape=circle 未选中', 'shape=square 未选中', 'shape=square 已选中', '点图标盒或点文字都能切（@change 回显在下一节）', 'labelDisabled=true ⇒ 点文字无效', 'disabled=true ⇒ 两个点击区都无效', 'disabled + checked 同时挂（禁用底色覆写选中底色）', 'name=cb-3，点一下看载荷', '受控项：当前 checked = ', '默认档：盒 42rpx / 勾 24rpx / 文字 30rpx', 'size=60rpx', 'iconSize=32rpx', 'labelSize=20rpx', 'activeColor 传红（选中底与描边同色）', 'inactiveColor 传橙（未选中描边）', 'labelColor 传青', 'iconColor 传色也无效（cu-icon 的 color 无入口，附 D 第 4 条）', '空串 ⇒ 落类里的 token 档（选中 = 品牌蓝）', '默认插槽内容：内置 cuIcon-check', '具名 icon 插槽替换成星形图标', '未选中时插槽也渲染（上游 v-if 只在兜底分支，:13-21）', '这是一段很长的复选框文案用来观察文字在窄容器里的换行与挤压表现表现表现表现', '同一批里两个 name 相同的项', 'customStyle 给外边距', 'customClass 追加到根类末位']))
+			out.push(mkS('labelSize', ''))
+			out.push(mkS('labelColor', ''))
+			out.push(mkB('labelDisabled', false))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-checkbox-group') {
+			out.push(mkS('name', ''))
+			out.push(mkD('value', 'arr', ''))
+			out.push(mkS('shape', 'square'))
+			out.push(mkB('disabled', false))
+			out.push(mkS('activeColor', ''))
+			out.push(mkS('inactiveColor', ''))
+			out.push(mkN('size', 18))
+			out.push(mkE('placement', 'row', ['row', 'column']))
+			out.push(mkN('labelSize', 14))
+			out.push(mkS('labelColor', ''))
+			out.push(mkB('labelDisabled', false))
+			out.push(mkS('iconColor', ''))
+			out.push(mkN('iconSize', 12))
+			out.push(mkS('iconPlacement', 'left'))
+			out.push(mkB('borderBottom', false))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-code') {
+			out.push(mkN('seconds', 60))
+			out.push(mkE('startText', '获取验证码', ['发送验证码', '点击获取', '续跑档-点开始', '不续跑档-点开始', '键A-点开始', '键B-点开始', 'seconds=0 档']))
+			out.push(mkE('changeText', 'X秒重新获取', ['还有X秒', '倒计时中请稍候']))
+			out.push(mkE('endText', '重新获取', ['重新发送', '可以再点了']))
+			out.push(mkB('keepRunning', false))
+			out.push(mkE('uniqueKey', '', ['demo-keep-on', 'demo-keep-off', 'demo-u-a', 'demo-u-b']))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-code-input') {
+			out.push(mkB('adjustPosition', true))
+			out.push(mkN('maxlength', 6))
+			out.push(mkB('dot', false))
+			out.push(mkE('mode', 'box', ['box', 'line']))
+			out.push(mkB('hairline', false))
+			out.push(mkN('space', 10))
+			out.push(mkE('value', '', ['123', '1234', '12', '123456']))
+			out.push(mkB('focus', false))
+			out.push(mkB('bold', false))
+			out.push(mkS('color', ''))
+			out.push(mkN('fontSize', 18))
+			out.push(mkN('size', 35))
+			out.push(mkB('disabledKeyboard', false))
+			out.push(mkS('borderColor', ''))
+			out.push(mkB('disabledDot', true))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-collapse') {
+			out.push(mkD('value', 'arr', ''))
+			out.push(mkB('accordion', false))
+			out.push(mkB('border', true))
+			out.push(mkD('customStyle', 'obj', 'cu-collapse.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-collapse-item') {
+			out.push(mkE('title', '', ['只有 title', 'title + label', 'title + value', '左图标 cuIcon-homefill', '左图标 + label + value', '标题超长（负向对照：上游无 max-width 与省略号）', 'isLink=true（默认），展开时箭头朝上', 'isLink=false ⇒ 右侧箭头整块不渲染', 'disabled=true ⇒ 不 emit、三段文字变灰', 'duration=0（无过渡窗口，可连点）', 'duration=1000（一秒内二次点击被吞）', 'border=true（默认）收起态：只有末尾线', 'border=true 展开态：标题下线 + 末尾线', 'border=false：两条线都没有', '只覆盖 title 槽，其余走 prop', 'name=panel-a', '不传 name ⇒ 载荷空串', 'align=center 与 left 无差别', 'clickable=false 与 true 无差别', 'url / linkType 不跳转', 'expanded 由父件下发，本件不改它', 'customStyle 落根节点', 'customClass 落根节点动态类唯一位']))
+			out.push(mkE('value', '', ['副值', '138****8888', '副值也很长']))
+			out.push(mkE('label', '', ['label 在 title 下方', '三条同现', '整段标题用来观察换行与右侧箭头区被挤压的表现，这里继续加长内容以逼近一行放不下']))
+			out.push(mkB('disabled', false))
+			out.push(mkB('isLink', true))
+			out.push(mkB('clickable', true))
+			out.push(mkB('border', true))
+			out.push(mkS('align', 'left'))
+			out.push(mkS('name', ''))
+			out.push(mkE('icon', '', ['cuIcon-homefill', 'cuIcon-phone']))
+			out.push(mkN('duration', 300))
+			out.push(mkB('expanded', false))
+			out.push(mkD('customStyle', 'obj', 'cu-collapse-item.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-column-notice') {
+			out.push(mkD('text', 'arr', 'cu-column-notice.text'))
+			out.push(mkS('icon', 'cuIcon-notificationfill'))
+			out.push(mkE('mode', '', ['link', 'closable', 'close']))
+			out.push(mkS('color', ''))
+			out.push(mkS('bgColor', ''))
+			out.push(mkN('fontSize', 14))
+			out.push(mkN('speed', 80))
+			out.push(mkB('step', false))
+			out.push(mkN('duration', 1500))
+			out.push(mkB('disableTouch', true))
+			out.push(mkD('customStyle', 'obj', 'cu-column-notice.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-count-down') {
+			out.push(mkN('time', 0))
+			out.push(mkE('format', 'HH:mm:ss', ['mm:ss', 'DD:HH:mm:ss', 'ss', 'DD天HH时mm分ss秒SSS毫秒', 'ss.SSS']))
+			out.push(mkB('autoStart', true))
+			out.push(mkB('millisecond', false))
+			out.push(mkD('customStyle', 'obj', 'cu-count-down.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-count-to') {
+			out.push(mkN('startVal', 0))
+			out.push(mkN('endVal', 0))
+			out.push(mkN('duration', 2000))
+			out.push(mkB('autoplay', true))
+			out.push(mkN('decimals', 0))
+			out.push(mkB('useEasing', true))
+			out.push(mkS('decimal', '.'))
+			out.push(mkS('color', ''))
+			out.push(mkN('fontSize', 22))
+			out.push(mkB('bold', false))
+			out.push(mkE('separator', '', ['', '', '.']))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-custom') {
+			out.push(mkE('bgColor', '', ['bg-blue', 'bg-gradual-red']))
+			out.push(mkB('isBack', false))
+			out.push(mkB('isCustom', false))
+			out.push(mkS('bgImage', ''))
+			out.push(mkS('backText', ''))
+			out.push(mkE('title', '', ['默认档：无返回、随流吸顶', '点左侧回显 leftClick', '带返回文字', 'bg-blue 类名档', 'bg-gradual-red 渐变档', '背景图 + 反白标题', 'height 默认 44px', 'height 60px', 'fixed=false 随流档', 'isCustom=true：应与默认档一致']))
+			out.push(mkN('statusBarHeight', 0))
+			out.push(mkS('height', '44px'))
+			out.push(mkB('safeAreaInsetTop', true))
+			out.push(mkB('autoBack', false))
+			out.push(mkB('fixed', true))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-datetime-picker') {
+			out.push(mkB('show', false))
+			out.push(mkB('showToolbar', true))
+			out.push(mkS('value', ''))
+			out.push(mkE('title', '', ['闰年夹取（V-05）', '默认档', 'mode=date', 'mode=year-month', 'mode=year', 'mode=time（V-07）', '上边界收窄（V-06）', '下边界收窄', '早于 minDate', '晚于 maxDate', '选到月份即可', 'itemHeight=30', 'visibleItemCount=6 取奇', 'loading 档', '声明未消费项']))
+			out.push(mkE('mode', 'datetime', ['date', 'year-month', 'year', 'time', 'datetime']))
+			out.push(mkN('maxDate', -1))
+			out.push(mkN('minDate', -1))
+			out.push(mkN('minHour', 0))
+			out.push(mkN('maxHour', 23))
+			out.push(mkN('minMinute', 0))
+			out.push(mkN('maxMinute', 59))
+			out.push(mkD('filter', 'obj', 'cu-datetime-picker.filter'))
+			out.push(mkD('formatter', 'obj', 'cu-datetime-picker.formatter'))
+			out.push(mkB('loading', false))
+			out.push(mkN('itemHeight', 44))
+			out.push(mkS('cancelText', '取消'))
+			out.push(mkS('confirmText', '确认'))
+			out.push(mkS('cancelColor', ''))
+			out.push(mkS('confirmColor', ''))
+			out.push(mkN('visibleItemCount', 5))
+			out.push(mkB('closeOnClickOverlay', false))
+			out.push(mkD('defaultIndex', 'arr', 'cu-datetime-picker.defaultIndex'))
+			out.push(mkB('immediateChange', false))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-divider') {
+			out.push(mkB('dashed', false))
+			out.push(mkB('hairline', true))
+			out.push(mkB('dot', false))
+			out.push(mkE('textPosition', 'center', ['left', 'right', 'middle']))
+			out.push(mkE('text', '', ['left', 'center', 'right', '这段文字不该出现', '小号文字', '默认字号', '大号文字', '只改文字色', '只改线条色', '两个都改', '两个都传空串', '实线', '虚线', '虚线 + hairline=false', '这是一段用于观察分割线文字区是否挤压两侧线段的超长文案，超长文案继续重复直到占满整行剩余宽度看看线还剩多少', '这段超长文案放在左位以便看固定 80rpx 的短线是否被顶开', 'middle（非法）', '点我']))
+			out.push(mkN('textSize', 14))
+			out.push(mkE('textColor', '#909399', ['#0081ff', '#39b54a']))
+			out.push(mkE('lineColor', '#dcdfe6', ['#e54d42', '#f37b1d']))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-dropdown') {
+			out.push(mkE('activeStyle', '', ['color: orange; font-weight: bold;', 'color: red;']))
+			out.push(mkE('inactiveStyle', '', ['color: gray;', 'color: purple;']))
+			out.push(mkB('closeOnClickMask', true))
+			out.push(mkB('closeOnClickSelf', true))
+			out.push(mkN('duration', 300))
+			out.push(mkN('height', 40))
+			out.push(mkB('borderBottom', false))
+			out.push(mkN('titleSize', 14))
+			out.push(mkE('borderRadius', '', ['10rpx', '20rpx']))
+			out.push(mkE('menuIcon', 'arrow-down', ['▼', 'arrow-down']))
+			out.push(mkN('menuIconSize', 14))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-dropdown-item') {
+			out.push(mkS('value', ''))
+			out.push(mkE('title', '', ['排序', '未设 value ⇒ 显示 title', '传了一个对不上的 value', '第二行没有 label', '禁用（点不开）', '禁用但被外部强制展开', '选完自动收起（默认）', '选完不收起', '自带面板内容', '空 options 且没传 slot', 'height=auto（随内容）', 'height=260rpx（可滚）', '选中变绿加粗', '字符与圆角另配', '点标题 / 点遮罩 / 选中一项', '标题再点收起（closeOnClickSelf 默认开）']))
+			out.push(mkD('options', 'arr', 'cu-dropdown-item.options'))
+			out.push(mkB('disabled', false))
+			out.push(mkS('height', 'auto'))
+			out.push(mkB('closeOnClickOverlay', true))
+			out.push(mkB('show', false))
+			out.push(mkS('activeStyle', ''))
+			out.push(mkS('inactiveStyle', ''))
+			out.push(mkN('titleSize', 14))
+			out.push(mkS('menuIcon', '▾'))
+			out.push(mkN('menuIconSize', 14))
+			out.push(mkE('borderRadius', '', ['20rpx', '0']))
+			out.push(mkB('closeOnClickMask', true))
+			out.push(mkB('closeOnClickSelf', true))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-empty') {
+			out.push(mkE('icon', '', ['cuIcon-album', '/static/logo.png']))
+			out.push(mkE('text', '', ['这里是一句长得需要换行的缺省提示文案，用于验证多行排版与宽度收束行为是否正常', '用 icon 指定的图标名', 'icon 走 image 分支', '红字 40rpx', '图标尺寸 40', '带 marginTop', '这条不应该出现', '消息列表为空', '自定义类与样式']))
+			out.push(mkS('textColor', ''))
+			out.push(mkN('textSize', 14))
+			out.push(mkS('iconColor', ''))
+			out.push(mkN('iconSize', 90))
+			out.push(mkE('mode', 'data', ['car', 'page', 'search', 'address', 'wifi', 'order', 'coupon', 'favor', 'permission', 'history', 'news', 'message', 'list', 'data', 'comment', 'not-a-mode']))
+			out.push(mkN('width', 160))
+			out.push(mkN('height', 160))
+			out.push(mkB('show', true))
+			out.push(mkN('marginTop', 0))
+			out.push(mkD('customStyle', 'obj', 'cu-empty.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-form') {
+			out.push(mkD('model', 'obj', 'cu-form.model'))
+			out.push(mkD('rules', 'obj', 'cu-form.rules'))
+			out.push(mkS('errorType', 'message'))
+			out.push(mkB('borderBottom', true))
+			out.push(mkS('labelPosition', 'left'))
+			out.push(mkN('labelWidth', 45))
+			out.push(mkS('labelAlign', 'left'))
+			out.push(mkD('labelStyle', 'obj', 'cu-form.labelStyle'))
+			out.push(mkD('customStyle', 'obj', 'cu-form.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-form-item') {
+			out.push(mkE('label', '', ['姓名', '这是一段很长的提示文字用来观察固定宽度下的截断', '宽度 160rpx', '宽度 40rpx', '默认宽度', '默认（\'\'）', 'left', 'top', '手机号', '非必填', '左图标', '右图标', '右插槽覆盖', '默认不画线', '显式画线', '再一条画线', 'error 插槽', '点击整行', 'customStyle', 'customClass']))
+			out.push(mkS('prop', ''))
+			out.push(mkS('borderBottom', ''))
+			out.push(mkE('labelPosition', '', ['left', 'top']))
+			out.push(mkE('labelWidth', '', ['160rpx', '40rpx']))
+			out.push(mkS('rightIcon', ''))
+			out.push(mkS('leftIcon', ''))
+			out.push(mkB('required', false))
+			out.push(mkS('leftIconStyle', ''))
+			out.push(mkD('customStyle', 'obj', 'cu-form-item.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-gap') {
+			out.push(mkE('bgColor', 'transparent', ['#f1f1f1', '#0081ff', '#e54d42', '#f37b1d', '#39b54a', '#6739b6', '#cce6ff', '#e7ebed', '#fadbd9']))
+			out.push(mkN('height', 20))
+			out.push(mkN('marginTop', 0))
+			out.push(mkN('marginBottom', 0))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-grid') {
+			out.push(mkN('col', 3))
+			out.push(mkB('border', false))
+			out.push(mkE('align', 'left', ['left', 'center', 'right', 'middle']))
+			out.push(mkB('square', false))
+			out.push(mkD('customStyle', 'obj', 'cu-grid.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-grid-item') {
+			out.push(mkE('name', '', ['alpha', '中文名字']))
+			out.push(mkE('bgColor', 'transparent', ['#f1f1f1', '#cce6ff']))
+			out.push(mkD('customStyle', 'obj', 'cu-grid-item.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+			out.push(mkN('col', 3))
+			out.push(mkB('border', false))
+			out.push(mkB('square', false))
+		}
+		if (n == 'cu-icon') {
+			out.push(mkE('name', '', ['cuIcon-right', 'cuIcon-close', 'cuIcon-edit', 'cuIcon-loading', 'cuIcon-appreciate', 'cuIcon-check', 'cuIcon-location', 'cuIcon-favor', 'cuIcon-favorfill', 'cuIcon-arrow-right']))
+			out.push(mkE('size', '28px', ['16px', '40px']))
+			out.push(mkE('color', '#333333', ['#333333', '#e54d42', '#39b54a']))
+		}
+		if (n == 'cu-image') {
+			out.push(mkS('src', ''))
+			out.push(mkE('mode', 'aspectFill', ['aspectFit', 'widthFix', 'scaleToFill', 'not-a-mode']))
+			out.push(mkN('width', 300))
+			out.push(mkN('height', 225))
+			out.push(mkS('shape', 'square'))
+			out.push(mkN('radius', 0))
+			out.push(mkB('lazyLoad', true))
+			out.push(mkB('showMenuByLongpress', true))
+			out.push(mkS('loadingIcon', 'cuIcon-pic'))
+			out.push(mkS('errorIcon', 'cuIcon-roundclose'))
+			out.push(mkB('showLoading', true))
+			out.push(mkB('showError', true))
+			out.push(mkB('fade', true))
+			out.push(mkB('webp', false))
+			out.push(mkN('duration', 500))
+			out.push(mkS('bgColor', '#f3f4f6'))
+			out.push(mkD('customStyle', 'obj', 'cu-image.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-index-anchor') {
+			out.push(mkE('text', '', ['A', 'B', '热门城市', '123', '这是一段用于观察锚点是否把文字截断或换行的超长标题文案继续重复直到撑满整行', '零高', '默认高', '六零高', '负高', '零号', '十号', '默认字号', '二十号', '只改文字色', '只改底色', '两个都改', '两个都传空串', '粘', '底', '外距', '覆写类']))
+			out.push(mkE('color', '#606266', ['#e54d42', '#39b54a']))
+			out.push(mkN('size', 14))
+			out.push(mkE('bgColor', '#dedede', ['#0081ff', '#f37b1d']))
+			out.push(mkN('height', 32))
+			out.push(mkD('customStyle', 'obj', 'cu-index-anchor.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-index-item') {
+			out.push(mkD('customStyle', 'obj', 'cu-index-item.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-index-list') {
+			out.push(mkS('inactiveColor', '#606266'))
+			out.push(mkS('activeColor', '#5677fc'))
+			out.push(mkD('indexList', 'arr', 'cu-index-list.indexList'))
+			out.push(mkB('sticky', true))
+			out.push(mkN('customNavHeight', 0))
+			out.push(mkD('customStyle', 'obj', 'cu-index-list.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-input') {
+			out.push(mkE('value', '', ['禁用态：底色取契约默认 #f5f7fa', '禁用态换 disabledColor', '只读态：不置灰（readonly 只影响可输入）', '有值也不显示', 'inputAlign=left（默认）', 'inputAlign=center', 'inputAlign=right', '契约默认 fontSize=30rpx（上游 15px）', 'fontSize=20rpx', 'fontSize=40rpx', 'color 换成品牌蓝', 'color 空串 ⇒ 无内联色，落类级兜底', '这里是很长的一段输入内容用来观察输入域在窄容器里的截断与滚动表现']))
+			out.push(mkE('type', 'text', ['number', 'idcard', 'digit', 'password']))
+			out.push(mkB('fixed', false))
+			out.push(mkB('disabled', false))
+			out.push(mkS('disabledColor', '#f5f7fa'))
+			out.push(mkB('clearable', false))
+			out.push(mkB('password', false))
+			out.push(mkN('maxlength', -1))
+			out.push(mkE('placeholder', '', ['type=text（默认）', 'type=number', 'type=idcard', 'type=digit', 'password=true', 'type=password（另一条通路）', 'border=surround 四周边框（默认）', 'border=bottom 下边线（真实 1px 节点）', 'border=none 无边框且零内距', 'shape=square（圆角 6rpx）', 'shape=circle（胶囊）', 'shape=circle + border=bottom（圆角被 --no-radius 覆写）', '聚焦并输入后出现 clear', 'clearable + readonly ⇒ 上游此时不显示清除', 'maxlength=-1（默认，不限制）', 'maxlength=8', 'prefixIcon=cuIcon-phone', 'suffixIcon=cuIcon-homefill', 'prefix 插槽覆盖图标', 'suffix 插槽覆盖图标', 'value 为空串', 'placeholder 很长的一段占位文案用来观察占位在窄容器里的截断表现表现表现', '输入 / 聚焦 / 失焦 / 按完成键', 'customStyle 给外边距', 'customClass 追加到根类末位']))
+			out.push(mkS('placeholderClass', 'input-placeholder'))
+			out.push(mkS('placeholderStyle', 'color: #c0c4cc'))
+			out.push(mkB('showWordLimit', false))
+			out.push(mkS('confirmType', 'done'))
+			out.push(mkB('confirmHold', false))
+			out.push(mkB('holdKeyboard', false))
+			out.push(mkB('focus', false))
+			out.push(mkB('autoBlur', false))
+			out.push(mkB('disableDefaultPadding', false))
+			out.push(mkN('cursor', -1))
+			out.push(mkN('cursorSpacing', 30))
+			out.push(mkN('selectionStart', -1))
+			out.push(mkN('selectionEnd', -1))
+			out.push(mkB('adjustPosition', true))
+			out.push(mkE('inputAlign', 'left', ['center', 'right']))
+			out.push(mkE('fontSize', '30rpx', ['20rpx', '40rpx']))
+			out.push(mkS('color', '#303133'))
+			out.push(mkS('prefixIcon', ''))
+			out.push(mkS('prefixIconStyle', ''))
+			out.push(mkS('suffixIcon', ''))
+			out.push(mkS('suffixIconStyle', ''))
+			out.push(mkE('border', 'surround', ['bottom', 'none']))
+			out.push(mkB('readonly', false))
+			out.push(mkE('shape', 'square', ['square', 'circle']))
+			out.push(mkD('formatter', 'obj', ''))
+			out.push(mkB('ignoreCompositionEvent', true))
+			out.push(mkD('customStyle', 'obj', 'cu-input.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-line') {
+			out.push(mkE('color', '#d6d7d9', ['#0081ff', '#e54d42', '#39b54a', '#eeeeee', '#f37b1d', '#6739b6', '#9c26b0']))
+			out.push(mkE('length', '100%', ['60rpx', '100%', '300rpx', '0', 'abc', '80rpx']))
+			out.push(mkE('direction', 'row', ['row', 'col', 'vertical']))
+			out.push(mkB('hairline', true))
+			out.push(mkN('margin', 0))
+			out.push(mkB('dashed', false))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-link') {
+			out.push(mkS('color', ''))
+			out.push(mkN('fontSize', 15))
+			out.push(mkB('underLine', false))
+			out.push(mkS('href', ''))
+			out.push(mkS('mpTips', '链接已复制，请在浏览器打开'))
+			out.push(mkS('lineColor', ''))
+			out.push(mkE('text', '', ['ColorUI-X 超链接', 'underLine=true 应有下划线', 'underLine=false 应无下划线', 'color 传绿色', 'color 传空串 → 落回类档品牌蓝', 'fontSize=12 → 24rpx', 'fontSize=20 → 40rpx，行高随之为 44rpx', '这是一段用来观察 cu-link 在容器宽度不足时是否按 flex-wrap 换行的超长链接文本，理论上它应该折成两行显示且下划线跟随每行文字', 'customClass 挂在根节点', 'customStyle 传对象', 'href/mpTips/lineColor 三条声明未消费']))
+			out.push(mkD('customStyle', 'obj', 'cu-link.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-list') {
+			out.push(mkB('showScrollbar', false))
+			out.push(mkN('lowerThreshold', 50))
+			out.push(mkN('upperThreshold', 0))
+			out.push(mkN('scrollTop', 0))
+			out.push(mkN('offsetAccuracy', 10))
+			out.push(mkB('enableFlex', false))
+			out.push(mkB('pagingEnabled', false))
+			out.push(mkB('scrollable', true))
+			out.push(mkS('scrollIntoView', ''))
+			out.push(mkB('scrollWithAnimation', false))
+			out.push(mkB('enableBackToTop', false))
+			out.push(mkN('height', 0))
+			out.push(mkN('width', 0))
+			out.push(mkN('preLoadScreen', 1))
+			out.push(mkD('customStyle', 'obj', 'cu-list.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-list-item') {
+			out.push(mkE('anchor', '', ['top', 'end']))
+			out.push(mkD('customStyle', 'obj', 'cu-list-item.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-loading-icon') {
+			out.push(mkB('show', true))
+			out.push(mkE('color', '#909399', ['#0081ff', '#e54d42', '#39b54a', '#f37b1d', '#6739b6', '#9c26b0', '#1cbbb4']))
+			out.push(mkS('textColor', '#909399'))
+			out.push(mkB('vertical', false))
+			out.push(mkE('mode', 'circle', ['circle', 'spinner', 'semicircle']))
+			out.push(mkN('size', 24))
+			out.push(mkN('textSize', 15))
+			out.push(mkE('text', '', ['加载中', '正在提交订单，请勿关闭页面，网络较慢时这段提示会持续显示很久', 'textSize=12', 'textSize=20', '横向', '竖向', '顶边红 + 文字红', '暗边自定义', '两个色值都传空串（应走空值保护，不刷非法声明）', '不该出现', '默认时长', '传了时长']))
+			out.push(mkS('timingFunction', 'ease-in-out'))
+			out.push(mkN('duration', 1200))
+			out.push(mkS('inactiveColor', ''))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-loading-page') {
+			out.push(mkS('loadingText', '正在加载'))
+			out.push(mkS('image', ''))
+			out.push(mkS('loadingMode', 'circle'))
+			out.push(mkB('loading', false))
+			out.push(mkE('bgColor', '#ffffff', ['#f1f1f1', '#ffffff', '#333333']))
+			out.push(mkS('color', '#C8C8C8'))
+			out.push(mkN('fontSize', 19))
+			out.push(mkN('iconSize', 28))
+			out.push(mkS('loadingColor', '#C8C8C8'))
+			out.push(mkD('customStyle', 'obj', 'cu-loading-page.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-modal') {
+			out.push(mkB('show', false))
+			out.push(mkS('title', ''))
+			out.push(mkS('content', ''))
+			out.push(mkS('confirmText', '确认'))
+			out.push(mkS('cancelText', '取消'))
+			out.push(mkB('showConfirmButton', true))
+			out.push(mkB('showCancelButton', false))
+			out.push(mkS('confirmColor', '#2979ff'))
+			out.push(mkS('cancelColor', '#606266'))
+			out.push(mkB('buttonReverse', false))
+			out.push(mkB('zoom', true))
+			out.push(mkB('asyncClose', false))
+			out.push(mkB('closeOnClickOverlay', false))
+			out.push(mkN('negativeTop', 0))
+			out.push(mkS('width', '650rpx'))
+			out.push(mkS('confirmButtonShape', ''))
+			out.push(mkN('duration', 400))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-navbar') {
+			out.push(mkB('safeAreaInsetTop', true))
+			out.push(mkB('placeholder', false))
+			out.push(mkB('fixed', true))
+			out.push(mkB('border', false))
+			out.push(mkS('leftIcon', 'cuIcon-back'))
+			out.push(mkE('leftText', '', ['返回', '空标题']))
+			out.push(mkS('rightText', ''))
+			out.push(mkS('rightIcon', ''))
+			out.push(mkE('title', '', ['随流导航栏', '带左右文字', '右侧图标', '下边框', '状态栏占高演示', '这是一个非常非常长的导航栏标题用来观察超宽行为', '左图标置空', 'fixed + placeholder']))
+			out.push(mkS('bgColor', '#ffffff'))
+			out.push(mkS('titleWidth', '400rpx'))
+			out.push(mkS('height', '44px'))
+			out.push(mkN('leftIconSize', 20))
+			out.push(mkS('leftIconColor', '#303133'))
+			out.push(mkB('autoBack', false))
+			out.push(mkS('titleStyle', ''))
+			out.push(mkN('statusBarHeight', 0))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-no-network') {
+			out.push(mkS('tips', '哎呀，网络信号丢失'))
+			out.push(mkS('zIndex', ''))
+			out.push(mkS('image', ''))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-notice-bar') {
+			out.push(mkD('text', 'arr', 'cu-notice-bar.text'))
+			out.push(mkE('direction', 'row', ['column', 'row', 'middle']))
+			out.push(mkB('step', false))
+			out.push(mkE('icon', 'cuIcon-notificationfill', ['cuIcon-warnfill', 'cuIcon-not-exist']))
+			out.push(mkE('mode', '', ['link', 'closable', 'close']))
+			out.push(mkE('color', '', ['#0081ff', '#e54d42']))
+			out.push(mkE('bgColor', '', ['#cce6ff', '#fadbd9']))
+			out.push(mkN('speed', 80))
+			out.push(mkN('fontSize', 14))
+			out.push(mkN('duration', 2000))
+			out.push(mkB('disableTouch', true))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+			out.push(mkD('customStyle', 'obj', 'cu-notice-bar.customStyle'))
+			out.push(mkS('customClass', ''))
+		}
+		if (n == 'cu-notify') {
+			out.push(mkB('show', false))
+			out.push(mkN('top', 0))
+			out.push(mkS('type', 'primary'))
+			out.push(mkS('color', '#ffffff'))
+			out.push(mkS('bgColor', ''))
+			out.push(mkS('message', ''))
+			out.push(mkN('duration', 3000))
+			out.push(mkN('fontSize', 15))
+			out.push(mkB('safeAreaInsetTop', false))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-number-box') {
+			out.push(mkS('name', ''))
+			out.push(mkN('value', 0))
+			out.push(mkN('min', 1))
+			out.push(mkN('max', 900719254740991))
+			out.push(mkN('step', 1))
+			out.push(mkB('integer', false))
+			out.push(mkB('disabled', false))
+			out.push(mkB('disabledInput', false))
+			out.push(mkB('asyncChange', false))
+			out.push(mkN('inputWidth', 70))
+			out.push(mkB('showMinus', true))
+			out.push(mkB('showPlus', true))
+			out.push(mkN('decimalLength', -1))
+			out.push(mkB('longPress', true))
+			out.push(mkS('color', ''))
+			out.push(mkN('buttonSize', 30))
+			out.push(mkS('bgColor', ''))
+			out.push(mkN('cursorSpacing', 100))
+			out.push(mkB('disablePlus', false))
+			out.push(mkB('disableMinus', false))
+			out.push(mkS('iconStyle', ''))
+			out.push(mkD('customStyle', 'obj', 'cu-number-box.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-number-keyboard') {
+			out.push(mkS('mode', 'number'))
+			out.push(mkB('dotDisabled', false))
+			out.push(mkB('random', false))
+			out.push(mkD('customStyle', 'obj', 'cu-number-keyboard.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-overlay') {
+			out.push(mkB('show', false))
+			out.push(mkN('zIndex', 10070))
+			out.push(mkN('duration', 300))
+			out.push(mkN('opacity', 0.5))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-parse') {
+			out.push(mkS('bgColor', ''))
+			out.push(mkS('content', ''))
+			out.push(mkB('copyLink', true))
+			out.push(mkS('domain', ''))
+			out.push(mkS('errorImg', ''))
+			out.push(mkB('lazyLoad', false))
+			out.push(mkS('loadingImg', ''))
+			out.push(mkB('pauseVideo', true))
+			out.push(mkB('previewImg', true))
+			out.push(mkB('scrollTable', false))
+			out.push(mkB('selectable', false))
+			out.push(mkB('setTitle', true))
+			out.push(mkB('showImgMenu', true))
+			out.push(mkD('tagStyle', 'obj', ''))
+			out.push(mkB('useAnchor', false))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-picker') {
+			out.push(mkB('show', false))
+			out.push(mkB('showToolbar', true))
+			out.push(mkE('title', '', ['单列 · immediateChange=true', 'V-01 / V-02', '对象数组 keyName=label', '省市联动', '自定义工具条五条', '遮罩不可关', 'loading=true', 'visibleItemCount=4 取 5', 'itemHeight=60', 'columns 空数组', '空列 + 越界 + 超列忽略', 'defaultIndex 缺位', 'customStyle / customClass']))
+			out.push(mkD('columns', 'arr', ''))
+			out.push(mkB('loading', false))
+			out.push(mkN('itemHeight', 44))
+			out.push(mkS('cancelText', '取消'))
+			out.push(mkS('confirmText', '确定'))
+			out.push(mkS('cancelColor', ''))
+			out.push(mkS('confirmColor', ''))
+			out.push(mkN('visibleItemCount', 5))
+			out.push(mkS('keyName', 'text'))
+			out.push(mkB('closeOnClickOverlay', false))
+			out.push(mkD('defaultIndex', 'arr', 'cu-picker.defaultIndex'))
+			out.push(mkB('immediateChange', false))
+			out.push(mkD('customStyle', 'obj', 'cu-picker.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-popup') {
+			out.push(mkB('show', false))
+			out.push(mkB('overlay', true))
+			out.push(mkS('mode', 'bottom'))
+			out.push(mkN('duration', 300))
+			out.push(mkB('closeable', false))
+			out.push(mkD('overlayStyle', 'obj', ''))
+			out.push(mkB('closeOnClickOverlay', true))
+			out.push(mkN('zIndex', 10075))
+			out.push(mkB('safeAreaInsetBottom', true))
+			out.push(mkB('safeAreaInsetTop', false))
+			out.push(mkE('closeIconPos', 'top-right', ['top-left', 'top-right', 'bottom-left', 'bottom-right']))
+			out.push(mkS('round', ''))
+			out.push(mkB('zoom', true))
+			out.push(mkS('bgColor', ''))
+			out.push(mkN('overlayOpacity', 0.5))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-progress') {
+			out.push(mkE('activeColor', '', ['#e54d42', '#0081ff', '#f37b1d', '#9c26b0', 'linear-gradient(to right', ' #f43f3b', ' #ec008c)', '#1cbbb4']))
+			out.push(mkS('inactiveColor', ''))
+			out.push(mkN('percentage', 0))
+			out.push(mkB('showText', true))
+			out.push(mkE('size', 'normal', ['sm', 'xs']))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-radio') {
+			out.push(mkE('name', '', ['red', 'blue', 'green', 's1', 's2', 's3', 'd1', 'd2', 'd3', 'z1', 'z2', 'z3', 'z4', 'k1', 'k2', 'k3', 'k4', 'p1', 'p2', 'b1', 'b2', 'b3', 'm1', 'm2']))
+			out.push(mkE('shape', '', ['square', 'circle']))
+			out.push(mkB('disabled', false))
+			out.push(mkB('labelDisabled', false))
+			out.push(mkS('activeColor', ''))
+			out.push(mkS('inactiveColor', ''))
+			out.push(mkS('iconSize', ''))
+			out.push(mkS('labelSize', ''))
+			out.push(mkE('label', '', ['红', '蓝', '绿', '未传 shape ⇒ circle', 'shape=square', 'shape=circle 未选中', 'disabled ⇒ 整件无效', 'labelDisabled ⇒ 只有点文字无效', 'disabled + checked', '默认档：盒 42rpx / 勾 24rpx / 文字 30rpx', 'size=60rpx', 'iconSize=32rpx', 'labelSize=20rpx', 'activeColor 传红', 'inactiveColor 传橙（未选中描边）', 'labelColor 传青', 'iconColor 传色也无效（附 D 第 4 条）', '不挂插槽 ⇒ 默认插槽兜底为内置文字与对勾', '这是一段很长的单选文案用来观察标签在窄容器里的换行与挤压表现表现表现', 'name 为空串：@change 载荷也是空串', 'customStyle 给外边距', 'customClass 追加到根类末位']))
+			out.push(mkS('size', ''))
+			out.push(mkS('iconColor', ''))
+			out.push(mkS('labelColor', ''))
+			out.push(mkB('checked', false))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-radio-group') {
+			out.push(mkS('value', ''))
+			out.push(mkB('disabled', false))
+			out.push(mkS('shape', 'circle'))
+			out.push(mkS('activeColor', ''))
+			out.push(mkS('inactiveColor', ''))
+			out.push(mkS('name', ''))
+			out.push(mkN('size', 18))
+			out.push(mkE('placement', 'row', ['row', 'column']))
+			out.push(mkS('label', ''))
+			out.push(mkS('labelColor', ''))
+			out.push(mkN('labelSize', 14))
+			out.push(mkB('labelDisabled', false))
+			out.push(mkS('iconColor', ''))
+			out.push(mkN('iconSize', 12))
+			out.push(mkB('borderBottom', false))
+			out.push(mkS('iconPlacement', 'left'))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-rate') {
+			out.push(mkN('value', 1))
+			out.push(mkN('count', 5))
+			out.push(mkB('disabled', false))
+			out.push(mkB('readonly', false))
+			out.push(mkN('size', 18))
+			out.push(mkE('inactiveColor', '', ['lightgray', 'gray']))
+			out.push(mkE('activeColor', '', ['red', 'orange', 'gold']))
+			out.push(mkN('gutter', 4))
+			out.push(mkN('minCount', 1))
+			out.push(mkB('allowHalf', false))
+			out.push(mkE('activeIcon', '★', ['A', '✓', '●', 'star-fill']))
+			out.push(mkE('inactiveIcon', '☆', ['B', '×', '○', 'star']))
+			out.push(mkB('touchable', true))
+			out.push(mkD('customStyle', 'obj', 'cu-rate.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-read-more') {
+			out.push(mkN('showHeight', 400))
+			out.push(mkB('toggle', false))
+			out.push(mkS('closeText', '展开阅读全文'))
+			out.push(mkS('openText', '收起'))
+			out.push(mkS('color', ''))
+			out.push(mkN('fontSize', 14))
+			out.push(mkD('shadowStyle', 'obj', ''))
+			out.push(mkS('textIndent', ''))
+			out.push(mkE('name', '', ['case-default', 'case-toggle', 'case-tiny', 'case-zero', 'case-short', 'case-huge', 'case-slot']))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-row-notice') {
+			out.push(mkE('text', '', ['单独使用的横向通知', '短', 'mode=link', 'mode=closable（点 × 收 close）', 'mode=close（非法）', 'icon=cuIcon-warnfill', 'icon 空串 ⇒ 左区不渲染', 'icon=volume（上游原名，本仓清单外）', '传蓝', '传红', '空串 ⇒ 回落 token 档', 'fontSize=12 → 24rpx', '默认 14 → 28rpx', 'fontSize=20 → 40rpx', 'fontSize=0（边界）', 'bgColor 传了不该有底色', '对照（都不传）', '传 url 也应只回 click', '带页侧样式', '对照', '左图标换成自绘块']))
+			out.push(mkE('icon', 'cuIcon-notificationfill', ['cuIcon-warnfill', 'volume']))
+			out.push(mkE('mode', '', ['link', 'closable', 'close']))
+			out.push(mkE('color', '', ['#0081ff', '#e54d42']))
+			out.push(mkS('bgColor', ''))
+			out.push(mkN('fontSize', 14))
+			out.push(mkN('speed', 80))
+			out.push(mkD('customStyle', 'obj', 'cu-row-notice.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-scroll-list') {
+			out.push(mkN('indicatorWidth', 50))
+			out.push(mkN('indicatorBarWidth', 20))
+			out.push(mkB('indicator', true))
+			out.push(mkS('indicatorColor', '#f2f2f2'))
+			out.push(mkS('indicatorActiveColor', '#3c9cff'))
+			out.push(mkD('indicatorStyle', 'obj', 'cu-scroll-list.indicatorStyle'))
+			out.push(mkD('customStyle', 'obj', 'cu-scroll-list.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-search') {
+			out.push(mkE('shape', 'round', ['round', 'square', 'circle']))
+			out.push(mkS('bgColor', ''))
+			out.push(mkE('placeholder', '请输入关键字', ['粘贴 10 个字符：只留前 5 个', 'maxlength=-1（默认，不限长度）', 'label 空串（默认）⇒ 左侧不渲染标签节点，标签也不可点（规则 7）', 'showAction=false ⇒ 右侧动作按钮整块不渲染', 'animation=true：动作按钮只在聚焦时出现', 'placeholderColor=red（内联下发）', '五条色 prop 全空串 ⇒ 与默认档同观感', 'height=48 ⇒ 输入域内联 96rpx（契约默认 32）', 'searchIconSize=34 ⇒ 图标字符内联 68rpx（契约默认 22）', '默认档：放大镜字符（码位 U+2315，未进已实测的 19 枚字形）', '换成字母 Q ⇒ 应能渲出（Q 在已实测字形集内）', '空串 ⇒ 图标节点仍占位，只是无字形', '传 .cuIcon-* 类名 ⇒ 本仓按字符渲染，会显出这串字母（规则 8 明确不接受）', '挂载即自动聚焦，软键盘应弹起', '只敲空格：本仓不 trim（PRD 异常处理表）', 'value 空串 ⇒ 无清除按钮（规则 2）']))
+			out.push(mkB('clearabled', true))
+			out.push(mkB('focus', false))
+			out.push(mkB('showAction', true))
+			out.push(mkD('actionStyle', 'obj', 'cu-search.actionStyle'))
+			out.push(mkE('actionText', '搜索', ['查一下', '搜索', '带内联']))
+			out.push(mkE('inputAlign', 'left', ['left', 'center', 'right']))
+			out.push(mkD('inputStyle', 'obj', 'cu-search.inputStyle'))
+			out.push(mkB('disabled', false))
+			out.push(mkS('borderColor', ''))
+			out.push(mkS('searchIconColor', ''))
+			out.push(mkS('color', ''))
+			out.push(mkS('placeholderColor', ''))
+			out.push(mkE('searchIcon', '⌕', ['Q', 'cuIcon-search']))
+			out.push(mkN('searchIconSize', 22))
+			out.push(mkS('margin', '0'))
+			out.push(mkB('animation', false))
+			out.push(mkE('value', '', ['圆角胶囊档 + 左侧标签', '方形档 + 描边（borderColor 非空才挂描边类）', 'shape 传非 round/square ⇒ 按 square 处理（规则 5）', '禁用态：不可编辑、清除按钮不显示', '禁用态下即使 clearabled=true 也不出清除按钮', 'bgColor=gray + 输入文字与图标反白', 'left（默认）', 'center', 'right', 'margin 原样拼进根节点内联（默认 0）', '两条 Object prop', '这里是很长的一段关键词用来观察输入域在窄容器里的截断与滚动表现表现表现', '本页所有实例直挂 .demo__group（列向 + align-items: stretch）']))
+			out.push(mkN('maxlength', -1))
+			out.push(mkN('height', 32))
+			out.push(mkE('label', '', ['关键词', '方形']))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-skeleton') {
+			out.push(mkB('loading', true))
+			out.push(mkB('animate', true))
+			out.push(mkN('rows', 0))
+			out.push(mkS('rowsWidth', '100%'))
+			out.push(mkN('rowsHeight', 18))
+			out.push(mkB('title', true))
+			out.push(mkS('titleWidth', '50%'))
+			out.push(mkN('titleHeight', 18))
+			out.push(mkB('avatar', false))
+			out.push(mkN('avatarSize', 32))
+			out.push(mkS('avatarShape', 'circle'))
+			out.push(mkD('customStyle', 'obj', 'cu-skeleton.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-slider') {
+			out.push(mkN('min', 0))
+			out.push(mkN('max', 100))
+			out.push(mkN('step', 1))
+			out.push(mkN('value', 0))
+			out.push(mkS('activeColor', ''))
+			out.push(mkS('inactiveColor', ''))
+			out.push(mkN('blockSize', 0))
+			out.push(mkS('blockColor', ''))
+			out.push(mkB('disabled', false))
+			out.push(mkB('showValue', false))
+			out.push(mkD('customStyle', 'obj', 'cu-slider.customStyle'))
+			out.push(mkE('customClass', '', ['sl-1a', 'sl-1b', 'sl-2a', 'sl-3a', 'sl-3b', 'sl-4a', 'sl-4b', 'sl-4c', 'sl-4d', 'sl-5a', 'sl-5b', 'sl-5c', 'sl-5d', 'sl-5e', 'sl-6a', 'sl-6b', 'sl-6c', 'sl-7a', 'sl-7b', 'sl-7c', 'sl-7d', 'sl-8a', 'demo__custom-sl', 'sl-8c']))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-steps') {
+			out.push(mkS('direction', 'row'))
+			out.push(mkN('current', 0))
+			out.push(mkS('activeColor', ''))
+			out.push(mkS('inactiveColor', ''))
+			out.push(mkE('activeIcon', '', ['cuIcon-check', 'cuIcon-right', 'cuIcon-appreciate']))
+			out.push(mkS('inactiveIcon', ''))
+			out.push(mkB('dot', false))
+			out.push(mkD('customStyle', 'obj', 'cu-steps.customStyle'))
+			out.push(mkE('customClass', '', ['demo__custom-steps', 'demo__custom-item']))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-steps-item') {
+			out.push(mkE('title', '', ['finish', 'process', 'wait', 'error', 'current==index 且 error', 'current&lt;index 且 error', 'current&gt;index 且 error', '点 1', '没传 dot（回落圆圈）', '点 + error', '12→24rpx', '默认 17→34rpx', '22→44rpx', '0（边界）', '图标带色 1', '图标带色 2', '已完成项', '当前项（字应更粗更大）', '未达项', '标题描述都给空串', 'total=1 ⇒ 首末同格，两段线都透明', 'index&gt;total-1（越界对照，只画不裁）', 'index=0', 'icon 槽塞自绘方块', 'desc 槽塞富内容', '带页侧样式', '对照']))
+			out.push(mkE('desc', '', ['09:00', '10:00', '竖向档文案区吃剩余宽']))
+			out.push(mkN('iconSize', 17))
+			out.push(mkB('error', false))
+			out.push(mkS('direction', 'row'))
+			out.push(mkN('current', 0))
+			out.push(mkS('activeColor', ''))
+			out.push(mkS('inactiveColor', ''))
+			out.push(mkS('activeIcon', ''))
+			out.push(mkS('inactiveIcon', ''))
+			out.push(mkB('dot', false))
+			out.push(mkN('index', 0))
+			out.push(mkN('total', 0))
+			out.push(mkD('customStyle', 'obj', 'cu-steps-item.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-sticky') {
+			out.push(mkN('offsetTop', 0))
+			out.push(mkN('customNavHeight', 0))
+			out.push(mkB('disabled', false))
+			out.push(mkE('bgColor', 'transparent', ['#39b54a', '#f37b1d', '#e54d42', '#0081ff', '#6739b6', '#f1f1f1', '#cce6ff']))
+			out.push(mkE('zIndex', '', ['9999', '1']))
+			out.push(mkS('index', ''))
+			out.push(mkD('customStyle', 'obj', 'cu-sticky.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-subsection') {
+			out.push(mkD('list', 'arr', 'cu-subsection.list'))
+			out.push(mkN('current', 0))
+			out.push(mkE('activeColor', '#3c9cff', ['#e54d42', '#6739b6']))
+			out.push(mkE('inactiveColor', '#303133', ['#39b54a', '#ff3030']))
+			out.push(mkE('mode', 'button', ['button', 'subsection']))
+			out.push(mkN('fontSize', 12))
+			out.push(mkB('bold', true))
+			out.push(mkS('bgColor', '#eeeeef'))
+			out.push(mkS('keyName', 'name'))
+			out.push(mkD('customStyle', 'obj', 'cu-subsection.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-swipe-action') {
+			out.push(mkB('autoClose', true))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-swipe-action-item') {
+			out.push(mkB('show', false))
+			out.push(mkE('name', '', ['s1', 's2', 's3a', 's3b', 's3c', 's3d', 's3e', 's4', '删除确认', 's6', 's7', 's8', 's9', 's10']))
+			out.push(mkB('disabled', false))
+			out.push(mkB('autoClose', true))
+			out.push(mkN('threshold', 20))
+			out.push(mkD('options', 'arr', 'cu-swipe-action-item.options'))
+			out.push(mkN('duration', 300))
+			out.push(mkD('customStyle', 'obj', 'cu-swipe-action-item.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-swiper') {
+			out.push(mkD('list', 'arr', 'cu-swiper.list'))
+			out.push(mkB('indicator', false))
+			out.push(mkS('indicatorActiveColor', '#FFFFFF'))
+			out.push(mkS('indicatorInactiveColor', 'rgba(255, 255, 255, 0.35)'))
+			out.push(mkS('indicatorStyle', ''))
+			out.push(mkE('indicatorMode', 'line', ['line', 'dot']))
+			out.push(mkB('autoplay', true))
+			out.push(mkN('current', 0))
+			out.push(mkS('currentItemId', ''))
+			out.push(mkN('interval', 3000))
+			out.push(mkN('duration', 300))
+			out.push(mkB('circular', false))
+			out.push(mkN('previousMargin', 0))
+			out.push(mkN('nextMargin', 0))
+			out.push(mkB('acceleration', false))
+			out.push(mkN('displayMultipleItems', 1))
+			out.push(mkS('easingFunction', 'default'))
+			out.push(mkS('keyName', 'url'))
+			out.push(mkS('imgMode', 'aspectFill'))
+			out.push(mkB('full', false))
+			out.push(mkN('height', 130))
+			out.push(mkS('bgColor', '#f3f4f6'))
+			out.push(mkN('radius', 4))
+			out.push(mkB('loading', false))
+			out.push(mkB('showTitle', false))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-swiper-indicator') {
+			out.push(mkN('length', 0))
+			out.push(mkN('current', 0))
+			out.push(mkS('indicatorActiveColor', ''))
+			out.push(mkS('indicatorInactiveColor', ''))
+			out.push(mkE('indicatorMode', 'line', ['dot', 'foo']))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-switch') {
+			out.push(mkB('loading', false))
+			out.push(mkB('disabled', false))
+			out.push(mkN('size', 25))
+			out.push(mkS('activeColor', ''))
+			out.push(mkS('inactiveColor', ''))
+			out.push(mkB('value', false))
+			out.push(mkB('activeValue', true))
+			out.push(mkB('inactiveValue', false))
+			out.push(mkB('asyncChange', false))
+			out.push(mkN('space', 0))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-tabbar') {
+			out.push(mkS('value', ''))
+			out.push(mkB('safeAreaInsetBottom', true))
+			out.push(mkB('border', true))
+			out.push(mkN('zIndex', 1))
+			out.push(mkS('activeColor', '#1989fa'))
+			out.push(mkS('inactiveColor', '#7d7e80'))
+			out.push(mkB('fixed', true))
+			out.push(mkB('placeholder', true))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-tabbar-item') {
+			out.push(mkE('name', '', ['on', 'off', 'x', 'i', 'j', 'k', 'd', 'tap']))
+			out.push(mkE('icon', '', ['cuIcon-home', 'cuIcon-question', 'cuIcon-location', 'cuIcon-phone']))
+			out.push(mkS('badge', ''))
+			out.push(mkB('dot', false))
+			out.push(mkE('text', '', ['激活项', '未激活项', '默认色项', '仅文字', '超长超长超长的底部栏文案', 'dot/badge 项', '点我', '无名点我']))
+			out.push(mkS('badgeStyle', 'top: 6px;right:2px;'))
+			out.push(mkE('parentValue', '', ['on', 'x', 'i', 'j', 'k', 'd', 'none']))
+			out.push(mkS('activeColor', ''))
+			out.push(mkS('inactiveColor', ''))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-tabs') {
+			out.push(mkN('duration', 300))
+			out.push(mkD('list', 'arr', 'cu-tabs.list'))
+			out.push(mkS('lineColor', '#3c9cff'))
+			out.push(mkD('activeStyle', 'obj', ''))
+			out.push(mkD('inactiveStyle', 'obj', ''))
+			out.push(mkN('lineWidth', 20))
+			out.push(mkN('lineHeight', 3))
+			out.push(mkS('lineBgSize', 'cover'))
+			out.push(mkD('itemStyle', 'obj', ''))
+			out.push(mkB('scrollable', true))
+			out.push(mkN('current', 0))
+			out.push(mkS('keyName', 'name'))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-tabs-item') {
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-tag') {
+			out.push(mkE('type', 'primary', ['info', 'success', 'primary', 'error', 'warning']))
+			out.push(mkB('disabled', false))
+			out.push(mkE('size', 'medium', ['large', 'medium', 'mini']))
+			out.push(mkE('shape', 'square', ['square', 'circle']))
+			out.push(mkE('text', '', ['info', 'success', 'primary', 'error', 'warning', 'large', 'medium', 'mini', 'square', 'circle', 'closable', '自定义 closeColor', 'bgColor', 'color+border', '带 icon', 'disabled', '不该出现', 'type=green', '默认（不传 type）']))
+			out.push(mkE('bgColor', '', ['#f37b1d', '#39b54a']))
+			out.push(mkS('color', ''))
+			out.push(mkS('borderColor', ''))
+			out.push(mkS('closeColor', '#C6C7CB'))
+			out.push(mkS('name', ''))
+			out.push(mkB('plainFill', false))
+			out.push(mkB('plain', false))
+			out.push(mkB('closable', false))
+			out.push(mkB('show', true))
+			out.push(mkS('icon', ''))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-text') {
+			out.push(mkE('type', '', ['primary', 'warning', 'success', 'error', 'main', 'content', 'tips', 'light']))
+			out.push(mkB('show', true))
+			out.push(mkE('text', '', ['ColorUI-X 文本', 'type=primary', 'type=warning', 'type=success', 'type=info', 'type=error', 'type=main', 'type=content', 'type=tips', 'type=light', 'mode=text', '10000', '12345678901', '张三', '2026-10-18', 'mode=link 委托 cu-link', '123', '欧阳修文', 'size 22 → 44rpx', 'color 使用者传值（走内联，§6 第 3 条）', 'bold 加粗', 'align=center', 'align=right', 'lineHeight=60rpx（本仓要求带单位，见组件内注释）', 'decoration=underline', 'decoration=line-through', '这是一段用来观察换行与截断行为的超长中文文本，lines 在本仓声明未消费，所以它只会按自然换行铺开而不会出现多行省略号，这正是需要真机复核的观察点', 'lines=1 已传但未消费（上一条同形）', 'block=true 未消费（上游落 display: block，编译器拒）', 'wordWrap 未消费（word-wrap 属性本仓无实测依据）', 'openType 未消费（小程序 button 专属分支）', 'show=false，这行不应出现', '前置图标', '后置图标', '两端图标', 'iconStyle 传了但未消费', '10086', 'margin=10 → 20rpx 四向', 'customClass 追加在类串末尾', 'customStyle 传对象']))
+			out.push(mkS('prefixIcon', ''))
+			out.push(mkE('suffixIcon', '', ['cuIcon-right', 'cuIcon-roundclose']))
+			out.push(mkE('mode', '', ['text', 'price', 'phone', 'name', 'date', 'link']))
+			out.push(mkS('href', ''))
+			out.push(mkS('format', ''))
+			out.push(mkB('call', false))
+			out.push(mkS('openType', ''))
+			out.push(mkB('bold', false))
+			out.push(mkB('block', false))
+			out.push(mkS('lines', ''))
+			out.push(mkS('color', '#303133'))
+			out.push(mkN('size', 15))
+			out.push(mkD('iconStyle', 'obj', ''))
+			out.push(mkE('decoration', 'none', ['underline', 'line-through']))
+			out.push(mkN('margin', 0))
+			out.push(mkS('lineHeight', ''))
+			out.push(mkE('align', 'left', ['center', 'right']))
+			out.push(mkS('wordWrap', 'normal'))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-textarea') {
+			out.push(mkE('value', '', ['禁用态：底色取 $cu-bg-skeleton 近档', '这里是很长的一段多行文本，用来观察文本域在固定高度下的滚动与换行表现，超过 maxlength 的部分上游由原生控件截断而不是组件截断。']))
+			out.push(mkE('placeholder', '', ['请输入内容（契约默认档）', 'border=surround（默认，四周边框 1px）', 'border=bottom（下边线为真实 1px 节点）', 'border=none（上游此处只去描边、保留圆角与内距）', 'height=70（默认 ⇒ 140rpx）', 'height=40 ⇒ 80rpx', 'height=200 ⇒ 400rpx', 'height=0（边界：零高度域）', 'count=true（初值 0/140）', 'count=true + maxlength=20', 'count=true + maxlength=-1（上游照原样显示 -1）', 'count=false（默认，不显示角标）', 'value 为空串', 'maxlength=-1 不限制', 'maxlength=8', '输入 / 聚焦 / 失焦 / 按完成键', 'customStyle 给外边距', 'customClass 追加到根类末位']))
+			out.push(mkS('placeholderClass', 'input-placeholder'))
+			out.push(mkS('placeholderStyle', 'color: #c0c4cc'))
+			out.push(mkN('height', 70))
+			out.push(mkS('confirmType', 'done'))
+			out.push(mkB('disabled', false))
+			out.push(mkB('count', false))
+			out.push(mkB('focus', false))
+			out.push(mkB('autoHeight', false))
+			out.push(mkB('fixed', false))
+			out.push(mkN('cursorSpacing', 0))
+			out.push(mkS('cursor', ''))
+			out.push(mkB('showConfirmBar', true))
+			out.push(mkN('selectionStart', -1))
+			out.push(mkN('selectionEnd', -1))
+			out.push(mkB('adjustPosition', true))
+			out.push(mkB('disableDefaultPadding', false))
+			out.push(mkB('holdKeyboard', false))
+			out.push(mkN('maxlength', 140))
+			out.push(mkE('border', 'surround', ['bottom', 'none']))
+			out.push(mkD('formatter', 'obj', ''))
+			out.push(mkB('ignoreCompositionEvent', true))
+			out.push(mkD('customStyle', 'obj', 'cu-textarea.customStyle'))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-timeline') {
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-timeline-item') {
+			out.push(mkE('time', '', ['09:20', '09:41']))
+			out.push(mkE('icon', 'cuIcon-radioboxfill', ['cuIcon-question', 'arrow-right']))
+			out.push(mkE('content', '', ['有 time：本项上方多一条时间标签行', '无 time：直接从圆点起笔，连线应自上而下贯通', '再一段有 time 的项，检查标签行左右是否不被拉满整行', '短文本', '默认 = cuIcon-radioboxfill（上游 main.css:2020 的 ::before 码点）', '合法名 cuIcon-question', '非法名 arrow-right（不在 296 清单）：圆点应为空，节点尺寸不塌陷', '第一段（content prop）', '叠加了页面自定义类']))
+			out.push(mkS('color', ''))
+			out.push(mkS('bgColor', ''))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-toast') {
+			out.push(mkB('show', false))
+			out.push(mkS('message', ''))
+			out.push(mkE('type', '', ['default', 'primary', 'success', 'error', 'warning', 'loading']))
+			out.push(mkS('position', 'center'))
+			out.push(mkS('icon', ''))
+			out.push(mkB('loading', false))
+			out.push(mkN('duration', 2000))
+			out.push(mkN('zIndex', 10090))
+			out.push(mkB('overlay', false))
+			out.push(mkB('isTab', false))
+			out.push(mkD('params', 'obj', ''))
+			out.push(mkB('back', false))
+			out.push(mkS('loadingMode', ''))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-toolbar') {
+			out.push(mkB('show', true))
+			out.push(mkE('cancelText', '取消', ['重置', '无标题档']))
+			out.push(mkE('confirmText', '确认', ['完成', '好', '仍居中']))
+			out.push(mkS('cancelColor', ''))
+			out.push(mkS('confirmColor', ''))
+			out.push(mkE('title', '', ['默认标题', '这是一个正好三十个汉字的超长标题用来观察单行截断省略号的行为', '具名色档', '空串回落 token 类档（与默认档同观感）', '只去掉左侧取消', '左右文案都为空', 'show 跟随开关']))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-tooltip') {
+			out.push(mkE('text', '', ['长按我：默认 direction=top + showCopy', 'direction=bottom', '长按：buttons=两项', '长按：buttons=三项', '长按：showCopy=false', '显示的是这段', 'size=20', 'size=10', '红字 + 展开时浅黄底', '长按：overlay=false', '长按：showToast=false', '超长文案：一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十一二三四五六七八九十', '长按：面板应为空（showCopy=false 且 buttons=[]）']))
+			out.push(mkS('copyText', ''))
+			out.push(mkN('size', 14))
+			out.push(mkS('color', '#606266'))
+			out.push(mkE('bgColor', 'transparent', ['#fef2ce', '#f1f1f1']))
+			out.push(mkS('direction', 'top'))
+			out.push(mkN('zIndex', 10071))
+			out.push(mkB('showCopy', true))
+			out.push(mkD('buttons', 'arr', ''))
+			out.push(mkB('overlay', true))
+			out.push(mkB('showToast', true))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-transition') {
+			out.push(mkB('show', false))
+			out.push(mkE('mode', 'fade', ['fade', 'zoom', 'fade-zoom', 'fade-up', 'fade-down', 'fade-left', 'fade-right', 'slide-up', 'slide-down', 'slide-left', 'slide-right', 'rotate']))
+			out.push(mkN('duration', 300))
+			out.push(mkS('timingFunction', 'ease-out'))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		if (n == 'cu-upload') {
+			out.push(mkS('accept', 'image'))
+			out.push(mkD('capture', 'arr', ''))
+			out.push(mkB('compressed', true))
+			out.push(mkS('camera', 'back'))
+			out.push(mkN('maxDuration', 60))
+			out.push(mkS('uploadIcon', '+'))
+			out.push(mkS('uploadIconColor', ''))
+			out.push(mkB('useBeforeRead', false))
+			out.push(mkD('afterRead', 'obj', ''))
+			out.push(mkD('beforeRead', 'obj', ''))
+			out.push(mkB('previewFullImage', true))
+			out.push(mkN('maxCount', 52))
+			out.push(mkB('disabled', false))
+			out.push(mkS('imageMode', 'aspectFill'))
+			out.push(mkE('name', '', ['demo-A', 'demo-B', 'demo-C', 'demo-D', 'demo-E', 'demo-F', 'demo-G', 'demo-H']))
+			out.push(mkD('sizeType', 'arr', ''))
+			out.push(mkB('multiple', false))
+			out.push(mkB('deletable', true))
+			out.push(mkN('maxSize', 9007199254740991))
+			out.push(mkD('fileList', 'arr', ''))
+			out.push(mkE('uploadText', '', ['上传', '1KB 上限', '先过 beforeRead', '小格', '禁用档', '不可预览']))
+			out.push(mkN('width', 80))
+			out.push(mkN('height', 0))
+			out.push(mkB('previewImage', true))
+			out.push(mkD('customStyle', 'obj', ''))
+			out.push(mkS('customClass', ''))
+			out.push(mkS('url', ''))
+			out.push(mkS('linkType', 'navigateTo'))
+		}
+		return out
+	}
+
+	// props 分卡：按控件档过滤，五档顺序写死；obj 与 arr 同属「对象数组类」，空组不产出。
+	// 声明必须排在 groups 这个 computed 之前（UTS 不做前向引用，同本文件 cnOf 段注释）。
+	function groupOf(n: string): PgGroup[] {
+		const all = fieldsOf(n)
+		const out: PgGroup[] = []
+		const titles: string[] = ['开关类', '文本类', '数值类', '枚举类', '对象数组类']
+		const kinds: string[] = ['bool', 'str', 'num', 'enum', 'obj']
+		for (let g = 0; g < kinds.length; g++) {
+			const k = kinds[g]
+			const items = all.filter((f: PgField): boolean => {
+				if (k == 'obj') { return f.kind == 'obj' || f.kind == 'arr' }
+				return f.kind == k
+			})
+			if (items.length == 0) { continue }
+			const grp = new PgGroup()
+			grp.title = titles[g]
+			grp.kind = k
+			grp.items = items
+			out.push(grp)
+		}
+		return out
+	}
+
+	const comp = ref(comps[0])
+	const propsObj = ref<UTSJSONObject>({})
+	const echo = ref('点组件试试，事件打这里')
+
+	const fields = computed((): PgField[] => fieldsOf(comp.value))
+	const groups = computed((): PgGroup[] => groupOf(comp.value))
+	const idxText = computed((): string => '' + (comps.indexOf(comp.value) + 1) + ' / ' + comps.length)
+	const keysText = computed((): string => {
+		const o = propsObj.value
+		if (o == null) { return '无' }
+		const ks = UTSJSONObject.keys(o)
+		return ks.length == 0 ? '无（全部用声明默认值）' : ks.join(', ')
+	})
+
+	function step(d: number) {
+		const i = comps.indexOf(comp.value) + d
+		if (i < 0 || i >= comps.length) { return }
+		comp.value = comps[i]
+		propsObj.value = {}
+		echo.value = '切到 ' + comps[i] + '（props 已清空）'
+	}
+
+	function resetAll() { propsObj.value = {}; echo.value = '全部回默认' }
+
+	// 写回母函数：整包换新（探针 P5b 实测原地改键不重渲，P5c/P6 实测整包替换才重渲）
+	function writeKey(k: string, v: any) {
+		const o = propsObj.value
+		const next: UTSJSONObject = {}
+		if (o != null) { UTSJSONObject.keys(o).forEach((x: string) => { next.set(x, o.get(x)) }) }
+		next.set(k, v)
+		propsObj.value = next
+	}
+
+	function dropKey(f: PgField) {
+		const o = propsObj.value
+		if (o == null) { return }
+		const next: UTSJSONObject = {}
+		UTSJSONObject.keys(o).forEach((x: string) => { if (x != f.name) { next.set(x, o.get(x)) } })
+		propsObj.value = next
+		echo.value = f.name + ' 已回声明默认值'
+	}
+
+	function curRaw(f: PgField): any | null {
+		const o = propsObj.value
+		if (o == null) { return null }
+		return o.get(f.name)
+	}
+
+	function boolOf(f: PgField): boolean { const v = curRaw(f); return v == null ? f.db : (v as boolean) }
+	function strOf(f: PgField): string { const v = curRaw(f); return v == null ? f.ds : '' + v! }
+	function curIdx(f: PgField): number {
+		const v = curRaw(f)
+		const i = v == null ? f.values.indexOf(f.ds) : f.values.indexOf('' + v!)
+		return i < 0 ? 0 : i
+	}
+	function showVal(f: PgField): string {
+		if (f.kind == 'bool') { return '' + boolOf(f) }
+		if (f.kind == 'enum' || f.kind == 'str' || f.kind == 'num') { return strOf(f) }
+		const v = curRaw(f)
+		return v == null ? '(默认)' : '(已改)'
+	}
+
+	function flipBool(f: PgField) { writeKey(f.name, !boolOf(f)) }
+	function onText(f: PgField, v: any) { writeKey(f.name, '' + v!) }
+	function onNum(f: PgField, v: any) {
+		const s = '' + v!
+		const n = parseFloat(s)
+		if (isNaN(n)) { echo.value = f.name + '：输入不是数字，忽略' ; return }
+		writeKey(f.name, n)
+	}
+	function onEnum(f: PgField, v: any) {
+		const i = v as number
+		if (i < 0 || i >= f.values.length) { return }
+		writeKey(f.name, f.values[i])
+	}
+	function applyPreset(f: PgField) {
+		const v = presetOf(comp.value + '.' + f.name)
+		if (v == null) { echo.value = f.name + '：预设取不到'; return }
+		writeKey(f.name, v)
+	}
+	function applyAllPresets() {
+		const o = propsObj.value
+		const next: UTSJSONObject = {}
+		if (o != null) { UTSJSONObject.keys(o).forEach((x: string) => { next.set(x, o.get(x)) }) }
+		let n = 0
+		const fl = fields.value
+		for (let i = 0; i < fl.length; i++) {
+			const f = fl[i]
+			if (f.preset == '') { continue }
+			const v = presetOf(comp.value + '.' + f.name)
+			if (v != null) { next.set(f.name, v); n = n + 1 }
+		}
+		propsObj.value = next
+		echo.value = n == 0 ? '本件无可注入的预置数据' : ('已注入 ' + n + ' 个预置键')
+	}
+	function onEv(evName: string) { echo.value = '@' + evName + ' 已触发 @ ' + Date.now() + 'ms' }
+
+	onLoad((q: UTSJSONObject) => {
+		const want = q.getString('name')
+		if (want != null && comps.indexOf(want!) >= 0) { comp.value = want! }
+	})
+</script>
+
+<style lang="scss" scoped>
+	// 色值一律走 token：闸口 `style内hex` 禁 <style> 段出现 #hex（_wave2_static_gate.mjs:33），写法照 demo 页母版（pages/base/cu-tag.uvue 末段）。
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page { background-color: $cu-bg-page; padding-bottom: $cu-space-xl; }
+	.pg__head { padding-top: $cu-space-lg; padding-bottom: $cu-space-sm; padding-left: $cu-space-base; padding-right: $cu-space-base; }
+	.pg__title { font-size: $cu-font-size-xl; font-weight: bold; color: $cu-text-main; }
+	.pg__sub { font-size: $cu-font-size-sm; color: $cu-text-placeholder; margin-top: $cu-space-xs; }
+	.pg__nav { flex-direction: row; flex-wrap: wrap; margin-top: $cu-space-sm; }
+	.pg__navitem { margin-right: $cu-space-xs; margin-bottom: $cu-space-xs; }
+	.pg__stage { background-color: $cu-bg-skeleton; border-radius: $cu-radius-md; margin: 0 $cu-space-sm; padding: $cu-space-sm; }
+	.pg__tools { flex-direction: row; flex-wrap: wrap; align-items: center; padding-left: $cu-space-base; padding-right: $cu-space-base; margin-bottom: $cu-space-xs; }
+	.pg__sec { font-size: $cu-font-size-md; font-weight: bold; color: $cu-text-main; margin-right: $cu-space-xs; margin-bottom: $cu-space-xs; }
+	.pg__rows { padding-bottom: $cu-space-xs; padding-left: $cu-space-sm; padding-right: $cu-space-sm; }
+	.pg__row { flex-direction: column; padding-top: $cu-space-xs; padding-bottom: $cu-space-xs; border-bottom-width: 1px; border-bottom-color: $cu-border-light; }
+	.pg__key { font-size: $cu-font-size-base; color: $cu-text-main; }
+	.pg__kind { font-size: $cu-font-size-sm; color: $cu-text-placeholder; margin-bottom: 6rpx; }
+	.pg__echo { background-color: $cu-bg-surface; border-top-width: 1px; border-top-color: $cu-border-light; margin-top: $cu-space-xs; padding: $cu-space-base; }
+	.pg__muted { font-size: $cu-font-size-sm; color: $cu-text-placeholder; margin-top: $cu-space-xs; }
+</style>

@@ -1,0 +1,577 @@
+<template>
+	<scroll-view direction="vertical" :class="'probe-scroll ' + themeClass">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 01 · CSS 支持矩阵</text>
+				<cu-tag text="已取证" type="success" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：13 项 CSS 能力逐项对照</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：每项 class 独立，命中与不命中可直接看</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/CSS支持矩阵-vdom编译实测.md · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<view class="probe-head">
+			<text class="probe-head-text">CSS 探针页 T0-1（13 项待测 + 2 项附带取证 U2/U4）·每项独立 class + 独立 view</text>
+		</view>
+
+		<!-- ============ 01 ::before ============ -->
+		<view class="probe-item">
+			<text class="probe-num">01 ::before（参考实现 main.css 命中 47 处）</text>
+			<!-- 判定：若行首出现红色「[01-BEFORE-VISIBLE]」字样 → 伪元素生效；只看到灰色说明文字 → 不生效 -->
+			<view class="probe-01-before">
+				<text class="probe-plain">〔本行开头若出现 [01-BEFORE-VISIBLE] 红字则 ::before 生效〕</text>
+			</view>
+		</view>
+
+		<!-- ============ 02 ::after ============ -->
+		<view class="probe-item">
+			<text class="probe-num">02 ::after（参考实现命中 116 处）</text>
+			<!-- 判定：若行尾出现红色「[02-AFTER-VISIBLE]」字样 → 伪元素生效 -->
+			<view class="probe-02-after">
+				<text class="probe-plain">〔本行结尾若出现 [02-AFTER-VISIBLE] 红字则 ::after 生效〕</text>
+			</view>
+		</view>
+
+		<!-- ============ 03 后代选择器 .a .b ============ -->
+		<view class="probe-item">
+			<text class="probe-num">03 后代选择器 `.a .b`（参考实现命中 82 处）</text>
+			<!-- 判定：内层文字为绿色 → 后代选择器运行时生效；为黑色 → 不生效（蒸汽模式预期不生效） -->
+			<view class="probe-03-box">
+				<text class="probe-03-child">〔内层若为绿色则后代选择器生效 / 为黑色则不生效〕</text>
+			</view>
+		</view>
+
+		<!-- ============ 04 子代选择器 .a > .b ============ -->
+		<view class="probe-item">
+			<text class="probe-num">04 子代选择器 `.a > .b`（参考实现选择器行 91 处，本轮补测）</text>
+			<!-- 判定：内层文字为蓝色 → 子代选择器生效；为黑色 → 不生效 -->
+			<view class="probe-04-box">
+				<text class="probe-04-child">〔内层若为蓝色则子代选择器生效 / 为黑色则不生效〕</text>
+			</view>
+		</view>
+
+		<!-- ============ 05 box-shadow / text-shadow ============ -->
+		<view class="probe-item">
+			<text class="probe-num">05 box-shadow（参考实现 24 处）+ text-shadow（参考实现 14 处）</text>
+			<!-- 判定 A：下方灰块四周若有明显外投影 → box-shadow 生效；边界生硬无扩散 → 不生效 -->
+			<view class="probe-05-shadow">
+				<text class="probe-plain">〔05A box-shadow：看本块四周有无投影〕</text>
+			</view>
+			<!-- 判定 B：下方文字若有模糊重影 → text-shadow 生效 -->
+			<text class="probe-05-textshadow">〔05B text-shadow：看本行文字有无阴影重影〕</text>
+		</view>
+
+		<!-- ============ 06 position: fixed ============ -->
+		<view class="probe-item">
+			<text class="probe-num">06 position: fixed（参考实现 5 处，main.css:1058/1106/1661/1669/2412）</text>
+			<!-- 判定：右下角应常驻一枚橙色角标，滚动页面时不跟随滚动 → fixed 生效；
+			     角标随内容滚走或出现在文档流原位 → 不生效。
+			     注意：本项必须与 07 absolute/relative 分开判定，官方文档判 fixed 不支持不等于 absolute 不支持。 -->
+		</view>
+		<view class="probe-06-fixed">
+			<text class="probe-06-fixed-text">06-FIXED-角标（滚动后仍在右下角=fixed 生效）</text>
+		</view>
+
+		<!-- ============ 07 position: absolute / relative ============ -->
+		<view class="probe-item">
+			<text class="probe-num">07 position: absolute（参考实现 47 处）/ relative（参考实现 39 处）·与 06 分开测</text>
+			<!-- 判定：外框 relative + 内块 absolute 贴右上角。
+			     内块确实贴在外框右上角 → absolute+relative 均生效；
+			     内块跑到外框下方的正常文档流里 → absolute 不生效；
+			     内块相对整页定位（贴屏幕右上）→ absolute 生效但 relative 未建立包含块。 -->
+			<view class="probe-07-rel">
+				<text class="probe-plain">〔07 外框 = relative〕</text>
+				<view class="probe-07-abs">
+					<text class="probe-07-abs-text">07-ABS（贴外框右上角=生效）</text>
+				</view>
+			</view>
+		</view>
+
+		<!-- ============ 08 transform：translate / rotate / scale 三段分开 ============ -->
+		<view class="probe-item">
+			<text class="probe-num">08 transform（参考实现含该词的声明行 main.css 51 / animation.css 22）三种函数分开测</text>
+			<view class="probe-08-anchor">
+				<view class="probe-08-base">
+					<text class="probe-tiny">基准（无 transform）</text>
+				</view>
+				<view class="probe-08-translate">
+					<text class="probe-tiny">08A translate</text>
+				</view>
+				<view class="probe-08-rotate">
+					<text class="probe-tiny">08B rotate</text>
+				</view>
+				<view class="probe-08-scale">
+					<text class="probe-tiny">08C scale</text>
+				</view>
+			</view>
+			<text class="probe-plain">判定：08A 右移 / 08B 倾斜 20° / 08C 放大 1.5 倍。三者可能结论不同，逐项记录。</text>
+		</view>
+
+		<!-- ============ 09 transition ============ -->
+		<view class="probe-item">
+			<text class="probe-num">09 transition（参考实现声明 13 处）·与 10 animation 分开测</text>
+			<view class="probe-btn" @click="onToggle09">
+				<text class="probe-btn-text">09 点击切换宽度</text>
+			</view>
+			<view :class="probe09On ? 'probe-09-box probe-09-on' : 'probe-09-box'">
+				<text class="probe-tiny">09 transition</text>
+			</view>
+			<text class="probe-plain">判定：点击后若宽度渐变（有动画过程）→ transition 生效；若瞬间跳变 → 不生效。</text>
+		</view>
+
+		<!-- ============ 10 @keyframes + animation ============ -->
+		<view class="probe-item">
+			<text class="probe-num">10 @keyframes + animation（参考实现 keyframes 11 / animation- 声明 11 处）</text>
+			<view class="probe-10-anim">
+				<text class="probe-tiny">10 animation</text>
+			</view>
+			<text class="probe-plain">判定：本块若自动左右移动/变色（无需点击）→ @keyframes+animation 生效；静止不动 → 不生效。此项决定 animation.css 的 12 个类能否保留。</text>
+		</view>
+
+		<!-- ============ 11 linear-gradient ============ -->
+		<view class="probe-item">
+			<text class="probe-num">11 linear-gradient（参考实现 9 处，main.css:986/3482/3487/3552-3577）</text>
+			<view class="probe-11-gradient">
+				<text class="probe-plain">〔11 若本块为蓝→粉平滑渐变则生效；若纯色/透明/整块缺失则不生效〕</text>
+			</view>
+			<text class="probe-plain">参考实现 bg-gradual-* 5 个类与 bg-shadeTop/Bottom 依赖此项，不生效则 T1-2 需为渐变提供降级底色。</text>
+		</view>
+
+		<!-- ============ 12 @font-face：三小项分开 ============ -->
+		<view class="probe-item">
+			<text class="probe-num">12 @font-face（U3 主战场）·三小项结论可能不同，必须分开记</text>
+			<!-- (a) 外链 src：参考实现 icon.css 用 4 条 //at.alicdn.com 外链（2018 年时间戳，见推进表 B5） -->
+			<text class="probe-plain">12(a) 外链 url()：下方应显示 cuIcon 字形（码点 U+E645 对勾）。显示字形=外链字体可用；显示方框/空白/豆腐块=不可用。</text>
+			<text class="probe-12-external">{{probeGlyph}}</text>
+			<!-- (b) base64 data URI：参考实现 icon.css:31 的 woff 段长 56,066 字符（≈42 KB）。
+			     ⚠️ 本仓刻意不把完整 base64 串写进探针页（体量过大、且属参考实现资产）。
+			     需主 agent 实测时：从 docs/04-测试与验收/实测记录/_upstream/icon.css 第 31 行取完整 data URI，
+			     粘进下方注释块的 src 位置并取消注释，再编译一次。 -->
+			<!--
+			@font-face {
+				font-family: 'cuProbeBase64';
+				src: url(data:application/x-font-woff;charset=utf-8;base64,<完整 56,066 字符串，取自 docs/04-测试与验收/实测记录/_upstream/icon.css:31>);
+			}
+			.probe-12-base64 {
+				font-family: cuProbeBase64;
+			}
+			-->
+			<text class="probe-plain">12(b) base64 data URI：未激活（规则整段在上方注释内），待主 agent 粘完整串后单独编译取证。</text>
+			<!-- (c) 本地 static/ 路径：规则已写激活，但前置条件是 static/cu-probe.woff 必须存在真实字体文件。
+			     当前该文件不存在（本任务不造二进制资产）。主 agent 放好文件后再编译，否则 12(c) 结果不可判读。 -->
+			<text class="probe-plain">12(c) 本地 static 路径：需先向 colorui-x/static/ 放入真实 .woff，否则本项无法判读。</text>
+			<text class="probe-12-local">{{probeGlyph}}</text>
+		</view>
+
+		<!-- ============ 13 upx 单位（U10）============ -->
+		<view class="probe-item">
+			<text class="probe-num">13 upx 单位（U10 已定论：upx 被官方 CSS 校验拒绝，一律改 rpx）</text>
+			<!-- U10 结论（lsp lint 实测，非肉眼判定）：
+			     error(css): 不支持的单位: 'upx'。同轮实测 turn / grad 亦被拒；px、rpx、% 通过。
+			     因此参考实现 682 处 upx 的处理口径为「单位名换成 rpx、数值不变」，本探针不再保留 upx 写法（保留会使整页 lint 报错）。
+			     下面两条仍并排，用途改成校验 200rpx 与 100px 的实测宽度比，即 rpx 基准换算是否成立。 -->
+			<view class="probe-13-legacy">
+				<text class="probe-tiny">200rpx（原 200upx）</text>
+			</view>
+			<view class="probe-13-rpx">
+				<text class="probe-tiny">200rpx</text>
+			</view>
+			<view class="probe-13-px">
+				<text class="probe-tiny">100px</text>
+			</view>
+			<text class="probe-plain">判定：前两条宽度必须完全一致（同为 200rpx）；第三条 100px 与前两条的比值即 rpx 相对 px 的实际换算结果。upx 等价性已无需肉眼验证——它在语法层就被拒绝。</text>
+		</view>
+
+		<!-- ============ 附带 A：lang="scss"（U4）============ -->
+		<view class="probe-item">
+			<text class="probe-num">附带 A：style lang="scss" 编译时方案（U4）</text>
+			<view class="probe-scss-box">
+				<view class="probe-scss-box__el">
+					<text class="probe-tiny">附带A：scss 变量 + 嵌套展平后的类</text>
+				</view>
+			</view>
+			<text class="probe-plain">判定：外层应为橙色块、内层为深蓝块（两值只存在于末尾 scss 段）。看到橙+蓝 → scss 编译时方案生效；两段都无底色或编译报错 → scss 不可用。scss 段的编译错误会中断整页，定位方法见 T0-1.md「编译中断处置」。</text>
+		</view>
+
+		<!-- ============ 附带 B：CSS 自定义属性 var(--x)（U2）============ -->
+		<view class="probe-item">
+			<text class="probe-num">附带 B var(--x) 自定义属性（U2，参考实现 var( 命中 0 处）</text>
+			<view class="probe-var-box">
+				<text class="probe-var-text">附带B：本行文字取 var(--cu-probe)</text>
+			</view>
+			<text class="probe-plain">判定：文字为红色 → :root 自定义属性 + var() 均可用（则 token 可走 CSS 变量载体）；文字为黑色/默认色 → var() 不生效，token 只能走 scss 变量或类。注：`:root{}` 本身不是 class 选择器，蒸汽模式可能直接报错，报错也是一条有效结论。</text>
+		</view>
+
+		<view class="probe-item">
+			<text class="probe-num">附带 C 结构性伪类 :first-child / :last-child（参考实现 25 处；矩阵 §2.1 的「本轮未单测，待补」项）</text>
+			<view class="probe-c-box">
+				<text class="probe-c-first">first-child 命中则本行为蓝色</text>
+				<text class="probe-c-mid">middle</text>
+			</view>
+			<view class="probe-c-box">
+				<text class="probe-c-mid">middle</text>
+				<text class="probe-c-last">last-child 命中则本行为蓝色</text>
+			</view>
+			<text class="probe-plain">判定口径：编译器报 `Selector ... is not supported` ⇒ 结构性伪类整体不可用，参考实现 25 处必须改真实类名（渲染层如何无所谓，规则已被丢弃）；不报错 ⇒ 仅语法层接受，渲染是否生效仍无证据（本页全程无真机）。</text>
+		</view>
+
+		<view class="probe-item">
+			<text class="probe-plain">—— 探针页结束（本页已登记进 pages.json，路由 pages/probe/css-probe；编译闸按 docs/03-规则与台账/编码基线.md 附 F 门 1 的口径排除本目录的有意构造）——</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// probeGlyph 供 12(a) 外链与 12(c) 本地字体两小项共用；09 的开关见下
+	// 12 项共用：cuIcon 私有区码点 U+E645（对勾字形），用字符串插值而非字面量，避免把私有区字符写进源码
+	const probeGlyph = String.fromCharCode(0xe645)
+
+	// 09 transition 测试用开关：仅控制 class 切换，不含任何样式逻辑
+	const probe09On = ref(false)
+
+	function onToggle09() {
+		probe09On.value = !probe09On.value
+	}
+</script>
+
+<style>
+	/* ================= 探针页骨架（与 13 项判定无关，用最保守的写法） ================= */
+	.probe-scroll {
+		flex: 1;
+		background-color: #f1f1f1;
+	}
+
+	.probe-head {
+		padding: 12px;
+	}
+
+	.probe-head-text {
+		font-size: 16px;
+		font-weight: bold;
+		color: #333333;
+	}
+
+	.probe-item {
+		padding: 12px;
+		margin: 8px 12px;
+		background-color: #ffffff;
+		border-radius: 6px;
+	}
+
+	.probe-num {
+		font-size: 15px;
+		font-weight: bold;
+		color: #333333;
+		margin-bottom: 8px;
+	}
+
+	.probe-plain {
+		font-size: 13px;
+		color: #333333;
+		line-height: 20px;
+	}
+
+	.probe-tiny {
+		font-size: 12px;
+		color: #333333;
+	}
+
+	.probe-btn {
+		background-color: #0081ff;
+		padding: 8px 12px;
+		margin: 8px 0;
+		border-radius: 4px;
+		align-self: flex-start;
+	}
+
+	.probe-btn-text {
+		font-size: 13px;
+		color: #ffffff;
+	}
+
+	/* ================= 01 ::before ================= */
+	.probe-01-before::before {
+		content: "[01-BEFORE-VISIBLE]";
+		color: #e54d42;
+		font-size: 14px;
+	}
+
+	/* ================= 02 ::after ================= */
+	.probe-02-after::after {
+		content: "[02-AFTER-VISIBLE]";
+		color: #e54d42;
+		font-size: 14px;
+	}
+
+	/* ================= 03 后代选择器 ================= */
+	.probe-03-box {
+		background-color: #f8f8f8;
+		padding: 8px;
+	}
+
+	.probe-03-box .probe-03-child {
+		color: #39b54a;
+		font-size: 14px;
+	}
+
+	/* ================= 04 子代选择器 ================= */
+	.probe-04-box {
+		background-color: #f8f8f8;
+		padding: 8px;
+	}
+
+	.probe-04-box>.probe-04-child {
+		color: #0081ff;
+		font-size: 14px;
+	}
+
+	/* ================= 05 box-shadow / text-shadow ================= */
+	.probe-05-shadow {
+		background-color: #eeeeee;
+		padding: 12px;
+		margin: 12px 0;
+		border-radius: 6px;
+		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+	}
+
+	.probe-05-textshadow {
+		font-size: 14px;
+		color: #ffffff;
+		text-shadow: 2px 2px 6px rgba(0, 0, 0, 0.9);
+	}
+
+	/* ================= 06 position: fixed ================= */
+	.probe-06-fixed {
+		position: fixed;
+		right: 0;
+		bottom: 0;
+		background-color: #f37b1d;
+		padding: 8px 10px;
+		z-index: 9999;
+	}
+
+	.probe-06-fixed-text {
+		font-size: 12px;
+		color: #ffffff;
+	}
+
+	/* ================= 07 position: absolute / relative ================= */
+	.probe-07-rel {
+		position: relative;
+		background-color: #f8f8f8;
+		padding: 32px 8px 8px 8px;
+		height: 90px;
+	}
+
+	.probe-07-abs {
+		position: absolute;
+		top: 4px;
+		right: 4px;
+		background-color: #9c26b0;
+		padding: 4px 6px;
+	}
+
+	.probe-07-abs-text {
+		font-size: 11px;
+		color: #ffffff;
+	}
+
+	/* ================= 08 transform（三种函数各一段） ================= */
+	.probe-08-anchor {
+		background-color: #f8f8f8;
+		padding: 8px;
+		margin-top: 8px;
+	}
+
+	.probe-08-base {
+		background-color: #dddddd;
+		padding: 6px;
+		margin-bottom: 10px;
+	}
+
+	.probe-08-translate {
+		background-color: #1cbbb4;
+		padding: 6px;
+		margin-bottom: 10px;
+		transform: translate(40px, 0);
+	}
+
+	.probe-08-rotate {
+		background-color: #e03997;
+		padding: 6px;
+		margin-bottom: 10px;
+		transform: rotate(20deg);
+	}
+
+	.probe-08-scale {
+		background-color: #a5673f;
+		padding: 6px;
+		transform: scale(1.15);
+	}
+
+	/* ================= 09 transition ================= */
+	.probe-09-box {
+		background-color: #6739b6;
+		padding: 6px;
+		width: 80px;
+		transition: width 0.4s ease-in-out 0s;
+	}
+
+	.probe-09-on {
+		width: 220px;
+	}
+
+	/* ================= 10 @keyframes + animation ================= */
+	@keyframes probe10Move {
+		0% {
+			transform: translate(0, 0);
+			background-color: #0081ff;
+		}
+
+		100% {
+			transform: translate(60px, 0);
+			background-color: #e54d42;
+		}
+	}
+
+	.probe-10-anim {
+		background-color: #0081ff;
+		padding: 6px;
+		width: 90px;
+		animation: probe10Move 1.2s linear infinite alternate;
+	}
+
+	/* ================= 11 linear-gradient ================= */
+	/* 11 linear-gradient：角度位实测被拒（error(css): 不支持的单位: 'deg'）。
+	   改关键字形式：45deg 等价 to top right（0deg=to top，90deg=to right，故 45deg=to top right）。
+	   参考实现 main.css 有 7 处 `linear-gradient(45deg, ...)` 需按此口径改写，另 2 处本就无角度、可原样保留。
+	   同轮实测：turn / grad 也被拒；transform: rotate(45deg) 通过——deg 只在 linear-gradient 的角度位不可用。 */
+	.probe-11-gradient {
+		padding: 16px 8px;
+		margin-top: 8px;
+		background-image: linear-gradient(to top right, #0081ff, #e03997);
+	}
+
+	/* ================= 12 @font-face 三小项 ================= */
+	/* (a) 外链：参考实现 icon.css 的 4 条真实外链之一（//at.alicdn.com/t/font_533566_yfq2d9wdij.ttf?t=1545239985831）。
+	   协议相对写法在本环境可能不成立，故补全 https:。这条 URL 属于第三方 CDN（推进表 B5 已点名风险），仅作取证用途。 */
+	@font-face {
+		font-family: 'cuProbeExternal';
+		src: url('https://at.alicdn.com/t/font_533566_yfq2d9wdij.ttf?t=1545239985831');
+	}
+
+	.probe-12-external {
+		font-family: cuProbeExternal;
+		font-size: 32px;
+		color: #e54d42;
+	}
+
+	/* (b) base64 data URI：见模板内注释块，完整串由主 agent 实测时粘贴后取消注释。 */
+
+	/* (c) 本地 static/ 路径 —— 已实测出结论，故整段注掉以免阻断编译：
+	   真实编译器（plugin:vite:css / postcss）报
+	     [plugin:vite:css] [postcss] Could not resolve "@/static/cu-probe.woff" from "pages/probe/css-probe.uvue"  at css-probe.uvue:451:3
+	   两条结论：① 绝对路径 `/static/x.woff` 会被解析器重写成别名 `@/static/x.woff`，因此 **文件必须真实存在，缺失即编译失败**（不是运行期回退）；
+	   ② 本仓不随附参考实现字体（B5 许可未清），所以这条探针不激活。参考实现 296 个 `.cuIcon-*` 仍按档 C（仅壳+映射表）交付。 */
+	/*
+	@font-face {
+		font-family: 'cuProbeLocal';
+		src: url('/static/cu-probe.woff');
+	}
+	*/
+
+	.probe-12-local {
+		font-size: 20px;
+		color: #333333;
+	}
+
+	/* ================= 13 rpx / px 等宽比对（upx 已被 lint 拒绝，见模板内 U10 结论） ================= */
+	.probe-13-legacy {
+		background-color: #e54d42;
+		width: 200rpx;
+		height: 16px;
+		margin-bottom: 4px;
+	}
+
+	.probe-13-rpx {
+		background-color: #39b54a;
+		width: 200rpx;
+		height: 16px;
+		margin-bottom: 4px;
+	}
+
+	.probe-13-px {
+		background-color: #0081ff;
+		width: 100px;
+		height: 16px;
+		margin-bottom: 4px;
+	}
+
+	/* ================= 附带 B：CSS 自定义属性 var(--x)（U2）================= */
+	:root {
+		--cu-probe: #e54d42;
+	}
+
+	.probe-var-box {
+		background-color: #f8f8f8;
+		padding: 8px;
+		margin-top: 8px;
+	}
+
+	.probe-var-text {
+		font-size: 14px;
+		color: var(--cu-probe);
+	}
+
+	/* ================= 附带 C：结构性伪类（矩阵 §2.1 待补项，2026-10-17 补测） ================= */
+	.probe-c-box {
+		background-color: #f8f8f8;
+		padding: 8px;
+		margin-top: 8px;
+	}
+
+	.probe-c-mid {
+		font-size: 14px;
+		color: #333333;
+	}
+
+	.probe-c-first:first-child {
+		font-size: 14px;
+		color: #0081ff;
+	}
+
+	.probe-c-last:last-child {
+		font-size: 14px;
+		color: #0081ff;
+	}
+</style>
+
+<!-- 附带 A：scss 编译时方案单独成段（U4）。
+	 若整页编译报错且报错指向本段，删掉本 <style lang="scss"> 段即可恢复其余 13 项取证，
+	 并把「scss 不可用」记为 U4 结论（compileOk=false，附报错原文）。
+	 两个色值只写在这里，页面渲染出这两个颜色即证明 scss 变量与嵌套展平均被处理。 -->
+<style lang="scss">
+	$probe-scss-bg: #f37b1d;
+	$probe-scss-child-bg: #0081ff;
+
+	.probe-scss-box {
+		padding: 8px;
+		margin-top: 8px;
+		background-color: $probe-scss-bg;
+
+		&__el {
+			padding: 8px;
+			background-color: $probe-scss-child-bg;
+		}
+	}
+</style>

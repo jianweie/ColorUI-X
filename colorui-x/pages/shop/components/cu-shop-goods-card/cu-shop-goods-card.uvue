@@ -1,0 +1,428 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<view :class="mainClass" @tap="onClick">
+			<view :class="coverClass">
+				<slot name="cover" :goods="goods">
+					<image v-if="goodsImage != ''" class="cu-shop-goods-card__cover-img" :src="goodsImage" mode="aspectFill"></image>
+					<view v-else class="cu-shop-goods-card__cover-empty">
+						<text class="cu-shop-goods-card__cover-empty-t">·</text>
+					</view>
+				</slot>
+				<view v-if="imgTag != ''" :class="imgTagClass">
+					<text class="cu-shop-goods-card__img-tag-t">{{ imgTag }}</text>
+				</view>
+			</view>
+			<view :class="rightClass">
+				<slot name="info" :goods="goods">
+					<view class="cu-shop-goods-card__head">
+						<text v-if="titleTag != ''" class="cu-shop-goods-card__title-tag">{{ titleTag }}</text>
+						<text :class="titleClass" :style="titleStyle">{{ titleText }}</text>
+					</view>
+					<slot name="promotion" :goods="goods">
+						<text v-if="promotionText != ''" class="cu-shop-goods-card__promotion">{{ promotionText }}</text>
+					</slot>
+					<view v-if="isNeedPrice" class="cu-shop-goods-card__price">
+						<text class="cu-shop-goods-card__price-text">{{ priceText }}</text>
+						<slot name="price-after" :goods="goods"></slot>
+					</view>
+					<slot name="tags" :goods="goods">
+						<view v-if="tagTexts.length > 0" class="cu-shop-goods-card__tags">
+							<text v-for="(tag, index) in tagTexts" :key="index" class="cu-shop-goods-card__tag">{{ tag }}</text>
+						</view>
+					</slot>
+					<view v-if="shopNameText != ''" class="cu-shop-goods-card__shop" @tap.stop="onClickShop">
+						<view v-if="shopLogo == ''" class="cu-shop-goods-card__shop-logo">
+							<text class="cu-shop-goods-card__shop-logo-t">{{ shopInitial }}</text>
+						</view>
+						<image v-else class="cu-shop-goods-card__shop-logo" :src="shopLogo" mode="aspectFill"></image>
+						<text class="cu-shop-goods-card__shop-name">{{ shopNameText }}</text>
+						<text class="cu-shop-goods-card__shop-arrow">&gt;</text>
+					</view>
+				</slot>
+			</view>
+		</view>
+		<slot name="bottom" :goods="goods"></slot>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-goods-card —— 商品卡片（R1-2，参考 Card，`_ref_api.md#cu-shop-goods-card`）。
+	// 强制差异：6 个模板类 prop 改具名作用域插槽（cover / tags / price-after / promotion / bottom / info，作用域 { goods }）；
+	// titleLine → titleLines；版式沿用 showType（full-line / half-line）；className / style 合并进 mixin。
+	// 数据入参为 ShopGoods 实体（方案 §1 用法 `<cu-shop-goods-card :goods="goods">`，entities.txt = goods）。
+	// 价格只走 formatFen；店铺 logo 空串时用店名首字圆形块，不引图标字体。
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+
+	const props = defineProps({
+		goods: { type: Object, default: (): UTSJSONObject => ({}) },
+		title: { type: String, default: '' },
+		price: { type: String, default: '' },
+		shopName: { type: String, default: '' },
+		showType: { type: String, default: 'full-line' },
+		titleLines: { type: Number, default: 2 },
+		imgTag: { type: String, default: '' },
+		titleTag: { type: String, default: '' },
+		isNeedPrice: { type: Boolean, default: true },
+		imgTagDirection: { type: String, default: 'top-left' },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['click', 'clickShop'])
+
+	// type: Object 的 prop 在 UTS 里推断为 Any，直接取字段编不过（getString/getJSON 找不到名称）。
+	// 统一经此函数转 UTSJSONObject 再取值。
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	const goodsImage = computed((): string => toObj(props.goods).getString('imageUrl', ''))
+	const titleText = computed((): string => {
+		if (props.title != '') {
+			return props.title
+		}
+		return toObj(props.goods).getString('title', '')
+	})
+	const priceText = computed((): string => {
+		if (props.price != '') {
+			return props.price
+		}
+		return formatFen(toObj(props.goods).getNumber('priceFen', 0), true, shopCurrencySymbol.value)
+	})
+	const shopNameText = computed((): string => {
+		if (props.shopName != '') {
+			return props.shopName
+		}
+		const shop = toObj(props.goods).getJSON('shop')
+		if (shop == null) {
+			return ''
+		}
+		return shop.getString('name', '')
+	})
+	const shopLogo = computed((): string => {
+		const shop = toObj(props.goods).getJSON('shop')
+		if (shop == null) {
+			return ''
+		}
+		return shop.getString('logoUrl', '')
+	})
+	const shopInitial = computed((): string => {
+		const name = shopNameText.value
+		if (name == '') {
+			return ''
+		}
+		return name.substring(0, 1)
+	})
+	const tagTexts = computed((): string[] => {
+		const out: string[] = []
+		const tags = toObj(props.goods).getArray('tags')
+		if (tags == null) {
+			return out
+		}
+		for (let i = 0; i < tags.length; i++) {
+			const item = tags[i]
+			if (item == null) {
+				continue
+			}
+			const tag = item as UTSJSONObject
+			const text = tag.getString('text', '')
+			if (text != '') {
+				out.push(text)
+			}
+		}
+		return out
+	})
+	const promotionText = computed((): string => {
+		const promotions = toObj(props.goods).getArray('promotions')
+		if (promotions == null || promotions.length == 0) {
+			return ''
+		}
+		const first = promotions[0]
+		if (first == null) {
+			return ''
+		}
+		const promotion = first as UTSJSONObject
+		return promotion.getString('text', '')
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-goods-card'
+		if (props.showType == 'half-line') {
+			cls += ' cu-shop-goods-card--half'
+		}
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	const mainClass = computed((): string => {
+		let cls = 'cu-shop-goods-card__main'
+		if (props.showType == 'half-line') {
+			cls += ' cu-shop-goods-card__main--half'
+		}
+		return cls
+	})
+
+	const coverClass = computed((): string => {
+		let cls = 'cu-shop-goods-card__cover'
+		if (props.showType == 'half-line') {
+			cls += ' cu-shop-goods-card__cover--half'
+		}
+		return cls
+	})
+
+	const rightClass = computed((): string => {
+		let cls = 'cu-shop-goods-card__right'
+		if (props.showType == 'half-line') {
+			cls += ' cu-shop-goods-card__right--half'
+		}
+		return cls
+	})
+
+	const titleClass = computed((): string => {
+		let cls = 'cu-shop-goods-card__title'
+		cls += props.titleLines > 1 ? ' cu-shop-goods-card__title--multi' : ' cu-shop-goods-card__title--one'
+		return cls
+	})
+
+	const titleStyle = computed((): UTSJSONObject => {
+		const lines = props.titleLines > 0 ? props.titleLines : 1
+		return { maxHeight: (lines * 40).toString() + 'rpx' } as UTSJSONObject
+	})
+
+	const imgTagClass = computed((): string => {
+		let cls = 'cu-shop-goods-card__img-tag'
+		if (props.imgTagDirection == 'top-right') {
+			cls += ' cu-shop-goods-card__img-tag--right'
+		} else {
+			cls += ' cu-shop-goods-card__img-tag--left'
+		}
+		return cls
+	})
+
+	function onClick(): void {
+		emit('click')
+	}
+
+	function onClickShop(): void {
+		emit('clickShop')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-goods-card {
+		display: flex;
+		flex-direction: column;
+		background-color: $shop-bg-surface;
+		border-radius: $shop-radius-md;
+	}
+
+	.cu-shop-goods-card--half {
+		width: 48%;
+	}
+
+	.cu-shop-goods-card__main {
+		display: flex;
+		flex-direction: row;
+		padding: $shop-space-sm;
+	}
+
+	.cu-shop-goods-card__main--half {
+		flex-direction: column;
+	}
+
+	.cu-shop-goods-card__cover {
+		display: flex;
+		flex-direction: column;
+		width: 240rpx;
+		height: 240rpx;
+		position: relative;
+		border-radius: $shop-radius-base;
+		overflow: hidden;
+	}
+
+	.cu-shop-goods-card__cover--half {
+		width: 100%;
+		height: 320rpx;
+	}
+
+	.cu-shop-goods-card__cover-img {
+		width: 100%;
+		height: 100%;
+	}
+
+	.cu-shop-goods-card__cover-empty {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		height: 100%;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-goods-card__cover-empty-t {
+		font-size: $shop-font-xl;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-goods-card__img-tag {
+		display: flex;
+		flex-direction: row;
+		position: absolute;
+		top: 0;
+		padding-left: $shop-space-xs;
+		padding-right: $shop-space-xs;
+		background-color: $shop-color-danger;
+	}
+
+	.cu-shop-goods-card__img-tag--left {
+		left: 0;
+		border-bottom-right-radius: $shop-radius-base;
+	}
+
+	.cu-shop-goods-card__img-tag--right {
+		right: 0;
+		border-bottom-left-radius: $shop-radius-base;
+	}
+
+	.cu-shop-goods-card__img-tag-t {
+		font-size: $shop-font-xs;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-goods-card__right {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $shop-space-sm;
+	}
+
+	.cu-shop-goods-card__right--half {
+		margin-left: 0;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-goods-card__head {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+	}
+
+	.cu-shop-goods-card__title-tag {
+		margin-right: $shop-space-xs;
+		padding-left: $shop-space-xs;
+		padding-right: $shop-space-xs;
+		border-radius: $shop-radius-base;
+		background-color: $shop-color-danger;
+		font-size: $shop-font-xs;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-goods-card__title {
+		flex: 1;
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		line-height: $shop-line-base;
+		color: $shop-text-main;
+		overflow: hidden;
+	}
+
+	.cu-shop-goods-card__title--one {
+		max-height: 40rpx;
+	}
+
+	.cu-shop-goods-card__promotion {
+		margin-top: $shop-space-xs;
+		padding-left: $shop-space-xs;
+		padding-right: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-color-danger;
+		background-color: $shop-bg-muted;
+		border-radius: $shop-radius-base;
+	}
+
+	.cu-shop-goods-card__price {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-end;
+		flex-wrap: wrap;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-goods-card__price-text {
+		font-size: $shop-font-lg;
+		font-weight: $shop-font-weight-bold;
+		line-height: $shop-line-tight;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-goods-card__tags {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-goods-card__tag {
+		margin-right: $shop-space-xs;
+		padding-left: $shop-space-xs;
+		padding-right: $shop-space-xs;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $shop-color-danger;
+		border-radius: $shop-radius-base;
+		font-size: $shop-font-xs;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-goods-card__shop {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-goods-card__shop-logo {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 40rpx;
+		height: 40rpx;
+		border-radius: $shop-radius-circle;
+		overflow: hidden;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-goods-card__shop-logo-t {
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-goods-card__shop-name {
+		flex: 1;
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	.cu-shop-goods-card__shop-arrow {
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+</style>

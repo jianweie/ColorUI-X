@@ -1,0 +1,2118 @@
+{
+	"pages": [
+		{
+			"path": "pages/index/index",
+			"style": {
+				"navigationBarTitleText": "ColorUI-X"
+			}
+		},
+		// #ifndef MP-WEIXIN
+		{
+			"path": "pages/base/index",
+			"style": {
+				"navigationBarTitleText": "组件目录"
+			}
+		},
+		{
+			"path": "pages/base/legacy-index",
+			"style": {
+				"navigationBarTitleText": "组件 demo"
+			}
+		},
+		{
+			"path": "pages/base/cu-image",
+			"style": {
+				"navigationBarTitleText": "cu-image 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-text",
+			"style": {
+				"navigationBarTitleText": "cu-text 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-link",
+			"style": {
+				"navigationBarTitleText": "cu-link 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-badge",
+			"style": {
+				"navigationBarTitleText": "cu-badge 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-avatar",
+			"style": {
+				"navigationBarTitleText": "cu-avatar 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-avatar-group",
+			"style": {
+				"navigationBarTitleText": "cu-avatar-group 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-gap",
+			"style": {
+				"navigationBarTitleText": "cu-gap 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-line",
+			"style": {
+				"navigationBarTitleText": "cu-line 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-divider",
+			"style": {
+				"navigationBarTitleText": "cu-divider 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-transition",
+			"style": {
+				"navigationBarTitleText": "cu-transition 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-loading-icon",
+			"style": {
+				"navigationBarTitleText": "cu-loading-icon 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-popup",
+			"style": {
+				"navigationBarTitleText": "cu-popup 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-overlay",
+			"style": {
+				"navigationBarTitleText": "cu-overlay 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-modal",
+			"style": {
+				"navigationBarTitleText": "cu-modal 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-toast",
+			"style": {
+				"navigationBarTitleText": "cu-toast 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-alert",
+			"style": {
+				"navigationBarTitleText": "cu-alert 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-notify",
+			"style": {
+				"navigationBarTitleText": "cu-notify 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-action-sheet",
+			"style": {
+				"navigationBarTitleText": "cu-action-sheet 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-tooltip",
+			"style": {
+				"navigationBarTitleText": "cu-tooltip 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-swipe-action",
+			"style": {
+				"navigationBarTitleText": "cu-swipe-action 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-swipe-action-item",
+			"style": {
+				"navigationBarTitleText": "cu-swipe-action-item 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-loading-page",
+			"style": {
+				"navigationBarTitleText": "cu-loading-page 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-no-network",
+			"style": {
+				"navigationBarTitleText": "cu-no-network 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-form",
+			"style": {
+				"navigationBarTitleText": "cu-form 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-form-item",
+			"style": {
+				"navigationBarTitleText": "cu-form-item 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-input",
+			"style": {
+				"navigationBarTitleText": "cu-input 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-textarea",
+			"style": {
+				"navigationBarTitleText": "cu-textarea 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-checkbox",
+			"style": {
+				"navigationBarTitleText": "cu-checkbox 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-checkbox-group",
+			"style": {
+				"navigationBarTitleText": "cu-checkbox-group 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-radio",
+			"style": {
+				"navigationBarTitleText": "cu-radio 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-radio-group",
+			"style": {
+				"navigationBarTitleText": "cu-radio-group 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-switch",
+			"style": {
+				"navigationBarTitleText": "cu-switch 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-code-input",
+			"style": {
+				"navigationBarTitleText": "cu-code-input 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-number-box",
+			"style": {
+				"navigationBarTitleText": "cu-number-box 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-navbar",
+			"style": {
+				"navigationBarTitleText": "cu-navbar 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-tabbar",
+			"style": {
+				"navigationBarTitleText": "cu-tabbar 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-tabbar-item",
+			"style": {
+				"navigationBarTitleText": "cu-tabbar-item 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-tabs",
+			"style": {
+				"navigationBarTitleText": "cu-tabs 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-tabs-item",
+			"style": {
+				"navigationBarTitleText": "cu-tabs-item 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-subsection",
+			"style": {
+				"navigationBarTitleText": "cu-subsection 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-index-list",
+			"style": {
+				"navigationBarTitleText": "cu-index-list 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-index-item",
+			"style": {
+				"navigationBarTitleText": "cu-index-item 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-index-anchor",
+			"style": {
+				"navigationBarTitleText": "cu-index-anchor 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-back-top",
+			"style": {
+				"navigationBarTitleText": "cu-back-top 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-sticky",
+			"style": {
+				"navigationBarTitleText": "cu-sticky 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-list",
+			"style": {
+				"navigationBarTitleText": "cu-list 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-list-item",
+			"style": {
+				"navigationBarTitleText": "cu-list-item 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-scroll-list",
+			"style": {
+				"navigationBarTitleText": "cu-scroll-list 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-collapse",
+			"style": {
+				"navigationBarTitleText": "cu-collapse 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-collapse-item",
+			"style": {
+				"navigationBarTitleText": "cu-collapse-item 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-grid",
+			"style": {
+				"navigationBarTitleText": "cu-grid 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-grid-item",
+			"style": {
+				"navigationBarTitleText": "cu-grid-item 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-steps",
+			"style": {
+				"navigationBarTitleText": "cu-steps 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-steps-item",
+			"style": {
+				"navigationBarTitleText": "cu-steps-item 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-notice-bar",
+			"style": {
+				"navigationBarTitleText": "cu-notice-bar 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-row-notice",
+			"style": {
+				"navigationBarTitleText": "cu-row-notice 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-column-notice",
+			"style": {
+				"navigationBarTitleText": "cu-column-notice 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-count-down",
+			"style": {
+				"navigationBarTitleText": "cu-count-down 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-count-to",
+			"style": {
+				"navigationBarTitleText": "cu-count-to 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-skeleton",
+			"style": {
+				"navigationBarTitleText": "cu-skeleton 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-empty",
+			"style": {
+				"navigationBarTitleText": "cu-empty 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-read-more",
+			"style": {
+				"navigationBarTitleText": "cu-read-more 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-album",
+			"style": {
+				"navigationBarTitleText": "cu-album 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-swiper",
+			"style": {
+				"navigationBarTitleText": "cu-swiper 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-swiper-indicator",
+			"style": {
+				"navigationBarTitleText": "cu-swiper-indicator 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-parse",
+			"style": {
+				"navigationBarTitleText": "cu-parse 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-capsule",
+			"style": {
+				"navigationBarTitleText": "cu-capsule 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-card",
+			"style": {
+				"navigationBarTitleText": "cu-card 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-progress",
+			"style": {
+				"navigationBarTitleText": "cu-progress 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-timeline",
+			"style": {
+				"navigationBarTitleText": "cu-timeline 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-timeline-item",
+			"style": {
+				"navigationBarTitleText": "cu-timeline-item 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-chat",
+			"style": {
+				"navigationBarTitleText": "cu-chat 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-custom",
+			"style": {
+				"navigationBarTitleText": "cu-custom 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-button",
+			"style": {
+				"navigationBarTitleText": "cu-button 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-tag",
+			"style": {
+				"navigationBarTitleText": "cu-tag 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-icon",
+			"style": {
+				"navigationBarTitleText": "cu-icon 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-cell",
+			"style": {
+				"navigationBarTitleText": "cu-cell 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-cell-group",
+			"style": {
+				"navigationBarTitleText": "cu-cell-group 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-toolbar",
+			"style": {
+				"navigationBarTitleText": "cu-toolbar 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-search",
+			"style": {
+				"navigationBarTitleText": "cu-search 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-rate",
+			"style": {
+				"navigationBarTitleText": "cu-rate 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-slider",
+			"style": {
+				"navigationBarTitleText": "cu-slider 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-picker",
+			"style": {
+				"navigationBarTitleText": "cu-picker 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-datetime-picker",
+			"style": {
+				"navigationBarTitleText": "cu-datetime-picker 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-dropdown",
+			"style": {
+				"navigationBarTitleText": "cu-dropdown 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-dropdown-item",
+			"style": {
+				"navigationBarTitleText": "cu-dropdown-item 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-calendar",
+			"style": {
+				"navigationBarTitleText": "cu-calendar 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-upload",
+			"style": {
+				"navigationBarTitleText": "cu-upload 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-code",
+			"style": {
+				"navigationBarTitleText": "cu-code 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-cascader",
+			"style": {
+				"navigationBarTitleText": "cu-cascader 变体"
+			}
+		},
+		{
+			"path": "pages/base/cu-number-keyboard",
+			"style": {
+				"navigationBarTitleText": "cu-number-keyboard 变体"
+			}
+		},
+		// #endif
+		// #ifndef MP-WEIXIN
+		{
+			"path": "pages/probe/index",
+			"style": {
+				"navigationBarTitleText": "真机探针目录"
+			}
+		},
+		{
+			"path": "pages/probe/update-syntax",
+			"style": {
+				"navigationBarTitleText": "update 语法探针"
+			}
+		},
+		{
+			"path": "pages/probe/css-probe",
+			"style": {
+				"navigationBarTitleText": "CSS 探针"
+			}
+		},
+		{
+			"path": "pages/probe/bool-prop",
+			"style": {
+				"navigationBarTitleText": "布尔 prop 传法探针"
+			}
+		},
+		{
+			"path": "pages/probe/px-color",
+			"style": {
+				"navigationBarTitleText": "px 与 currentColor 探针"
+			}
+		},
+		{
+			"path": "pages/probe/flex-shrink",
+			"style": {
+				"navigationBarTitleText": "flex-shrink 初值探针"
+			}
+		},
+		{
+			"path": "pages/probe/stop-modifier",
+			"style": {
+				"navigationBarTitleText": ".stop 修饰符探针"
+			}
+		},
+		{
+			"path": "pages/probe/hover-class",
+			"style": {
+				"navigationBarTitleText": "hover-class 探针"
+			}
+		},
+		{
+			"path": "pages/probe/swiper-paging",
+			"style": {
+				"navigationBarTitleText": "swiper 分页语义探针"
+			}
+		},
+		{
+			"path": "pages/probe/swiper-paging2",
+			"style": {
+				"navigationBarTitleText": "swiper 分页语义探针 2"
+			}
+		},
+		{
+			"path": "pages/probe/swiper-paging3",
+			"style": {
+				"navigationBarTitleText": "swiper 分页语义探针 3"
+			}
+		},
+		{
+			"path": "pages/probe/swiper-paging4",
+			"style": {
+				"navigationBarTitleText": "swiper 分页语义探针 4"
+			}
+		},
+		{
+			"path": "pages/probe/swiper-paging5",
+			"style": {
+				"navigationBarTitleText": "swiper 分页语义探针 5"
+			}
+		},
+		{
+			"path": "pages/probe/swiper-paging6",
+			"style": {
+				"navigationBarTitleText": "swiper 分页语义探针 6"
+			}
+		},
+		{
+			"path": "pages/probe/swiper-paging7",
+			"style": {
+				"navigationBarTitleText": "swiper 分页语义探针 7"
+			}
+		},
+		{
+			"path": "pages/probe/swiper-paging8",
+			"style": {
+				"navigationBarTitleText": "swiper 分页语义探针 8"
+			}
+		},
+		{
+			"path": "pages/probe/link-lineclip",
+			"style": {
+				"navigationBarTitleText": "大字号折行裁切探针"
+			}
+		},
+		{
+			"path": "pages/probe/textarea-height",
+			"style": {
+				"navigationBarTitleText": "textarea 给高写法探针"
+			}
+		},
+		{
+			"path": "pages/probe/overflow-clip",
+			"style": {
+				"navigationBarTitleText": "定高盒裁切探针"
+			}
+		},
+		{
+			"path": "pages/probe/bg-inherit",
+			"style": {
+				"navigationBarTitleText": "bg-* 文字色继承探针"
+			}
+		},
+		{
+			"path": "pages/probe/class-fallthrough",
+			"style": {
+				"navigationBarTitleText": "组件类/样式透传探针"
+			}
+		},
+		{
+			"path": "pages/probe/layer-popup-bottom",
+			"style": {
+				"navigationBarTitleText": "popup bottom 本体"
+			}
+		},
+		{
+			"path": "pages/probe/layer-popup-center",
+			"style": {
+				"navigationBarTitleText": "popup center 本体"
+			}
+		},
+		{
+			"path": "pages/probe/layer-popup-right",
+			"style": {
+				"navigationBarTitleText": "popup right 本体"
+			}
+		},
+		{
+			"path": "pages/probe/layer-overlay",
+			"style": {
+				"navigationBarTitleText": "overlay 本体"
+			}
+		},
+		{
+			"path": "pages/probe/layer-modal-default",
+			"style": {
+				"navigationBarTitleText": "modal 默认框本体"
+			}
+		},
+		{
+			"path": "pages/probe/layer-modal-reverse",
+			"style": {
+				"navigationBarTitleText": "modal 反转档本体"
+			}
+		},
+		{
+			"path": "pages/probe/layer-toast",
+			"style": {
+				"navigationBarTitleText": "toast 三档位置本体"
+			}
+		},
+		{
+			"path": "pages/probe/layer-notify",
+			"style": {
+				"navigationBarTitleText": "notify 本体"
+			}
+		},
+		{
+			"path": "pages/probe/layer-action-sheet",
+			"style": {
+				"navigationBarTitleText": "action-sheet 本体"
+			}
+		},
+		{
+			"path": "pages/probe/layer-loading",
+			"style": {
+				"navigationBarTitleText": "loading-page 本体"
+			}
+		},
+		{
+			"path": "pages/probe/layer-collapse-open",
+			"style": {
+				"navigationBarTitleText": "collapse 展开态本体"
+			}
+		},
+		{
+			"path": "pages/probe/layer-back-top",
+			"style": {
+				"navigationBarTitleText": "back-top 出现态本体"
+			}
+		},
+		{
+			"path": "pages/probe/layer-transition",
+			"style": {
+				"navigationBarTitleText": "transition 结束态本体"
+			}
+		},
+		{
+			"path": "pages/probe/layer-popup-right-bg",
+			"style": {
+				"navigationBarTitleText": "popup right 换底色"
+			}
+		},
+		{
+			"path": "pages/probe/layer-popup-right-w",
+			"style": {
+				"navigationBarTitleText": "popup right 给定宽"
+			}
+		},
+		{
+			"path": "pages/probe/layer-notify-nowrap",
+			"style": {
+				"navigationBarTitleText": "notify 改前复刻"
+			}
+		},
+		{
+			"path": "pages/probe/layer-tooltip-longpress",
+			"style": {
+				"navigationBarTitleText": "tooltip 长按触发"
+			}
+		},
+		{
+			"path": "pages/probe/state-glyph",
+			"style": {
+				"navigationBarTitleText": "状态字符选型"
+			}
+		},
+		{
+			"path": "pages/probe/utils",
+			"style": {
+				"navigationBarTitleText": "工具库探针 G1-G8"
+			}
+		},
+		{
+			"path": "pages/probe/dyn-component",
+			"style": {
+				"navigationBarTitleText": "动态组件探针"
+			}
+		},
+		{
+			"path": "pages/probe/picker-view",
+			"style": {
+				"navigationBarTitleText": "探针①picker-view"
+			}
+		},
+		{
+			"path": "pages/probe/canvas",
+			"style": {
+				"navigationBarTitleText": "探针②canvas"
+			}
+		},
+		{
+			"path": "pages/probe/touch",
+			"style": {
+				"navigationBarTitleText": "探针③触摸链路"
+			}
+		},
+		{
+			"path": "pages/probe/long-list",
+			"style": {
+				"navigationBarTitleText": "探针④千行滚动"
+			}
+		},
+		{
+			"path": "pages/probe/choose-image",
+			"style": {
+				"navigationBarTitleText": "探针⑤选图"
+			}
+		},
+		{
+			"path": "pages/probe/font-face",
+			"style": {
+				"navigationBarTitleText": "font-face 通路探针"
+			}
+		},
+		{
+			"path": "pages/probe/richtext-img",
+			"style": {
+				"navigationBarTitleText": "rich-text 内嵌 img 探针"
+			}
+		},
+		{
+			"path": "pages/bingo/bingo-easycom",
+			"style": {
+				"navigationBarTitleText": "Bingo easycom 探针"
+			}
+		},
+		{
+			"path": "pages/probe/bingo-ticker",
+			"style": {
+				"navigationBarTitleText": "Bingo ticker 探针"
+			}
+		},
+		{
+			"path": "pages/probe/bingo-touch",
+			"style": {
+				"navigationBarTitleText": "Bingo 触摸探针"
+			}
+		},
+		{
+			"path": "pages/bingo/bingo-method",
+			"style": {
+				"navigationBarTitleText": "Bingo 方法探针"
+			}
+		},
+		{
+			"path": "pages/probe/bingo-canvas-dpr",
+			"style": {
+				"navigationBarTitleText": "Bingo dpr 探针"
+			}
+		},
+		{
+			"path": "pages/probe/bingo-canvas-erase",
+			"style": {
+				"navigationBarTitleText": "Bingo 擦除探针"
+			}
+		},
+		{
+			"path": "pages/probe/bingo-rain",
+			"style": {
+				"navigationBarTitleText": "Bingo 红包雨性能探针"
+			}
+		},
+		// #endif
+		// #ifndef MP-WEIXIN
+		{
+			"path": "pages/bingo/index",
+			"style": {
+				"navigationBarTitleText": "Color Bingo"
+			}
+		},
+		{
+			"path": "pages/bingo/hiteggs",
+			"style": {
+				"navigationBarTitleText": "砸金蛋"
+			}
+		},
+		{
+			"path": "pages/bingo/gift-box",
+			"style": {
+				"navigationBarTitleText": "神秘大礼盒"
+			}
+		},
+		{
+			"path": "pages/bingo/shake-dice",
+			"style": {
+				"navigationBarTitleText": "摇骰子"
+			}
+		},
+		{
+			"path": "pages/bingo/marquee",
+			"style": {
+				"navigationBarTitleText": "跑马灯抽奖"
+			}
+		},
+		{
+			"path": "pages/bingo/square-nine",
+			"style": {
+				"navigationBarTitleText": "九宫格翻牌"
+			}
+		},
+		{
+			"path": "pages/bingo/lotto-roll",
+			"style": {
+				"navigationBarTitleText": "摇奖机"
+			}
+		},
+		{
+			"path": "pages/bingo/luck-shake",
+			"style": {
+				"navigationBarTitleText": "摇一摇"
+			}
+		},
+		{
+			"path": "pages/bingo/turntable",
+			"style": {
+				"navigationBarTitleText": "大转盘"
+			}
+		},
+		{
+			"path": "pages/bingo/scratch-card",
+			"style": {
+				"navigationBarTitleText": "刮刮卡"
+			}
+		},
+		{
+			"path": "pages/bingo/gift-rain",
+			"style": {
+				"navigationBarTitleText": "红包雨"
+			}
+		},
+		{
+			"path": "pages/bingo/doll-machine",
+			"style": {
+				"navigationBarTitleText": "娃娃机"
+			}
+		},
+		{
+			"path": "pages/bingo/guess-gift",
+			"style": {
+				"navigationBarTitleText": "你藏我猜"
+			}
+		},
+		// #endif
+		// #ifndef MP-WEIXIN
+		{
+			"path": "pages/playground/index",
+			"style": {
+				"navigationBarTitleText": "组件试玩台"
+			}
+		},
+		{
+			"path": "pages/playground/hub",
+			"style": {
+				"navigationBarTitleText": "试玩台选件"
+			}
+		},
+		{
+			"path": "pages/playground/utils",
+			"style": {
+				"navigationBarTitleText": "工具库读数"
+			}
+		},
+		// #endif
+		// #ifndef MP-WEIXIN
+		{
+			"path": "pages/debug/console",
+			"style": {
+				"navigationBarTitleText": "ColorUI-X 调试台"
+			}
+		},
+		{
+			"path": "pages/debug/button",
+			"style": {
+				"navigationBarTitleText": "cu-button 变体"
+			}
+		},
+		{
+			"path": "pages/debug/tag",
+			"style": {
+				"navigationBarTitleText": "cu-tag 变体"
+			}
+		},
+		{
+			"path": "pages/debug/icon",
+			"style": {
+				"navigationBarTitleText": "cu-icon 变体"
+			}
+		},
+		{
+			"path": "pages/debug/cell",
+			"style": {
+				"navigationBarTitleText": "cu-cell 变体"
+			}
+		},
+		{
+			"path": "pages/debug/style",
+			"style": {
+				"navigationBarTitleText": "工具类层"
+			}
+		},
+		{
+			"path": "pages/debug/tour",
+			"style": {
+				"navigationBarTitleText": "全量页面巡检"
+			}
+		},
+		// #endif
+		// #ifndef MP-WEIXIN
+		{
+			"path": "pages/sample/order-detail",
+			"style": {
+				"navigationBarTitleText": "工单详情（示例）"
+			}
+		},
+		{
+			"path": "pages/sample/workbench",
+			"style": {
+				"navigationBarTitleText": "工作台（示例）"
+			}
+		},
+		{
+			"path": "pages/sample/order-list",
+			"style": {
+				"navigationBarTitleText": "工单列表（示例）"
+			}
+		},
+		{
+			"path": "pages/sample/order-form",
+			"style": {
+				"navigationBarTitleText": "新建工单（示例）"
+			}
+		},
+		{
+			"path": "pages/sample/profile",
+			"style": {
+				"navigationBarTitleText": "我的（示例）"
+			}
+		},
+		{
+			"path": "pages/sample/sample",
+			"style": {
+				"navigationBarTitleText": "视觉还原样张（T0-2）"
+			}
+		},
+		// #endif
+		// #ifndef MP-WEIXIN
+		{
+			"path": "pages/promo/index",
+			"style": {
+				"navigationBarTitleText": "大促组件"
+			}
+		},
+		{
+			"path": "pages/promo/goods",
+			"style": {
+				"navigationBarTitleText": "商品楼层"
+			}
+		},
+		{
+			"path": "pages/promo/venue",
+			"style": {
+				"navigationBarTitleText": "会场楼层"
+			}
+		},
+		{
+			"path": "pages/promo/marketing",
+			"style": {
+				"navigationBarTitleText": "券与营销"
+			}
+		},
+		{
+			"path": "pages/promo/probe",
+			"style": {
+				"navigationBarTitleText": "Promo 探针"
+			}
+		},
+		// #endif
+		// #ifndef MP-WEIXIN
+		// #shop-routes:start（生成物，手改即缺陷）
+		{
+			"path": "pages/shop/index",
+			"style": {
+				"navigationBarTitleText": "Shop · 组件目录"
+			}
+		},
+		{
+			"path": "pages/shop/playground",
+			"style": {
+				"navigationBarTitleText": "Shop · 试玩台"
+			}
+		},
+		{
+			"path": "pages/shop/address",
+			"style": {
+				"navigationBarTitleText": "Shop · 地址选择"
+			}
+		},
+		{
+			"path": "pages/shop/address-edit",
+			"style": {
+				"navigationBarTitleText": "Shop · 地址编辑"
+			}
+		},
+		{
+			"path": "pages/shop/address-list",
+			"style": {
+				"navigationBarTitleText": "Shop · 地址列表"
+			}
+		},
+		{
+			"path": "pages/shop/address-recognize",
+			"style": {
+				"navigationBarTitleText": "Shop · 地址智能识别"
+			}
+		},
+		{
+			"path": "pages/shop-order/after-sale-apply",
+			"style": {
+				"navigationBarTitleText": "Shop · 售后申请表单"
+			}
+		},
+		{
+			"path": "pages/shop-order/after-sale-detail",
+			"style": {
+				"navigationBarTitleText": "Shop · 售后详情"
+			}
+		},
+		{
+			"path": "pages/shop-order/after-sale-dispute",
+			"style": {
+				"navigationBarTitleText": "Shop · 售后纠纷协商"
+			}
+		},
+		{
+			"path": "pages/shop-order/after-sale-entry",
+			"style": {
+				"navigationBarTitleText": "Shop · 售后入口"
+			}
+		},
+		{
+			"path": "pages/shop-order/after-sale-record",
+			"style": {
+				"navigationBarTitleText": "Shop · 售后记录卡"
+			}
+		},
+		{
+			"path": "pages/shop-order/after-sale-type-picker",
+			"style": {
+				"navigationBarTitleText": "Shop · 售后类型选择"
+			}
+		},
+		{
+			"path": "pages/shop/agreement-check",
+			"style": {
+				"navigationBarTitleText": "Shop · 协议勾选"
+			}
+		},
+		{
+			"path": "pages/shop/amount-summary",
+			"style": {
+				"navigationBarTitleText": "Shop · 金额明细"
+			}
+		},
+		{
+			"path": "pages/shop/cart-bar",
+			"style": {
+				"navigationBarTitleText": "Shop · 购物车栏"
+			}
+		},
+		{
+			"path": "pages/shop/cart-bar-button",
+			"style": {
+				"navigationBarTitleText": "Shop · 购物车栏按钮"
+			}
+		},
+		{
+			"path": "pages/shop/cart-bar-icon",
+			"style": {
+				"navigationBarTitleText": "Shop · 购物车栏图标"
+			}
+		},
+		{
+			"path": "pages/shop/cart-item",
+			"style": {
+				"navigationBarTitleText": "Shop · 购物车商品行"
+			}
+		},
+		{
+			"path": "pages/shop/category",
+			"style": {
+				"navigationBarTitleText": "Shop · 商品分类"
+			}
+		},
+		{
+			"path": "pages/shop-order/chat-bubble",
+			"style": {
+				"navigationBarTitleText": "Shop · 消息气泡"
+			}
+		},
+		{
+			"path": "pages/shop-order/chat-input",
+			"style": {
+				"navigationBarTitleText": "Shop · 输入条"
+			}
+		},
+		{
+			"path": "pages/shop-order/chat-window",
+			"style": {
+				"navigationBarTitleText": "Shop · 会话窗"
+			}
+		},
+		{
+			"path": "pages/shop/comment",
+			"style": {
+				"navigationBarTitleText": "Shop · 评论"
+			}
+		},
+		{
+			"path": "pages/shop/config-provider",
+			"style": {
+				"navigationBarTitleText": "Shop · 全局配置"
+			}
+		},
+		{
+			"path": "pages/shop-order/conversation-list",
+			"style": {
+				"navigationBarTitleText": "Shop · 会话列表"
+			}
+		},
+		{
+			"path": "pages/shop/coupon",
+			"style": {
+				"navigationBarTitleText": "Shop · 优惠券"
+			}
+		},
+		{
+			"path": "pages/shop/coupon-picker",
+			"style": {
+				"navigationBarTitleText": "Shop · 优惠券选择"
+			}
+		},
+		{
+			"path": "pages/shop-order/coupon-wallet",
+			"style": {
+				"navigationBarTitleText": "Shop · 卡券包"
+			}
+		},
+		{
+			"path": "pages/shop/delivery",
+			"style": {
+				"navigationBarTitleText": "Shop · 配送方式及时间"
+			}
+		},
+		{
+			"path": "pages/shop/delivery-appointment",
+			"style": {
+				"navigationBarTitleText": "Shop · 预约时段"
+			}
+		},
+		{
+			"path": "pages/shop/delivery-date",
+			"style": {
+				"navigationBarTitleText": "Shop · 配送日期"
+			}
+		},
+		{
+			"path": "pages/shop/delivery-datetime",
+			"style": {
+				"navigationBarTitleText": "Shop · 配送时段"
+			}
+		},
+		{
+			"path": "pages/shop/delivery-datetime-accurate",
+			"style": {
+				"navigationBarTitleText": "Shop · 精确配送时段"
+			}
+		},
+		{
+			"path": "pages/shop/delivery-range",
+			"style": {
+				"navigationBarTitleText": "Shop · 配送范围查询"
+			}
+		},
+		{
+			"path": "pages/shop/delivery-tip",
+			"style": {
+				"navigationBarTitleText": "Shop · 配送提示条"
+			}
+		},
+		{
+			"path": "pages/shop/detail-action-bar",
+			"style": {
+				"navigationBarTitleText": "Shop · 商详底栏"
+			}
+		},
+		{
+			"path": "pages/shop/ecard",
+			"style": {
+				"navigationBarTitleText": "Shop · 电子卡"
+			}
+		},
+		{
+			"path": "pages/shop-order/favorites",
+			"style": {
+				"navigationBarTitleText": "Shop · 收藏夹"
+			}
+		},
+		{
+			"path": "pages/shop/goods-card",
+			"style": {
+				"navigationBarTitleText": "Shop · 商品卡片"
+			}
+		},
+		{
+			"path": "pages/shop/goods-filter",
+			"style": {
+				"navigationBarTitleText": "Shop · 商品筛选"
+			}
+		},
+		{
+			"path": "pages/shop/goods-gallery",
+			"style": {
+				"navigationBarTitleText": "Shop · 商品主图"
+			}
+		},
+		{
+			"path": "pages/shop/goods-params",
+			"style": {
+				"navigationBarTitleText": "Shop · 商品参数"
+			}
+		},
+		{
+			"path": "pages/shop-order/history",
+			"style": {
+				"navigationBarTitleText": "Shop · 浏览足迹"
+			}
+		},
+		{
+			"path": "pages/shop/install-appointment",
+			"style": {
+				"navigationBarTitleText": "Shop · 安装预约"
+			}
+		},
+		{
+			"path": "pages/shop-order/invoice-detail",
+			"style": {
+				"navigationBarTitleText": "Shop · 发票详情"
+			}
+		},
+		{
+			"path": "pages/shop-order/invoice-selector",
+			"style": {
+				"navigationBarTitleText": "Shop · 开票信息选择"
+			}
+		},
+		{
+			"path": "pages/shop-order/invoice-title-edit",
+			"style": {
+				"navigationBarTitleText": "Shop · 发票抬头编辑"
+			}
+		},
+		{
+			"path": "pages/shop-order/invoice-title-list",
+			"style": {
+				"navigationBarTitleText": "Shop · 发票抬头列表"
+			}
+		},
+		{
+			"path": "pages/shop-order/leave-message",
+			"style": {
+				"navigationBarTitleText": "Shop · 留言板"
+			}
+		},
+		{
+			"path": "pages/shop/login",
+			"style": {
+				"navigationBarTitleText": "Shop · 登录"
+			}
+		},
+		{
+			"path": "pages/shop/logistics-card",
+			"style": {
+				"navigationBarTitleText": "Shop · 物流卡片"
+			}
+		},
+		{
+			"path": "pages/shop/logistics-timeline",
+			"style": {
+				"navigationBarTitleText": "Shop · 物流轨迹"
+			}
+		},
+		{
+			"path": "pages/shop-order/member-card",
+			"style": {
+				"navigationBarTitleText": "Shop · 会员卡"
+			}
+		},
+		{
+			"path": "pages/shop-order/message-center",
+			"style": {
+				"navigationBarTitleText": "Shop · 消息中心"
+			}
+		},
+		{
+			"path": "pages/shop-order/order-cancel-panel",
+			"style": {
+				"navigationBarTitleText": "Shop · 订单取消面板"
+			}
+		},
+		{
+			"path": "pages/shop-order/order-card",
+			"style": {
+				"navigationBarTitleText": "Shop · 订单卡片"
+			}
+		},
+		{
+			"path": "pages/shop-order/order-detail-header",
+			"style": {
+				"navigationBarTitleText": "Shop · 订单详情头部"
+			}
+		},
+		{
+			"path": "pages/shop/order-goods-preview",
+			"style": {
+				"navigationBarTitleText": "Shop · 下单商品预览"
+			}
+		},
+		{
+			"path": "pages/shop-order/order-progress",
+			"style": {
+				"navigationBarTitleText": "Shop · 订单进度"
+			}
+		},
+		{
+			"path": "pages/shop-order/order-remark",
+			"style": {
+				"navigationBarTitleText": "Shop · 订单备注"
+			}
+		},
+		{
+			"path": "pages/shop/pay-method-picker",
+			"style": {
+				"navigationBarTitleText": "Shop · 支付方式选择"
+			}
+		},
+		{
+			"path": "pages/shop/pickup-point",
+			"style": {
+				"navigationBarTitleText": "Shop · 自提点"
+			}
+		},
+		{
+			"path": "pages/shop-order/points-center",
+			"style": {
+				"navigationBarTitleText": "Shop · 积分中心"
+			}
+		},
+		{
+			"path": "pages/shop/points-row",
+			"style": {
+				"navigationBarTitleText": "Shop · 积分抵扣行"
+			}
+		},
+		{
+			"path": "pages/shop/price-block",
+			"style": {
+				"navigationBarTitleText": "Shop · 价格区"
+			}
+		},
+		{
+			"path": "pages/shop/product-feed",
+			"style": {
+				"navigationBarTitleText": "Shop · 商品 Feed 流"
+			}
+		},
+		{
+			"path": "pages/shop/promotion-bar",
+			"style": {
+				"navigationBarTitleText": "Shop · 促销条"
+			}
+		},
+		{
+			"path": "pages/shop/qa-panel",
+			"style": {
+				"navigationBarTitleText": "Shop · 问大家"
+			}
+		},
+		{
+			"path": "pages/shop/quick-enter",
+			"style": {
+				"navigationBarTitleText": "Shop · 快捷入口"
+			}
+		},
+		{
+			"path": "pages/shop-order/quick-reply",
+			"style": {
+				"navigationBarTitleText": "Shop · 常见问题"
+			}
+		},
+		{
+			"path": "pages/shop/receipt-card",
+			"style": {
+				"navigationBarTitleText": "Shop · 收货确认卡"
+			}
+		},
+		{
+			"path": "pages/shop-order/receive-invoice-edit",
+			"style": {
+				"navigationBarTitleText": "Shop · 收票地址编辑"
+			}
+		},
+		{
+			"path": "pages/shop-order/receive-invoice-list",
+			"style": {
+				"navigationBarTitleText": "Shop · 收票人列表"
+			}
+		},
+		{
+			"path": "pages/shop-order/refund-summary",
+			"style": {
+				"navigationBarTitleText": "Shop · 退款金额明细"
+			}
+		},
+		{
+			"path": "pages/shop/result-page",
+			"style": {
+				"navigationBarTitleText": "Shop · 结果页"
+			}
+		},
+		{
+			"path": "pages/shop-order/return-logistics-form",
+			"style": {
+				"navigationBarTitleText": "Shop · 退货物流填写"
+			}
+		},
+		{
+			"path": "pages/shop/review-detail",
+			"style": {
+				"navigationBarTitleText": "Shop · 评价详情"
+			}
+		},
+		{
+			"path": "pages/shop/review-form",
+			"style": {
+				"navigationBarTitleText": "Shop · 发布评价"
+			}
+		},
+		{
+			"path": "pages/shop/review-summary",
+			"style": {
+				"navigationBarTitleText": "Shop · 评价概览"
+			}
+		},
+		{
+			"path": "pages/shop/scroll-row",
+			"style": {
+				"navigationBarTitleText": "Shop · 横向滚动"
+			}
+		},
+		{
+			"path": "pages/shop/search-history",
+			"style": {
+				"navigationBarTitleText": "Shop · 搜索历史"
+			}
+		},
+		{
+			"path": "pages/shop/search-suggest",
+			"style": {
+				"navigationBarTitleText": "Shop · 搜索联想"
+			}
+		},
+		{
+			"path": "pages/shop-order/service-card",
+			"style": {
+				"navigationBarTitleText": "Shop · 客服入口卡"
+			}
+		},
+		{
+			"path": "pages/shop/service-promise",
+			"style": {
+				"navigationBarTitleText": "Shop · 服务保障"
+			}
+		},
+		{
+			"path": "pages/shop-order/service-rating",
+			"style": {
+				"navigationBarTitleText": "Shop · 客服评价"
+			}
+		},
+		{
+			"path": "pages/shop/settle-bar",
+			"style": {
+				"navigationBarTitleText": "Shop · 结算栏"
+			}
+		},
+		{
+			"path": "pages/shop/shop-card",
+			"style": {
+				"navigationBarTitleText": "Shop · 店铺卡"
+			}
+		},
+		{
+			"path": "pages/shop/sku",
+			"style": {
+				"navigationBarTitleText": "Shop · 商品规格选择"
+			}
+		},
+		{
+			"path": "pages/shop/sort-bar",
+			"style": {
+				"navigationBarTitleText": "Shop · 结果排序栏"
+			}
+		},
+		{
+			"path": "pages/shop-order/user-header",
+			"style": {
+				"navigationBarTitleText": "Shop · 账户头部"
+			}
+		},
+		{
+			"path": "pages/shop/verify-code",
+			"style": {
+				"navigationBarTitleText": "Shop · 核销码"
+			}
+		},
+		{
+			"path": "pages/shop-order/wallet-card",
+			"style": {
+				"navigationBarTitleText": "Shop · 钱包余额卡"
+			}
+		},
+		{
+			"path": "pages/shop-order/scene/account",
+			"style": {
+				"navigationBarTitleText": "Shop 场景 · account"
+			}
+		},
+		{
+			"path": "pages/shop-order/scene/after-sale",
+			"style": {
+				"navigationBarTitleText": "Shop 场景 · after-sale"
+			}
+		},
+		{
+			"path": "pages/shop/scene/cart-settle",
+			"style": {
+				"navigationBarTitleText": "Shop 场景 · cart-settle"
+			}
+		},
+		{
+			"path": "pages/shop/scene/checkout",
+			"style": {
+				"navigationBarTitleText": "Shop 场景 · checkout"
+			}
+		},
+		{
+			"path": "pages/shop/scene/discover",
+			"style": {
+				"navigationBarTitleText": "Shop 场景 · discover"
+			}
+		},
+		{
+			"path": "pages/shop/scene/fulfillment",
+			"style": {
+				"navigationBarTitleText": "Shop 场景 · fulfillment"
+			}
+		},
+		{
+			"path": "pages/shop/scene/goods-detail",
+			"style": {
+				"navigationBarTitleText": "Shop 场景 · goods-detail"
+			}
+		},
+		{
+			"path": "pages/shop-order/scene/order-list",
+			"style": {
+				"navigationBarTitleText": "Shop 场景 · order-list"
+			}
+		},
+		{
+			"path": "pages/shop/scene/review",
+			"style": {
+				"navigationBarTitleText": "Shop 场景 · review"
+			}
+		},
+		{
+			"path": "pages/shop/scene/search",
+			"style": {
+				"navigationBarTitleText": "Shop 场景 · search"
+			}
+		},
+		{
+			"path": "pages/shop-order/scene/service",
+			"style": {
+				"navigationBarTitleText": "Shop 场景 · service"
+			}
+		},
+		{
+			"path": "pages/shop/scene/sku",
+			"style": {
+				"navigationBarTitleText": "Shop 场景 · sku"
+			}
+		},
+		// #shop-routes:end
+		// #endif
+		{
+			"path": "pages/theme/index",
+			"style": {
+				"navigationBarTitleText": "主题与品牌色"
+			}
+		},
+		{
+			"path": "pages/locale/index",
+			"style": {
+				"navigationBarTitleText": "多语言"
+			}
+		},
+		{
+			"path": "pages/integrate/all",
+			"style": {
+				"navigationBarTitleText": "组件编译闸"
+			}
+		},
+		{
+			"path": "pages/readme-example/step1",
+			"style": {
+				"navigationBarTitleText": "README 示例"
+			}
+		}
+	],
+	// #ifdef MP-WEIXIN
+	"subPackages": [
+		{
+			"root": "pages/promo",
+			"pages": [
+				{ "path": "index", "style": { "navigationBarTitleText": "大促组件" } },
+				{ "path": "goods", "style": { "navigationBarTitleText": "商品楼层" } },
+				{ "path": "venue", "style": { "navigationBarTitleText": "会场楼层" } },
+				{ "path": "marketing", "style": { "navigationBarTitleText": "券与营销" } },
+				{ "path": "probe", "style": { "navigationBarTitleText": "Promo 探针" } }
+			]
+		},
+		{
+			"root": "pages/base",
+			"pages": [
+				{ "path": "index", "style": { "navigationBarTitleText": "组件目录" } },
+				{ "path": "legacy-index", "style": { "navigationBarTitleText": "组件 demo" } },
+				{ "path": "cu-image", "style": { "navigationBarTitleText": "cu-image 变体" } },
+				{ "path": "cu-text", "style": { "navigationBarTitleText": "cu-text 变体" } },
+				{ "path": "cu-link", "style": { "navigationBarTitleText": "cu-link 变体" } },
+				{ "path": "cu-badge", "style": { "navigationBarTitleText": "cu-badge 变体" } },
+				{ "path": "cu-avatar", "style": { "navigationBarTitleText": "cu-avatar 变体" } },
+				{ "path": "cu-avatar-group", "style": { "navigationBarTitleText": "cu-avatar-group 变体" } },
+				{ "path": "cu-gap", "style": { "navigationBarTitleText": "cu-gap 变体" } },
+				{ "path": "cu-line", "style": { "navigationBarTitleText": "cu-line 变体" } },
+				{ "path": "cu-divider", "style": { "navigationBarTitleText": "cu-divider 变体" } },
+				{ "path": "cu-transition", "style": { "navigationBarTitleText": "cu-transition 变体" } },
+				{ "path": "cu-loading-icon", "style": { "navigationBarTitleText": "cu-loading-icon 变体" } },
+				{ "path": "cu-popup", "style": { "navigationBarTitleText": "cu-popup 变体" } },
+				{ "path": "cu-overlay", "style": { "navigationBarTitleText": "cu-overlay 变体" } },
+				{ "path": "cu-modal", "style": { "navigationBarTitleText": "cu-modal 变体" } },
+				{ "path": "cu-toast", "style": { "navigationBarTitleText": "cu-toast 变体" } },
+				{ "path": "cu-alert", "style": { "navigationBarTitleText": "cu-alert 变体" } },
+				{ "path": "cu-notify", "style": { "navigationBarTitleText": "cu-notify 变体" } },
+				{ "path": "cu-action-sheet", "style": { "navigationBarTitleText": "cu-action-sheet 变体" } },
+				{ "path": "cu-tooltip", "style": { "navigationBarTitleText": "cu-tooltip 变体" } },
+				{ "path": "cu-swipe-action", "style": { "navigationBarTitleText": "cu-swipe-action 变体" } },
+				{ "path": "cu-swipe-action-item", "style": { "navigationBarTitleText": "cu-swipe-action-item 变体" } },
+				{ "path": "cu-loading-page", "style": { "navigationBarTitleText": "cu-loading-page 变体" } },
+				{ "path": "cu-no-network", "style": { "navigationBarTitleText": "cu-no-network 变体" } },
+				{ "path": "cu-form", "style": { "navigationBarTitleText": "cu-form 变体" } },
+				{ "path": "cu-form-item", "style": { "navigationBarTitleText": "cu-form-item 变体" } },
+				{ "path": "cu-input", "style": { "navigationBarTitleText": "cu-input 变体" } },
+				{ "path": "cu-textarea", "style": { "navigationBarTitleText": "cu-textarea 变体" } },
+				{ "path": "cu-checkbox", "style": { "navigationBarTitleText": "cu-checkbox 变体" } },
+				{ "path": "cu-checkbox-group", "style": { "navigationBarTitleText": "cu-checkbox-group 变体" } },
+				{ "path": "cu-radio", "style": { "navigationBarTitleText": "cu-radio 变体" } },
+				{ "path": "cu-radio-group", "style": { "navigationBarTitleText": "cu-radio-group 变体" } },
+				{ "path": "cu-switch", "style": { "navigationBarTitleText": "cu-switch 变体" } },
+				{ "path": "cu-code-input", "style": { "navigationBarTitleText": "cu-code-input 变体" } },
+				{ "path": "cu-number-box", "style": { "navigationBarTitleText": "cu-number-box 变体" } },
+				{ "path": "cu-navbar", "style": { "navigationBarTitleText": "cu-navbar 变体" } },
+				{ "path": "cu-tabbar", "style": { "navigationBarTitleText": "cu-tabbar 变体" } },
+				{ "path": "cu-tabbar-item", "style": { "navigationBarTitleText": "cu-tabbar-item 变体" } },
+				{ "path": "cu-tabs", "style": { "navigationBarTitleText": "cu-tabs 变体" } },
+				{ "path": "cu-tabs-item", "style": { "navigationBarTitleText": "cu-tabs-item 变体" } },
+				{ "path": "cu-subsection", "style": { "navigationBarTitleText": "cu-subsection 变体" } },
+				{ "path": "cu-index-list", "style": { "navigationBarTitleText": "cu-index-list 变体" } },
+				{ "path": "cu-index-item", "style": { "navigationBarTitleText": "cu-index-item 变体" } },
+				{ "path": "cu-index-anchor", "style": { "navigationBarTitleText": "cu-index-anchor 变体" } },
+				{ "path": "cu-back-top", "style": { "navigationBarTitleText": "cu-back-top 变体" } },
+				{ "path": "cu-sticky", "style": { "navigationBarTitleText": "cu-sticky 变体" } },
+				{ "path": "cu-list", "style": { "navigationBarTitleText": "cu-list 变体" } },
+				{ "path": "cu-list-item", "style": { "navigationBarTitleText": "cu-list-item 变体" } },
+				{ "path": "cu-scroll-list", "style": { "navigationBarTitleText": "cu-scroll-list 变体" } },
+				{ "path": "cu-collapse", "style": { "navigationBarTitleText": "cu-collapse 变体" } },
+				{ "path": "cu-collapse-item", "style": { "navigationBarTitleText": "cu-collapse-item 变体" } },
+				{ "path": "cu-grid", "style": { "navigationBarTitleText": "cu-grid 变体" } },
+				{ "path": "cu-grid-item", "style": { "navigationBarTitleText": "cu-grid-item 变体" } },
+				{ "path": "cu-steps", "style": { "navigationBarTitleText": "cu-steps 变体" } },
+				{ "path": "cu-steps-item", "style": { "navigationBarTitleText": "cu-steps-item 变体" } },
+				{ "path": "cu-notice-bar", "style": { "navigationBarTitleText": "cu-notice-bar 变体" } },
+				{ "path": "cu-row-notice", "style": { "navigationBarTitleText": "cu-row-notice 变体" } },
+				{ "path": "cu-column-notice", "style": { "navigationBarTitleText": "cu-column-notice 变体" } },
+				{ "path": "cu-count-down", "style": { "navigationBarTitleText": "cu-count-down 变体" } },
+				{ "path": "cu-count-to", "style": { "navigationBarTitleText": "cu-count-to 变体" } },
+				{ "path": "cu-skeleton", "style": { "navigationBarTitleText": "cu-skeleton 变体" } },
+				{ "path": "cu-empty", "style": { "navigationBarTitleText": "cu-empty 变体" } },
+				{ "path": "cu-read-more", "style": { "navigationBarTitleText": "cu-read-more 变体" } },
+				{ "path": "cu-album", "style": { "navigationBarTitleText": "cu-album 变体" } },
+				{ "path": "cu-swiper", "style": { "navigationBarTitleText": "cu-swiper 变体" } },
+				{ "path": "cu-swiper-indicator", "style": { "navigationBarTitleText": "cu-swiper-indicator 变体" } },
+				{ "path": "cu-parse", "style": { "navigationBarTitleText": "cu-parse 变体" } },
+				{ "path": "cu-capsule", "style": { "navigationBarTitleText": "cu-capsule 变体" } },
+				{ "path": "cu-card", "style": { "navigationBarTitleText": "cu-card 变体" } },
+				{ "path": "cu-progress", "style": { "navigationBarTitleText": "cu-progress 变体" } },
+				{ "path": "cu-timeline", "style": { "navigationBarTitleText": "cu-timeline 变体" } },
+				{ "path": "cu-timeline-item", "style": { "navigationBarTitleText": "cu-timeline-item 变体" } },
+				{ "path": "cu-chat", "style": { "navigationBarTitleText": "cu-chat 变体" } },
+				{ "path": "cu-custom", "style": { "navigationBarTitleText": "cu-custom 变体" } },
+				{ "path": "cu-button", "style": { "navigationBarTitleText": "cu-button 变体" } },
+				{ "path": "cu-tag", "style": { "navigationBarTitleText": "cu-tag 变体" } },
+				{ "path": "cu-icon", "style": { "navigationBarTitleText": "cu-icon 变体" } },
+				{ "path": "cu-cell", "style": { "navigationBarTitleText": "cu-cell 变体" } },
+				{ "path": "cu-cell-group", "style": { "navigationBarTitleText": "cu-cell-group 变体" } },
+				{ "path": "cu-toolbar", "style": { "navigationBarTitleText": "cu-toolbar 变体" } },
+				{ "path": "cu-search", "style": { "navigationBarTitleText": "cu-search 变体" } },
+				{ "path": "cu-rate", "style": { "navigationBarTitleText": "cu-rate 变体" } },
+				{ "path": "cu-slider", "style": { "navigationBarTitleText": "cu-slider 变体" } },
+				{ "path": "cu-picker", "style": { "navigationBarTitleText": "cu-picker 变体" } },
+				{ "path": "cu-datetime-picker", "style": { "navigationBarTitleText": "cu-datetime-picker 变体" } },
+				{ "path": "cu-dropdown", "style": { "navigationBarTitleText": "cu-dropdown 变体" } },
+				{ "path": "cu-dropdown-item", "style": { "navigationBarTitleText": "cu-dropdown-item 变体" } },
+				{ "path": "cu-calendar", "style": { "navigationBarTitleText": "cu-calendar 变体" } },
+				{ "path": "cu-upload", "style": { "navigationBarTitleText": "cu-upload 变体" } },
+				{ "path": "cu-code", "style": { "navigationBarTitleText": "cu-code 变体" } },
+				{ "path": "cu-cascader", "style": { "navigationBarTitleText": "cu-cascader 变体" } },
+				{ "path": "cu-number-keyboard", "style": { "navigationBarTitleText": "cu-number-keyboard 变体" } }
+			]
+		},
+		{
+						"root": "pages/shop",
+			"pages": [
+				{ "path": "index", "style": { "navigationBarTitleText": "Shop · 组件目录" } },
+				{ "path": "playground", "style": { "navigationBarTitleText": "Shop · 试玩台" } },
+				{ "path": "address", "style": { "navigationBarTitleText": "Shop · 地址选择" } },
+				{ "path": "address-edit", "style": { "navigationBarTitleText": "Shop · 地址编辑" } },
+				{ "path": "address-list", "style": { "navigationBarTitleText": "Shop · 地址列表" } },
+				{ "path": "address-recognize", "style": { "navigationBarTitleText": "Shop · 地址智能识别" } },
+				{ "path": "agreement-check", "style": { "navigationBarTitleText": "Shop · 协议勾选" } },
+				{ "path": "amount-summary", "style": { "navigationBarTitleText": "Shop · 金额明细" } },
+				{ "path": "cart-bar", "style": { "navigationBarTitleText": "Shop · 购物车栏" } },
+				{ "path": "cart-bar-button", "style": { "navigationBarTitleText": "Shop · 购物车栏按钮" } },
+				{ "path": "cart-bar-icon", "style": { "navigationBarTitleText": "Shop · 购物车栏图标" } },
+				{ "path": "cart-item", "style": { "navigationBarTitleText": "Shop · 购物车商品行" } },
+				{ "path": "category", "style": { "navigationBarTitleText": "Shop · 商品分类" } },
+				{ "path": "comment", "style": { "navigationBarTitleText": "Shop · 评论" } },
+				{ "path": "config-provider", "style": { "navigationBarTitleText": "Shop · 全局配置" } },
+				{ "path": "coupon", "style": { "navigationBarTitleText": "Shop · 优惠券" } },
+				{ "path": "coupon-picker", "style": { "navigationBarTitleText": "Shop · 优惠券选择" } },
+				{ "path": "delivery", "style": { "navigationBarTitleText": "Shop · 配送方式及时间" } },
+				{ "path": "delivery-appointment", "style": { "navigationBarTitleText": "Shop · 预约时段" } },
+				{ "path": "delivery-date", "style": { "navigationBarTitleText": "Shop · 配送日期" } },
+				{ "path": "delivery-datetime", "style": { "navigationBarTitleText": "Shop · 配送时段" } },
+				{ "path": "delivery-datetime-accurate", "style": { "navigationBarTitleText": "Shop · 精确配送时段" } },
+				{ "path": "delivery-range", "style": { "navigationBarTitleText": "Shop · 配送范围查询" } },
+				{ "path": "delivery-tip", "style": { "navigationBarTitleText": "Shop · 配送提示条" } },
+				{ "path": "detail-action-bar", "style": { "navigationBarTitleText": "Shop · 商详底栏" } },
+				{ "path": "ecard", "style": { "navigationBarTitleText": "Shop · 电子卡" } },
+				{ "path": "goods-card", "style": { "navigationBarTitleText": "Shop · 商品卡片" } },
+				{ "path": "goods-filter", "style": { "navigationBarTitleText": "Shop · 商品筛选" } },
+				{ "path": "goods-gallery", "style": { "navigationBarTitleText": "Shop · 商品主图" } },
+				{ "path": "goods-params", "style": { "navigationBarTitleText": "Shop · 商品参数" } },
+				{ "path": "install-appointment", "style": { "navigationBarTitleText": "Shop · 安装预约" } },
+				{ "path": "login", "style": { "navigationBarTitleText": "Shop · 登录" } },
+				{ "path": "logistics-card", "style": { "navigationBarTitleText": "Shop · 物流卡片" } },
+				{ "path": "logistics-timeline", "style": { "navigationBarTitleText": "Shop · 物流轨迹" } },
+				{ "path": "order-goods-preview", "style": { "navigationBarTitleText": "Shop · 下单商品预览" } },
+				{ "path": "pay-method-picker", "style": { "navigationBarTitleText": "Shop · 支付方式选择" } },
+				{ "path": "pickup-point", "style": { "navigationBarTitleText": "Shop · 自提点" } },
+				{ "path": "points-row", "style": { "navigationBarTitleText": "Shop · 积分抵扣行" } },
+				{ "path": "price-block", "style": { "navigationBarTitleText": "Shop · 价格区" } },
+				{ "path": "product-feed", "style": { "navigationBarTitleText": "Shop · 商品 Feed 流" } },
+				{ "path": "promotion-bar", "style": { "navigationBarTitleText": "Shop · 促销条" } },
+				{ "path": "qa-panel", "style": { "navigationBarTitleText": "Shop · 问大家" } },
+				{ "path": "quick-enter", "style": { "navigationBarTitleText": "Shop · 快捷入口" } },
+				{ "path": "receipt-card", "style": { "navigationBarTitleText": "Shop · 收货确认卡" } },
+				{ "path": "result-page", "style": { "navigationBarTitleText": "Shop · 结果页" } },
+				{ "path": "review-detail", "style": { "navigationBarTitleText": "Shop · 评价详情" } },
+				{ "path": "review-form", "style": { "navigationBarTitleText": "Shop · 发布评价" } },
+				{ "path": "review-summary", "style": { "navigationBarTitleText": "Shop · 评价概览" } },
+				{ "path": "scroll-row", "style": { "navigationBarTitleText": "Shop · 横向滚动" } },
+				{ "path": "search-history", "style": { "navigationBarTitleText": "Shop · 搜索历史" } },
+				{ "path": "search-suggest", "style": { "navigationBarTitleText": "Shop · 搜索联想" } },
+				{ "path": "service-promise", "style": { "navigationBarTitleText": "Shop · 服务保障" } },
+				{ "path": "settle-bar", "style": { "navigationBarTitleText": "Shop · 结算栏" } },
+				{ "path": "shop-card", "style": { "navigationBarTitleText": "Shop · 店铺卡" } },
+				{ "path": "sku", "style": { "navigationBarTitleText": "Shop · 商品规格选择" } },
+				{ "path": "sort-bar", "style": { "navigationBarTitleText": "Shop · 结果排序栏" } },
+				{ "path": "verify-code", "style": { "navigationBarTitleText": "Shop · 核销码" } },
+				{ "path": "scene/cart-settle", "style": { "navigationBarTitleText": "Shop 场景 · cart-settle" } },
+				{ "path": "scene/checkout", "style": { "navigationBarTitleText": "Shop 场景 · checkout" } },
+				{ "path": "scene/discover", "style": { "navigationBarTitleText": "Shop 场景 · discover" } },
+				{ "path": "scene/fulfillment", "style": { "navigationBarTitleText": "Shop 场景 · fulfillment" } },
+				{ "path": "scene/goods-detail", "style": { "navigationBarTitleText": "Shop 场景 · goods-detail" } },
+				{ "path": "scene/review", "style": { "navigationBarTitleText": "Shop 场景 · review" } },
+				{ "path": "scene/search", "style": { "navigationBarTitleText": "Shop 场景 · search" } },
+				{ "path": "scene/sku", "style": { "navigationBarTitleText": "Shop 场景 · sku" } }
+			]
+		},
+		{
+			"root": "pages/shop-order",
+			"pages": [
+				{ "path": "after-sale-apply", "style": { "navigationBarTitleText": "Shop · 售后申请表单" } },
+				{ "path": "after-sale-detail", "style": { "navigationBarTitleText": "Shop · 售后详情" } },
+				{ "path": "after-sale-dispute", "style": { "navigationBarTitleText": "Shop · 售后纠纷协商" } },
+				{ "path": "after-sale-entry", "style": { "navigationBarTitleText": "Shop · 售后入口" } },
+				{ "path": "after-sale-record", "style": { "navigationBarTitleText": "Shop · 售后记录卡" } },
+				{ "path": "after-sale-type-picker", "style": { "navigationBarTitleText": "Shop · 售后类型选择" } },
+				{ "path": "chat-bubble", "style": { "navigationBarTitleText": "Shop · 消息气泡" } },
+				{ "path": "chat-input", "style": { "navigationBarTitleText": "Shop · 输入条" } },
+				{ "path": "chat-window", "style": { "navigationBarTitleText": "Shop · 会话窗" } },
+				{ "path": "conversation-list", "style": { "navigationBarTitleText": "Shop · 会话列表" } },
+				{ "path": "coupon-wallet", "style": { "navigationBarTitleText": "Shop · 卡券包" } },
+				{ "path": "favorites", "style": { "navigationBarTitleText": "Shop · 收藏夹" } },
+				{ "path": "history", "style": { "navigationBarTitleText": "Shop · 浏览足迹" } },
+				{ "path": "invoice-detail", "style": { "navigationBarTitleText": "Shop · 发票详情" } },
+				{ "path": "invoice-selector", "style": { "navigationBarTitleText": "Shop · 开票信息选择" } },
+				{ "path": "invoice-title-edit", "style": { "navigationBarTitleText": "Shop · 发票抬头编辑" } },
+				{ "path": "invoice-title-list", "style": { "navigationBarTitleText": "Shop · 发票抬头列表" } },
+				{ "path": "leave-message", "style": { "navigationBarTitleText": "Shop · 留言板" } },
+				{ "path": "member-card", "style": { "navigationBarTitleText": "Shop · 会员卡" } },
+				{ "path": "message-center", "style": { "navigationBarTitleText": "Shop · 消息中心" } },
+				{ "path": "order-cancel-panel", "style": { "navigationBarTitleText": "Shop · 订单取消面板" } },
+				{ "path": "order-card", "style": { "navigationBarTitleText": "Shop · 订单卡片" } },
+				{ "path": "order-detail-header", "style": { "navigationBarTitleText": "Shop · 订单详情头部" } },
+				{ "path": "order-progress", "style": { "navigationBarTitleText": "Shop · 订单进度" } },
+				{ "path": "order-remark", "style": { "navigationBarTitleText": "Shop · 订单备注" } },
+				{ "path": "points-center", "style": { "navigationBarTitleText": "Shop · 积分中心" } },
+				{ "path": "quick-reply", "style": { "navigationBarTitleText": "Shop · 常见问题" } },
+				{ "path": "receive-invoice-edit", "style": { "navigationBarTitleText": "Shop · 收票地址编辑" } },
+				{ "path": "receive-invoice-list", "style": { "navigationBarTitleText": "Shop · 收票人列表" } },
+				{ "path": "refund-summary", "style": { "navigationBarTitleText": "Shop · 退款金额明细" } },
+				{ "path": "return-logistics-form", "style": { "navigationBarTitleText": "Shop · 退货物流填写" } },
+				{ "path": "service-card", "style": { "navigationBarTitleText": "Shop · 客服入口卡" } },
+				{ "path": "service-rating", "style": { "navigationBarTitleText": "Shop · 客服评价" } },
+				{ "path": "user-header", "style": { "navigationBarTitleText": "Shop · 账户头部" } },
+				{ "path": "wallet-card", "style": { "navigationBarTitleText": "Shop · 钱包余额卡" } },
+				{ "path": "scene/account", "style": { "navigationBarTitleText": "Shop 场景 · account" } },
+				{ "path": "scene/after-sale", "style": { "navigationBarTitleText": "Shop 场景 · after-sale" } },
+				{ "path": "scene/order-list", "style": { "navigationBarTitleText": "Shop 场景 · order-list" } },
+				{ "path": "scene/service", "style": { "navigationBarTitleText": "Shop 场景 · service" } }
+			]
+		},
+		{
+			"root": "pages/probe",
+			"pages": [
+				{ "path": "index", "style": { "navigationBarTitleText": "真机探针目录" } },
+				{ "path": "update-syntax", "style": { "navigationBarTitleText": "update 语法探针" } },
+				{ "path": "css-probe", "style": { "navigationBarTitleText": "CSS 探针" } },
+				{ "path": "bool-prop", "style": { "navigationBarTitleText": "布尔 prop 传法探针" } },
+				{ "path": "px-color", "style": { "navigationBarTitleText": "px 与 currentColor 探针" } },
+				{ "path": "flex-shrink", "style": { "navigationBarTitleText": "flex-shrink 初值探针" } },
+				{ "path": "stop-modifier", "style": { "navigationBarTitleText": ".stop 修饰符探针" } },
+				{ "path": "hover-class", "style": { "navigationBarTitleText": "hover-class 探针" } },
+				{ "path": "swiper-paging", "style": { "navigationBarTitleText": "swiper 分页语义探针" } },
+				{ "path": "swiper-paging2", "style": { "navigationBarTitleText": "swiper 分页语义探针 2" } },
+				{ "path": "swiper-paging3", "style": { "navigationBarTitleText": "swiper 分页语义探针 3" } },
+				{ "path": "swiper-paging4", "style": { "navigationBarTitleText": "swiper 分页语义探针 4" } },
+				{ "path": "swiper-paging5", "style": { "navigationBarTitleText": "swiper 分页语义探针 5" } },
+				{ "path": "swiper-paging6", "style": { "navigationBarTitleText": "swiper 分页语义探针 6" } },
+				{ "path": "swiper-paging7", "style": { "navigationBarTitleText": "swiper 分页语义探针 7" } },
+				{ "path": "swiper-paging8", "style": { "navigationBarTitleText": "swiper 分页语义探针 8" } },
+				{ "path": "link-lineclip", "style": { "navigationBarTitleText": "大字号折行裁切探针" } },
+				{ "path": "textarea-height", "style": { "navigationBarTitleText": "textarea 给高写法探针" } },
+				{ "path": "overflow-clip", "style": { "navigationBarTitleText": "定高盒裁切探针" } },
+				{ "path": "bg-inherit", "style": { "navigationBarTitleText": "bg-* 文字色继承探针" } },
+				{ "path": "class-fallthrough", "style": { "navigationBarTitleText": "组件类/样式透传探针" } },
+				{ "path": "layer-popup-bottom", "style": { "navigationBarTitleText": "popup bottom 本体" } },
+				{ "path": "layer-popup-center", "style": { "navigationBarTitleText": "popup center 本体" } },
+				{ "path": "layer-popup-right", "style": { "navigationBarTitleText": "popup right 本体" } },
+				{ "path": "layer-overlay", "style": { "navigationBarTitleText": "overlay 本体" } },
+				{ "path": "layer-modal-default", "style": { "navigationBarTitleText": "modal 默认框本体" } },
+				{ "path": "layer-modal-reverse", "style": { "navigationBarTitleText": "modal 反转档本体" } },
+				{ "path": "layer-toast", "style": { "navigationBarTitleText": "toast 三档位置本体" } },
+				{ "path": "layer-notify", "style": { "navigationBarTitleText": "notify 本体" } },
+				{ "path": "layer-action-sheet", "style": { "navigationBarTitleText": "action-sheet 本体" } },
+				{ "path": "layer-loading", "style": { "navigationBarTitleText": "loading-page 本体" } },
+				{ "path": "layer-collapse-open", "style": { "navigationBarTitleText": "collapse 展开态本体" } },
+				{ "path": "layer-back-top", "style": { "navigationBarTitleText": "back-top 出现态本体" } },
+				{ "path": "layer-transition", "style": { "navigationBarTitleText": "transition 结束态本体" } },
+				{ "path": "layer-popup-right-bg", "style": { "navigationBarTitleText": "popup right 换底色" } },
+				{ "path": "layer-popup-right-w", "style": { "navigationBarTitleText": "popup right 给定宽" } },
+				{ "path": "layer-notify-nowrap", "style": { "navigationBarTitleText": "notify 改前复刻" } },
+				{ "path": "layer-tooltip-longpress", "style": { "navigationBarTitleText": "tooltip 长按触发" } },
+				{ "path": "state-glyph", "style": { "navigationBarTitleText": "状态字符选型" } },
+				{ "path": "utils", "style": { "navigationBarTitleText": "工具库探针 G1-G8" } },
+				{ "path": "dyn-component", "style": { "navigationBarTitleText": "动态组件探针" } },
+				{ "path": "picker-view", "style": { "navigationBarTitleText": "探针①picker-view" } },
+				{ "path": "canvas", "style": { "navigationBarTitleText": "探针②canvas" } },
+				{ "path": "touch", "style": { "navigationBarTitleText": "探针③触摸链路" } },
+				{ "path": "long-list", "style": { "navigationBarTitleText": "探针④千行滚动" } },
+				{ "path": "choose-image", "style": { "navigationBarTitleText": "探针⑤选图" } },
+				{ "path": "font-face", "style": { "navigationBarTitleText": "font-face 通路探针" } },
+				{ "path": "richtext-img", "style": { "navigationBarTitleText": "rich-text 内嵌 img 探针" } },
+				{ "path": "bingo-ticker", "style": { "navigationBarTitleText": "Bingo ticker 探针" } },
+				{ "path": "bingo-touch", "style": { "navigationBarTitleText": "Bingo 触摸探针" } },
+				{ "path": "bingo-canvas-dpr", "style": { "navigationBarTitleText": "Bingo dpr 探针" } },
+				{ "path": "bingo-canvas-erase", "style": { "navigationBarTitleText": "Bingo 擦除探针" } },
+				{ "path": "bingo-rain", "style": { "navigationBarTitleText": "Bingo 红包雨性能探针" } }
+			]
+		},
+		{
+			"root": "pages/bingo",
+			"pages": [
+				{ "path": "index", "style": { "navigationBarTitleText": "Color Bingo" } },
+				{ "path": "hiteggs", "style": { "navigationBarTitleText": "砸金蛋" } },
+				{ "path": "gift-box", "style": { "navigationBarTitleText": "神秘大礼盒" } },
+				{ "path": "shake-dice", "style": { "navigationBarTitleText": "摇骰子" } },
+				{ "path": "marquee", "style": { "navigationBarTitleText": "跑马灯抽奖" } },
+				{ "path": "square-nine", "style": { "navigationBarTitleText": "九宫格翻牌" } },
+				{ "path": "lotto-roll", "style": { "navigationBarTitleText": "摇奖机" } },
+				{ "path": "luck-shake", "style": { "navigationBarTitleText": "摇一摇" } },
+				{ "path": "turntable", "style": { "navigationBarTitleText": "大转盘" } },
+				{ "path": "scratch-card", "style": { "navigationBarTitleText": "刮刮卡" } },
+				{ "path": "gift-rain", "style": { "navigationBarTitleText": "红包雨" } },
+				{ "path": "doll-machine", "style": { "navigationBarTitleText": "娃娃机" } },
+				{ "path": "guess-gift", "style": { "navigationBarTitleText": "你藏我猜" } },
+				{ "path": "bingo-easycom", "style": { "navigationBarTitleText": "Bingo easycom 探针" } },
+				{ "path": "bingo-method", "style": { "navigationBarTitleText": "Bingo 方法探针" } }
+			]
+		},
+		{
+			"root": "pages/playground",
+			"pages": [
+				{ "path": "index", "style": { "navigationBarTitleText": "组件试玩台" } },
+				{ "path": "hub", "style": { "navigationBarTitleText": "试玩台选件" } },
+				{ "path": "utils", "style": { "navigationBarTitleText": "工具库读数" } }
+			]
+		},
+		{
+			"root": "pages/debug",
+			"pages": [
+				{ "path": "console", "style": { "navigationBarTitleText": "ColorUI-X 调试台" } },
+				{ "path": "button", "style": { "navigationBarTitleText": "cu-button 变体" } },
+				{ "path": "tag", "style": { "navigationBarTitleText": "cu-tag 变体" } },
+				{ "path": "icon", "style": { "navigationBarTitleText": "cu-icon 变体" } },
+				{ "path": "cell", "style": { "navigationBarTitleText": "cu-cell 变体" } },
+				{ "path": "style", "style": { "navigationBarTitleText": "工具类层" } },
+				{ "path": "tour", "style": { "navigationBarTitleText": "全量页面巡检" } }
+			]
+		},
+		{
+			"root": "pages/sample",
+			"pages": [
+				{ "path": "order-detail", "style": { "navigationBarTitleText": "工单详情（示例）" } },
+				{ "path": "workbench", "style": { "navigationBarTitleText": "工作台（示例）" } },
+				{ "path": "order-list", "style": { "navigationBarTitleText": "工单列表（示例）" } },
+				{ "path": "order-form", "style": { "navigationBarTitleText": "新建工单（示例）" } },
+				{ "path": "profile", "style": { "navigationBarTitleText": "我的（示例）" } },
+				{ "path": "sample", "style": { "navigationBarTitleText": "视觉还原样张（T0-2）" } }
+			]
+		}
+	],
+	// #endif
+	"easycom": {
+		// 显式写出默认值：schema 见 HBuilderX/plugins/hbuilderx-language-services/jsservice/src/schemas/pagesSchemaUniAppx.json:16064
+		// （autoscan: boolean, defaultValue true，描述原文「自动扫描符合 components/组件名称/组件名称.vue/uvue 目录结构的组件」）
+		// 实测依据：pages/base/legacy-index.uvue 不写任何 import，编译产物 unpackage/cache/.app-android/src/pages/base/legacy-index.kt
+		// 内出现 CuButton/CuTag/CuCell/CuCellGroup/CuIcon —— 默认 autoscan 已覆盖 uni_modules/<插件>/components/ 形态，
+		// 故本仓不写 custom 正则（写错会静默不匹配，见推进表 T1-4「禁止发明」条）。
+		"autoscan": true
+	},
+	"globalStyle": {
+		"navigationBarTextStyle": "black",
+		"navigationBarTitleText": "uni-app x",
+		"navigationBarBackgroundColor": "#F8F8F8",
+		"backgroundColor": "#F8F8F8"
+	},
+	"uniIdRouter": {}
+}

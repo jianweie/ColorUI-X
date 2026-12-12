@@ -1,0 +1,107 @@
+// SKU 纯计算（R2-C，方案 §7.2）：只读入参，不读文件 / store，不格式化金额；金额展示由调用方走 price.uts。
+
+function hasValue(item: UTSJSONObject, valueId: string): boolean {
+	const ids = item.getArray('valueIds')
+	if (ids == null) {
+		return false
+	}
+	for (let i = 0; i < ids.length; i++) {
+		const raw = ids[i]
+		if (raw == null) {
+			continue
+		}
+		if (raw.toString() == valueId) {
+			return true
+		}
+	}
+	return false
+}
+
+// skipGroupId 用于「试探某组某个值是否可选」时排除该组的旧选择，其余组仍按已选值校验。
+function matchesSelection(item: UTSJSONObject, selected: UTSJSONObject, skipGroupId: string): boolean {
+	const keys = UTSJSONObject.keys(selected)
+	for (let i = 0; i < keys.length; i++) {
+		const key = keys[i]
+		if (skipGroupId != '' && key == skipGroupId) {
+			continue
+		}
+		const raw = selected[key]
+		if (raw == null) {
+			continue
+		}
+		const valueId = raw.toString()
+		if (valueId == '') {
+			continue
+		}
+		if (!hasValue(item, valueId)) {
+			return false
+		}
+	}
+	return true
+}
+
+export function isSkuOptionEnabled(items: Array<any>, selected: UTSJSONObject, groupId: string, valueId: string): boolean {
+	for (let i = 0; i < items.length; i++) {
+		const item = items[i] as UTSJSONObject
+		if (item.getNumber('stock', 0) <= 0) {
+			continue
+		}
+		if (!hasValue(item, valueId)) {
+			continue
+		}
+		if (matchesSelection(item, selected, groupId)) {
+			return true
+		}
+	}
+	return false
+}
+
+export function findSku(items: Array<any>, selected: UTSJSONObject): UTSJSONObject | null {
+	const keys = UTSJSONObject.keys(selected)
+	if (keys.length == 0) {
+		return null
+	}
+	for (let i = 0; i < items.length; i++) {
+		const item = items[i] as UTSJSONObject
+		const ids = item.getArray('valueIds')
+		if (ids == null || ids.length != keys.length) {
+			continue
+		}
+		if (matchesSelection(item, selected, '')) {
+			return item
+		}
+	}
+	return null
+}
+
+export function skuPriceRange(items: Array<any>): UTSJSONObject {
+	let minFen = 0
+	let maxFen = 0
+	let found = false
+	for (let i = 0; i < items.length; i++) {
+		const item = items[i] as UTSJSONObject
+		const priceFen = item.getNumber('priceFen', 0)
+		if (!found) {
+			minFen = priceFen
+			maxFen = priceFen
+			found = true
+		} else if (priceFen < minFen) {
+			minFen = priceFen
+		} else if (priceFen > maxFen) {
+			maxFen = priceFen
+		}
+	}
+	const out: UTSJSONObject = { minFen: minFen, maxFen: maxFen }
+	return out
+}
+
+export function countAvailable(items: Array<any>): number {
+	let count = 0
+	for (let i = 0; i < items.length; i++) {
+		const item = items[i] as UTSJSONObject
+		if (item.getNumber('stock', 0) > 0) {
+			count = count + 1
+		}
+	}
+	return count
+}

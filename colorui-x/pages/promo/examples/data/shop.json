@@ -1,0 +1,29 @@
+[
+  {
+    "id": "sh-001",
+    "logo": "https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo",
+    "name": "南田生活旗舰店",
+    "distance": "1.2km",
+    "followers": 12800,
+    "tag": "官方旗舰",
+    "url": "https://example.com/promo/shop/sh-001"
+  },
+  {
+    "id": "sh-002",
+    "logo": "https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo",
+    "name": "轻户外装备店",
+    "distance": "0.8km",
+    "followers": 5600,
+    "tag": "品牌直营",
+    "url": "https://example.com/promo/shop/sh-002"
+  },
+  {
+    "id": "sh-003",
+    "logo": "https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo",
+    "name": "日用百货优选店",
+    "distance": "2.5km",
+    "followers": 3200,
+    "tag": "满减",
+    "url": "https://example.com/promo/shop/sh-003"
+  }
+]

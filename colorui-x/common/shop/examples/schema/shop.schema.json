@@ -1,0 +1,20 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/shop.schema.json",
+	"title": "ShopShopDetail",
+	"type": "object",
+	"required": ["id", "name", "logoUrl", "coverUrl", "description", "rating", "followers", "goodsCount", "status", "followed"],
+	"additionalProperties": false,
+	"properties": {
+		"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+		"name": { "type": "string", "maxLength": 120 },
+		"logoUrl": { "type": "string" },
+		"coverUrl": { "type": "string" },
+		"description": { "type": "string", "maxLength": 200 },
+		"rating": { "type": "number", "minimum": 0, "maximum": 5, "multipleOf": 0.1 },
+		"followers": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"goodsCount": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"status": { "type": "string", "enum": ["open", "rest", "closed"] },
+		"followed": { "type": "boolean" }
+	}
+}

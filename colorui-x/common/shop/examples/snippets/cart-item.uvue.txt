@@ -1,0 +1,62 @@
+<!-- cu-shop-cart-item · 样例数据已内联为片段内字面量，不依赖全量库示例数据，图片已本地化（片段不联网）；复制片段前请把本包 examples/assets/images/ 整个目录拷到宿主项目 static/cu-shop-images/ 下，片段内图片引用形如 /static/cu-shop-images/xxx.jpg；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref(JSON.parseObject(`
+{
+	"id": "cart-1001",
+	"items": [
+		{
+			"id": "cart-item-1",
+			"goodsId": "goods-88001",
+			"skuId": "sku-88001-2",
+			"title": "有机山茶油 500ml",
+			"imageUrl": "/static/cu-shop-images/goods-88001_200x200.jpg",
+			"skuText": "墨绿 / 500ml",
+			"priceFen": 12800,
+			"originPriceFen": 15800,
+			"quantity": 2,
+			"stock": 86,
+			"isChecked": true,
+			"isInvalid": false,
+			"invalidReason": "",
+			"shopId": "shop-1001",
+			"shopName": "南山田舍旗舰店",
+			"promotionText": "再买 20 元减 10 元"
+		},
+		{
+			"id": "cart-item-2",
+			"goodsId": "goods-88002",
+			"skuId": "sku-88002-1",
+			"title": "手工红薯粉条 农家自晒 干货 1kg",
+			"imageUrl": "/static/cu-shop-images/goods-88002_200x200.jpg",
+			"skuText": "1kg / 袋装",
+			"priceFen": 3600,
+			"originPriceFen": 0,
+			"quantity": 1,
+			"stock": 120,
+			"isChecked": false,
+			"isInvalid": false,
+			"invalidReason": "",
+			"shopId": "shop-1001",
+			"shopName": "南山田舍旗舰店",
+			"promotionText": ""
+		}
+	],
+	"totalCount": 3,
+	"checkedCount": 2,
+	"checkedFen": 25600,
+	"allChecked": false,
+	"invalidCount": 0
+}
+`)!)
+
+function onDelete() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-cart-item :item="data" @delete="onDelete" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

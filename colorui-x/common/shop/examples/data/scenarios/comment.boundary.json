@@ -1,0 +1,40 @@
+{
+	"id": "comment-4001",
+	"reviewId": "review-4001",
+	"userName": "山**客_来自湖南怀化的老顾客",
+	"avatar": "https://picsum.photos/seed/user-4001-boundary/80/80",
+	"score": 5,
+	"content": "收到货第一眼就觉得包装很扎实，外层纸箱加泡沫内衬，瓶身没有任何磕碰；打开瓶盖能闻到淡淡的山茶籽清香，不是那种刺鼻的香精味。第一次用来炒青菜，油温上来得快，菜叶翠绿不出水，吃起来清爽不腻；第二天又煎了豆腐和鸡蛋，也没有粘锅。家里老人平时对油很挑，这次也说味道正，准备再囤两箱送亲戚。客服回复也及时，问批次和压榨日期都给了明确答复，物流两天就到，整体体验很好，五星推荐。",
+	"images": [
+		"https://picsum.photos/seed/comment-4001-boundary-1/600/600",
+		"https://picsum.photos/seed/comment-4001-boundary-2/600/600",
+		"https://picsum.photos/seed/comment-4001-boundary-3/600/600",
+		"https://picsum.photos/seed/comment-4001-boundary-4/600/600",
+		"https://picsum.photos/seed/comment-4001-boundary-5/600/600",
+		"https://picsum.photos/seed/comment-4001-boundary-6/600/600",
+		"https://picsum.photos/seed/comment-4001-boundary-7/600/600",
+		"https://picsum.photos/seed/comment-4001-boundary-8/600/600",
+		"https://picsum.photos/seed/comment-4001-boundary-9/600/600"
+	],
+	"videos": [
+		"https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"
+	],
+	"skuText": "500ml / 单瓶装（礼盒装，含手提袋与贺卡）",
+	"appendContent": "追评：连续用了三周，炒、煎、凉拌都试过，油烟明显比之前用的调和油小，厨房墙面也好擦。瓶口的导流设计很实用，倒油不挂壁，最后一滴也能倒干净，会继续回购。",
+	"appendImages": [
+		"https://picsum.photos/seed/comment-4001-append-1/600/600",
+		"https://picsum.photos/seed/comment-4001-append-2/600/600",
+		"https://picsum.photos/seed/comment-4001-append-3/600/600",
+		"https://picsum.photos/seed/comment-4001-append-4/600/600",
+		"https://picsum.photos/seed/comment-4001-append-5/600/600",
+		"https://picsum.photos/seed/comment-4001-append-6/600/600",
+		"https://picsum.photos/seed/comment-4001-append-7/600/600",
+		"https://picsum.photos/seed/comment-4001-append-8/600/600",
+		"https://picsum.photos/seed/comment-4001-append-9/600/600"
+	],
+	"reply": "感谢您这么详细的分享，山茶油低温冷榨、物理精炼，开封后请置于阴凉避光处，建议 6 个月内用完，祝您用餐愉快。",
+	"likeCount": 9999,
+	"isLiked": true,
+	"createdAt": "2026-10-31T23:59:59+08:00",
+	"status": "published"
+}

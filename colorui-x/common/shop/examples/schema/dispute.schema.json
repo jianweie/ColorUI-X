@@ -1,0 +1,29 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/dispute.schema.json",
+	"title": "ShopDispute",
+	"type": "object",
+	"required": [
+		"id",
+		"afterSaleId",
+		"status",
+		"messages",
+		"canEscalate",
+		"canClose",
+		"escalatedAt",
+		"closedAt",
+		"createdAt"
+	],
+	"additionalProperties": false,
+	"properties": {
+		"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+		"afterSaleId": { "type": "string", "minLength": 1, "maxLength": 64 },
+		"status": { "type": "string", "enum": ["open", "escalated", "resolved", "closed"] },
+		"messages": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/ShopDisputeMessage" } },
+		"canEscalate": { "type": "boolean" },
+		"canClose": { "type": "boolean" },
+		"escalatedAt": { "type": "string" },
+		"closedAt": { "type": "string" },
+		"createdAt": { "type": "string" }
+	}
+}

@@ -1,0 +1,261 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" direction="vertical" style="flex: 1">
+		<cu-custom title="默认档：无返回、随流吸顶" :statusBarHeight="20"></cu-custom>
+
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">自定义导航容器</text>
+				<text class="demo__sub">状态栏与胶囊区的高度占位</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-custom</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">返回</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-custom :isBack="true" title="点左侧回显 leftClick" :statusBarHeight="0" @leftClick="onLeft"></cu-custom>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">返回图标加 leftClick 事件；本页只回显，不自动返回。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">返回文案 / 右槽</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-custom :isBack="true" backText="返回" title="带返回文字" :safeAreaInsetTop="false">
+						<template v-slot:right>
+							<view class="demo__right" @tap="onRight">
+								<text class="demo__right__text">右侧</text>
+							</view>
+						</template>
+					</cu-custom>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">backText 兜底左侧文字，右侧走插槽。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">底色</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-custom bgColor="bg-blue" title="bg-blue 类名档" :statusBarHeight="0"></cu-custom>
+					<view class="cux-sec__gap"></view>
+					<cu-custom bgColor="bg-gradual-red" title="bg-gradual-red 渐变档" :statusBarHeight="0"></cu-custom>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">把色彩层类名传进组件，组件内不定义颜色。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">背景图</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-custom bgImage="static/logo.png" title="bgImage 档：标题不再反白" :statusBarHeight="0"></cu-custom>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">内联背景图不渲染，标题保持默认深色；此处只验证 props 不报错与标题可读。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">高度 / 固定</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-custom title="height 默认 44px" :statusBarHeight="0"></cu-custom>
+					<view class="cux-sec__gap"></view>
+					<cu-custom title="height 60px" height="60px" :statusBarHeight="0"></cu-custom>
+					<view class="cux-sec__gap"></view>
+					<cu-custom title="fixed=false 随流档" :fixed="false" :statusBarHeight="0"></cu-custom>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">44px 默认、60px 加高，fixed 为假时退回随流。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">内容插槽</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-custom :statusBarHeight="0">
+						<template v-slot:content>
+							<view class="demo__logo">
+								<text class="demo__logo__text">slot=content：整块自定义</text>
+							</view>
+						</template>
+					</cu-custom>
+					<view class="cux-sec__gap"></view>
+					<cu-custom :statusBarHeight="0"></cu-custom>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">插槽覆盖标题兜底，附全空值对照。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">未消费项</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-custom :isCustom="true" title="isCustom=true：应与默认档一致" :statusBarHeight="0"></cu-custom>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">即 isCustom：参考实现左侧胶囊全靠伪元素，本仓不实现。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">自动返回 / 右击</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-custom :isBack="true" :autoBack="true" title="左箭头点后退回上一页" :statusBarHeight="0"></cu-custom>
+					<view class="cux-sec__gap"></view>
+					<cu-custom title="右侧点击走组件 rightClick" :statusBarHeight="0" @rightClick="onRightEvent">
+						<template v-slot:right>
+							<view class="demo__right">
+								<text class="demo__right__text">右侧</text>
+							</view>
+						</template>
+					</cu-custom>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">autoBack 为真时自动返回；第 2 节右侧走的是页面侧 tap，不是组件事件。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的自定义导航栏：isBack 与 autoBack 与 fixed 为布尔、backText 与 bgColor 与 bgImage 与 height 为字符串、title 可走默认插槽；leftClick 与 rightClick 为组件事件。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-custom 的 demo 页（波次 2 F2）
+	// 本页把多条 cu-custom 叠在同屏，只为把档拆全；真机上它们是同一层吸顶条的重叠态，验收时看最上一条即可。
+	// statusBarHeight 一律 props 传入（本仓 uni.getSystemInfo 类 API 零实测 ⇒ 组件内不调系统信息）。
+	// 事件绑定用声明名原样 `@leftClick`（编码基线 §3 第 4 条：连字符形态不做 camelize）。
+	const lastEvent = ref('还没触发事件')
+
+	function onLeft() {
+		lastEvent.value = '收到 leftClick（autoBack 默认 false，不返回上一页）'
+	}
+
+	function onRight() {
+		lastEvent.value = '收到 rightClick'
+	}
+
+	function onRightEvent() {
+		lastEvent.value = '收到 rightClick（组件级事件，slot 内点击冒泡）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.demo__echo {
+		display: flex;
+		padding: 16rpx 20rpx;
+		background-color: $cu-bg-grey-light;
+	}
+
+	.demo__echo__text {
+		font-size: $cu-font-size-base;
+		color: $cu-color-blue;
+	}
+
+	/* right / content slot 内的页面侧节点样式（非组件契约的一部分） */
+	.demo__right {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: $cu-space-xs;
+	}
+
+	.demo__right__text {
+		font-size: $cu-font-size-md;
+		color: $cu-text-main;
+	}
+
+
+	.demo__logo {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding: $cu-space-xs;
+	}
+
+	.demo__logo__text {
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+	}
+</style>

@@ -1,0 +1,386 @@
+<template>
+	<view class="cu-shop-receive-invoice-list" :class="rootClass" :style="[customStyle]">
+		<view v-if="rows.length == 0" class="cu-shop-receive-invoice-list__empty">
+			<text class="cu-shop-receive-invoice-list__empty-t">{{ emptyText }}</text>
+		</view>
+
+		<view v-for="(item, index) in rows" :key="index" class="cu-shop-receive-invoice-list__cell">
+			<view class="cu-shop-receive-invoice-list__head" hover-class="cu-shop-receive-invoice-list__head--hover"
+				@tap="onSelect(item, index)">
+				<view class="cu-shop-receive-invoice-list__head-main">
+					<view class="cu-shop-receive-invoice-list__name-row">
+						<view v-if="isDefaultOf(item)" class="cu-shop-receive-invoice-list__default">
+							<cu-tag type="error" size="mini" :text="defaultTag"></cu-tag>
+						</view>
+						<text class="cu-shop-receive-invoice-list__name">{{ nameOf(item) }}</text>
+					</view>
+				</view>
+				<view v-if="props.showEdit" class="cu-shop-receive-invoice-list__edit"
+					hover-class="cu-shop-receive-invoice-list__edit--hover" @tap.stop="onEdit(item, index)">
+					<slot name="edit">
+						<text class="cu-shop-receive-invoice-list__edit-t">{{ editText }}</text>
+					</slot>
+				</view>
+			</view>
+
+			<view class="cu-shop-receive-invoice-list__foot" hover-class="cu-shop-receive-invoice-list__foot--hover"
+				@tap="onSelect(item, index)">
+				<view class="cu-shop-receive-invoice-list__check">
+					<view :class="checkClass(item)">
+						<text v-if="isSelected(item)" class="cu-shop-receive-invoice-list__check-t">✓</text>
+					</view>
+				</view>
+				<view class="cu-shop-receive-invoice-list__info">
+					<view v-if="props.showAddress" class="cu-shop-receive-invoice-list__row">
+						<text class="cu-shop-receive-invoice-list__row-label">{{ telLabel }}</text>
+						<text class="cu-shop-receive-invoice-list__row-value">{{ telOf(item) }}</text>
+					</view>
+					<view v-if="props.showAddress" class="cu-shop-receive-invoice-list__row">
+						<text class="cu-shop-receive-invoice-list__row-label">{{ addressLabel }}</text>
+						<text class="cu-shop-receive-invoice-list__row-value">{{ addressOf(item) }}</text>
+					</view>
+					<view v-for="(ext, extIndex) in extendsOf(item)" :key="extIndex"
+						class="cu-shop-receive-invoice-list__row">
+						<text class="cu-shop-receive-invoice-list__row-label">{{ extLabelOf(ext) }}</text>
+						<text class="cu-shop-receive-invoice-list__row-value">{{ extValueOf(ext) }}</text>
+					</view>
+				</view>
+			</view>
+
+			<view v-if="props.enableDelete" class="cu-shop-receive-invoice-list__ops">
+				<cu-button type="error" plain size="small" :text="deleteText" @click="onDelete(item, index)"></cu-button>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-receive-invoice-list —— 收票人列表（R10-1，参考 ReceiveInvoiceList）。
+	// 契约：7 条数据 props（defaultValue / list / enableDelete / showDefault / showEdit / showExtends / showAddress）+ 4 条 mixin；
+	//       事件 edit{item,index} / selected{item,index} / delete{item,index}；插槽 edit（自定义编辑按钮）。
+	// 换算：自定义编辑 ReactNode 改 edit 插槽（有默认文案「编辑」兜底）；参考的滑动删除改显式删除按钮（cu-button），
+	//       showDefault / showEdit / showExtends / showAddress 四个显示开关对应参考里固定渲染的默认标 / 编辑位 / 扩展行 / 联系信息；
+	//       行内勾选自绘，不引图标字体。
+	// 字段兼容：收票人既认参考的 tel / addres / extends[]，也认实体的 phone / province+city+district+detail / ext；
+	//           扩展行优先 extends[]，为空时取单个 ext 对象。
+	// 选中口径照参考：点已选中项取消选中且不发事件；点其他项发 selected 并切到该项。
+	// 不请求接口、不持久化、不弹 toast。
+	import CuTag from '@/uni_modules/colorui-x/components/cu-tag/cu-tag.uvue'
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		defaultValue: { type: String, default: '' },
+		list: { type: Array, default: (): Array<any> => [] },
+		enableDelete: { type: Boolean, default: false },
+		showDefault: { type: Boolean, default: true },
+		showEdit: { type: Boolean, default: true },
+		showExtends: { type: Boolean, default: true },
+		showAddress: { type: Boolean, default: true },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['edit', 'selected', 'delete'])
+
+	const selectedId = ref<string>(props.defaultValue)
+
+	watch((): string => props.defaultValue, (value: string): void => {
+		selectedId.value = value
+	})
+
+	const rows = computed((): Array<any> => props.list as Array<any>)
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function strOf(obj: UTSJSONObject, key: string, fallback: string): string {
+		const raw = obj.getString(key, '')
+		return raw != '' ? raw : fallback
+	}
+
+	function idOf(item: any | null): string {
+		return toObj(item).getString('id', '')
+	}
+
+	function nameOf(item: any | null): string {
+		return toObj(item).getString('name', '')
+	}
+
+	function telOf(item: any | null): string {
+		const node = toObj(item)
+		return strOf(node, 'phone', node.getString('tel', ''))
+	}
+
+	function addressOf(item: any | null): string {
+		const node = toObj(item)
+		const joined = node.getString('province', '') + node.getString('city', '') + node.getString('district', '') + node.getString('detail', '')
+		if (joined != '') {
+			return joined
+		}
+		return node.getString('addres', '')
+	}
+
+	function extendsOf(item: any | null): Array<any> {
+		if (!props.showExtends) {
+			const empty: Array<any> = []
+			return empty
+		}
+		const node = toObj(item)
+		const list = node.getArray('extends')
+		if (list != null && list.length > 0) {
+return list as Array<any>
+st
+		}
+		const single = node.getJSON('ext')
+		if (single != null) {
+			const one: Array<any> = [single]
+			return one
+		}
+		const empty: Array<any> = []
+		return empty
+	}
+
+	function extLabelOf(ext: any | null): string {
+		const node = toObj(ext)
+		return strOf(node, 'label', node.getString('key', ''))
+	}
+
+	function extValueOf(ext: any | null): string {
+		return toObj(ext).getString('value', '')
+	}
+
+	function isDefaultOf(item: any | null): boolean {
+		return props.showDefault && toObj(item).getBoolean('isDefault', false)
+	}
+
+	function isSelected(item: any | null): boolean {
+		return selectedId.value != '' && idOf(item) == selectedId.value
+	}
+
+	function checkClass(item: any | null): string {
+		if (isSelected(item)) {
+			return 'cu-shop-receive-invoice-list__check-box cu-shop-receive-invoice-list__check-box--on'
+		}
+		return 'cu-shop-receive-invoice-list__check-box'
+	}
+
+	const defaultTag = computed((): string => cuShopT('shop.receiveInvoiceList.defaultTag'))
+
+	const editText = computed((): string => cuShopT('shop.receiveInvoiceList.editText'))
+
+	const deleteText = computed((): string => cuShopT('shop.receiveInvoiceList.deleteText'))
+
+	const telLabel = computed((): string => cuShopT('shop.receiveInvoiceList.telLabel'))
+
+	const addressLabel = computed((): string => cuShopT('shop.receiveInvoiceList.addressLabel'))
+
+	const emptyText = computed((): string => cuShopT('shop.receiveInvoiceList.emptyText'))
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-receive-invoice-list'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function payloadOf(item: any | null, index: number): UTSJSONObject {
+		const out: UTSJSONObject = { item: toObj(item), index: index }
+		return out
+	}
+
+	function onSelect(item: any | null, index: number): void {
+		const id = idOf(item)
+		if (id != '' && id == selectedId.value) {
+			selectedId.value = ''
+			return
+		}
+		selectedId.value = id
+		emit('selected', payloadOf(item, index))
+	}
+
+	function onEdit(item: any | null, index: number): void {
+		emit('edit', payloadOf(item, index))
+	}
+
+	function onDelete(item: any | null, index: number): void {
+		emit('delete', payloadOf(item, index))
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-receive-invoice-list {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-sm;
+		background-color: $shop-bg-page;
+	}
+
+	.cu-shop-receive-invoice-list__empty {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-xl;
+		padding-bottom: $shop-space-xl;
+		background-color: $shop-bg-surface;
+		border-radius: $shop-radius-md;
+	}
+
+	.cu-shop-receive-invoice-list__empty-t {
+		font-size: $shop-font-base;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-receive-invoice-list__cell {
+		display: flex;
+		flex-direction: column;
+		margin-bottom: $shop-space-sm;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+		border-radius: $shop-radius-md;
+	}
+
+	.cu-shop-receive-invoice-list__head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.cu-shop-receive-invoice-list__head--hover {
+		opacity: 0.9;
+	}
+
+	.cu-shop-receive-invoice-list__head-main {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+	}
+
+	.cu-shop-receive-invoice-list__name-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-receive-invoice-list__default {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-right: $shop-space-xs;
+	}
+
+	.cu-shop-receive-invoice-list__name {
+		font-size: $shop-font-md;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-receive-invoice-list__edit {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-shrink: 0;
+		padding-left: $shop-space-sm;
+	}
+
+	.cu-shop-receive-invoice-list__edit--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-receive-invoice-list__edit-t {
+		font-size: $shop-font-sm;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-receive-invoice-list__foot {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-receive-invoice-list__foot--hover {
+		opacity: 0.9;
+	}
+
+	.cu-shop-receive-invoice-list__check {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 40rpx;
+		height: 40rpx;
+		margin-top: 4rpx;
+		margin-right: $shop-space-xs;
+		flex-shrink: 0;
+	}
+
+	.cu-shop-receive-invoice-list__check-box {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 32rpx;
+		height: 32rpx;
+		border-radius: $shop-radius-circle;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $shop-border-base;
+	}
+
+	.cu-shop-receive-invoice-list__check-box--on {
+		border-color: $shop-color-primary;
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-receive-invoice-list__check-t {
+		font-size: $shop-font-xs;
+		color: $shop-bg-surface;
+	}
+
+	.cu-shop-receive-invoice-list__info {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+	}
+
+	.cu-shop-receive-invoice-list__row {
+		display: flex;
+		flex-direction: row;
+		margin-bottom: 6rpx;
+	}
+
+	.cu-shop-receive-invoice-list__row-label {
+		width: 132rpx;
+		flex-shrink: 0;
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-receive-invoice-list__row-value {
+		flex: 1;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+		line-height: $shop-line-base;
+	}
+
+	.cu-shop-receive-invoice-list__ops {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: flex-end;
+		margin-top: $shop-space-xs;
+	}
+</style>

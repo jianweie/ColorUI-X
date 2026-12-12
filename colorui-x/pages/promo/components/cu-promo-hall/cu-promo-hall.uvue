@@ -1,0 +1,326 @@
+<template>
+	<view class="cu-promo-hall" :class="rootClass" :style="customStyle">
+		<slot>
+			<view v-if="title != ''" class="cu-promo-hall__header">
+				<view class="cu-promo-hall__header-text">
+					<slot name="title"><text v-if="title != ''" class="cu-promo-hall__title">{{ title }}</text></slot>
+					<text v-if="subtitle != ''" class="cu-promo-hall__subtitle">{{ subtitle }}</text>
+				</view>
+				<text v-if="moreText != ''" class="cu-promo-hall__more" @tap.stop="onMore" hover-class="cu-promo-hall__more--hover">{{ moreText }}</text>
+			</view>
+			<view v-for="(item, index) in listItems" :key="index" class="cu-promo-hall__floor" :class="floorClass(item)"
+				:style="floorStyle" @tap="onFloorTap(item, index)" hover-class="cu-promo-hall__floor--hover">
+				<view v-if="hasImage(item)" class="cu-promo-hall__cover" :style="coverStyle">
+					<image :src="imageOf(item)" mode="aspectFill" class="cu-promo-hall__cover-img"></image>
+				</view>
+				<view class="cu-promo-hall__body">
+					<text v-if="titleOf(item) != ''" class="cu-promo-hall__floor-title">{{ titleOf(item) }}</text>
+					<text v-if="subtitleOf(item) != ''" class="cu-promo-hall__floor-sub">{{ subtitleOf(item) }}</text>
+					<view class="cu-promo-hall__grid">
+						<slot name="item">
+							<view v-for="(g, gi) in nestedOf(item)" :key="gi" class="cu-promo-hall__grid-item" :class="gridItemClass">
+								<view v-if="goodsImageOf(g) != ''" class="cu-promo-card__image-wrap">
+									<image :src="goodsImageOf(g)" mode="aspectFill" class="cu-promo-card__image"></image>
+								</view>
+								<text v-if="goodsNameOf(g) != ''" class="cu-promo-card__name">{{ goodsNameOf(g) }}</text>
+								<view v-if="goodsPriceOf(g) > 0" class="cu-promo-price cu-promo-card__price">
+									<text class="cu-promo-price__symbol">¥</text>
+									<text class="cu-promo-price__int">{{ goodsPriceText(g) }}</text>
+								</view>
+							</view>
+						</slot>
+					</view>
+				</view>
+			</view>
+		</slot>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-promo-hall —— 会场楼层容器（R3-1）。B-09 未签收，首轮只交付 normal-1；其余档传进来落 normal-1。
+	import { promoField, promoText, promoNumber } from '../../utils/field.uts'
+	import { promoPriceParts } from '../../utils/price.uts'
+	import { cuWarn } from '@/uni_modules/colorui-x/utils/logger.uts'
+	import type { PromoClickPayload } from '../../types.uts'
+
+	const ALLOWED_TYPES: string[] = ['normal-1']
+
+	const props = defineProps({
+		items: { type: Array, default: (): UTSJSONObject[] => [] },
+		fieldMapping: { type: Object, default: (): UTSJSONObject => ({}) },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' },
+		type: { type: String, default: 'normal-1' },
+		col: { type: Number, default: 3 },
+		itemWidth: { type: Number, default: 0 },
+		itemHeight: { type: Number, default: 200 },
+		title: { type: String, default: '' },
+		subtitle: { type: String, default: '' },
+		moreText: { type: String, default: '' },
+		bgColor: { type: String, default: '' },
+		leftSpan: { type: Number, default: 1 }
+	})
+
+	const emit = defineEmits(['click'])
+
+	const listItems = computed((): UTSJSONObject[] => {
+		const out: UTSJSONObject[] = []
+		for (const it of props.items) { out.push(it as UTSJSONObject) }
+		return out
+	})
+
+	const overrides = computed((): UTSJSONObject => props.fieldMapping as UTSJSONObject)
+
+	function variant(): string {
+		if (ALLOWED_TYPES.indexOf(props.type) >= 0) { return props.type }
+		return 'normal-1'
+	}
+
+	function safeCol(): number {
+		if (props.col == 1 || props.col == 2 || props.col == 3) { return props.col }
+		return 3
+	}
+
+	function safeItemHeight(): number {
+		if (props.itemHeight <= 0) { return 200 }
+		return props.itemHeight
+	}
+
+	function imageOf(item: UTSJSONObject): string {
+		return promoText(promoField(item, overrides.value, 'image', ['image', 'pictureUrl', 'cImage', 'img']), '')
+	}
+
+	function titleOf(item: UTSJSONObject): string {
+		return promoText(promoField(item, overrides.value, 'title', ['title', 'name', 'cName']), '')
+	}
+
+	function subtitleOf(item: UTSJSONObject): string {
+		return promoText(promoField(item, overrides.value, 'subtitle', ['subtitle', 'desc', 'cDesc']), '')
+	}
+
+	function hasImage(item: UTSJSONObject): boolean {
+		return imageOf(item) != ''
+	}
+
+	// 楼中楼上限 col × 2：超出静默不渲染（README 记上限，不告警）。
+	function nestedOf(item: UTSJSONObject): UTSJSONObject[] {
+		const out: UTSJSONObject[] = []
+		const raw = promoField(item, overrides.value, 'items', ['items', 'list', 'goods'])
+		if (raw == null) { return out }
+		if (typeof raw != 'object') { return out }
+		const rows = raw as Array<any>
+		let n: number = rows.length
+		const max: number = safeCol() * 2
+		if (n > max) { n = max }
+		for (let i = 0; i < n; i++) {
+			const v: any | null = rows[i]
+			if (v != null) { out.push(v as UTSJSONObject) }
+		}
+		return out
+	}
+
+	function goodsImageOf(g: UTSJSONObject): string {
+		return promoText(promoField(g, {}, 'image', ['image', 'pictureUrl', 'img']), '')
+	}
+
+	function goodsNameOf(g: UTSJSONObject): string {
+		return promoText(promoField(g, {}, 'name', ['name', 'title']), '')
+	}
+
+	function goodsPriceOf(g: UTSJSONObject): number {
+		return promoNumber(promoField(g, {}, 'price', ['price', 'pPrice']), 0)
+	}
+
+	function goodsPriceText(g: UTSJSONObject): string {
+		const parts = promoPriceParts(goodsPriceOf(g), -1, false)
+		if (parts.hasDec) { return parts.int + '.' + parts.dec }
+		return parts.int
+	}
+
+	function floorClass(item: UTSJSONObject): string {
+		if (variant() == 'left-1') { return 'cu-promo-hall__floor--left' }
+		return ''
+	}
+
+	const floorStyle = computed((): UTSJSONObject => {
+		if (props.bgColor == '') { return {} }
+		const s: UTSJSONObject = { backgroundColor: props.bgColor }
+		return s
+	})
+
+	const coverStyle = computed((): UTSJSONObject => {
+		const s: UTSJSONObject = { height: safeItemHeight().toString() + 'rpx' }
+		if (props.itemWidth > 0) {
+			s['width'] = props.itemWidth.toString() + 'rpx'
+		}
+		return s
+	})
+
+	const gridItemClass = computed((): string => {
+		return 'cu-promo-hall__grid-item--col' + safeCol().toString()
+	})
+
+	const rootClass = computed((): string => {
+		let c = 'cu-promo-hall--' + variant()
+		if (props.customClass != '') { c = c + ' ' + props.customClass }
+		return c
+	})
+
+	function onFloorTap(item: UTSJSONObject, index: number) {
+		const payload: PromoClickPayload = { item: item, index: index }
+		emit('click', payload)
+	}
+
+	function onMore() {
+		const empty: UTSJSONObject = {}
+		const payload: PromoClickPayload = { item: empty, index: -1 }
+		emit('click', payload)
+	}
+
+	onMounted(() => {
+		if (ALLOWED_TYPES.indexOf(props.type) < 0) {
+			cuWarn('[cu-promo-hall] 未实现的 type=' + props.type + '，已落 normal-1')
+		}
+	})
+</script>
+
+<style lang="scss" scoped>
+	@import '../../theme/promo-card.scss';
+	@import '../../theme/promo-price.scss';
+	@import '../../theme/promo-tag.scss';
+
+	.cu-promo-hall {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
+
+	.cu-promo-hall__header {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		width: 100%;
+		padding-left: 8rpx;
+		padding-right: 8rpx;
+	}
+
+	.cu-promo-hall__header-text {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+	}
+
+	.cu-promo-hall__title {
+		font-size: 32rpx;
+		font-weight: bold;
+		color: $promo-text-main;
+	}
+
+	.cu-promo-hall__subtitle {
+		margin-top: 6rpx;
+		font-size: 24rpx;
+		color: $promo-text-sub;
+	}
+
+	.cu-promo-hall__more {
+		font-size: 24rpx;
+		color: $promo-text-sub;
+	}
+
+	.cu-promo-hall__more--hover {
+		opacity: 0.7;
+	}
+
+	.cu-promo-hall__floor {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		margin-top: $promo-gap;
+		padding: $promo-gap;
+		background-color: $promo-card-bg;
+		border-radius: $promo-radius;
+		border-left-width: 1rpx;
+		border-right-width: 1rpx;
+		border-top-width: 1rpx;
+		border-bottom-width: 1rpx;
+		border-style: solid;
+		border-color: $promo-border;
+	}
+
+	.cu-promo-hall__floor--hover {
+		opacity: 0.96;
+	}
+
+	.cu-promo-hall__cover {
+		width: 100%;
+		border-radius: $promo-radius;
+		overflow: hidden;
+	}
+
+	.cu-promo-hall__cover-img {
+		width: 100%;
+		height: 100%;
+	}
+
+	.cu-promo-hall__body {
+		display: flex;
+		flex-direction: column;
+		margin-top: 16rpx;
+	}
+
+	.cu-promo-hall__floor-title {
+		font-size: $promo-name-size;
+		font-weight: bold;
+		color: $promo-text-main;
+	}
+
+	.cu-promo-hall__floor-sub {
+		margin-top: 6rpx;
+		font-size: $promo-desc-size;
+		color: $promo-text-sub;
+	}
+
+	.cu-promo-hall__grid {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		width: 100%;
+		margin-top: 8rpx;
+	}
+
+	.cu-promo-hall__grid-item {
+		display: flex;
+		flex-direction: column;
+		margin-top: 12rpx;
+		padding: 12rpx;
+		background-color: $promo-card-bg;
+		border-radius: $promo-radius;
+		border-left-width: 1rpx;
+		border-right-width: 1rpx;
+		border-top-width: 1rpx;
+		border-bottom-width: 1rpx;
+		border-style: solid;
+		border-color: $promo-border;
+	}
+
+	.cu-promo-hall__grid-item--col1 {
+		width: 100%;
+	}
+
+	.cu-promo-hall__grid-item--col2 {
+		width: 48%;
+	}
+
+	.cu-promo-hall__grid-item--col3 {
+		width: 31.5%;
+	}
+
+	.cu-promo-hall__grid-item .cu-promo-card__image-wrap {
+		width: 100%;
+		height: 200rpx;
+	}
+</style>

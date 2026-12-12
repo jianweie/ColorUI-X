@@ -1,0 +1,98 @@
+@import './promo-token.scss';
+
+// 大促标签：6 档皮肤 + plain / small 两个修饰符。8 处标签位共用，cu-promo-tag 是同一套皮肤的独立出口。
+// color 只落在 <text> 上（App-Android 渲染层级限制，同 promo-price.scss 头注），皮肤色因此由
+// 「类型类在根、文字色写在 __text」的后代选择器承担；编译层接受（T0-1 第 3 行），渲染由 R1-4 真机截图复核。
+// 描边档（--line / --plain）四边都写宽度：Android 对「声明了 border-style 但未声明宽度的边」会补默认宽度（base.css:50-52）。
+
+.cu-promo-tag {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	padding: 6rpx 14rpx;
+	border-radius: 8rpx;
+	overflow: hidden;
+}
+
+.cu-promo-tag__text {
+	font-size: 22rpx;
+	color: $promo-tag-text-light;
+}
+
+.cu-promo-tag--red {
+	background-color: $promo-tag-red;
+}
+
+.cu-promo-tag--red .cu-promo-tag__text {
+	color: $promo-tag-text-light;
+}
+
+.cu-promo-tag--line {
+	background-color: transparent;
+	border-left-width: 1rpx;
+	border-right-width: 1rpx;
+	border-top-width: 1rpx;
+	border-bottom-width: 1rpx;
+	border-style: solid;
+	border-color: $promo-tag-red;
+}
+
+.cu-promo-tag--line .cu-promo-tag__text {
+	color: $promo-tag-red;
+}
+
+.cu-promo-tag--gradient {
+	background-image: linear-gradient(to right, $promo-tag-red, $promo-tag-orange);
+}
+
+.cu-promo-tag--gradient .cu-promo-tag__text {
+	color: $promo-tag-text-light;
+}
+
+.cu-promo-tag--light {
+	background-color: $promo-tag-light-bg;
+}
+
+.cu-promo-tag--light .cu-promo-tag__text {
+	color: $promo-tag-red;
+}
+
+.cu-promo-tag--pink {
+	background-color: $promo-tag-pink;
+}
+
+.cu-promo-tag--pink .cu-promo-tag__text {
+	color: $promo-tag-text-light;
+}
+
+.cu-promo-tag--gray {
+	background-color: $promo-tag-gray;
+}
+
+.cu-promo-tag--gray .cu-promo-tag__text {
+	color: $promo-tag-text-light;
+}
+
+.cu-promo-tag--plain {
+	background-color: transparent;
+	border-left-width: 1rpx;
+	border-right-width: 1rpx;
+	border-top-width: 1rpx;
+	border-bottom-width: 1rpx;
+	border-style: solid;
+	border-color: $promo-tag-red;
+}
+
+/* plain 与实心皮肤叠加时，皮肤的白字会落到白底上不可见（R1-7 H5 截图取证：red+plain 文案消失）。
+   描边档边框统一红，文字跟着边框走红，不按 type 取色。 */
+.cu-promo-tag--plain .cu-promo-tag__text {
+	color: $promo-tag-red;
+}
+
+.cu-promo-tag--small {
+	padding: 2rpx 10rpx;
+}
+
+.cu-promo-tag--small .cu-promo-tag__text {
+	font-size: 20rpx;
+}

@@ -1,0 +1,54 @@
+[
+	{
+		"id": "filter-brand",
+		"title": "品牌",
+		"type": "multiple",
+		"options": ["南山田舍", "山茶油", "湘西农场", "怀化山货"],
+		"values": ["brand-1", "brand-2", "brand-3", "brand-4"],
+		"selected": ["brand-1"],
+		"isMultiple": true,
+		"isExpanded": false,
+		"minFen": 0,
+		"maxFen": 0,
+		"isCustomPrice": false
+	},
+	{
+		"id": "filter-price",
+		"title": "价格",
+		"type": "price",
+		"options": ["0-99 元", "100-199 元", "200-499 元", "500 元以上"],
+		"values": ["0-9900", "10000-19900", "20000-49900", "50000-0"],
+		"selected": [],
+		"isMultiple": false,
+		"isExpanded": true,
+		"minFen": 0,
+		"maxFen": 0,
+		"isCustomPrice": false
+	},
+	{
+		"id": "filter-origin",
+		"title": "产地",
+		"type": "single",
+		"options": ["湖南", "云南", "贵州", "四川"],
+		"values": ["origin-hunan", "origin-yunnan", "origin-guizhou", "origin-sichuan"],
+		"selected": ["origin-hunan"],
+		"isMultiple": false,
+		"isExpanded": true,
+		"minFen": 0,
+		"maxFen": 0,
+		"isCustomPrice": false
+	},
+	{
+		"id": "filter-service",
+		"title": "服务",
+		"type": "multiple",
+		"options": ["包邮", "次日达", "七天无理由", "破损包赔"],
+		"values": ["service-1", "service-2", "service-3", "service-4"],
+		"selected": [],
+		"isMultiple": true,
+		"isExpanded": false,
+		"minFen": 0,
+		"maxFen": 0,
+		"isCustomPrice": false
+	}
+]

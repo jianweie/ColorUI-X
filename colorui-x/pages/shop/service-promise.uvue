@@ -1,0 +1,115 @@
+<template>
+	<scroll-view class="shop-demo" direction="vertical">
+		<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">默认</text>
+			<view class="shop-demo__stage">
+				<cu-shop-service-promise :promises="dPromises" :maxVisible="4" @click="onClick"
+					@more="onMore" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">空态</text>
+			<view class="shop-demo__stage">
+				<cu-shop-service-promise :promises="ePromises" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">长文本（边界数据，maxVisible=2 触发「更多」）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-service-promise :promises="bPromises" :maxVisible="2" @click="onClick"
+					@more="onMore" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">错误（本件无 error prop，以零值数据代替）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-service-promise :promises="rPromises" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">加载（本件无 loading prop，跳过）</text>
+			<text class="shop-demo__skip">本件无 loading prop，跳过加载档</text>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">暗黑</text>
+			<view class="cu-theme-dark shop-demo__stage">
+				<cu-shop-service-promise :promises="dPromises" :maxVisible="4" @click="onClick"
+					@more="onMore" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">品牌色</text>
+			<view class="cu-brand-pink shop-demo__stage">
+				<cu-shop-service-promise :promises="dPromises" :maxVisible="4" @click="onClick"
+					@more="onMore" />
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// R3-1 演示页：service-promise（数据 mockServicePromises*，字段 type / text / description，见台账 154）。
+	import CuShopServicePromise from '@/pages/shop/components/cu-shop-service-promise/cu-shop-service-promise.uvue'
+	import { mockServicePromises, mockServicePromisesEmpty, mockServicePromisesBoundary } from '@/common/shop/examples/mock/nested.uts'
+
+	const dPromises = ref<Array<any>>(mockServicePromises() as Array<any>)
+	const ePromises = ref<Array<any>>(mockServicePromisesEmpty() as Array<any>)
+	const bPromises = ref<Array<any>>(mockServicePromisesBoundary() as Array<any>)
+	const rPromises = ref<Array<any>>(mockServicePromisesEmpty() as Array<any>)
+	const echoText = ref<string>('—')
+
+	function onClick(p: UTSJSONObject): void {
+		echoText.value = 'click ' + JSON.stringify(p)
+	}
+
+	function onMore(): void {
+		echoText.value = 'more'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-demo {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__skip {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__stage {
+		display: flex;
+		flex-direction: column;
+	}
+</style>

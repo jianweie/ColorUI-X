@@ -1,0 +1,314 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" scroll-y="true">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">滑动操作</text>
+				<text class="demo__sub">滑删列表容器，同组互斥</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-swipe-action</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">自动收起</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-swipe-action :autoClose="true">
+						<cu-swipe-action-item :show="openA == '1'" name="1" :options="twoOptions" @click="onBtn">
+							<view class="demo__row"><text class="demo__row-text">第一行 · 点「开第 1 行」露出两个按钮</text></view>
+						</cu-swipe-action-item>
+						<cu-swipe-action-item :show="openA == '2'" name="2" :options="oneOption" @click="onBtn">
+							<view class="demo__row"><text class="demo__row-text">第二行 · 单按钮（无图标）</text></view>
+						</cu-swipe-action-item>
+						<cu-swipe-action-item :show="openA == '3'" name="3" :options="iconOnlyOptions" @click="onBtn">
+							<view class="demo__row"><text class="demo__row-text">第三行 · 图标按钮（cuIcon-delete，字形待 B5）</text></view>
+						</cu-swipe-action-item>
+					</cu-swipe-action>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__btn-row">
+						<view class="demo__btn" @tap="setOpen('1')"><text class="demo__btn-text">开第 1 行</text></view>
+						<view class="demo__btn" @tap="setOpen('2')"><text class="demo__btn-text">开第 2 行</text></view>
+						<view class="demo__btn" @tap="setOpen('3')"><text class="demo__btn-text">开第 3 行</text></view>
+						<view class="demo__btn" @tap="setOpen('')"><text class="demo__btn-text">全收</text></view>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">autoClose 为真，开新行时自动收起旧行。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">不自动收起</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-swipe-action :autoClose="false">
+						<cu-swipe-action-item :show="openB1" name="b1" :options="twoOptions" @click="onBtn">
+							<view class="demo__row"><text class="demo__row-text">受控示例 · show 由两个独立布尔驱动</text></view>
+						</cu-swipe-action-item>
+						<cu-swipe-action-item :show="openB2" name="b2" :options="threeOptions" @click="onBtn">
+							<view class="demo__row"><text class="demo__row-text">受控示例 · 三按钮（可两行同开）</text></view>
+						</cu-swipe-action-item>
+					</cu-swipe-action>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__btn-row">
+						<view class="demo__btn" @tap="openB1 = !openB1"><text class="demo__btn-text">切换 b1</text></view>
+						<view class="demo__btn" @tap="openB2 = !openB2"><text class="demo__btn-text">切换 b2</text></view>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">autoClose 为假时契约位未消费，行为同默认：本页仍按单开实现。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">空选项</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-swipe-action>
+						<cu-swipe-action-item :show="true" name="empty" :options="emptyOptions" @click="onBtn">
+							<view class="demo__row"><text class="demo__row-text">show=true 但无按钮</text></view>
+						</cu-swipe-action-item>
+					</cu-swipe-action>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">options 为空数组，打开后按钮层零节点，内容层仍占满。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">超长文本</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-swipe-action>
+						<cu-swipe-action-item :show="openC" name="c" :options="longTextOptions" @click="onBtn">
+							<view class="demo__row">
+								<text class="demo__row-text">这是一段故意写得很长很长很长的标题文本，用来观察内容层被按钮挤压时的真实表现（参考实现靠 translateX 位移把内容推出屏外，本仓改成随行让位）</text>
+							</view>
+						</cu-swipe-action-item>
+					</cu-swipe-action>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__btn-row">
+						<view class="demo__btn" @tap="openC = !openC"><text class="demo__btn-text">切换超长行</text></view>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">内容层被挤压、按钮文字超长；本仓没有截断手段。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">按钮插槽</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-swipe-action>
+						<cu-swipe-action-item :show="openD" name="d">
+							<view class="demo__row"><text class="demo__row-text">按钮层由页面自绘</text></view>
+							<template #button>
+								<view class="demo__slot-btn" @tap="onSlotTap"><text class="demo__slot-btn-text">自定义</text></view>
+							</template>
+						</cu-swipe-action-item>
+					</cu-swipe-action>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__btn-row">
+						<view class="demo__btn" @tap="openD = !openD"><text class="demo__btn-text">切换 slot 行</text></view>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">button 具名插槽自绘按钮，替代 options 渲染。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">未消费项</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-swipe-action customClass="demo__custom" url="" linkType="navigateTo">
+						<cu-swipe-action-item :show="true" name="e" :disabled="true" :threshold="60" :duration="800" :options="oneOption" @click="onBtn">
+							<view class="demo__row"><text class="demo__row-text">disabled=true 仍显示按钮（参考实现只用手势消费它）</text></view>
+						</cu-swipe-action-item>
+					</cu-swipe-action>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">disabled、threshold、duration、autoClose 四项都声明未消费，手势未实现。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">父件只有 autoClose 一条契约位（参考实现 closeOther 靠 children 链，本仓不可用）→ 「同时只开一行」由本页用单一 openName 态实现：下发 show 给每个 item，item 的 click 上抛后本页自改。左滑/右滑手势自 T4-F 起可切换开关（无跟手位移动画，按钮层条件渲染）；页内按钮仍保留为逐档对照。⚠ 手指在单元格上斜向拖动时页面会跟着滚：App 端滚动由原生容器接管，单元格上的触摸处理没有可阻断滚动的修饰符（限制 34 的成因，实测绑定在 cu-tabbar / cu-no-network，本件不绑 `.stop.prevent`），要锁滚动请在页面级关根 scroll-view 的 scroll-y</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-swipe-action demo 页（T2-B9，波次 2 B2b 批）——覆盖 autoClose 两档 / 多行单开联动 / options 空数组 / 超长文本 / button 具名槽 / 声明未消费四条
+	// options 元素为 UTSJSONObject（组件 options prop 契约）；style 子对象里的色值属页面侧字面量（简报 §2 第 6 条边界允许，已登记报告）
+	const twoOptions: UTSJSONObject[] = [
+		{ text: '置顶', style: { backgroundColor: '#0081ff', color: '#ffffff', fontSize: '30rpx' } },
+		{ text: '删除', style: { backgroundColor: '#e54d42', color: '#ffffff', fontSize: '30rpx' } }
+	]
+
+	const oneOption: UTSJSONObject[] = [
+		{ text: '删除', style: { backgroundColor: '#e54d42' } }
+	]
+
+	const iconOnlyOptions: UTSJSONObject[] = [
+		{ icon: 'cuIcon-delete', style: { backgroundColor: '#e54d42' } }
+	]
+
+	const threeOptions: UTSJSONObject[] = [
+		{ text: '标为已读', style: { backgroundColor: '#39b54a' } },
+		{ text: '置顶', style: { backgroundColor: '#f37b1d' } },
+		{ text: '删除', style: { backgroundColor: '#e54d42' } }
+	]
+
+	const longTextOptions: UTSJSONObject[] = [
+		{ text: '这是一个很长的按钮文字', style: { backgroundColor: '#e54d42' } }
+	]
+
+	const emptyOptions: UTSJSONObject[] = []
+
+	const openA = ref<string>('')
+	const openB1 = ref<boolean>(false)
+	const openB2 = ref<boolean>(false)
+	const openC = ref<boolean>(false)
+	const openD = ref<boolean>(false)
+	const lastA = ref<string>('（无）')
+	const lastD = ref<string>('（无）')
+
+	function setOpen(name: string) {
+		openA.value = name
+	}
+
+	// item 的 click 载荷为 {index, name}（组件契约）→ 页面读回并展示；index 用 getNumber（与 D1 批 cu-tabs demo 同法，App 端行为待核实）
+	function onBtn(e: UTSJSONObject) {
+		lastA.value = 'name=' + e['name'] + '，index=' + e['index']
+	}
+
+	function onSlotTap() {
+		lastD.value = 'slot 内自定义按钮被点'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+
+	/* 滑动行的内容层插槽内容：底色与内距走 token，文字样式只落 <text>（红线 1） */
+	.demo__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: $cu-space-sm;
+		flex-shrink: 1;
+	}
+
+	.demo__row-text {
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+		flex-shrink: 1;
+	}
+
+	.demo__btn-row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-sm;
+	}
+
+	.demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-top: $cu-space-xs;
+		padding: $cu-space-xs $cu-space-sm;
+		background-color: $cu-bg-page;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $cu-border-base;
+		border-radius: $cu-radius-base;
+		flex-shrink: 0;
+	}
+
+	.demo__btn-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	/* slot 自绘按钮：与组件默认按钮同形（底色由页面内联语义走样式类） */
+	.demo__slot-btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding: 0 $cu-space-base;
+		background-color: $cu-color-purple;
+		flex-shrink: 0;
+	}
+
+	.demo__slot-btn-text {
+		font-size: $cu-font-size-md;
+		color: $cu-color-white;
+	}
+
+	/* customClass 落位（父件 rootClass 只承载 customClass）：本类只给一条可见的间距 */
+	.demo__custom {
+		margin-bottom: $cu-space-xs;
+	}
+</style>

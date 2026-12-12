@@ -1,0 +1,31 @@
+{
+	"id": "goods-88001",
+	"title": "有机山茶油 低温冷榨 一级压榨 500ml",
+	"subtitle": "当季新油 顺丰包邮",
+	"imageUrl": "https://picsum.photos/seed/goods-88001/600/600",
+	"images": [
+		"https://picsum.photos/seed/goods-88001-1/800/800",
+		"https://picsum.photos/seed/goods-88001-2/800/800"
+	],
+	"priceFen": 12800,
+	"originPriceFen": 15800,
+	"status": "on-sale",
+	"stock": 86,
+	"salesCount": 1204,
+	"rating": 4.8,
+	"commentCount": 356,
+	"tags": [
+		{ "text": "限时特惠", "type": "promo" },
+		{ "text": "包邮", "type": "service" }
+	],
+	"promotions": [
+		{ "type": "coupon", "text": "满 99 减 10", "amountFen": 1000, "thresholdFen": 9900 }
+	],
+	"shop": {
+		"id": "shop-1001",
+		"name": "南山田舍旗舰店",
+		"logoUrl": "https://picsum.photos/seed/shop-1001/80/80"
+	},
+	"favorited": false,
+	"deliveryFeeFen": 800
+}

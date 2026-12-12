@@ -1,0 +1,598 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<cu-popup :show="visible" mode="bottom" :closeable="false" :round="'20rpx'" :safe-area-inset-bottom="true"
+			@close="onPopupClose">
+			<view class="cu-shop-sku__panel">
+				<view class="cu-shop-sku__head">
+					<view class="cu-shop-sku__head-main">
+						<slot name="header" :sku="sku">
+							<image v-if="headerImage != ''" class="cu-shop-sku__head-img" :src="headerImage"
+								mode="aspectFill"></image>
+							<view class="cu-shop-sku__head-info">
+								<view class="cu-shop-sku__price-row">
+									<text class="cu-shop-sku__price">{{ priceText }}</text>
+								</view>
+								<text v-if="selectedText != ''" class="cu-shop-sku__selected">{{ selectedText }}</text>
+								<text v-if="stockText != ''" class="cu-shop-sku__stock">{{ stockText }}</text>
+								<text v-if="skuIdText != ''" class="cu-shop-sku__sku-id">{{ skuIdText }}</text>
+							</view>
+						</slot>
+					</view>
+					<view class="cu-shop-sku__close" @tap="onCloseIcon">
+						<text class="cu-shop-sku__close-t">×</text>
+					</view>
+				</view>
+				<scroll-view class="cu-shop-sku__body" :scroll-y="true" :show-scrollbar="false">
+					<slot name="select" :sku="sku">
+						<view v-for="(group, gIndex) in groups" :key="gIndex" class="cu-shop-sku__group">
+							<text class="cu-shop-sku__group-title">{{ groupName(group) }}</text>
+							<view class="cu-shop-sku__values">
+								<view v-for="(value, vIndex) in valuesOf(group)" :key="vIndex"
+									:class="valueClass(group, value)" @tap="onSelectValue(group, value)">
+									<image v-if="valueImage(value) != ''" class="cu-shop-sku__value-img"
+										:src="valueImage(value)" mode="aspectFill"></image>
+									<text :class="valueTextClass(group, value)">{{ valueText(value) }}</text>
+								</view>
+							</view>
+						</view>
+					</slot>
+				</scroll-view>
+				<view class="cu-shop-sku__foot">
+					<slot name="stepper" :sku="sku">
+						<view class="cu-shop-sku__stepper-row">
+							<text class="cu-shop-sku__stepper-title">{{ stepperTitleText }}</text>
+							<slot name="stepper-extra" :sku="sku"></slot>
+							<view class="cu-shop-sku__stepper-box">
+								<cu-number-box :value="quantity" :min="stepperMin" :max="stepperMax"
+									@change="onQuantityChange" @plus="onPlus" @minus="onReduce"
+									@overlimit="onOverLimit"></cu-number-box>
+							</view>
+						</view>
+					</slot>
+					<slot name="operate" :sku="sku">
+						<text v-if="btnExtraText != ''" class="cu-shop-sku__extra-t">{{ btnExtraText }}</text>
+						<view class="cu-shop-sku__btns">
+							<view v-for="(btn, bIndex) in btnOptions" :key="bIndex" class="cu-shop-sku__btn">
+								<cu-button :type="btnType(btn)" :text="btnText(btn)" @click="onBtnOperate(btn)"></cu-button>
+							</view>
+						</view>
+					</slot>
+				</view>
+			</view>
+		</cu-popup>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-sku —— 商品规格选择（R2-1，参考 Sku，`_ref_api.md#cu-shop-sku`）。
+	// 强制差异：skuHeader* / skuSelect* / skuStepper* / skuOperate 四组模板 prop 改具名插槽 header / select / stepper / operate（作用域 { sku }）；
+	// stepperExtraText 函数改插槽 stepper-extra；onSelectSku 载荷改 { group, value, selected }；
+	// 可选性走 sku.uts 的 isSkuOptionEnabled，价格区间走 skuPriceRange；不 import goods-card。
+	// 入参：sku = ShopSku 实体（id / goodsId / priceFen / originPriceFen / stock / imageUrl / groups / items），
+	// 与参考实现的 Array 型 sku 差异登记报告（实体是对象，items 供可选性与价格区间计算）。
+	// 受控模型：选中态真源是 groups[].values[].isSelected，组件只 emit，不本地改选中。
+	// 只 emit，不请求接口、不持久化。
+	import CuPopup from '@/uni_modules/colorui-x/components/cu-popup/cu-popup.uvue'
+	import CuNumberBox from '@/uni_modules/colorui-x/components/cu-number-box/cu-number-box.uvue'
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import { isSkuOptionEnabled, findSku, skuPriceRange } from '@/common/shop/utils/sku.uts'
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+
+	const props = defineProps({
+		visible: { type: Boolean, default: false },
+		goods: { type: Object, default: (): UTSJSONObject => ({}) },
+		sku: { type: Object, default: (): UTSJSONObject => ({}) },
+		stepperMax: { type: Number, default: 99999 },
+		stepperMin: { type: Number, default: 1 },
+		stepperTitle: { type: String, default: '' },
+		btnOptions: { type: Array, default: (): Array<any> => ['confirm'] },
+		btnExtraText: { type: String, default: '' },
+		buyText: { type: String, default: '' },
+		addCartText: { type: String, default: '' },
+		confirmText: { type: String, default: '' },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['clickBtnOperate', 'close', 'clickCloseIcon', 'clickOverlay', 'selectSku', 'add', 'reduce', 'changeStepper', 'overLimit'])
+
+	const quantity = ref<number>(1)
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function idOf(value: any | null): string {
+		return toObj(value).getString('id', '')
+	}
+
+	function groupName(value: any | null): string {
+		return toObj(value).getString('name', '')
+	}
+
+	function valueText(value: any | null): string {
+		return toObj(value).getString('text', '')
+	}
+
+	function valueImage(value: any | null): string {
+		return toObj(value).getString('imageUrl', '')
+	}
+
+	const groups = computed((): Array<any> => {
+		const list = toObj(props.sku).getArray('groups')
+		if (list == null) {
+			const empty: Array<any> = []
+			return empty
+		}
+return list as Array<any>
+t
+	})
+
+	const items = computed((): Array<any> => {
+		const list = toObj(props.sku).getArray('items')
+		if (list == null) {
+			const empty: Array<any> = []
+			return empty
+		}
+return list as Array<any>
+t
+	})
+
+	function valuesOf(group: any | null): Array<any> {
+		const list = toObj(group).getArray('values')
+		if (list == null) {
+			const empty: Array<any> = []
+			return empty
+		}
+return list as Array<any>
+t
+	}
+
+	const selectedMap = computed((): UTSJSONObject => {
+		const map: UTSJSONObject = {}
+		const list = groups.value
+		for (let i = 0; i < list.length; i++) {
+			const group = list[i]
+			const gid = idOf(group)
+			if (gid == '') {
+				continue
+			}
+			const values = valuesOf(group)
+			for (let j = 0; j < values.length; j++) {
+				const value = values[j]
+				if (toObj(value).getBoolean('isSelected', false)) {
+					map.set(gid, idOf(value))
+					break
+				}
+			}
+		}
+		return map
+	})
+
+	const matchedSku = computed((): UTSJSONObject | null => findSku(items.value, selectedMap.value))
+
+	function isValueSelected(value: any | null): boolean {
+		return toObj(value).getBoolean('isSelected', false)
+	}
+
+	function isValueEnabled(group: any | null, value: any | null): boolean {
+		if (toObj(value).getBoolean('isDisabled', false)) {
+			return false
+		}
+		const gid = idOf(group)
+		const vid = idOf(value)
+		if (gid == '' || vid == '') {
+			return false
+		}
+		return isSkuOptionEnabled(items.value, selectedMap.value, gid, vid)
+	}
+
+	const headerImage = computed((): string => {
+		const matched = matchedSku.value
+		if (matched != null) {
+			const url = matched.getString('imageUrl', '')
+			if (url != '') {
+				return url
+			}
+		}
+		const skuUrl = toObj(props.sku).getString('imageUrl', '')
+		if (skuUrl != '') {
+			return skuUrl
+		}
+		return toObj(props.goods).getString('imageUrl', '')
+	})
+
+	const priceText = computed((): string => {
+		const matched = matchedSku.value
+		const symbol = shopCurrencySymbol.value
+		if (matched != null) {
+			return formatFen(matched.getNumber('priceFen', 0), true, symbol)
+		}
+		const range = skuPriceRange(items.value)
+		const minFen = range.getNumber('minFen', 0)
+		const maxFen = range.getNumber('maxFen', 0)
+		if (minFen == 0 && maxFen == 0) {
+			return formatFen(toObj(props.goods).getNumber('priceFen', 0), true, symbol)
+		}
+		if (minFen == maxFen) {
+			return formatFen(minFen, true, symbol)
+		}
+		return formatFen(minFen, true, symbol) + ' - ' + formatFen(maxFen, true, symbol)
+	})
+
+	const selectedText = computed((): string => {
+		let text = ''
+		const list = groups.value
+		for (let i = 0; i < list.length; i++) {
+			const values = valuesOf(list[i])
+			for (let j = 0; j < values.length; j++) {
+				if (!isValueSelected(values[j])) {
+					continue
+				}
+				if (text != '') {
+					text = text + ' / '
+				}
+				text = text + valueText(values[j])
+			}
+		}
+		if (text == '') {
+			return ''
+		}
+		return cuShopT('shop.sku.selected') + text
+	})
+
+	const stockText = computed((): string => {
+		const matched = matchedSku.value
+		if (matched == null) {
+			return ''
+		}
+		const stock = matched.getNumber('stock', 0)
+		if (stock <= 0) {
+			return ''
+		}
+		return cuShopTf('shop.sku.stock', 'n', stock.toString())
+	})
+
+	const skuIdText = computed((): string => {
+		const matched = matchedSku.value
+		if (matched == null) {
+			return ''
+		}
+		const id = matched.getString('id', '')
+		if (id == '') {
+			return ''
+		}
+		return cuShopTf('shop.sku.skuId', 'n', id)
+	})
+
+	function effectiveText(value: string, key: string): string {
+		if (value != '') {
+			return value
+		}
+		return cuShopT(key)
+	}
+
+	const stepperTitleText = computed((): string => effectiveText(props.stepperTitle, 'shop.sku.stepperTitle'))
+	const buyTextValue = computed((): string => effectiveText(props.buyText, 'shop.sku.buyText'))
+	const addCartTextValue = computed((): string => effectiveText(props.addCartText, 'shop.sku.addCartText'))
+	const confirmTextValue = computed((): string => effectiveText(props.confirmText, 'shop.common.confirm'))
+
+	const rootClass = computed((): string => {
+		if (props.customClass == '') {
+			return 'cu-shop-sku'
+		}
+		return 'cu-shop-sku ' + props.customClass
+	})
+
+	function valueClass(group: any | null, value: any | null): string {
+		if (isValueSelected(value)) {
+			return 'cu-shop-sku__value cu-shop-sku__value--active'
+		}
+		if (!isValueEnabled(group, value)) {
+			return 'cu-shop-sku__value cu-shop-sku__value--disabled'
+		}
+		return 'cu-shop-sku__value'
+	}
+
+	function valueTextClass(group: any | null, value: any | null): string {
+		if (isValueSelected(value)) {
+			return 'cu-shop-sku__value-t cu-shop-sku__value-t--active'
+		}
+		if (!isValueEnabled(group, value)) {
+			return 'cu-shop-sku__value-t cu-shop-sku__value-t--disabled'
+		}
+		return 'cu-shop-sku__value-t'
+	}
+
+	function btnValue(btn: any | null): string {
+		if (btn == null) {
+			return ''
+		}
+		return btn.toString()
+	}
+
+	function btnType(btn: any | null): string {
+		const type = btnValue(btn)
+		if (type == 'buy') {
+			return 'error'
+		}
+		if (type == 'cart') {
+			return 'warning'
+		}
+		return 'primary'
+	}
+
+	function btnText(btn: any | null): string {
+		const type = btnValue(btn)
+		if (type == 'buy') {
+			return buyTextValue.value
+		}
+		if (type == 'cart') {
+			return addCartTextValue.value
+		}
+		return confirmTextValue.value
+	}
+
+	function onSelectValue(group: any | null, value: any | null): void {
+		if (!isValueEnabled(group, value)) {
+			return
+		}
+		if (isValueSelected(value)) {
+			return
+		}
+		const payload: UTSJSONObject = { group: group, value: value, selected: true }
+		emit('selectSku', payload)
+	}
+
+	function onQuantityChange(payload: UTSJSONObject): void {
+		const raw = payload.getString('value', '')
+		const parsed = parseInt(raw)
+		if (isNaN(parsed)) {
+			return
+		}
+		quantity.value = parsed
+		emit('changeStepper', parsed)
+	}
+
+	function onPlus(): void {
+		emit('add', quantity.value)
+	}
+
+	function onReduce(): void {
+		emit('reduce', quantity.value)
+	}
+
+	function onOverLimit(direction: string): void {
+		emit('overLimit', direction)
+	}
+
+	function onCloseIcon(): void {
+		emit('clickCloseIcon')
+		emit('close')
+	}
+
+	function onPopupClose(): void {
+		emit('clickOverlay')
+		emit('close')
+	}
+
+	function onBtnOperate(btn: any | null): void {
+		const payload: UTSJSONObject = { type: btnValue(btn), value: quantity.value }
+		emit('clickBtnOperate', payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-sku {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-sku__panel {
+		display: flex;
+		flex-direction: column;
+		height: 1000rpx;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-sku__head {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		padding-left: $shop-space-base;
+		padding-right: $shop-space-base;
+		padding-top: $shop-space-base;
+		padding-bottom: $shop-space-sm;
+	}
+
+	.cu-shop-sku__head-main {
+		display: flex;
+		flex-direction: row;
+		flex: 1;
+	}
+
+	.cu-shop-sku__head-img {
+		width: 180rpx;
+		height: 180rpx;
+		border-radius: $shop-radius-md;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-sku__head-info {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $shop-space-sm;
+	}
+
+	.cu-shop-sku__price-row {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-end;
+	}
+
+	.cu-shop-sku__price {
+		font-size: $shop-font-xl;
+		font-weight: $shop-font-weight-bold;
+		line-height: $shop-line-tight;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-sku__selected {
+		margin-top: $shop-space-xs;
+		font-size: $shop-font-sm;
+		line-height: $shop-line-base;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-sku__stock {
+		margin-top: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-sku__sku-id {
+		margin-top: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-sku__close {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 60rpx;
+		height: 60rpx;
+	}
+
+	.cu-shop-sku__close-t {
+		font-size: 40rpx;
+		line-height: $shop-line-tight;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-sku__body {
+		flex: 1;
+		padding-left: $shop-space-base;
+		padding-right: $shop-space-base;
+	}
+
+	.cu-shop-sku__group {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-sku__group-title {
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-sku__values {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-sku__value {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-right: $shop-space-sm;
+		margin-bottom: $shop-space-sm;
+		padding-left: $shop-space-sm;
+		padding-right: $shop-space-sm;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-sku__value--active {
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-sku__value--disabled {
+		opacity: 0.4;
+	}
+
+	.cu-shop-sku__value-img {
+		width: 60rpx;
+		height: 60rpx;
+		margin-right: $shop-space-xs;
+		border-radius: $shop-radius-base;
+	}
+
+	.cu-shop-sku__value-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-sku__value-t--active {
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-sku__value-t--disabled {
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-sku__foot {
+		display: flex;
+		flex-direction: column;
+		padding-left: $shop-space-base;
+		padding-right: $shop-space-base;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-base;
+	}
+
+	.cu-shop-sku__stepper-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-sku__stepper-title {
+		flex: 1;
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-sku__stepper-box {
+		display: flex;
+		flex-direction: row;
+	}
+
+	.cu-shop-sku__extra-t {
+		margin-top: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-sku__btns {
+		display: flex;
+		flex-direction: row;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-sku__btn {
+		display: flex;
+		flex-direction: row;
+		flex: 1;
+		margin-left: $shop-space-xs;
+		margin-right: $shop-space-xs;
+	}
+</style>

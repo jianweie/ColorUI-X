@@ -1,0 +1,67 @@
+{
+	"id": "pay-9001",
+	"orderId": "1927364500123456789",
+	"amountFen": 99999999,
+	"status": "paying",
+	"methods": [
+		{
+			"code": "wechat",
+			"name": "微信支付（支持零钱、绑定储蓄卡、信用卡与亲属卡，单笔限额以银行与微信规则为准）",
+			"iconUrl": "https://picsum.photos/seed/pay-wechat/80/80",
+			"balanceFen": 0,
+			"isDisabled": false,
+			"disabledReason": "",
+			"isRecommended": true
+		},
+		{
+			"code": "alipay",
+			"name": "支付宝",
+			"iconUrl": "https://picsum.photos/seed/pay-alipay/80/80",
+			"balanceFen": 0,
+			"isDisabled": false,
+			"disabledReason": "",
+			"isRecommended": false
+		},
+		{
+			"code": "balance",
+			"name": "余额支付",
+			"iconUrl": "https://picsum.photos/seed/pay-balance/80/80",
+			"balanceFen": 0,
+			"isDisabled": true,
+			"disabledReason": "账户余额不足，请先为账户充值或更换其他支付方式；如已完成充值，请稍后刷新页面重试",
+			"isRecommended": false
+		},
+		{
+			"code": "cod",
+			"name": "货到付款",
+			"iconUrl": "https://picsum.photos/seed/pay-cod/80/80",
+			"balanceFen": 0,
+			"isDisabled": true,
+			"disabledReason": "该商家暂不支持货到付款，请选择在线支付方式完成下单；如有疑问请联系店铺客服确认",
+			"isRecommended": false
+		},
+		{
+			"code": "wechat",
+			"name": "微信支付（免密支付）",
+			"iconUrl": "https://picsum.photos/seed/pay-wechat-nopwd/80/80",
+			"balanceFen": 0,
+			"isDisabled": false,
+			"disabledReason": "",
+			"isRecommended": false
+		},
+		{
+			"code": "alipay",
+			"name": "支付宝（花呗分期）",
+			"iconUrl": "https://picsum.photos/seed/pay-alipay-huabei/80/80",
+			"balanceFen": 0,
+			"isDisabled": false,
+			"disabledReason": "",
+			"isRecommended": false
+		}
+	],
+	"selectedMethod": "wechat",
+	"balanceFen": 0,
+	"isAgreementChecked": true,
+	"paidAt": "",
+	"transactionNo": ""
+}

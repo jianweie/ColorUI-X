@@ -1,0 +1,37 @@
+{
+	"id": "colorui-promo-x",
+	"name": "colorui-promo-x",
+	"displayName": "ColorUI 大促组件库 X",
+	"version": "0.1.0",
+	"description": "大促活动楼层组件库：商品、会场、券与营销楼层，宿主流式数据不改结构直接喂，统一风格与跳转口径",
+	"keywords": [
+		"ColorUI",
+		"uni-app-x",
+		"promo",
+		"uvue"
+	],
+	"repository": "https://gitee.com/jianweie/ColorUI-X",
+	"license": "MIT",
+	"files": [
+		"components/",
+		"theme/",
+		"utils/",
+		"README.md",
+		"PROPS.md",
+		"LIMITS.md",
+		"changelog.md",
+		"LICENSE",
+		"package.json"
+	],
+	"engines": {
+		"HBuilderX": ">=5.26",
+		"uni-app": "^3.1.0",
+		"uni-app-x": "^3.1.0"
+	},
+	"uni_modules": {
+		"dependencies": [
+			"colorui-x"
+		],
+		"encrypt": []
+	}
+}

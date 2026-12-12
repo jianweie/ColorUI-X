@@ -1,0 +1,262 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">单选框</text>
+				<text class="demo__sub">圆形或勾形单选</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-radio</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">单选</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-radio name="red" label="红" :checked="cur == 'red'" @change="onPick"></cu-radio>
+					<view class="cux-sec__gap"></view>
+					<cu-radio name="blue" label="蓝" :checked="cur == 'blue'" @change="onPick"></cu-radio>
+					<view class="cux-sec__gap"></view>
+					<cu-radio name="green" label="绿" :checked="cur == 'green'" @change="onPick"></cu-radio>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">页内一个字符串状态承载整组的选中值。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">形状</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-radio name="s1" label="未传 shape ⇒ circle" :checked="true"></cu-radio>
+					<view class="cux-sec__gap"></view>
+					<cu-radio name="s2" label="shape=square" shape="square" :checked="true"></cu-radio>
+					<view class="cux-sec__gap"></view>
+					<cu-radio name="s3" label="shape=circle 未选中" shape="circle"></cu-radio>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">两档形状配选中态；传空串兜到圆形。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">禁用</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-radio name="d1" label="disabled ⇒ 整件无效" :disabled="true" @change="onPick"></cu-radio>
+					<view class="cux-sec__gap"></view>
+					<cu-radio name="d2" label="labelDisabled ⇒ 只有点文字无效" :labelDisabled="true" @change="onPick"></cu-radio>
+					<view class="cux-sec__gap"></view>
+					<cu-radio name="d3" label="disabled + checked" :disabled="true" :checked="true"></cu-radio>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">整体禁用与仅禁文字点击两条路。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">尺寸</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-radio name="z1" label="默认档：盒 42rpx / 勾 24rpx / 文字 30rpx" :checked="true"></cu-radio>
+					<view class="cux-sec__gap"></view>
+					<cu-radio name="z2" label="size=60rpx" size="60rpx" :checked="true"></cu-radio>
+					<view class="cux-sec__gap"></view>
+					<cu-radio name="z3" label="iconSize=32rpx" iconSize="32rpx" :checked="true"></cu-radio>
+					<view class="cux-sec__gap"></view>
+					<cu-radio name="z4" label="labelSize=20rpx" labelSize="20rpx"></cu-radio>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">size、iconSize、labelSize 三个尺寸都必须是带单位的长度串。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">颜色</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-radio name="k1" label="activeColor 传红" :checked="true" activeColor="#e54d42"></cu-radio>
+					<view class="cux-sec__gap"></view>
+					<cu-radio name="k2" label="inactiveColor 传橙（未选中描边）" inactiveColor="#f37b1d"></cu-radio>
+					<view class="cux-sec__gap"></view>
+					<cu-radio name="k3" label="labelColor 传青" labelColor="#13c2c2"></cu-radio>
+					<view class="cux-sec__gap"></view>
+					<cu-radio name="k4" label="iconColor 传色也无效（附 D 第 4 条）" :checked="true" iconColor="#e54d42"></cu-radio>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">activeColor、inactiveColor、labelColor 三档；iconColor 声明未消费。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">插槽</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-radio name="p1" label="不挂插槽 ⇒ 默认插槽兜底为内置文字与对勾" :checked="true"></cu-radio>
+					<view class="cux-sec__gap"></view>
+					<cu-radio name="p2" :checked="true">
+						<template #icon>
+							<cu-icon name="cuIcon-roundcheckfill"></cu-icon>
+						</template>
+						<text class="demo__slot-text">默认插槽替换整段标签</text>
+					</cu-radio>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">具名图标插槽与默认插槽两个位。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">边界</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-radio name="b1"></cu-radio>
+					<view class="cux-sec__gap"></view>
+					<cu-radio name="b2" label="" :checked="true"></cu-radio>
+					<view class="cux-sec__gap"></view>
+					<cu-radio name="b3" label="这是一段很长的单选文案用来观察标签在窄容器里的换行与挤压表现表现表现"></cu-radio>
+					<view class="cux-sec__gap"></view>
+					<cu-radio label="name 为空串：@change 载荷也是空串" @change="onPick"></cu-radio>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">label 空串、label 超长、name 空串、全部未选中四种。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">自定义样式</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-radio name="m1" label="customStyle 给外边距" :custom-style="styleDemo"></cu-radio>
+					<view class="cux-sec__gap"></view>
+					<cu-radio name="m2" label="customClass 追加到根类末位" custom-class="demo__custom-radio" :checked="true"></cu-radio>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customStyle 与 customClass 叠加生效。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">未消费项</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">已声明但未接线的条目。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现 v2.0.38 的单选框（16 条 props / 1 条 emit change，载荷是 name）+ 本仓新增 1 条契约 checked = 17 条；插槽 2 条（具名 icon + 默认）。单选件是**纯受控**：件内不存状态，互斥由使用方回灌 checked 完成。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-radio demo（波次 2 C2 批）—— 覆盖 17 条 props、@change 与两个插槽
+	// 取证来源：components/cu-radio/cu-radio.uvue 模板 :1-12、props :35-55、computed 与函数 :57-…
+	const cur = ref('red')
+	const hitCount = ref(0)
+
+	// 载荷就是该项的 name（参考实现 u-radio.vue:218）⇒ 一个处理器可服务整组
+	function onPick(v: string) {
+		cur.value = v
+		hitCount.value = hitCount.value + 1
+	}
+
+	const styleDemo: UTSJSONObject = { 'margin-top': '20rpx', 'margin-bottom': '20rpx' }
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.demo__echo {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+
+	/* 插槽用例的文字样式：只能落在 <text> 上（编码基线红线 1） */
+	.demo__slot-text {
+		font-size: $cu-font-size-md;
+		color: $cu-color-blue;
+	}
+
+	/* customClass 用例：给根追加一圈品牌蓝描边 */
+	.demo__custom-radio {
+		border-width: 1px;
+		border-style: solid;
+		border-color: $cu-color-blue;
+	}
+</style>

@@ -1,0 +1,174 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">胶囊条</text>
+				<text class="demo__sub">双色胶囊标签，左文本右数值</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-capsule</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">形状</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-capsule leftText="720'P" rightText="普清"></cu-capsule>
+						<view class="demo__gap"></view>
+						<cu-capsule leftText="1080'P" rightText="全高" shape="radius"></cu-capsule>
+						<view class="demo__gap"></view>
+						<cu-capsule leftText="4K" rightText="超清" shape="round"></cu-capsule>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">三档：裸态方角、radius 小圆角、round 全圆角。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">颜色</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-capsule leftText="热" rightText="飙升" color="#e54d42" shape="radius"></cu-capsule>
+						<view class="demo__gap"></view>
+						<cu-capsule leftText="蓝" rightText="描边" color="#0081ff" shape="round"></cu-capsule>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__row">
+						<cu-capsule leftText="渐变" rightText="端点" color="linear-gradient(to right, #f43f3b, #ec008c)" shape="radius"></cu-capsule>
+						<view class="demo__gap"></view>
+						<cu-capsule leftText="浅底" rightText="白字对比" color="#fef2ce" shape="round"></cu-capsule>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">给定色同时作用于左半实底与右半同色描边，对应参考实现的 bg 与 line 类对。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">尺寸</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-capsule leftText="SM" rightText="胶囊" size="sm" color="#39b54a" shape="radius"></cu-capsule>
+						<view class="demo__gap"></view>
+						<cu-capsule leftText="normal" rightText="对照" size="normal" color="#39b54a" shape="radius"></cu-capsule>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">size=sm 小号档。本仓缺该档的高度 token，盒高随文字，与默认档同高属预期。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">边界</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-capsule leftText="" rightText="" shape="radius"></cu-capsule>
+						<view class="demo__gap"></view>
+						<cu-capsule leftText="超长超长的一段左文字" rightText="超长的一段右文字" shape="round" color="#f37b1d"></cu-capsule>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__row">
+						<cu-capsule leftText="shape=big" rightText="非法档" shape="big"></cu-capsule>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">空文本、超长文本，以及未定义 shape 值时暴露出来的方角基类态。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">相邻间距</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-capsule leftText="A" rightText="片" shape="radius" color="#1cbbb4"></cu-capsule>
+						<view class="demo__gap"></view>
+						<cu-capsule leftText="B" rightText="片" shape="radius" color="#9c26b0"></cu-capsule>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">参考实现的相邻兄弟 margin 不可移植，改由页面侧隔位节点承担，合成 10rpx。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的胶囊：shape 三档、size 两档、color 任意 CSS 色值；无事件。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-capsule demo 页 —— 波次 2 F1 批；路由由主控登记（本报告 §路由行原文）
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.demo__row {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		margin-bottom: 16rpx;
+	}
+
+	/* 替代参考实现 .cu-capsule+.cu-capsule 的相邻兄弟间距（10upx → 就近 $cu-space-xs） */
+	.demo__gap {
+		width: $cu-space-xs;
+		flex-shrink: 0;
+	}
+</style>

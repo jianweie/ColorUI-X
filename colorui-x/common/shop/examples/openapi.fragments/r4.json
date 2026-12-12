@@ -1,0 +1,314 @@
+{
+	"openapi": "3.1.0",
+	"info": {
+		"title": "ColorUI Shop X Mock API",
+		"version": "0.4.0"
+	},
+	"servers": [
+		{ "url": "http://127.0.0.1:8787" }
+	],
+	"paths": {
+		"/cart": {
+			"get": {
+				"operationId": "getCart",
+				"summary": "购物车",
+				"x-used-by": ["cart-item", "cart-bar", "cart-bar-button", "cart-bar-icon", "settle-bar", "detail-action-bar"],
+				"responses": {
+					"200": {
+						"description": "购物车",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/cart.schema.json" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/cart/items/{id}": {
+			"put": {
+				"operationId": "updateCartItem",
+				"summary": "修改购物车行",
+				"x-used-by": ["cart-bar-button", "settle-bar", "cart-item"],
+				"parameters": [
+					{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/ShopCartItemUpdate" }
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "购物车",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/cart.schema.json" }
+							}
+						}
+					},
+					"409": {
+						"description": "库存不足（STOCK_NOT_ENOUGH）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			},
+			"delete": {
+				"operationId": "deleteCartItem",
+				"summary": "删除购物车行",
+				"x-used-by": ["cart-bar", "cart-item"],
+				"parameters": [
+					{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+				],
+				"responses": {
+					"200": {
+						"description": "购物车",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/cart.schema.json" }
+							}
+						}
+					},
+					"404": {
+						"description": "购物车行不存在（NOT_FOUND）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/checkout": {
+			"get": {
+				"operationId": "getCheckout",
+				"summary": "结算单",
+				"x-used-by": ["order-goods-preview", "coupon-picker", "points-row", "delivery-tip", "amount-summary"],
+				"responses": {
+					"200": {
+						"description": "结算单",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/checkout.schema.json" }
+							}
+						}
+					},
+					"409": {
+						"description": "库存不足（STOCK_NOT_ENOUGH）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/user-coupons": {
+			"get": {
+				"operationId": "listUserCoupons",
+				"summary": "用户优惠券列表",
+				"x-used-by": ["coupon-picker", "coupon-wallet"],
+				"responses": {
+					"200": {
+						"description": "用户券列表",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": ["items", "page", "pageSize", "total", "hasMore"],
+									"properties": {
+										"items": { "type": "array", "items": { "$ref": "../schema/user-coupon.schema.json" } },
+										"page": { "type": "integer" },
+										"pageSize": { "type": "integer" },
+										"total": { "type": "integer" },
+										"hasMore": { "type": "boolean" }
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/user-coupons/{id}/receive": {
+			"post": {
+				"operationId": "receiveUserCoupon",
+				"summary": "领取优惠券",
+				"x-used-by": ["coupon", "coupon-wallet"],
+				"parameters": [
+					{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+				],
+				"responses": {
+					"200": {
+						"description": "用户券",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/user-coupon.schema.json" }
+							}
+						}
+					},
+					"409": {
+						"description": "已领取或状态冲突（CONFLICT）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					},
+					"429": {
+						"description": "领取过于频繁（RATE_LIMITED）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/pay/methods": {
+			"get": {
+				"operationId": "listPayMethods",
+				"summary": "可选支付方式",
+				"x-used-by": ["pay-method-picker"],
+				"parameters": [
+					{ "name": "amountFen", "in": "query", "required": true, "schema": { "type": "integer", "minimum": 0 } }
+				],
+				"responses": {
+					"200": {
+						"description": "支付单与支付方式",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/pay.schema.json" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/pay": {
+			"post": {
+				"operationId": "createPay",
+				"summary": "发起支付",
+				"x-used-by": ["pay-method-picker", "result-page"],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/ShopPayCreate" }
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "支付单",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/pay.schema.json" }
+							}
+						}
+					},
+					"402": {
+						"description": "支付失败（PAYMENT_FAILED）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					},
+					"409": {
+						"description": "订单状态已变化（ORDER_STATUS_CHANGED）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/cart/items": {
+			"post": {
+				"operationId": "addCartItem",
+				"summary": "加入购物车",
+				"x-used-by": ["detail-action-bar", "sku", "goods-card"],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/ShopCartItemAdd" }
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "购物车",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/cart.schema.json" }
+							}
+						}
+					},
+					"409": {
+						"description": "库存不足或数据冲突（STOCK_NOT_ENOUGH / CONFLICT）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		}
+	},
+	"components": {
+		"schemas": {
+			"ErrorEnvelope": { "$ref": "../schema/common.schema.json#/$defs/ErrorEnvelope" },
+			"ShopCart": { "$ref": "../schema/cart.schema.json" },
+			"ShopCheckout": { "$ref": "../schema/checkout.schema.json" },
+			"ShopUserCoupon": { "$ref": "../schema/user-coupon.schema.json" },
+			"ShopPay": { "$ref": "../schema/pay.schema.json" },
+			"ShopCartItem": { "$ref": "../schema/common.schema.json#/$defs/ShopCartItem" },
+			"ShopPayMethod": { "$ref": "../schema/common.schema.json#/$defs/ShopPayMethod" },
+			"ShopCartItemUpdate": {
+				"type": "object",
+				"required": ["quantity", "checked"],
+				"additionalProperties": false,
+				"properties": {
+					"quantity": { "type": "number", "minimum": 1, "multipleOf": 1 },
+					"checked": { "type": "boolean" }
+				}
+			},
+			"ShopCartItemAdd": {
+				"type": "object",
+				"required": ["goodsId", "skuId", "quantity", "checked"],
+				"additionalProperties": false,
+				"properties": {
+					"goodsId": { "type": "string", "minLength": 1, "maxLength": 64 },
+					"skuId": { "type": "string", "maxLength": 64 },
+					"quantity": { "type": "number", "minimum": 1, "multipleOf": 1 },
+					"checked": { "type": "boolean" }
+				}
+			},
+			"ShopPayCreate": {
+				"type": "object",
+				"required": ["orderId", "method", "agreed"],
+				"additionalProperties": false,
+				"properties": {
+					"orderId": { "type": "string", "minLength": 1, "maxLength": 64 },
+					"method": { "type": "string", "enum": ["wechat", "alipay", "balance", "cod"] },
+					"agreed": { "type": "boolean" }
+				}
+			}
+		}
+	}
+}

@@ -1,0 +1,37 @@
+// Shop 确定性数据生成工具（R0-7，方案 §9.5）。
+// 只放 4 个通用工具；实体级生成函数本轮不交付，R12-2 若需要另建文件，不改这 4 个签名。
+// 同一 seed 必得同一结果：只用固定词表与 Math.sin 哈希，不依赖随机数、时间与外部数据。
+
+const GEN_WORDS: string[] = ['新品', '限时', '包邮', '精选', '现货', '热卖', '礼盒', '会员', '折扣', '试用', '优选', '口碑']
+
+export function seedHash(seed: number): number {
+	const raw = Math.sin(seed) * 10000
+	const frac = raw - Math.floor(raw)
+	return Math.floor(Math.abs(frac) * 1000000)
+}
+
+export function genInt(seed: number, min: number, max: number): number {
+	const lo = Math.ceil(min)
+	const hi = Math.floor(max)
+	if (hi <= lo) {
+		return lo
+	}
+	return lo + seedHash(seed) % (hi - lo + 1)
+}
+
+export function genPick(seed: number, list: string[]): string {
+	if (list.length == 0) {
+		return ''
+	}
+	return list[genInt(seed, 0, list.length - 1)]
+}
+
+export function genText(seed: number, minLen: number, maxLen: number): string {
+	const count = genInt(seed, minLen, maxLen)
+	let out = ''
+	for (let i = 0; i < count; i++) {
+		const word = genPick(seed * 31 + i, GEN_WORDS)
+		out = i == 0 ? word : out + ' ' + word
+	}
+	return out
+}

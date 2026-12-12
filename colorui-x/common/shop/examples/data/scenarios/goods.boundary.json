@@ -1,0 +1,34 @@
+{
+	"id": "goods-88001",
+	"title": "有机山茶油 低温冷榨 一级压榨 家庭装 送礼盒 附赠量杯 当季新油 产地直发 限时特惠 顺丰包邮 破损包赔 七天无理由退换",
+	"subtitle": "Cold pressed organic camellia oil, freshly harvested this season",
+	"imageUrl": "https://picsum.photos/seed/goods-88001-boundary/600/600",
+	"images": [
+		"https://picsum.photos/seed/goods-88001-boundary-1/800/800",
+		"https://picsum.photos/seed/goods-88001-boundary-2/800/800",
+		"https://picsum.photos/seed/goods-88001-boundary-3/800/800"
+	],
+	"priceFen": 12800,
+	"originPriceFen": 15800,
+	"status": "pre-sale",
+	"stock": 99999,
+	"salesCount": 120400,
+	"rating": 4.5,
+	"commentCount": 35600,
+	"tags": [
+		{ "text": "限时特惠🔥", "type": "promo" },
+		{ "text": "新品首发", "type": "new" },
+		{ "text": "库存紧张", "type": "stock" }
+	],
+	"promotions": [
+		{ "type": "full-reduction", "text": "满 599 减 80，叠加店铺券再减 10 元", "amountFen": 8000, "thresholdFen": 59900 },
+		{ "type": "gift", "text": "下单赠同款旅行装一瓶", "amountFen": 0, "thresholdFen": 0 }
+	],
+	"shop": {
+		"id": "shop-1001",
+		"name": "南山田舍旗舰店官方直营总店（湖南怀化）",
+		"logoUrl": "https://picsum.photos/seed/shop-1001/80/80"
+	},
+	"favorited": true,
+	"deliveryFeeFen": 0
+}

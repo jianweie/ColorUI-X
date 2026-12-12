@@ -1,0 +1,518 @@
+<template>
+	<!-- 根必须是 scroll-view：App 端页面自身不滚动，裸 view 根会把超出屏高的内容裁掉（promo/probe.uvue:3 的 R0-5 真机实测） -->
+	<scroll-view :class="'promo-index ' + themeClass" style="flex: 1" direction="vertical">
+		<!-- 一、品牌头：红橙渐变沿用色彩层现成类，白字逐个 text 显式给色（App 端文字色不继承）；
+		     左右留白包一层 wrap：uvue 里 scroll-view 直接子元素上的 margin 不生效（首页 index.uvue:3-5 真机实测） -->
+		<view class="promo-index__hero-wrap">
+			<view class="promo-index__hero bg-gradual-red">
+				<view class="promo-index__brand">
+					<view class="promo-index__logo">
+						<image class="promo-index__logo__img" src="/static/brand/colorui-mark.png"></image>
+					</view>
+					<view class="promo-index__brand__body">
+						<text class="promo-index__brand__t">ColorUI Promo</text>
+					</view>
+				</view>
+				<text class="promo-index__brand__d">大促场景组件 · 商品楼层 / 会场 / 券与营销 / 氛围位</text>
+				<view class="promo-index__hero-stats">
+					<view class="promo-index__hero-stat">
+						<text class="promo-index__hero-n">{{ statTotal }}</text>
+						<text class="promo-index__hero-k">组件</text>
+					</view>
+					<view class="promo-index__hero-stat">
+						<text class="promo-index__hero-n">{{ statOnline }}</text>
+						<text class="promo-index__hero-k">已上线</text>
+					</view>
+					<view class="promo-index__hero-stat">
+						<text class="promo-index__hero-n">{{ statPending }}</text>
+						<text class="promo-index__hero-k">推二期</text>
+					</view>
+					<view class="promo-index__hero-stat">
+						<text class="promo-index__hero-n">{{ reuseRows.length }}</text>
+						<text class="promo-index__hero-k">复用对照</text>
+					</view>
+				</view>
+			</view>
+		</view>
+
+		<!-- 试玩台带 ?case= 进来时顶一条模式提示 -->
+		<view v-if="caseMode != ''" class="promo-index__mode-wrap">
+			<view class="promo-index__mode">
+				<text class="promo-index__mode-t">模式：{{ caseMode }}</text>
+			</view>
+		</view>
+
+		<!-- 二、三个族段：段标题（图标方块 + 族名 + 件数）+ 一张白卡装行列表 -->
+		<view v-for="(g, gi) in groups" :key="gi" class="promo-index__sec">
+			<view class="promo-index__sec-h">
+				<view :class="'promo-index__sec-ico ' + g.icoBg">
+					<cu-icon :name="g.ico" size="16px" color="#ffffff"></cu-icon>
+				</view>
+				<text class="promo-index__sec-t">{{ g.title }}</text>
+				<text class="promo-index__sec-n">{{ g.items.length }} 件</text>
+			</view>
+			<view class="promo-index__card">
+				<view v-for="(it, ii) in g.items" :key="ii" :class="rowClass(g, ii)" @tap="onEntry(it)">
+					<view class="promo-index__main">
+						<text class="promo-index__cn">{{ it.cn }}</text>
+						<text class="promo-index__nm">{{ it.name }}</text>
+					</view>
+					<view class="promo-index__st">
+						<view :class="it.status == '已上线' ? 'promo-index__dot promo-index__dot--on' : 'promo-index__dot'"></view>
+						<text :class="it.status == '已上线' ? 'promo-index__st-t promo-index__st-t--on' : 'promo-index__st-t'">{{ it.status }}</text>
+					</view>
+					<cu-icon name="cuIcon-right" size="14px" color="#c8c9cc"></cu-icon>
+				</view>
+			</view>
+		</view>
+
+		<!-- 三、复用对照：附表 B 的 14 行是工程信息，默认收起，点段头展开 -->
+		<view class="promo-index__sec promo-index__sec--tail">
+			<view class="promo-index__sec-h" @tap="toggleReuse">
+				<view class="promo-index__sec-ico promo-index__sec-ico--grey">
+					<cu-icon name="cuIcon-form" size="16px" color="#ffffff"></cu-icon>
+				</view>
+				<text class="promo-index__sec-t">复用对照</text>
+				<text class="promo-index__sec-n">{{ reuseRows.length }} 项 · {{ reuseOpen ? '收起' : '展开' }}</text>
+				<cu-icon :name="reuseOpen ? 'cuIcon-fold' : 'cuIcon-unfold'" size="14px" color="#c8c9cc"></cu-icon>
+			</view>
+			<view v-if="reuseOpen" class="promo-index__card">
+				<view v-for="(r, ri) in reuseRows" :key="ri" :class="reuseRowClass(ri)">
+					<text class="promo-index__reuse-src">{{ r.src }}</text>
+					<text class="promo-index__reuse-dst">{{ r.local }}</text>
+					<text :class="r.form == '并入' ? 'promo-index__reuse-form promo-index__reuse-form--merge' : 'promo-index__reuse-form'">{{ r.form }}</text>
+				</view>
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// 大促组件目录（R1-6，2026-11-07 按首页与电商库目录的版面语言重做：品牌头 + 族段卡 + 可折叠复用对照）。
+	// 26 件清单名逐字取推进表附表 A，中文名照附表 A；14 项复用对照逐行取附表 B。
+	// 已上线 = 商品族 11 件（R1 四 + R2 七）+ 会场族 7 件（R3）+ 券与营销族 7 件（R4）；
+	// 爱豆值受 D6/B-08 闸未接入，状态与 JSON 一致标「推二期」；点已上线按族跳对应演示页，点其余统一 toast。
+	// 头部读数与族件数一律从下面的数组算出，页面不写死计数（清单变动不用再回来改文案）。
+	// 主题根类只为暗色验收（R1-7）：变量定义在父级 class 上，页面根必须挂 cu-theme-dark（同 pages/bingo/gift-box.uvue:59-76）。
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+
+	type PromoEntry = {
+		name: string
+		cn: string
+		family: string
+		status: string
+	}
+
+	type PromoGroup = {
+		title: string
+		ico: string
+		icoBg: string
+		items: PromoEntry[]
+	}
+
+	type ReuseEntry = {
+		src: string
+		local: string
+		form: string
+	}
+
+	const productEntries: PromoEntry[] = [
+		{ name: 'cu-promo-price', cn: '价格', family: 'goods', status: '已上线' },
+		{ name: 'cu-promo-tag', cn: '大促标签', family: 'goods', status: '已上线' },
+		{ name: 'cu-promo-show-more', cn: '更多商品', family: 'goods', status: '已上线' },
+		{ name: 'cu-promo-cart', cn: '购物车样式', family: 'goods', status: '已上线' },
+		{ name: 'cu-promo-product', cn: '商品模块', family: 'goods', status: '已上线' },
+		{ name: 'cu-promo-product-advance', cn: '预约 / 预售 / 预告', family: 'goods', status: '已上线' },
+		{ name: 'cu-promo-product-limit', cn: '抢购商品', family: 'goods', status: '已上线' },
+		{ name: 'cu-promo-rank', cn: '榜单', family: 'goods', status: '已上线' },
+		{ name: 'cu-promo-shop', cn: '店铺', family: 'goods', status: '已上线' },
+		{ name: 'cu-promo-live', cn: '直播', family: 'goods', status: '已上线' },
+		{ name: 'cu-promo-video', cn: '视频模块', family: 'goods', status: '已上线' }
+	]
+
+	const venueEntries: PromoEntry[] = [
+		{ name: 'cu-promo-hall', cn: '会场入口', family: 'venue', status: '已上线' },
+		{ name: 'cu-promo-floor-tab', cn: '楼层 Tab', family: 'venue', status: '已上线' },
+		{ name: 'cu-promo-anchor-nav', cn: '锚点导航', family: 'venue', status: '已上线' },
+		{ name: 'cu-promo-bottom-bar', cn: '底部浮层导航', family: 'venue', status: '已上线' },
+		{ name: 'cu-promo-arc-swiper', cn: '异形轮播', family: 'venue', status: '已上线' },
+		{ name: 'cu-promo-follow-swipe', cn: '跟随滚动', family: 'venue', status: '已上线' },
+		{ name: 'cu-promo-capsule-words', cn: '胶囊词', family: 'venue', status: '已上线' }
+	]
+
+	const marketingEntries: PromoEntry[] = [
+		{ name: 'cu-promo-coupon', cn: '优惠券', family: 'marketing', status: '已上线' },
+		{ name: 'cu-promo-subsidy-coupon', cn: '平台补贴券', family: 'marketing', status: '已上线' },
+		{ name: 'cu-promo-share-coupon', cn: '分享领券', family: 'marketing', status: '已上线' },
+		{ name: 'cu-promo-star-brand', cn: '明星品牌', family: 'marketing', status: '已上线' },
+		{ name: 'cu-promo-task-list', cn: '活动任务', family: 'marketing', status: '已上线' },
+		{ name: 'cu-promo-heart-price', cn: '心跳价格', family: 'marketing', status: '已上线' },
+		{ name: 'cu-promo-barrage', cn: '弹幕', family: 'marketing', status: '已上线' },
+		{ name: 'cu-promo-idol-beans', cn: '爱豆值', family: 'marketing', status: '推二期' }
+	]
+
+	const groups: PromoGroup[] = [
+		{ title: '商品族', ico: 'cuIcon-goods', icoBg: 'promo-index__sec-ico--orange', items: productEntries },
+		{ title: '会场族', ico: 'cuIcon-upstage', icoBg: 'promo-index__sec-ico--red', items: venueEntries },
+		{ title: '券与营销 / 氛围', ico: 'cuIcon-ticket', icoBg: 'promo-index__sec-ico--pink', items: marketingEntries }
+	]
+
+	// 附表 B 14 行：12 复用 + 2 并入（col / row / layout 三行同指宫格件，照表保留 14 行）
+	const reuseRows: ReuseEntry[] = [
+		{ src: 'backtop', local: 'cu-back-top', form: '复用' },
+		{ src: 'button', local: 'cu-button', form: '复用' },
+		{ src: 'col', local: 'cu-grid-item', form: '复用' },
+		{ src: 'row', local: 'cu-grid', form: '复用' },
+		{ src: 'layout', local: 'cu-grid', form: '复用' },
+		{ src: 'countdown', local: 'cu-count-down', form: '复用' },
+		{ src: 'gooditem', local: 'cu-promo-product', form: '并入' },
+		{ src: 'icon', local: 'cu-icon', form: '复用（受限）' },
+		{ src: 'idlegoods', local: 'cu-promo-product', form: '并入' },
+		{ src: 'image', local: 'cu-image', form: '复用' },
+		{ src: 'loading', local: 'cu-loading-page', form: '复用' },
+		{ src: 'noticebar', local: 'cu-notice-bar', form: '复用' },
+		{ src: 'progress', local: 'cu-progress', form: '复用' },
+		{ src: 'text', local: 'cu-text', form: '复用' }
+	]
+
+	const statTotal = computed((): number => {
+		let n = 0
+		for (let i = 0; i < groups.length; i++) { n = n + groups[i].items.length }
+		return n
+	})
+
+	const statOnline = computed((): number => {
+		let n = 0
+		for (let i = 0; i < groups.length; i++) {
+			const items = groups[i].items
+			for (let j = 0; j < items.length; j++) {
+				if (items[j].status == '已上线') { n = n + 1 }
+			}
+		}
+		return n
+	})
+
+	const statPending = computed((): number => statTotal.value - statOnline.value)
+
+	const reuseOpen = ref(false)
+
+	const caseMode = ref('')
+
+	onLoad((q: UTSJSONObject): void => {
+		// mp-weixin 端 UTSJSONObject.getString 恒回 null（台账 226），统一走括号取值。
+		const c = q['case']
+		if (typeof c == 'string' && c != '') { caseMode.value = c as string }
+	})
+
+	function rowClass(g: PromoGroup, ii: number): string {
+		return ii == g.items.length - 1 ? 'promo-index__row promo-index__row--last' : 'promo-index__row'
+	}
+
+	function reuseRowClass(ri: number): string {
+		return ri == reuseRows.length - 1 ? 'promo-index__reuse promo-index__reuse--last' : 'promo-index__reuse'
+	}
+
+	function toggleReuse() {
+		reuseOpen.value = !reuseOpen.value
+	}
+
+	function onEntry(it: PromoEntry) {
+		if (it.status != '已上线') {
+			uni.showToast({ title: it.status == '推二期' ? '推二期（B-08）' : '后续版本接入' })
+			return
+		}
+		let url: string = '/pages/promo/goods?name=' + it.name
+		if (it.family == 'venue') { url = '/pages/promo/venue?name=' + it.name }
+		if (it.family == 'marketing') { url = '/pages/promo/marketing?name=' + it.name }
+		uni.navigateTo({
+			url: url,
+			fail: () => {
+				uni.showToast({ title: '打开失败，请稍后再试' })
+			}
+		})
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '@/pages/promo/theme/promo-token.scss';
+
+	.promo-index {
+		flex: 1;
+		flex-direction: column;
+		background-color: $cu-bg-page;
+	}
+
+	/* ============ 品牌头 ============ */
+	.promo-index__hero-wrap {
+		padding-top: $cu-space-base;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+	}
+
+	.promo-index__hero {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-base;
+		border-radius: $cu-radius-lg;
+	}
+
+	/* 品牌行与 pages/base/index.uvue 同构：白底圆角块压标识 + 字标，文字色逐个显式给白 */
+	.promo-index__brand {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.promo-index__logo {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 96rpx;
+		height: 96rpx;
+		flex-shrink: 0;
+		border-radius: $cu-radius-lg;
+		background-color: $cu-color-white;
+	}
+
+	.promo-index__logo__img {
+		width: 72rpx;
+		height: 72rpx;
+	}
+
+	.promo-index__brand__body {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $cu-space-sm;
+	}
+
+	.promo-index__brand__t {
+		font-size: 44rpx;
+		font-weight: bold;
+		color: $cu-color-white;
+	}
+
+	.promo-index__brand__d {
+		margin-top: 6rpx;
+		font-size: $cu-font-size-xs;
+		color: $cu-color-white;
+	}
+
+	.promo-index__hero-stats {
+		display: flex;
+		flex-direction: row;
+		margin-top: $cu-space-base;
+	}
+
+	.promo-index__hero-stat {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		align-items: center;
+	}
+
+	.promo-index__hero-n {
+		font-size: $cu-font-size-lg;
+		font-weight: bold;
+		color: $cu-color-white;
+	}
+
+	.promo-index__hero-k {
+		margin-top: 2rpx;
+		font-size: $cu-font-size-xs;
+		color: $cu-color-white;
+	}
+
+	/* ============ 模式提示条 ============ */
+	.promo-index__mode-wrap {
+		padding-top: $cu-space-sm;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+	}
+
+	.promo-index__mode {
+		padding: $cu-space-xs $cu-space-sm;
+		border-radius: $cu-radius-md;
+		background-color: $cu-bg-control;
+	}
+
+	.promo-index__mode-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-main;
+	}
+
+	/* ============ 族段 ============ */
+	.promo-index__sec {
+		display: flex;
+		flex-direction: column;
+		padding-top: $cu-space-lg;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+	}
+
+	.promo-index__sec--tail {
+		padding-bottom: $cu-space-xl;
+	}
+
+	.promo-index__sec-h {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.promo-index__sec-ico {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 52rpx;
+		height: 52rpx;
+		border-radius: $cu-radius-md;
+	}
+
+	.promo-index__sec-ico--orange {
+		background-color: $cu-color-orange;
+	}
+
+	.promo-index__sec-ico--red {
+		background-color: $cu-color-red;
+	}
+
+	.promo-index__sec-ico--pink {
+		background-color: $cu-color-pink;
+	}
+
+	.promo-index__sec-ico--grey {
+		background-color: $cu-color-grey;
+	}
+
+	.promo-index__sec-t {
+		flex: 1;
+		margin-left: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.promo-index__sec-n {
+		margin-right: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.promo-index__card {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-xs;
+		border-radius: $cu-radius-lg;
+		background-color: $cu-bg-surface;
+	}
+
+	.promo-index__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-top: $cu-space-sm;
+		padding-bottom: $cu-space-sm;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-sm;
+		border-bottom-width: 1rpx;
+		border-bottom-style: solid;
+		border-bottom-color: $cu-border-light;
+	}
+
+	.promo-index__row--last {
+		border-bottom-width: 0;
+	}
+
+	.promo-index__main {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+	}
+
+	.promo-index__cn {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.promo-index__nm {
+		margin-top: 4rpx;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.promo-index__st {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-right: $cu-space-xs;
+	}
+
+	.promo-index__dot {
+		width: 12rpx;
+		height: 12rpx;
+		margin-right: 10rpx;
+		border-radius: $cu-radius-circle;
+		background-color: $cu-text-placeholder;
+	}
+
+	.promo-index__dot--on {
+		background-color: $cu-color-red;
+	}
+
+	.promo-index__st-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.promo-index__st-t--on {
+		color: $cu-color-red;
+	}
+
+	/* ============ 复用对照 ============ */
+	.promo-index__reuse {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-top: $cu-space-sm;
+		padding-bottom: $cu-space-sm;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+		border-bottom-width: 1rpx;
+		border-bottom-style: solid;
+		border-bottom-color: $cu-border-light;
+	}
+
+	.promo-index__reuse--last {
+		border-bottom-width: 0;
+	}
+
+	.promo-index__reuse-src {
+		width: 190rpx;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.promo-index__reuse-dst {
+		flex: 1;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.promo-index__reuse-form {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.promo-index__reuse-form--merge {
+		color: $cu-color-orange;
+	}
+</style>

@@ -1,0 +1,307 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyReturning"><text class="shop-demo__btn-t">退货中（默认）</text></view>
+					<view class="shop-demo__btn" @tap="applyPending"><text class="shop-demo__btn-t">待审核（推导进度）</text></view>
+					<view class="shop-demo__btn" @tap="applyCompleted"><text class="shop-demo__btn-t">已完成（推导进度）</text></view>
+					<view class="shop-demo__btn" @tap="applyRejected"><text class="shop-demo__btn-t">已拒绝（推导进度）</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（3 商品 3 凭证）</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空详情</text></view>
+					<view class="shop-demo__btn" @tap="applyLoading"><text class="shop-demo__btn-t">加载中</text></view>
+					<view class="shop-demo__btn" @tap="applySlots"><text class="shop-demo__btn-t">全部插槽</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">默认取 mockAfterSale()（returning / 退货退款 / 3 条进度 / 2 条商品 / 2 张凭证）；「待审核 / 已完成 / 已拒绝」克隆后改 status 并把 steps 置空，验证由状态推导的进度节点；边界取 mockAfterSaleBoundary()（refunding / 4 条进度 / 3 条商品 / 3 张凭证）；空详情取 mockAfterSaleEmpty()。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">动作按钮同时发 click-action {action, detail} 与具名事件：撤销 → cancel、修改 → modify、联系客服 → contact；单号 / 电话 / 运单号旁的「复制」只发 copy {text, field}，组件不写剪贴板；凭证格子只发 preview {images, index}，组件不做大图预览。协商记录取 detail.steps 倒序，超过 3 条出「查看全部」。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<text class="shop-demo__note">{{ stateNote }}</text>
+				<view :class="themeClass">
+					<cu-shop-after-sale-detail :detail="detail" :steps="steps" :loading="loading"
+						@click-action="onClickAction" @cancel="onCancel" @modify="onModify" @contact="onContact"
+						@copy="onCopy" @preview="onPreview">
+						<template #header>
+							<view v-if="slotsOn" class="shop-demo__slot shop-demo__slot--header">
+								<text class="shop-demo__slot-t">header 插槽：自定义状态区（默认状态大字与类型标签被替换）</text>
+							</view>
+						</template>
+						<template #before-steps>
+							<view v-if="slotsOn" class="shop-demo__slot">
+								<text class="shop-demo__slot-t">before-steps 插槽：进度区上方的宿主提示</text>
+							</view>
+						</template>
+						<template #after-steps>
+							<view v-if="slotsOn" class="shop-demo__slot">
+								<text class="shop-demo__slot-t">after-steps 插槽：进度区下方的宿主内容</text>
+							</view>
+						</template>
+						<template #extra>
+							<view v-if="slotsOn" class="shop-demo__slot">
+								<text class="shop-demo__slot-t">extra 插槽：动作区上方的补充说明</text>
+							</view>
+						</template>
+						<template #footer>
+							<view v-if="slotsOn" class="shop-demo__slot">
+								<text class="shop-demo__slot-t">footer 插槽：整页最底部的宿主内容</text>
+							</view>
+						</template>
+					</cu-shop-after-sale-detail>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R8-2 演示页：after-sale-detail（退货中 / 待审核 / 已完成 / 已拒绝 / 边界 / 空 / 加载 / 五插槽 / 暗黑 / 品牌色）。
+	import CuShopAfterSaleDetail from '@/pages/shop-order/components/cu-shop-after-sale-detail/cu-shop-after-sale-detail.uvue'
+	import { mockAfterSale, mockAfterSaleBoundary, mockAfterSaleEmpty } from '@/common/shop/examples/mock/index.uts'
+
+	const baseDetail = mockAfterSale()
+	const boundaryDetail = mockAfterSaleBoundary()
+	const emptyDetail = mockAfterSaleEmpty()
+
+	function cloneWithStatus(status: string): UTSJSONObject {
+		const copy = JSON.parseObject(JSON.stringify(baseDetail))!
+		copy.set('status', status)
+		const noSteps: Array<any> = []
+		copy.set('steps', noSteps)
+		return copy
+	}
+
+	const pendingDetail = cloneWithStatus('pending')
+	const completedDetail = cloneWithStatus('completed')
+	const rejectedDetail = cloneWithStatus('rejected')
+	const noSteps: Array<any> = []
+
+	const echoText = ref<string>('—')
+	const stateNote = ref<string>('当前档位：退货中（steps 传 detail.steps，3 条节点）')
+	const themeClass = ref<string>('')
+	const detail = ref<UTSJSONObject>(baseDetail)
+	const steps = ref<Array<any>>(baseDetail.getArray('steps')! as Array<any>)
+	const loading = ref<boolean>(false)
+	const slotsOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		detail.value = baseDetail
+		steps.value = baseDetail.getArray('steps')! as Array<any>
+		loading.value = false
+		slotsOn.value = false
+	}
+
+	function applyReturning(): void {
+		resetAll()
+		stateNote.value = '档位：退货中（steps 传 detail.steps，3 条节点）'
+	}
+
+	function applyPending(): void {
+		resetAll()
+		detail.value = pendingDetail
+		steps.value = noSteps
+		stateNote.value = '档位：待审核（steps 空，按 status 推导 1 条节点，可撤销 / 可修改）'
+	}
+
+	function applyCompleted(): void {
+		resetAll()
+		detail.value = completedDetail
+		steps.value = noSteps
+		stateNote.value = '档位：已完成（steps 空，推导 5 条节点，无动作按钮以外的具名动作）'
+	}
+
+	function applyRejected(): void {
+		resetAll()
+		detail.value = rejectedDetail
+		steps.value = noSteps
+		stateNote.value = '档位：已拒绝（steps 空，最后节点为红色圆点，无撤销 / 修改）'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		detail.value = boundaryDetail
+		steps.value = boundaryDetail.getArray('steps')! as Array<any>
+		stateNote.value = '档位：边界（3 条商品 / 3 张凭证 / 4 条进度 / 协商记录 4 条 + 查看全部）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		detail.value = emptyDetail
+		steps.value = noSteps
+		stateNote.value = '档位：空详情（零值；状态显示未知、金额 ¥0.00、无商品与凭证）'
+	}
+
+	function applyLoading(): void {
+		resetAll()
+		loading.value = true
+		stateNote.value = '档位：加载中（骨架屏，插槽不渲染）'
+	}
+
+	function applySlots(): void {
+		resetAll()
+		slotsOn.value = true
+		stateNote.value = '档位：五插槽同时开启（header / before-steps / after-steps / extra / footer）'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		stateNote.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		stateNote.value = '档位：品牌色'
+	}
+
+	function onClickAction(payload: UTSJSONObject): void {
+		echoText.value = 'click-action（action=' + payload.getString('action', '') + '）'
+	}
+
+	function onCancel(): void {
+		echoText.value = 'cancel'
+	}
+
+	function onModify(): void {
+		echoText.value = 'modify'
+	}
+
+	function onContact(): void {
+		echoText.value = 'contact'
+	}
+
+	function onCopy(payload: UTSJSONObject): void {
+		let text = payload.getString('text', '')
+		if (text.length > 16) {
+			text = text.substring(0, 16) + '…'
+		}
+		echoText.value = 'copy（field=' + payload.getString('field', '') + ', text=' + text + '）'
+	}
+
+	function onPreview(payload: UTSJSONObject): void {
+		const images = payload.getArray('images')
+		let count = 0
+		if (images != null) {
+			count = images.length
+		}
+		echoText.value = 'preview（index=' + payload.getNumber('index', 0).toString() + ', n=' + count.toString() + '）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__note {
+		font-size: $cu-font-size-xs;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__slot {
+		display: flex;
+		flex-direction: row;
+		margin: $cu-space-xs $cu-space-sm;
+		padding: $cu-space-xs $cu-space-sm;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__slot--header {
+		margin-top: $cu-space-sm;
+	}
+
+	.shop-demo__slot-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

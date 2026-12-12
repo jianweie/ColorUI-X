@@ -1,0 +1,4436 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ColorUI Shop X Mock API",
+    "version": "0.9.0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8787"
+    },
+    {
+      "url": "http://127.0.0.1:8787"
+    },
+    {
+      "url": "http://127.0.0.1:8787"
+    },
+    {
+      "url": "http://127.0.0.1:8787"
+    },
+    {
+      "url": "http://127.0.0.1:8787"
+    },
+    {
+      "url": "http://127.0.0.1:8787"
+    },
+    {
+      "url": "http://127.0.0.1:8787"
+    },
+    {
+      "url": "http://127.0.0.1:8787"
+    },
+    {
+      "url": "http://127.0.0.1:8787"
+    },
+    {
+      "url": "http://127.0.0.1:8787"
+    },
+    {
+      "url": "http://127.0.0.1:8787"
+    },
+    {
+      "url": "http://127.0.0.1:8787"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "服务健康与规模",
+        "x-meta": true,
+        "responses": {
+          "200": {
+            "description": "健康状态",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/common.schema.json#/$defs/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/entities": {
+      "get": {
+        "operationId": "getEntities",
+        "summary": "实体清单",
+        "x-meta": true,
+        "responses": {
+          "200": {
+            "description": "实体名数组",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/common.schema.json#/$defs/EntityList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scenarios": {
+      "get": {
+        "operationId": "getScenarios",
+        "summary": "场景清单",
+        "x-meta": true,
+        "responses": {
+          "200": {
+            "description": "场景名数组（不锁死 enum）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/common.schema.json#/$defs/ScenarioList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/goods": {
+      "get": {
+        "operationId": "listGoods",
+        "summary": "商品列表",
+        "x-used-by": [
+          "goods-card",
+          "product-feed",
+          "scroll-row",
+          "category"
+        ],
+        "responses": {
+          "200": {
+            "description": "商品列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "page",
+                    "pageSize",
+                    "total",
+                    "hasMore"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "../schema/goods.schema.json"
+                      }
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/goods/{id}": {
+      "get": {
+        "operationId": "getGoods",
+        "summary": "商品详情",
+        "x-used-by": [
+          "sku",
+          "goods-card",
+          "price-block"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "商品",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/goods.schema.json"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "商品不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/coupons": {
+      "get": {
+        "operationId": "listCoupons",
+        "summary": "可领取优惠券列表",
+        "x-used-by": [
+          "coupon"
+        ],
+        "responses": {
+          "200": {
+            "description": "优惠券列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "page",
+                    "pageSize",
+                    "total",
+                    "hasMore"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "../schema/coupon.schema.json"
+                      }
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/quick-enter": {
+      "get": {
+        "operationId": "listQuickEnter",
+        "summary": "快捷入口",
+        "x-used-by": [
+          "quick-enter"
+        ],
+        "responses": {
+          "200": {
+            "description": "快捷入口数组",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/quick-enter.schema.json"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ecards/{id}": {
+      "get": {
+        "operationId": "getEcard",
+        "summary": "电子卡详情",
+        "x-used-by": [
+          "ecard"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "电子卡",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/ecard.schema.json"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "电子卡不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agreements": {
+      "get": {
+        "operationId": "listAgreements",
+        "summary": "场景协议列表",
+        "x-used-by": [
+          "agreement-check"
+        ],
+        "parameters": [
+          {
+            "name": "scene",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "协议数组",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/agreement.schema.json"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoice-titles": {
+      "get": {
+        "operationId": "listInvoiceTitles",
+        "summary": "发票抬头列表",
+        "x-used-by": [
+          "invoice-title-list",
+          "invoice-selector"
+        ],
+        "responses": {
+          "200": {
+            "description": "发票抬头列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "page",
+                    "pageSize",
+                    "total",
+                    "hasMore"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "../schema/invoice-title.schema.json"
+                      }
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "saveInvoiceTitle",
+        "summary": "保存发票抬头",
+        "x-used-by": [
+          "invoice-title-edit"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopInvoiceTitleSave"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "发票抬头",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/invoice-title.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数不合法（INVALID_PARAM）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/receive-invoices": {
+      "get": {
+        "operationId": "listReceiveInvoices",
+        "summary": "收票人列表",
+        "x-used-by": [
+          "receive-invoice-list",
+          "invoice-selector"
+        ],
+        "responses": {
+          "200": {
+            "description": "收票人列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "page",
+                    "pageSize",
+                    "total",
+                    "hasMore"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "../schema/receive-invoice.schema.json"
+                      }
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "saveReceiveInvoice",
+        "summary": "保存收票人",
+        "x-used-by": [
+          "receive-invoice-edit"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopReceiveInvoiceSave"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "收票人",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/receive-invoice.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数不合法（INVALID_PARAM）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoice-options": {
+      "get": {
+        "operationId": "getInvoiceOptions",
+        "summary": "订单开票选项",
+        "x-used-by": [
+          "invoice-selector"
+        ],
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "开票选择",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/common.schema.json#/$defs/ShopInvoiceSelection"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "订单不存在（NOT_FOUND）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{orderId}": {
+      "get": {
+        "operationId": "getInvoice",
+        "summary": "订单发票详情",
+        "x-used-by": [
+          "invoice-detail"
+        ],
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "发票",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/invoice.schema.json"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "发票或订单不存在（NOT_FOUND）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/user": {
+      "get": {
+        "operationId": "getUser",
+        "summary": "账户头部资料",
+        "x-used-by": [
+          "user-header"
+        ],
+        "responses": {
+          "200": {
+            "description": "用户",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/user.schema.json"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录（UNAUTHORIZED）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/member": {
+      "get": {
+        "operationId": "getMember",
+        "summary": "会员卡片",
+        "x-used-by": [
+          "member-card"
+        ],
+        "responses": {
+          "200": {
+            "description": "会员",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/member.schema.json"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录（UNAUTHORIZED）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/points": {
+      "get": {
+        "operationId": "getPoints",
+        "summary": "积分中心余额",
+        "x-used-by": [
+          "points-center"
+        ],
+        "responses": {
+          "200": {
+            "description": "积分",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/points.schema.json"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录（UNAUTHORIZED）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/favorites": {
+      "get": {
+        "operationId": "getFavorites",
+        "summary": "收藏夹列表",
+        "x-used-by": [
+          "favorites"
+        ],
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "goods",
+                "shop"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "收藏夹",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/favorite.schema.json"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录（UNAUTHORIZED）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/history": {
+      "get": {
+        "operationId": "getHistory",
+        "summary": "浏览足迹分组",
+        "x-used-by": [
+          "history"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "足迹",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/history.schema.json"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录（UNAUTHORIZED）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "clearHistory",
+        "summary": "清空浏览足迹",
+        "x-used-by": [
+          "history"
+        ],
+        "responses": {
+          "200": {
+            "description": "清空后的足迹",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/history.schema.json"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/wallet": {
+      "get": {
+        "operationId": "getWallet",
+        "summary": "钱包余额",
+        "x-used-by": [
+          "wallet-card"
+        ],
+        "responses": {
+          "200": {
+            "description": "钱包",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/wallet.schema.json"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录（UNAUTHORIZED）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/favorites/{targetId}": {
+      "put": {
+        "operationId": "toggleFavorite",
+        "summary": "收藏 / 取消收藏",
+        "x-used-by": [
+          "favorites",
+          "detail-action-bar",
+          "goods-card",
+          "shop-card"
+        ],
+        "parameters": [
+          {
+            "name": "targetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopFavoriteToggle"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "收藏夹",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/favorite.schema.json"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "收藏对象不存在（NOT_FOUND）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/goods/{id}/sku": {
+      "get": {
+        "operationId": "getGoodsSku",
+        "summary": "商品 SKU 矩阵",
+        "x-used-by": [
+          "sku"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SKU",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/sku.schema.json"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "商品不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/categories": {
+      "get": {
+        "operationId": "listCategories",
+        "summary": "商品分类树",
+        "x-used-by": [
+          "category"
+        ],
+        "responses": {
+          "200": {
+            "description": "分类数组",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/category.schema.json"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/filters": {
+      "get": {
+        "operationId": "listFilters",
+        "summary": "筛选组",
+        "x-used-by": [
+          "goods-filter"
+        ],
+        "responses": {
+          "200": {
+            "description": "筛选组数组",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/filter.schema.json"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/search/history": {
+      "get": {
+        "operationId": "getSearchHistory",
+        "summary": "搜索历史与热搜",
+        "x-used-by": [
+          "search-history"
+        ],
+        "responses": {
+          "200": {
+            "description": "搜索数据",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/search.schema.json"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/goods/{id}/media": {
+      "get": {
+        "operationId": "listGoodsMedia",
+        "summary": "商品图集与视频",
+        "x-used-by": [
+          "goods-gallery"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "媒体数组",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "../schema/common.schema.json#/$defs/ShopGoodsMedia"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "商品不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/goods/{id}/promotions": {
+      "get": {
+        "operationId": "listGoodsPromotions",
+        "summary": "商品优惠活动",
+        "x-used-by": [
+          "promotion-bar"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "活动数组",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "../schema/common.schema.json#/$defs/ShopPromotion"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "商品不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shops/{id}": {
+      "get": {
+        "operationId": "getShop",
+        "summary": "店铺详情",
+        "x-used-by": [
+          "shop-card"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "店铺",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/shop.schema.json"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "店铺不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/search/suggest": {
+      "get": {
+        "operationId": "listSearchSuggest",
+        "summary": "搜索联想",
+        "x-used-by": [
+          "search-suggest"
+        ],
+        "parameters": [
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "联想数组",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/search-suggest.schema.json"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/goods/sort-options": {
+      "get": {
+        "operationId": "listGoodsSortOptions",
+        "summary": "商品排序选项",
+        "x-used-by": [
+          "sort-bar"
+        ],
+        "responses": {
+          "200": {
+            "description": "排序数组",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "../schema/common.schema.json#/$defs/ShopSortOption"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/comments": {
+      "get": {
+        "operationId": "listComments",
+        "summary": "商品评论列表",
+        "x-used-by": [
+          "comment"
+        ],
+        "parameters": [
+          {
+            "name": "goodsId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "评论列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "page",
+                    "pageSize",
+                    "total",
+                    "hasMore"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "../schema/comment.schema.json"
+                      }
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/goods/{id}/promises": {
+      "get": {
+        "operationId": "listGoodsPromises",
+        "summary": "商品服务保障",
+        "x-used-by": [
+          "service-promise"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "保障数组",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "../schema/common.schema.json#/$defs/ShopServicePromise"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "商品不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/goods/{id}/params": {
+      "get": {
+        "operationId": "listGoodsParams",
+        "summary": "商品参数分组",
+        "x-used-by": [
+          "goods-params"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "参数组数组",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "../schema/common.schema.json#/$defs/ShopParamGroup"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "商品不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reviews/summary": {
+      "get": {
+        "operationId": "getReviewSummary",
+        "summary": "评价汇总",
+        "x-used-by": [
+          "review-summary"
+        ],
+        "parameters": [
+          {
+            "name": "goodsId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "评价汇总",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/common.schema.json#/$defs/ShopReviewSummary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "商品不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reviews": {
+      "get": {
+        "operationId": "listReviews",
+        "summary": "评价列表",
+        "x-used-by": [
+          "review-summary",
+          "review-detail"
+        ],
+        "parameters": [
+          {
+            "name": "goodsId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "评价列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "page",
+                    "pageSize",
+                    "total",
+                    "hasMore"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "../schema/review.schema.json"
+                      }
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createReview",
+        "summary": "提交评价",
+        "x-used-by": [
+          "review-form"
+        ],
+        "responses": {
+          "200": {
+            "description": "新评价",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/review.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数不合法",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "订单行已评价",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/questions": {
+      "get": {
+        "operationId": "listQuestions",
+        "summary": "商品问答列表",
+        "x-used-by": [
+          "qa-panel"
+        ],
+        "parameters": [
+          {
+            "name": "goodsId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "问答列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "page",
+                    "pageSize",
+                    "total",
+                    "hasMore"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "../schema/common.schema.json#/$defs/ShopQaQuestion"
+                      }
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createQuestion",
+        "summary": "提交提问",
+        "x-used-by": [
+          "qa-panel"
+        ],
+        "responses": {
+          "200": {
+            "description": "新问题",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/common.schema.json#/$defs/ShopQaQuestion"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数不合法",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "提问过于频繁",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/goods/{id}/detail-actions": {
+      "get": {
+        "operationId": "getGoodsDetailActions",
+        "summary": "商详底部动作态",
+        "x-used-by": [
+          "detail-action-bar"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "动作态",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/common.schema.json#/$defs/ShopGoodsActions"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "商品不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cart": {
+      "get": {
+        "operationId": "getCart",
+        "summary": "购物车",
+        "x-used-by": [
+          "cart-item",
+          "cart-bar",
+          "cart-bar-button",
+          "cart-bar-icon",
+          "settle-bar",
+          "detail-action-bar"
+        ],
+        "responses": {
+          "200": {
+            "description": "购物车",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/cart.schema.json"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cart/items/{id}": {
+      "put": {
+        "operationId": "updateCartItem",
+        "summary": "修改购物车行",
+        "x-used-by": [
+          "cart-bar-button",
+          "settle-bar",
+          "cart-item"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopCartItemUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "购物车",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/cart.schema.json"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "库存不足（STOCK_NOT_ENOUGH）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteCartItem",
+        "summary": "删除购物车行",
+        "x-used-by": [
+          "cart-bar",
+          "cart-item"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "购物车",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/cart.schema.json"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "购物车行不存在（NOT_FOUND）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/checkout": {
+      "get": {
+        "operationId": "getCheckout",
+        "summary": "结算单",
+        "x-used-by": [
+          "order-goods-preview",
+          "coupon-picker",
+          "points-row",
+          "delivery-tip",
+          "amount-summary"
+        ],
+        "responses": {
+          "200": {
+            "description": "结算单",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/checkout.schema.json"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "库存不足（STOCK_NOT_ENOUGH）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/user-coupons": {
+      "get": {
+        "operationId": "listUserCoupons",
+        "summary": "用户优惠券列表",
+        "x-used-by": [
+          "coupon-picker",
+          "coupon-wallet"
+        ],
+        "responses": {
+          "200": {
+            "description": "用户券列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "page",
+                    "pageSize",
+                    "total",
+                    "hasMore"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "../schema/user-coupon.schema.json"
+                      }
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/user-coupons/{id}/receive": {
+      "post": {
+        "operationId": "receiveUserCoupon",
+        "summary": "领取优惠券",
+        "x-used-by": [
+          "coupon",
+          "coupon-wallet"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "用户券",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/user-coupon.schema.json"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "已领取或状态冲突（CONFLICT）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "领取过于频繁（RATE_LIMITED）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pay/methods": {
+      "get": {
+        "operationId": "listPayMethods",
+        "summary": "可选支付方式",
+        "x-used-by": [
+          "pay-method-picker"
+        ],
+        "parameters": [
+          {
+            "name": "amountFen",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "支付单与支付方式",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/pay.schema.json"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pay": {
+      "post": {
+        "operationId": "createPay",
+        "summary": "发起支付",
+        "x-used-by": [
+          "pay-method-picker",
+          "result-page"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopPayCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "支付单",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/pay.schema.json"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "支付失败（PAYMENT_FAILED）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "订单状态已变化（ORDER_STATUS_CHANGED）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cart/items": {
+      "post": {
+        "operationId": "addCartItem",
+        "summary": "加入购物车",
+        "x-used-by": [
+          "detail-action-bar",
+          "sku",
+          "goods-card"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopCartItemAdd"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "购物车",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/cart.schema.json"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "库存不足或数据冲突（STOCK_NOT_ENOUGH / CONFLICT）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders": {
+      "get": {
+        "operationId": "listOrders",
+        "summary": "订单列表",
+        "x-used-by": [
+          "order-card"
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending-payment",
+                "pending-shipment",
+                "pending-receipt",
+                "completed",
+                "closed",
+                "after-sale"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "订单列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "page",
+                    "pageSize",
+                    "total",
+                    "hasMore"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "../schema/order.schema.json"
+                      }
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createOrder",
+        "summary": "创建订单",
+        "x-used-by": [
+          "settle-bar",
+          "pay-method-picker",
+          "agreement-check",
+          "invoice-selector",
+          "order-goods-preview"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopOrderCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "订单",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/order.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "未同意协议（AGREEMENT_NOT_ACCEPTED）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "库存不足 / 优惠券不可用 / 地址超区（STOCK_NOT_ENOUGH / COUPON_NOT_APPLICABLE / ADDRESS_OUT_OF_RANGE）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{id}": {
+      "get": {
+        "operationId": "getOrder",
+        "summary": "订单详情",
+        "x-used-by": [
+          "order-card",
+          "order-detail-header"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "订单",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/order.schema.json"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "订单不存在（NOT_FOUND）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{id}/cancel": {
+      "post": {
+        "operationId": "cancelOrder",
+        "summary": "取消订单",
+        "x-used-by": [
+          "order-cancel-panel"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopOrderCancel"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "订单",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/order.schema.json"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "订单状态已变化（ORDER_STATUS_CHANGED）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{id}/remark": {
+      "post": {
+        "operationId": "remarkOrder",
+        "summary": "修改订单备注",
+        "x-used-by": [
+          "order-remark"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopOrderRemark"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "订单",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/order.schema.json"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "订单状态已变化（ORDER_STATUS_CHANGED）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{id}/confirm-receipt": {
+      "post": {
+        "operationId": "confirmOrderReceipt",
+        "summary": "确认收货",
+        "x-used-by": [
+          "order-card",
+          "receipt-card"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "订单",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/order.schema.json"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "订单状态已变化（ORDER_STATUS_CHANGED）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{id}/progress": {
+      "get": {
+        "operationId": "getOrderProgress",
+        "summary": "订单进度",
+        "x-used-by": [
+          "order-progress",
+          "order-detail-header"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "订单进度",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopOrderProgress"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "订单不存在（NOT_FOUND）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/addresses": {
+      "get": {
+        "operationId": "listAddresses",
+        "summary": "地址列表",
+        "x-used-by": [
+          "address",
+          "address-list",
+          "receive-invoice-edit",
+          "delivery-range"
+        ],
+        "responses": {
+          "200": {
+            "description": "地址列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "page",
+                    "pageSize",
+                    "total",
+                    "hasMore"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "../schema/address.schema.json"
+                      }
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "saveAddress",
+        "summary": "保存地址",
+        "x-used-by": [
+          "address-edit"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopAddressSave"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "地址",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/address.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数不合法（INVALID_PARAM）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/addresses/recognize": {
+      "post": {
+        "operationId": "recognizeAddress",
+        "summary": "地址智能识别",
+        "x-used-by": [
+          "address-recognize"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopAddressRecognizeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "识别结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/common.schema.json#/$defs/ShopAddressRecognized"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "文本不合法（INVALID_PARAM）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/delivery/options": {
+      "get": {
+        "operationId": "getDeliveryOptions",
+        "summary": "配送方式与可选时段",
+        "x-used-by": [
+          "delivery",
+          "delivery-date",
+          "delivery-datetime",
+          "delivery-datetime-accurate",
+          "delivery-appointment",
+          "pickup-point"
+        ],
+        "responses": {
+          "200": {
+            "description": "配送方案",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/delivery.schema.json"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/delivery/range": {
+      "get": {
+        "operationId": "getDeliveryRange",
+        "summary": "配送范围查询",
+        "x-used-by": [
+          "delivery-range"
+        ],
+        "parameters": [
+          {
+            "name": "addressId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "配送范围",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/delivery-range.schema.json"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "地址超区（ADDRESS_OUT_OF_RANGE）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/logistics/{orderId}": {
+      "get": {
+        "operationId": "getLogistics",
+        "summary": "物流详情",
+        "x-used-by": [
+          "logistics-card",
+          "logistics-timeline",
+          "pickup-point"
+        ],
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "物流详情",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/logistics.schema.json"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "物流单不存在（NOT_FOUND）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/verify-codes/{orderId}": {
+      "get": {
+        "operationId": "getVerifyCode",
+        "summary": "核销码详情",
+        "x-used-by": [
+          "verify-code"
+        ],
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "核销码详情",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/verify-code.schema.json"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "核销码不存在（NOT_FOUND）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/receipts/{orderId}": {
+      "get": {
+        "operationId": "getReceipt",
+        "summary": "收货确认详情",
+        "x-used-by": [
+          "receipt-card"
+        ],
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "收货确认详情",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/receipt.schema.json"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "收货确认单不存在（NOT_FOUND）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{id}/install-appointment": {
+      "get": {
+        "operationId": "getInstallAppointment",
+        "summary": "安装预约详情",
+        "x-used-by": [
+          "install-appointment"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "安装预约详情",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/install-appointment.schema.json"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "安装预约不存在（NOT_FOUND）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "saveInstallAppointment",
+        "summary": "保存安装预约",
+        "x-used-by": [
+          "install-appointment"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopInstallAppointmentSave"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "安装预约详情",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/install-appointment.schema.json"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "时段已约满或预约冲突（INSTALL_SLOT_FULL / CONFLICT）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/after-sales/quote": {
+      "get": {
+        "operationId": "quoteAfterSale",
+        "summary": "售后退款试算",
+        "x-used-by": [
+          "after-sale-apply",
+          "refund-summary"
+        ],
+        "parameters": [
+          {
+            "name": "orderItemId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "退款金额明细",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/common.schema.json#/$defs/ShopAfterSaleAmounts"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "订单行不存在（NOT_FOUND）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/after-sales": {
+      "get": {
+        "operationId": "listAfterSales",
+        "summary": "售后单列表",
+        "x-used-by": [
+          "after-sale-record",
+          "after-sale-entry"
+        ],
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "售后单列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "page",
+                    "pageSize",
+                    "total",
+                    "hasMore"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "../schema/after-sale.schema.json"
+                      }
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createAfterSale",
+        "summary": "提交售后申请",
+        "x-used-by": [
+          "after-sale-apply",
+          "after-sale-type-picker"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopAfterSaleApply"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "售后单",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/after-sale.schema.json"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "已过售后时效或库存不足（AFTER_SALE_EXPIRED / STOCK_NOT_ENOUGH）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/after-sales/{id}": {
+      "get": {
+        "operationId": "getAfterSale",
+        "summary": "售后单详情",
+        "x-used-by": [
+          "after-sale-detail",
+          "after-sale-record"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "售后单",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/after-sale.schema.json"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "售后单不存在（NOT_FOUND）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/after-sales/{id}/cancel": {
+      "post": {
+        "operationId": "cancelAfterSale",
+        "summary": "撤销售后申请",
+        "x-used-by": [
+          "after-sale-detail",
+          "after-sale-entry"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "售后单",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/after-sale.schema.json"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "售后状态已变化（AFTER_SALE_STATUS_CHANGED）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/after-sales/{id}/return-logistics": {
+      "post": {
+        "operationId": "saveReturnLogistics",
+        "summary": "提交退货物流",
+        "x-used-by": [
+          "return-logistics-form"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopReturnLogisticsSave"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "售后单",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/after-sale.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "运单号或承运商不合法（INVALID_PARAM）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "售后状态已变化（AFTER_SALE_STATUS_CHANGED）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/disputes/{id}": {
+      "get": {
+        "operationId": "getDispute",
+        "summary": "售后纠纷详情",
+        "x-used-by": [
+          "after-sale-dispute"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "纠纷详情",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/dispute.schema.json"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "纠纷不存在（NOT_FOUND）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/disputes/{id}/messages": {
+      "post": {
+        "operationId": "sendDisputeMessage",
+        "summary": "发送协商留言",
+        "x-used-by": [
+          "after-sale-dispute"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopDisputeMessageSend"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "新增留言",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/common.schema.json#/$defs/ShopDisputeMessage"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "纠纷已关闭（DISPUTE_CLOSED）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "发送过于频繁（RATE_LIMITED）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/disputes/{id}/escalate": {
+      "post": {
+        "operationId": "escalateDispute",
+        "summary": "申请平台介入",
+        "x-used-by": [
+          "after-sale-dispute"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopDisputeEscalate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "纠纷详情",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/dispute.schema.json"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "纠纷已关闭或已在介入中（DISPUTE_CLOSED / CONFLICT）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/service": {
+      "get": {
+        "operationId": "getService",
+        "summary": "客服信息",
+        "x-used-by": [
+          "service-card",
+          "quick-reply",
+          "chat-window"
+        ],
+        "responses": {
+          "200": {
+            "description": "客服信息",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/service.schema.json"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chat/messages": {
+      "get": {
+        "operationId": "listChatMessages",
+        "summary": "会话消息（游标分页）",
+        "x-used-by": [
+          "chat-window",
+          "chat-bubble"
+        ],
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "游标分页的消息列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "nextCursor",
+                    "hasMore"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "../schema/common.schema.json#/$defs/ShopChatMessage"
+                      }
+                    },
+                    "nextCursor": {
+                      "type": "string",
+                      "maxLength": 128
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "sendChatMessage",
+        "summary": "发送聊天消息",
+        "x-used-by": [
+          "chat-input"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopChatMessageSend"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "新增消息",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/common.schema.json#/$defs/ShopChatMessage"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "发送过于频繁（RATE_LIMITED）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conversations": {
+      "get": {
+        "operationId": "listConversations",
+        "summary": "会话列表",
+        "x-used-by": [
+          "conversation-list"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "会话列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "page",
+                    "pageSize",
+                    "total",
+                    "hasMore"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "../schema/conversation.schema.json"
+                      }
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "pageSize": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录（UNAUTHORIZED）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/messages": {
+      "get": {
+        "operationId": "getMessageCenter",
+        "summary": "消息中心",
+        "x-used-by": [
+          "message-center"
+        ],
+        "responses": {
+          "200": {
+            "description": "消息中心分组",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/message.schema.json"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录（UNAUTHORIZED）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/service/rating": {
+      "post": {
+        "operationId": "rateService",
+        "summary": "提交客服评价",
+        "x-used-by": [
+          "service-rating"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopServiceRatingSave"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "客服评价",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/common.schema.json#/$defs/ShopServiceRating"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "评分或标签不合法（INVALID_PARAM）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "会话已评价（CONFLICT）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/service/messages": {
+      "post": {
+        "operationId": "leaveServiceMessage",
+        "summary": "留言给客服",
+        "x-used-by": [
+          "leave-message"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopServiceMessageSave"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "留言",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../schema/common.schema.json#/$defs/ShopServiceMessage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "内容或手机号不合法（INVALID_PARAM）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "留言过于频繁（RATE_LIMITED）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ErrorEnvelope": {
+        "$ref": "../schema/common.schema.json#/$defs/ErrorEnvelope"
+      },
+      "ShopGoods": {
+        "$ref": "../schema/goods.schema.json"
+      },
+      "ShopCoupon": {
+        "$ref": "../schema/coupon.schema.json"
+      },
+      "ShopQuickEnterItemList": {
+        "$ref": "../schema/quick-enter.schema.json"
+      },
+      "ShopEcard": {
+        "$ref": "../schema/ecard.schema.json"
+      },
+      "ShopAgreementList": {
+        "$ref": "../schema/agreement.schema.json"
+      },
+      "ShopInvoice": {
+        "$ref": "../schema/invoice.schema.json"
+      },
+      "ShopInvoiceTitle": {
+        "$ref": "../schema/invoice-title.schema.json"
+      },
+      "ShopReceiveInvoice": {
+        "$ref": "../schema/receive-invoice.schema.json"
+      },
+      "ShopInvoiceSelection": {
+        "$ref": "../schema/common.schema.json#/$defs/ShopInvoiceSelection",
+        "type": "object",
+        "required": [
+          "type",
+          "content",
+          "titleId",
+          "receiveInvoiceId",
+          "email"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "none",
+              "normal",
+              "special"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "enum": [
+              "detail",
+              "category"
+            ]
+          },
+          "titleId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "receiveInvoiceId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 120
+          }
+        }
+      },
+      "ShopReceiveInvoiceExt": {
+        "$ref": "../schema/common.schema.json#/$defs/ShopReceiveInvoiceExt"
+      },
+      "ShopInvoiceTitleSave": {
+        "type": "object",
+        "required": [
+          "type",
+          "titleType",
+          "title",
+          "taxNo",
+          "content",
+          "email"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "special"
+            ]
+          },
+          "titleType": {
+            "type": "string",
+            "enum": [
+              "personal",
+              "company"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "taxNo": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "content": {
+            "type": "string",
+            "enum": [
+              "detail",
+              "category"
+            ]
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 120
+          }
+        }
+      },
+      "ShopReceiveInvoiceSave": {
+        "type": "object",
+        "required": [
+          "name",
+          "phone",
+          "regionIds",
+          "detail",
+          "extends"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30
+          },
+          "regionIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "extends": {
+            "type": "array",
+            "items": {
+              "$ref": "../schema/common.schema.json#/$defs/ShopReceiveInvoiceExt"
+            }
+          }
+        }
+      },
+      "ShopUser": {
+        "$ref": "../schema/user.schema.json"
+      },
+      "ShopMember": {
+        "$ref": "../schema/member.schema.json"
+      },
+      "ShopPoints": {
+        "$ref": "../schema/points.schema.json"
+      },
+      "ShopWallet": {
+        "$ref": "../schema/wallet.schema.json"
+      },
+      "ShopFavorite": {
+        "$ref": "../schema/favorite.schema.json"
+      },
+      "ShopHistory": {
+        "$ref": "../schema/history.schema.json"
+      },
+      "ShopHistoryGroup": {
+        "$ref": "../schema/common.schema.json#/$defs/ShopHistoryGroup"
+      },
+      "ShopHistoryItem": {
+        "$ref": "../schema/common.schema.json#/$defs/ShopHistoryItem"
+      },
+      "ShopFavoriteItem": {
+        "$ref": "../schema/common.schema.json#/$defs/ShopFavoriteItem"
+      },
+      "ShopFavoriteToggle": {
+        "type": "object",
+        "required": [
+          "type",
+          "favorited"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "goods",
+              "shop"
+            ]
+          },
+          "favorited": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ShopSku": {
+        "$ref": "../schema/sku.schema.json"
+      },
+      "ShopCategoryList": {
+        "$ref": "../schema/category.schema.json"
+      },
+      "ShopFilterGroupList": {
+        "$ref": "../schema/filter.schema.json"
+      },
+      "ShopSearchData": {
+        "$ref": "../schema/search.schema.json"
+      },
+      "ShopSearchSuggestItemList": {
+        "$ref": "../schema/search-suggest.schema.json"
+      },
+      "ShopShopDetail": {
+        "$ref": "../schema/shop.schema.json"
+      },
+      "ShopComment": {
+        "$ref": "../schema/comment.schema.json"
+      },
+      "ShopReview": {
+        "$ref": "../schema/review.schema.json"
+      },
+      "ShopQa": {
+        "$ref": "../schema/qa.schema.json"
+      },
+      "ShopServicePromiseList": {
+        "type": "array",
+        "items": {
+          "$ref": "../schema/common.schema.json#/$defs/ShopServicePromise"
+        }
+      },
+      "ShopParamGroupList": {
+        "type": "array",
+        "items": {
+          "$ref": "../schema/common.schema.json#/$defs/ShopParamGroup"
+        }
+      },
+      "ShopReviewSummary": {
+        "$ref": "../schema/common.schema.json#/$defs/ShopReviewSummary"
+      },
+      "ShopQaQuestion": {
+        "$ref": "../schema/common.schema.json#/$defs/ShopQaQuestion"
+      },
+      "ShopGoodsActions": {
+        "$ref": "../schema/common.schema.json#/$defs/ShopGoodsActions"
+      },
+      "ShopCart": {
+        "$ref": "../schema/cart.schema.json"
+      },
+      "ShopCheckout": {
+        "$ref": "../schema/checkout.schema.json"
+      },
+      "ShopUserCoupon": {
+        "$ref": "../schema/user-coupon.schema.json"
+      },
+      "ShopPay": {
+        "$ref": "../schema/pay.schema.json"
+      },
+      "ShopCartItem": {
+        "$ref": "../schema/common.schema.json#/$defs/ShopCartItem"
+      },
+      "ShopPayMethod": {
+        "$ref": "../schema/common.schema.json#/$defs/ShopPayMethod"
+      },
+      "ShopCartItemUpdate": {
+        "type": "object",
+        "required": [
+          "quantity",
+          "checked"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "quantity": {
+            "type": "number",
+            "minimum": 1,
+            "multipleOf": 1
+          },
+          "checked": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ShopCartItemAdd": {
+        "type": "object",
+        "required": [
+          "goodsId",
+          "skuId",
+          "quantity",
+          "checked"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "goodsId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "skuId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "quantity": {
+            "type": "number",
+            "minimum": 1,
+            "multipleOf": 1
+          },
+          "checked": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ShopPayCreate": {
+        "type": "object",
+        "required": [
+          "orderId",
+          "method",
+          "agreed"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "wechat",
+              "alipay",
+              "balance",
+              "cod"
+            ]
+          },
+          "agreed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ShopOrder": {
+        "$ref": "../schema/order.schema.json"
+      },
+      "ShopOrderProgress": {
+        "$ref": "../schema/common.schema.json#/$defs/ShopOrderProgress"
+      },
+      "ShopOrderCancel": {
+        "type": "object",
+        "required": [
+          "reasonCode",
+          "reasonText"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "reasonCode": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "reasonText": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      },
+      "ShopOrderRemark": {
+        "type": "object",
+        "required": [
+          "remark"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "remark": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "ShopOrderCreate": {
+        "type": "object",
+        "required": [
+          "items",
+          "addressId",
+          "deliveryType",
+          "deliveryDateId",
+          "deliverySlotId",
+          "couponId",
+          "points",
+          "invoice",
+          "remark",
+          "agreementAccepted"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "goodsId",
+                "skuId",
+                "quantity"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "goodsId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "skuId": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "quantity": {
+                  "type": "number",
+                  "minimum": 1,
+                  "multipleOf": 1
+                }
+              }
+            }
+          },
+          "addressId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "deliveryType": {
+            "type": "string",
+            "enum": [
+              "express",
+              "pickup",
+              "local-delivery"
+            ]
+          },
+          "deliveryDateId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "deliverySlotId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "couponId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "points": {
+            "type": "number",
+            "minimum": 0,
+            "multipleOf": 1
+          },
+          "invoice": {
+            "$ref": "#/components/schemas/ShopInvoiceSelection"
+          },
+          "remark": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "agreementAccepted": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ShopAddress": {
+        "$ref": "../schema/address.schema.json"
+      },
+      "ShopDelivery": {
+        "$ref": "../schema/delivery.schema.json"
+      },
+      "ShopDeliveryRange": {
+        "$ref": "../schema/delivery-range.schema.json"
+      },
+      "ShopAddressRecognized": {
+        "$ref": "../schema/common.schema.json#/$defs/ShopAddressRecognized"
+      },
+      "ShopAddressSave": {
+        "type": "object",
+        "required": [
+          "name",
+          "phone",
+          "regionIds",
+          "detail",
+          "isDefault",
+          "tag"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30
+          },
+          "regionIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "tag": {
+            "type": "string",
+            "enum": [
+              "home",
+              "company",
+              "school",
+              "other"
+            ]
+          }
+        }
+      },
+      "ShopAddressRecognizeRequest": {
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      },
+      "ShopLogistics": {
+        "$ref": "../schema/logistics.schema.json"
+      },
+      "ShopVerifyCode": {
+        "$ref": "../schema/verify-code.schema.json"
+      },
+      "ShopReceipt": {
+        "$ref": "../schema/receipt.schema.json"
+      },
+      "ShopInstallAppointment": {
+        "$ref": "../schema/install-appointment.schema.json"
+      },
+      "ShopInstallAppointmentSave": {
+        "type": "object",
+        "required": [
+          "dateId",
+          "slotId",
+          "addressId",
+          "contact",
+          "remark",
+          "appointmentId"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "dateId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "slotId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "addressId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "contact": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "remark": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "appointmentId": {
+            "type": "string",
+            "maxLength": 64
+          }
+        }
+      },
+      "ShopAfterSale": {
+        "$ref": "../schema/after-sale.schema.json"
+      },
+      "ShopDispute": {
+        "$ref": "../schema/dispute.schema.json"
+      },
+      "ShopReturnLogistics": {
+        "$ref": "../schema/return-logistics.schema.json"
+      },
+      "ShopAfterSaleAmounts": {
+        "$ref": "../schema/common.schema.json#/$defs/ShopAfterSaleAmounts"
+      },
+      "ShopDisputeMessage": {
+        "$ref": "../schema/common.schema.json#/$defs/ShopDisputeMessage"
+      },
+      "ShopAfterSaleApply": {
+        "type": "object",
+        "required": [
+          "orderId",
+          "orderItemIds",
+          "type",
+          "reasonCode",
+          "description",
+          "evidenceUrls",
+          "refundFen",
+          "contactPhone"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "orderItemIds": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "refund-only",
+              "return-refund",
+              "exchange",
+              "reship"
+            ]
+          },
+          "reasonCode": {
+            "type": "string",
+            "enum": [
+              "no-reason",
+              "quality",
+              "wrong-item",
+              "missing",
+              "damaged",
+              "not-as-described",
+              "logistics",
+              "other"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "evidenceUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "refundFen": {
+            "type": "number",
+            "minimum": 0,
+            "multipleOf": 1
+          },
+          "contactPhone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30
+          }
+        }
+      },
+      "ShopReturnLogisticsSave": {
+        "type": "object",
+        "required": [
+          "carrierCode",
+          "trackingNo",
+          "shippedAt",
+          "images"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "carrierCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "trackingNo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "shippedAt": {
+            "type": "string"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ShopDisputeMessageSend": {
+        "type": "object",
+        "required": [
+          "text",
+          "images"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ShopDisputeEscalate": {
+        "type": "object",
+        "required": [
+          "reason",
+          "evidenceUrls"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "evidenceUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ShopService": {
+        "$ref": "../schema/service.schema.json"
+      },
+      "ShopChat": {
+        "$ref": "../schema/chat.schema.json"
+      },
+      "ShopMessageCenter": {
+        "$ref": "../schema/message.schema.json"
+      },
+      "ShopConversation": {
+        "$ref": "../schema/conversation.schema.json"
+      },
+      "ShopChatMessage": {
+        "$ref": "../schema/common.schema.json#/$defs/ShopChatMessage"
+      },
+      "ShopServiceRating": {
+        "$ref": "../schema/common.schema.json#/$defs/ShopServiceRating"
+      },
+      "ShopServiceMessage": {
+        "$ref": "../schema/common.schema.json#/$defs/ShopServiceMessage"
+      },
+      "ShopChatMessageSend": {
+        "type": "object",
+        "required": [
+          "sessionId",
+          "type",
+          "content"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "image",
+              "goods",
+              "order",
+              "system"
+            ]
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "ShopServiceRatingSave": {
+        "type": "object",
+        "required": [
+          "sessionId",
+          "score",
+          "tags",
+          "content",
+          "anonymous"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "score": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5,
+            "multipleOf": 1
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "attitude",
+                "speed",
+                "professional",
+                "solve"
+              ]
+            }
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "anonymous": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ShopServiceMessageSave": {
+        "type": "object",
+        "required": [
+          "sessionId",
+          "content",
+          "phone"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30
+          }
+        }
+      }
+    }
+  }
+}

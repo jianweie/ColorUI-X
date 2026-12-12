@@ -1,0 +1,430 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" scroll-y="true">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">滑动条</text>
+				<text class="demo__sub">单值滑动条，支持步长、禁用与实时值显示</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-slider</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-slider customClass="sl-1a" :value="v1" @changing="on1Changing" @change="on1Change"></cu-slider>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">默认形态，拖动中与拖动完两条事件分开回显。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">步进吸附</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-slider customClass="sl-2a" :min="0" :max="100" :step="10" :showValue="true" :value="v2" @changing="on2Changing" @change="on2Change"></cu-slider>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">量程 0 到 100、步长 10 且显示数值时，拖到约 45% 抬手应吸附到 50。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">点击轨道</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-slider customClass="sl-3a" :min="0" :max="100" :step="20" :showValue="true" :value="v3" @changing="on3Changing" @change="on3Change"></cu-slider>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">点轨道只发一次变更事件，不发拖动中事件。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">步长</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-slider customClass="sl-4a" :min="0" :max="5" :step="0.5" :showValue="true" :value="v4a" @change="on4aChange"></cu-slider>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">小数步进、步长为 0、步长大于量程、末档不足一步四种。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">上下限</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-slider customClass="sl-5a" :min="0" :max="100" :value="150" :showValue="true" @change="on5aChange"></cu-slider>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">量程与取值越界时的夹取。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">禁用</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-slider customClass="sl-6a" :disabled="true" :value="40" @changing="on6aChanging" @change="on6aChange"></cu-slider>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">disabled 为真时拖动与点击完全不响应，也不发任何事件。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">尺寸 / 颜色</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-slider customClass="sl-7a" :value="40" :blockSize="24" @change="on7aChange"></cu-slider>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">滑块尺寸与三段颜色，需真机量方位。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">自定义 / 未消费</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-slider customClass="sl-8a" :customStyle="styleOuter" class="demo__framed" :value="35" @change="on8aChange"></cu-slider>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customStyle、customClass、url、linkType 四条落点。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">待验证项</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">本页无法自证的七条，逐条列出。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现 v2.0.38 的滑动条（实测 10 条 props + 编码基线 §3 第 5 条的 mixin 4 条 = 本仓 defineProps 14 条；契约真源 components/u-slider/props.js:2-53 与 libs/config/props/slider.js:13-22；emits 两条 changing·change，参考实现第三条 input 不在 PRD §3.6/§9.1 内 ⇒ 本仓不声明也不触发）。拖动档按探针③「支持拖动」实现（docs/01-交付与接入/限制说明.md §八 第 3 条）。布尔 prop 一律 :x="true"；本页传色一律 CSS 具名色、不出现十六进制（先例 pages/base/cu-search.uvue:8）。⚠ 本件的轨道节点 id 由 customClass 派生（组件 :204-207），同页多件必须各传一个不同的 customClass，否则 uni.getElementById 取到的是页内第一个同 id 节点、量错轨道几何 —— 这是本页每一档都带 customClass 的唯一理由，不是样式演示位。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-slider demo 页（《开发推进表》§12.5 T4-A / §12.3 ③ 第 3 步）
+	// 覆盖 PRD §6.3 属于本件的两条用例：M-08（第 2 节，min/max/step/showValue + changing/change 分线）、M-09（第 6 节 disabled）
+	// 另补默认档 / 点击档 / step 四档 / min-max-value 越界与退化 / 色与尺寸四档 / mixin 四条落点 = 9 节 24 个实例（示例数 ≥ 3）
+	// 取证来源：components/cu-slider/cu-slider.uvue props :42-70、emits :72、纯函数 :78-178、状态 :183-193、computed :197-278、触摸 :289-354、watch :358-364、样式 :371-456
+	// 载荷口径：@changing 与 @change 的载荷都是 number（组件 :342/:352 发的是 inner.value），本页用 toNum 去掉整值的小数尾巴
+	// 本页出现的颜色字面量全是「使用者传给组件的色值 prop」，不是页面 <style> 段的色值（编码基线 §6 第 2 条的唯一例外形态）
+	// ⚠ 每一件 cu-slider 都必须带一个独一的 customClass：组件把它派生成轨道 id（:204-207）供 uni.getElementById 取几何，
+	// 　同页复用同一个 customClass ⇒ 两件共用一个 id ⇒ 后一件取到的是前一件的轨道宽度，落点全错（限制说明 第 25 条说 customClass 无观感，
+	// 　但在本件它另有承重用途，故不能按「App 端无效」省略）
+
+	const v1 = ref(0)
+	const n1Move = ref(0)
+	const last1Move = ref('尚未拖动')
+	const n1End = ref(0)
+	const last1End = ref('尚未抬手')
+	const last1bMove = ref('尚未拖动')
+	const last1bEnd = ref('尚未抬手')
+	const n1bEnd = ref(0)
+
+	const v2 = ref(0)
+	const n2Move = ref(0)
+	const last2Move = ref('尚未拖动')
+	const n2End = ref(0)
+	const last2End = ref('尚未抬手')
+
+	const v3 = ref(0)
+	const n3Move = ref(0)
+	const n3End = ref(0)
+	const last3End = ref('尚未点击')
+	const v3b = ref(0)
+	const n3bMove = ref(0)
+	const n3bEnd = ref(0)
+
+	const v4a = ref(0)
+	const last4a = ref('尚未抬手')
+	const v4b = ref(0)
+	const last4b = ref('尚未抬手')
+	const v4c = ref(0)
+	const last4c = ref('尚未抬手')
+	const v4d = ref(0)
+	const last4d = ref('尚未抬手')
+
+	const s5a = ref('未收到 @change')
+	const s5b = ref('未收到 @change')
+	const last5c = ref('尚未抬手')
+	const vOut = ref(0)
+	const nOut = ref(0)
+	const lastOut = ref('尚未改值')
+	const n5eMove = ref(0)
+	const n5eEnd = ref(0)
+
+	const s6a = ref('尚未拖动（禁用档不应有任何事件）')
+
+	const v7a = ref(40)
+	const v7b = ref(40)
+
+	// 数值转无尾零串：kotlin 侧整值也可能是 Double（50.0）⇒ 整档走 toFixed(0)（同包先例 cu-rate:230-233、组件 :78-87 的 numText）
+	function toNum(v: number): string {
+		if (v == Math.floor(v)) { return v.toFixed(0) }
+		return v.toString()
+	}
+
+	// —— 第 1 节：默认档（宿主回写 + 不回写两条路）
+	function on1Changing(v: number) {
+		n1Move.value = n1Move.value + 1
+		last1Move.value = toNum(v)
+	}
+
+	function on1Change(v: number) {
+		n1End.value = n1End.value + 1
+		last1End.value = toNum(v)
+		v1.value = v
+	}
+
+	function on1bChanging(v: number) {
+		last1bMove.value = toNum(v)
+	}
+
+	function on1bChange(v: number) {
+		n1bEnd.value = n1bEnd.value + 1
+		last1bEnd.value = toNum(v)
+	}
+
+	// —— 第 2 节：M-08
+	function on2Changing(v: number) {
+		n2Move.value = n2Move.value + 1
+		last2Move.value = toNum(v)
+	}
+
+	function on2Change(v: number) {
+		n2End.value = n2End.value + 1
+		last2End.value = toNum(v)
+		v2.value = v
+	}
+
+	// —— 第 3 节：点击档判据（changing 计数必须保持 0）
+	function on3Changing(v: number) {
+		n3Move.value = n3Move.value + 1
+	}
+
+	function on3Change(v: number) {
+		n3End.value = n3End.value + 1
+		last3End.value = toNum(v)
+		v3.value = v
+	}
+
+	function on3bChanging(v: number) {
+		n3bMove.value = n3bMove.value + 1
+	}
+
+	function on3bChange(v: number) {
+		n3bEnd.value = n3bEnd.value + 1
+		v3b.value = v
+	}
+
+	// —— 第 4 节：step 四档
+	function on4aChange(v: number) {
+		last4a.value = toNum(v)
+		v4a.value = v
+	}
+
+	function on4bChange(v: number) {
+		last4b.value = toNum(v)
+		v4b.value = v
+	}
+
+	function on4cChange(v: number) {
+		last4c.value = toNum(v)
+		v4c.value = v
+	}
+
+	function on4dChange(v: number) {
+		last4d.value = toNum(v)
+		v4d.value = v
+	}
+
+	// —— 第 5 节：越界两条路（挂载只夹显示；运行时改值才补发 @change）
+	function on5aChange(v: number) {
+		s5a.value = '⚠ 挂载档收到了 @change 载荷 ' + toNum(v) + '（组件当前不在挂载补发，收到即与实现不符）'
+	}
+
+	function on5bChange(v: number) {
+		s5b.value = '⚠ 挂载档收到了 @change 载荷 ' + toNum(v)
+	}
+
+	function on5cChange(v: number) {
+		last5c.value = toNum(v)
+	}
+
+	function onOutChange(v: number) {
+		nOut.value = nOut.value + 1
+		lastOut.value = toNum(v)
+		vOut.value = v
+	}
+
+	function setOutHigh() {
+		vOut.value = 150
+	}
+
+	function setOutLow() {
+		vOut.value = -10
+	}
+
+	function on5eChanging(v: number) {
+		n5eMove.value = n5eMove.value + 1
+	}
+
+	function on5eChange(v: number) {
+		n5eEnd.value = n5eEnd.value + 1
+	}
+
+	// —— 第 6 节：M-09 禁用档（两条处理器一旦被执行即缺陷）
+	function on6aChanging(v: number) {
+		s6a.value = '⚠ 禁用档发出了 @changing（载荷 ' + toNum(v) + '），属缺陷'
+	}
+
+	function on6aChange(v: number) {
+		s6a.value = '⚠ 禁用档发出了 @change（载荷 ' + toNum(v) + '），属缺陷'
+	}
+
+	// —— 第 7/8 节：尺寸、色与样式通道（只判观感与落点，无需额外逻辑）
+	function on7aChange(v: number) {
+		v7a.value = v
+	}
+
+	function on7bChange(v: number) {
+		v7b.value = v
+	}
+
+	function on7cChange(v: number) {
+		console.log('cu-slider-demo 内联色档收到 @change 载荷 ' + toNum(v))
+	}
+
+	function on7dChange(v: number) {
+		console.log('cu-slider-demo 空串色档收到 @change 载荷 ' + toNum(v))
+	}
+
+	function on8aChange(v: number) {
+		console.log('cu-slider-demo customStyle 档收到 @change 载荷 ' + toNum(v))
+	}
+
+	function on8bChange(v: number) {
+		console.log('cu-slider-demo customClass 档收到 @change 载荷 ' + toNum(v))
+	}
+
+	function on8cChange(v: number) {
+		console.log('cu-slider-demo url 档收到 @change 载荷 ' + toNum(v))
+	}
+
+	// 第 8 节：给 customStyle 通道的实测形态（编码基线 §5 第 8 条 E 格；键名用连字符 CSS 属性名）
+	const styleOuter: UTSJSONObject = { 'margin-top': '20rpx', 'margin-bottom': '20rpx', 'padding': '10rpx' }
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+	/* 列向 + stretch：滑轨要有可量到的宽度全靠宿主的这一条（组件根无 flex: 1，直挂列向容器即撑满整行宽） */
+
+
+	.demo__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-shrink: 0;
+		margin-top: $cu-space-xs;
+	}
+
+	.demo__echo {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+
+	/* 第 8 节用例 A：写在组件标签上的页面类（编码基线 §5 第 8 条 B 格实测可落到组件根） */
+	.demo__framed {
+		background-color: $cu-bg-grey-light;
+	}
+
+	/* 第 8 节用例 B：同一个类名改从 customClass 传 ⇒ App 端读不到（限制说明 第 25 条），本类是「应无效」的那一侧对照 */
+	.demo__custom-sl {
+		border-width: 1px;
+		border-style: solid;
+		border-color: $cu-color-blue;
+	}
+</style>

@@ -1,0 +1,292 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">复选框</text>
+				<text class="demo__sub">勾选单个选项，支持形状与禁用</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-checkbox</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">形状</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-checkbox label="shape 未传 ⇒ 兜底 circle" :checked="true"></cu-checkbox>
+					<view class="cux-sec__gap"></view>
+					<cu-checkbox label="shape=circle 未选中" shape="circle"></cu-checkbox>
+					<view class="cux-sec__gap"></view>
+					<cu-checkbox label="shape=square 未选中" shape="square"></cu-checkbox>
+					<view class="cux-sec__gap"></view>
+					<cu-checkbox label="shape=square 已选中" shape="square" :checked="true"></cu-checkbox>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">shape 两档配选中态；传空串时兜到 circle。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">点击区</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-checkbox label="点图标盒或点文字都能切（@change 回显在下一节）" @change="onEcho"></cu-checkbox>
+					<view class="cux-sec__gap"></view>
+					<cu-checkbox label="labelDisabled=true ⇒ 点文字无效" :labelDisabled="true" @change="onEcho"></cu-checkbox>
+					<view class="cux-sec__gap"></view>
+					<cu-checkbox label="disabled=true ⇒ 两个点击区都无效" :disabled="true" @change="onEcho"></cu-checkbox>
+					<view class="cux-sec__gap"></view>
+					<cu-checkbox label="disabled + checked 同时挂（禁用底色覆写选中底色）" :disabled="true" :checked="true"></cu-checkbox>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">图标盒、文字、labelDisabled、disabled 四种点击范围。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">事件回显</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-checkbox name="cb-3" label="name=cb-3，点一下看载荷" @change="onChange"></cu-checkbox>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">勾选与取消都回显 change 载荷。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">外部改值</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-checkbox :label="'受控项：当前 checked = ' + ctrlText" :checked="ctrl"></cu-checkbox>
+					<view class="cux-sec__gap"></view>
+					<cu-button text="父级把 checked 取反" type="primary" @click="toggleCtrl"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">父级改写 checked，子件经 watch 跟随。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">尺寸</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-checkbox label="默认档：盒 42rpx / 勾 24rpx / 文字 30rpx" :checked="true"></cu-checkbox>
+					<view class="cux-sec__gap"></view>
+					<cu-checkbox label="size=60rpx" :size="'60rpx'" :checked="true"></cu-checkbox>
+					<view class="cux-sec__gap"></view>
+					<cu-checkbox label="iconSize=32rpx" :iconSize="'32rpx'" :checked="true"></cu-checkbox>
+					<view class="cux-sec__gap"></view>
+					<cu-checkbox label="labelSize=20rpx" :labelSize="'20rpx'"></cu-checkbox>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">size、iconSize、labelSize 三个尺寸都必须是带单位的长度串。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">颜色</text>
+					<text class="cux-sec__n">5 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-checkbox label="activeColor 传红（选中底与描边同色）" :checked="true" activeColor="#e54d42"></cu-checkbox>
+					<view class="cux-sec__gap"></view>
+					<cu-checkbox label="inactiveColor 传橙（未选中描边）" inactiveColor="#f37b1d"></cu-checkbox>
+					<view class="cux-sec__gap"></view>
+					<cu-checkbox label="labelColor 传青" labelColor="#13c2c2"></cu-checkbox>
+					<view class="cux-sec__gap"></view>
+					<cu-checkbox label="iconColor 传色也无效（cu-icon 的 color 无入口，附 D 第 4 条）" :checked="true" iconColor="#e54d42"></cu-checkbox>
+					<view class="cux-sec__gap"></view>
+					<cu-checkbox label="空串 ⇒ 落类里的 token 档（选中 = 品牌蓝）" :checked="true" activeColor=""></cu-checkbox>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">activeColor、inactiveColor、labelColor 三档；iconColor 声明但未消费。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">图标插槽</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-checkbox label="默认插槽内容：内置 cuIcon-check" :checked="true"></cu-checkbox>
+					<view class="cux-sec__gap"></view>
+					<cu-checkbox label="具名 icon 插槽替换成星形图标" :checked="true">
+						<template #icon>
+							<cu-icon name="cuIcon-favorfill" :size="'32rpx'"></cu-icon>
+						</template>
+					</cu-checkbox>
+					<view class="cux-sec__gap"></view>
+					<cu-checkbox label="未选中时插槽也渲染（参考实现 v-if 只在兜底分支，:13-21）">
+						<template #icon>
+							<cu-icon name="cuIcon-roundcheckfill"></cu-icon>
+						</template>
+					</cu-checkbox>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">自定义插槽覆盖内置对勾。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">边界</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-checkbox></cu-checkbox>
+					<view class="cux-sec__gap"></view>
+					<cu-checkbox label=""></cu-checkbox>
+					<view class="cux-sec__gap"></view>
+					<cu-checkbox label="这是一段很长的复选框文案用来观察文字在窄容器里的换行与挤压表现表现表现表现"></cu-checkbox>
+					<view class="cux-sec__gap"></view>
+					<cu-checkbox name="cb-8" label="同一批里两个 name 相同的项" :checked="true"></cu-checkbox>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">label 空串、label 超长、name 空串三种。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">自定义样式</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-checkbox label="customStyle 给外边距" :custom-style="styleDemo"></cu-checkbox>
+					<view class="cux-sec__gap"></view>
+					<cu-checkbox label="customClass 追加到根类末位" custom-class="demo__custom-check"></cu-checkbox>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customStyle 与 customClass 分别拼在内联串与类名末位。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+					<text class="demo__section__title cux-sec__t">未消费项</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">已声明但未接线的 prop 清单。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">11</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的复选框：shape 两档（空串兜到 circle）、checked 为布尔、disabled 与 labelDisabled 为布尔、activeColor 与 labelColor 为任意 CSS 色值；change 携带 checked。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-checkbox demo（波次 2 C2 批）—— 覆盖 17 条 props 的取值档位与 @change
+	// 取证来源：components/cu-checkbox/cu-checkbox.uvue 模板 :1-10、props :28-62、computed 与函数 :64-152
+	// 说明：本页出现的 hex 都是「使用者传给组件的颜色 prop」，不是组件 `<style>` 段的色值（编码基线 §6.2 例外形态）
+	const echo = ref('尚未收到事件')
+	const ctrl = ref(false)
+
+	// 布尔值拼进文案要显式转串：UTS 的 String 拼接门（本行告警由编辑器 lint 给出，全仓无 String(x) 先例）⇒ 用三元取串
+	const ctrlText = computed((): string => (ctrl.value ? 'true' : 'false'))
+
+	function onEcho() {
+		echo.value = '点击已生效（本组件的 change 只带布尔值，不带 name）'
+	}
+
+	function onChange(v: boolean) {
+		echo.value = '@change 载荷 =「' + (v ? 'true' : 'false') + '」'
+	}
+
+	// 必须先定义后调用（uts 无函数提升）
+	function toggleCtrl() {
+		ctrl.value = !ctrl.value
+	}
+
+	const styleDemo: UTSJSONObject = { 'margin-top': '20rpx', 'margin-bottom': '20rpx' }
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.demo__echo {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+
+	/* customClass 用例：给根追加一圈品牌蓝描边（基类先写、使用者类后挂，同特异性靠源码顺序覆写） */
+	.demo__custom-check {
+		border-width: 1px;
+		border-style: solid;
+		border-color: $cu-color-blue;
+	}
+</style>

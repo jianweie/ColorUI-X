@@ -1,0 +1,81 @@
+{
+	"success": {
+		"code": 0,
+		"message": "ok",
+		"requestId": "req_001",
+		"prizeId": "p_coupon",
+		"prizeIndex": 2,
+		"prize": {
+			"id": "p_coupon",
+			"name": "满 200 减 50 券",
+			"image": "",
+			"color": "#fbbd08"
+		},
+		"remainingChances": 2
+	},
+	"failures": [
+		{
+			"code": 1001,
+			"message": "活动未开始",
+			"requestId": "req_002",
+			"prizeId": "",
+			"prizeIndex": -1,
+			"prize": null,
+			"remainingChances": 3
+		},
+		{
+			"code": 1002,
+			"message": "活动已结束",
+			"requestId": "req_003",
+			"prizeId": "",
+			"prizeIndex": -1,
+			"prize": null,
+			"remainingChances": 3
+		},
+		{
+			"code": 1003,
+			"message": "次数已用完",
+			"requestId": "req_004",
+			"prizeId": "",
+			"prizeIndex": -1,
+			"prize": null,
+			"remainingChances": 0
+		},
+		{
+			"code": 1004,
+			"message": "奖品已抽完",
+			"requestId": "req_005",
+			"prizeId": "",
+			"prizeIndex": -1,
+			"prize": null,
+			"remainingChances": 3
+		},
+		{
+			"code": 1005,
+			"message": "风控拦截",
+			"requestId": "req_006",
+			"prizeId": "",
+			"prizeIndex": -1,
+			"prize": null,
+			"remainingChances": 3
+		},
+		{
+			"code": 1006,
+			"message": "幂等键冲突",
+			"requestId": "req_007",
+			"prizeId": "",
+			"prizeIndex": -1,
+			"prize": null,
+			"remainingChances": 2
+		},
+		{
+			"code": 5000,
+			"message": "服务端错误",
+			"requestId": "req_008",
+			"prizeId": "",
+			"prizeIndex": -1,
+			"prize": null,
+			"remainingChances": 3
+		}
+	]
+}

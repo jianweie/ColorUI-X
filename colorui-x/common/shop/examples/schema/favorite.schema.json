@@ -1,0 +1,23 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/favorite.schema.json",
+	"title": "ShopFavorite",
+	"type": "object",
+	"required": [
+		"id",
+		"type",
+		"items",
+		"total",
+		"isEditing",
+		"invalidCount"
+	],
+	"additionalProperties": false,
+	"properties": {
+		"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+		"type": { "type": "string", "enum": ["goods", "shop"] },
+		"items": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/ShopFavoriteItem" } },
+		"total": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"isEditing": { "type": "boolean" },
+		"invalidCount": { "type": "number", "minimum": 0, "multipleOf": 1 }
+	}
+}

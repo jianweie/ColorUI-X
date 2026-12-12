@@ -1,0 +1,204 @@
+<template>
+	<scroll-view :class="'dbg ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="dbg__head">
+			<text class="dbg__title">ColorUI-X 调试台</text>
+			<text class="dbg__sub">组件目录是启动页（pages/base/index）；本页保留事件自检用例、波次 1 调试页与取证探针页入口，波次 2 的整包入口照原样留在下方供取证复跑。</text>
+		</view>
+
+		<cu-cell-group title="返回">
+			<cu-cell title="组件目录（91 件）" label="启动页 pages/base/index" :isLink="true" url="/pages/base/index"></cu-cell>
+		</cu-cell-group>
+
+		<cu-cell-group title="波次 1 调试页（取证资产，标准 demo 页见组件目录）">
+			<cu-cell title="cu-button" value="按钮 · 5 type × 4 size × 2 shape" :isLink="true" url="/pages/debug/button"></cu-cell>
+			<cu-cell title="cu-tag" value="标签 · 5 type × plain/plainFill × 3 size" :isLink="true" url="/pages/debug/tag"></cu-cell>
+			<cu-cell title="cu-icon" value="图标 · 字形与尺寸" :isLink="true" url="/pages/debug/icon"></cu-cell>
+			<cu-cell title="cu-cell / cu-cell-group" value="单元格 · 14 条 prop 全对照" :isLink="true" url="/pages/debug/cell"></cu-cell>
+		</cu-cell-group>
+
+		<cu-cell-group title="工具类层">
+			<cu-cell title="base.css / layout.css / color.scss" value="类名矩阵" :isLink="true" url="/pages/debug/style"></cu-cell>
+		</cu-cell-group>
+
+		<cu-cell-group title="测试基建（正式包保留，用户 2026-11-04 裁定）">
+			<cu-cell title="全量页面巡检" value="逐页跳转自检" :isLink="true" url="/pages/debug/tour"></cu-cell>
+		</cu-cell-group>
+
+		<cu-cell-group title="示例工程（波次 3 T3-4）">
+			<cu-cell title="设备巡检工单详情" value="真实业务场景拼装页" :isLink="true" url="/pages/sample/order-detail"></cu-cell>
+		</cu-cell-group>
+
+		<cu-cell-group title="事件与跳转自检">
+			<cu-cell title="触发 @click" value="点我" :clickable="true" name="evt-1" @click="onCell"></cu-cell>
+			<view class="dbg__echo">
+				<text class="dbg__echo-text">{{ echo }}</text>
+			</view>
+			<cu-cell title="disabled 条目（点它不应有任何反应，也不 emit）" :disabled="true"></cu-cell>
+			<cu-cell title="返回上一页" :clickable="true" @click="onBack"></cu-cell>
+		</cu-cell-group>
+
+<!-- ==== 波次 2 全量 demo 入口（由 docs/04-测试与验收/实测记录/_wave2_home_rows.mjs 依 pages.json + 登记册生成，勿手改） ==== -->
+		<cu-cell-group title="波次 2 · A 包（11 个）">
+			<cu-cell title="cu-image" value="T2-A1" :isLink="true" url="/pages/base/cu-image"></cu-cell>
+			<cu-cell title="cu-text" value="T2-A2" :isLink="true" url="/pages/base/cu-text"></cu-cell>
+			<cu-cell title="cu-link" value="T2-A3" :isLink="true" url="/pages/base/cu-link"></cu-cell>
+			<cu-cell title="cu-badge" value="T2-A4" :isLink="true" url="/pages/base/cu-badge"></cu-cell>
+			<cu-cell title="cu-avatar" value="T2-A5" :isLink="true" url="/pages/base/cu-avatar"></cu-cell>
+			<cu-cell title="cu-avatar-group" value="T2-A6" :isLink="true" url="/pages/base/cu-avatar-group"></cu-cell>
+			<cu-cell title="cu-gap" value="T2-A7" :isLink="true" url="/pages/base/cu-gap"></cu-cell>
+			<cu-cell title="cu-line" value="T2-A8" :isLink="true" url="/pages/base/cu-line"></cu-cell>
+			<cu-cell title="cu-divider" value="T2-A9" :isLink="true" url="/pages/base/cu-divider"></cu-cell>
+			<cu-cell title="cu-transition" value="T2-A10" :isLink="true" url="/pages/base/cu-transition"></cu-cell>
+			<cu-cell title="cu-loading-icon" value="T2-A11" :isLink="true" url="/pages/base/cu-loading-icon"></cu-cell>
+		</cu-cell-group>
+
+		<cu-cell-group title="波次 2 · B 包（12 个）">
+			<cu-cell title="cu-popup" value="T2-B1" :isLink="true" url="/pages/base/cu-popup"></cu-cell>
+			<cu-cell title="cu-overlay" value="T2-B2" :isLink="true" url="/pages/base/cu-overlay"></cu-cell>
+			<cu-cell title="cu-modal" value="T2-B3" :isLink="true" url="/pages/base/cu-modal"></cu-cell>
+			<cu-cell title="cu-toast" value="T2-B4" :isLink="true" url="/pages/base/cu-toast"></cu-cell>
+			<cu-cell title="cu-alert" value="T2-B5" :isLink="true" url="/pages/base/cu-alert"></cu-cell>
+			<cu-cell title="cu-notify" value="T2-B6" :isLink="true" url="/pages/base/cu-notify"></cu-cell>
+			<cu-cell title="cu-action-sheet" value="T2-B7" :isLink="true" url="/pages/base/cu-action-sheet"></cu-cell>
+			<cu-cell title="cu-tooltip" value="T2-B8" :isLink="true" url="/pages/base/cu-tooltip"></cu-cell>
+			<cu-cell title="cu-swipe-action" value="T2-B9" :isLink="true" url="/pages/base/cu-swipe-action"></cu-cell>
+			<cu-cell title="cu-swipe-action-item" value="T2-B10" :isLink="true" url="/pages/base/cu-swipe-action-item"></cu-cell>
+			<cu-cell title="cu-loading-page" value="T2-B11" :isLink="true" url="/pages/base/cu-loading-page"></cu-cell>
+			<cu-cell title="cu-no-network" value="T2-B12" :isLink="true" url="/pages/base/cu-no-network"></cu-cell>
+		</cu-cell-group>
+
+		<cu-cell-group title="波次 2 · C 包（10 个）">
+			<cu-cell title="cu-form" value="T2-C1" :isLink="true" url="/pages/base/cu-form"></cu-cell>
+			<cu-cell title="cu-form-item" value="T2-C2" :isLink="true" url="/pages/base/cu-form-item"></cu-cell>
+			<cu-cell title="cu-input" value="T2-C3" :isLink="true" url="/pages/base/cu-input"></cu-cell>
+			<cu-cell title="cu-textarea" value="T2-C4" :isLink="true" url="/pages/base/cu-textarea"></cu-cell>
+			<cu-cell title="cu-checkbox" value="T2-C5" :isLink="true" url="/pages/base/cu-checkbox"></cu-cell>
+			<cu-cell title="cu-checkbox-group" value="T2-C6" :isLink="true" url="/pages/base/cu-checkbox-group"></cu-cell>
+			<cu-cell title="cu-radio" value="T2-C7" :isLink="true" url="/pages/base/cu-radio"></cu-cell>
+			<cu-cell title="cu-radio-group" value="T2-C8" :isLink="true" url="/pages/base/cu-radio-group"></cu-cell>
+			<cu-cell title="cu-switch" value="T2-C9" :isLink="true" url="/pages/base/cu-switch"></cu-cell>
+			<cu-cell title="cu-code-input" value="T2-C10" :isLink="true" url="/pages/base/cu-code-input"></cu-cell>
+		</cu-cell-group>
+
+		<cu-cell-group title="波次 2 · D 包（11 个）">
+			<cu-cell title="cu-navbar" value="T2-D1" :isLink="true" url="/pages/base/cu-navbar"></cu-cell>
+			<cu-cell title="cu-tabbar" value="T2-D2" :isLink="true" url="/pages/base/cu-tabbar"></cu-cell>
+			<cu-cell title="cu-tabbar-item" value="T2-D3" :isLink="true" url="/pages/base/cu-tabbar-item"></cu-cell>
+			<cu-cell title="cu-tabs" value="T2-D4" :isLink="true" url="/pages/base/cu-tabs"></cu-cell>
+			<cu-cell title="cu-tabs-item" value="T2-D5" :isLink="true" url="/pages/base/cu-tabs-item"></cu-cell>
+			<cu-cell title="cu-subsection" value="T2-D6" :isLink="true" url="/pages/base/cu-subsection"></cu-cell>
+			<cu-cell title="cu-index-list" value="T2-D7" :isLink="true" url="/pages/base/cu-index-list"></cu-cell>
+			<cu-cell title="cu-index-item" value="T2-D8" :isLink="true" url="/pages/base/cu-index-item"></cu-cell>
+			<cu-cell title="cu-index-anchor" value="T2-D9" :isLink="true" url="/pages/base/cu-index-anchor"></cu-cell>
+			<cu-cell title="cu-back-top" value="T2-D10" :isLink="true" url="/pages/base/cu-back-top"></cu-cell>
+			<cu-cell title="cu-sticky" value="T2-D11" :isLink="true" url="/pages/base/cu-sticky"></cu-cell>
+		</cu-cell-group>
+
+		<cu-cell-group title="波次 2 · E 包（21 个）">
+			<cu-cell title="cu-list" value="T2-E1" :isLink="true" url="/pages/base/cu-list"></cu-cell>
+			<cu-cell title="cu-list-item" value="T2-E2" :isLink="true" url="/pages/base/cu-list-item"></cu-cell>
+			<cu-cell title="cu-scroll-list" value="T2-E3" :isLink="true" url="/pages/base/cu-scroll-list"></cu-cell>
+			<cu-cell title="cu-collapse" value="T2-E4" :isLink="true" url="/pages/base/cu-collapse"></cu-cell>
+			<cu-cell title="cu-collapse-item" value="T2-E5" :isLink="true" url="/pages/base/cu-collapse-item"></cu-cell>
+			<cu-cell title="cu-grid" value="T2-E6" :isLink="true" url="/pages/base/cu-grid"></cu-cell>
+			<cu-cell title="cu-grid-item" value="T2-E7" :isLink="true" url="/pages/base/cu-grid-item"></cu-cell>
+			<cu-cell title="cu-steps" value="T2-E8" :isLink="true" url="/pages/base/cu-steps"></cu-cell>
+			<cu-cell title="cu-steps-item" value="T2-E9" :isLink="true" url="/pages/base/cu-steps-item"></cu-cell>
+			<cu-cell title="cu-notice-bar" value="T2-E10" :isLink="true" url="/pages/base/cu-notice-bar"></cu-cell>
+			<cu-cell title="cu-row-notice" value="T2-E11" :isLink="true" url="/pages/base/cu-row-notice"></cu-cell>
+			<cu-cell title="cu-column-notice" value="T2-E12" :isLink="true" url="/pages/base/cu-column-notice"></cu-cell>
+			<cu-cell title="cu-count-down" value="T2-E13" :isLink="true" url="/pages/base/cu-count-down"></cu-cell>
+			<cu-cell title="cu-count-to" value="T2-E14" :isLink="true" url="/pages/base/cu-count-to"></cu-cell>
+			<cu-cell title="cu-skeleton" value="T2-E15" :isLink="true" url="/pages/base/cu-skeleton"></cu-cell>
+			<cu-cell title="cu-empty" value="T2-E16" :isLink="true" url="/pages/base/cu-empty"></cu-cell>
+			<cu-cell title="cu-read-more" value="T2-E17" :isLink="true" url="/pages/base/cu-read-more"></cu-cell>
+			<cu-cell title="cu-album" value="T2-E18" :isLink="true" url="/pages/base/cu-album"></cu-cell>
+			<cu-cell title="cu-swiper" value="T2-E19" :isLink="true" url="/pages/base/cu-swiper"></cu-cell>
+			<cu-cell title="cu-swiper-indicator" value="T2-E20" :isLink="true" url="/pages/base/cu-swiper-indicator"></cu-cell>
+			<cu-cell title="cu-parse" value="T2-E21" :isLink="true" url="/pages/base/cu-parse"></cu-cell>
+		</cu-cell-group>
+
+		<cu-cell-group title="波次 2 · F 包（7 个）">
+			<cu-cell title="cu-capsule" value="T2-F1" :isLink="true" url="/pages/base/cu-capsule"></cu-cell>
+			<cu-cell title="cu-card" value="T2-F2" :isLink="true" url="/pages/base/cu-card"></cu-cell>
+			<cu-cell title="cu-progress" value="T2-F3" :isLink="true" url="/pages/base/cu-progress"></cu-cell>
+			<cu-cell title="cu-timeline" value="T2-F4" :isLink="true" url="/pages/base/cu-timeline"></cu-cell>
+			<cu-cell title="cu-timeline-item" value="T2-F5" :isLink="true" url="/pages/base/cu-timeline-item"></cu-cell>
+			<cu-cell title="cu-chat" value="T2-F6" :isLink="true" url="/pages/base/cu-chat"></cu-cell>
+			<cu-cell title="cu-custom" value="T2-F7" :isLink="true" url="/pages/base/cu-custom"></cu-cell>
+		</cu-cell-group>
+<!-- ==== 波次 2 demo 入口结束 ==== -->
+		<cu-cell-group title="取证页（探针目录 + 常用直达）">
+			<cu-cell title="真机探针目录" value="55 个取证页" :isLink="true" url="/pages/probe/index"></cu-cell>
+			<cu-cell title="CSS 支持矩阵探针" value="13 条 ERROR 有意保留" :isLink="true" url="/pages/probe/css-probe"></cu-cell>
+			<cu-cell title="布尔 prop 传法探针" :isLink="true" url="/pages/probe/bool-prop"></cu-cell>
+			<cu-cell title="px 与 currentColor 探针" :isLink="true" url="/pages/probe/px-color"></cu-cell>
+			<cu-cell title="flex-shrink 初值探针" :isLink="true" url="/pages/probe/flex-shrink"></cu-cell>
+			<cu-cell title=".stop 修饰符探针" :isLink="true" url="/pages/probe/stop-modifier"></cu-cell>
+			<cu-cell title="hover-class 探针" :isLink="true" url="/pages/probe/hover-class"></cu-cell>
+			<cu-cell title="组件编译闸" :isLink="true" url="/pages/integrate/all"></cu-cell>
+			<cu-cell title="组件目录（91 件）" :isLink="true" url="/pages/base/index"></cu-cell>
+			<cu-cell title="README 示例" :isLink="true" url="/pages/readme-example/step1"></cu-cell>
+		</cu-cell-group>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	const echo = ref('@click 未触发')
+
+	// 载荷照 cu-cell 的实现：单参数 UTSJSONObject，唯一键 name（u-cell.vue:87-89）
+	function onCell(e: UTSJSONObject) {
+		echo.value = '收到 @click，payload.name = ' + e.getString('name')
+	}
+
+	function onBack() {
+		uni.navigateBack()
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.dbg {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+	.dbg__head {
+		display: flex;
+		flex-direction: column;
+		padding: 30rpx 24rpx 20rpx 24rpx;
+	}
+
+	.dbg__title {
+		font-size: $cu-font-size-xl;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.dbg__sub {
+		margin-top: 10rpx;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.dbg__echo {
+		display: flex;
+		padding: 20rpx 24rpx;
+		background-color: $cu-bg-surface;
+	}
+
+	.dbg__echo-text {
+		font-size: $cu-font-size-base;
+		color: $cu-color-blue;
+	}
+</style>

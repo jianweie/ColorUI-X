@@ -1,0 +1,275 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（四组齐全）</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空数据</text></view>
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（99+ / 超长摘要）</text></view>
+					<view class="shop-demo__btn" @tap="applyError"><text class="shop-demo__btn-t">错误（未知 type）</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyLoading"><text class="shop-demo__btn-t">加载中</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+					<view class="shop-demo__btn" @tap="applySlots"><text class="shop-demo__btn-t">header + empty 插槽</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyNoUnread"><text class="shop-demo__btn-t">未读总数 0</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">默认取 mockMessageGroups()；空档为空数组（四组仍占位显示「暂无消息」）；边界档把交易组未读改为 120 并加长摘要；错误档只给一条 type=unknown 的分组（四组全部落到占位）。本件只读 props，不请求接口。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">点分组图标 / 标题发 click-group { group }（占位组不响应）；点最新一条发 click-message { message }（取分组 items[0]）；点「全部已读」先弹 cu-modal 二次确认，确认后发 read-all；unreadTotal 为 0 时按钮隐藏。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-message-center :groups="groups" :unreadTotal="unreadTotal" :loading="loading"
+						@click-group="onClickGroup" @click-message="onClickMessage" @read-all="onReadAll">
+						<template #header>
+							<view v-if="slotsOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">header 插槽：消息中心 · 四组固定顺序</text>
+							</view>
+						</template>
+						<template #empty>
+							<view v-if="slotsOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">empty 插槽：该分组暂无消息</text>
+							</view>
+						</template>
+					</cu-shop-message-center>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R9-1 演示页：message-center（默认 / 空 / 边界 / 错误 / 加载 / 暗黑 / 品牌色 / 两个插槽 / 未读总数 0）。
+	import CuShopMessageCenter from '@/pages/shop-order/components/cu-shop-message-center/cu-shop-message-center.uvue'
+	import { mockMessageGroups, mockMessageItems } from '@/common/shop/examples/mock/nested.uts'
+
+	const baseGroups: Array<any> = mockMessageGroups()
+	const emptyGroups: Array<any> = []
+
+	const boundaryItems: Array<any> = mockMessageItems()
+	const boundaryGroups: Array<any> = []
+	for (let i = 0; i < baseGroups.length; i++) {
+		const raw = baseGroups[i]
+		if (raw == null) {
+			continue
+		}
+		const group = raw as UTSJSONObject
+		if (group.getString('type', '') == 'trade') {
+			const copy: UTSJSONObject = {
+				type: 'trade',
+				title: '交易消息',
+				iconUrl: group.getString('iconUrl', ''),
+				unread: 120,
+				latestText: '您的订单已发货，承运商顺丰速运，运单号 SF1234567890123，预计明天 18:00 前送达，请保持电话畅通',
+				latestAt: '2026-10-30T09:00:00+08:00',
+				items: boundaryItems
+			}
+			boundaryGroups.push(copy)
+		} else {
+			boundaryGroups.push(group)
+		}
+	}
+
+	const errorGroup: UTSJSONObject = {
+		type: 'unknown',
+		title: '未知分组',
+		iconUrl: '',
+		unread: 3,
+		latestText: '这条分组类型不在四个固定分组内',
+		latestAt: '2026-10-30T09:00:00+08:00',
+		items: [] as Array<any>
+	}
+	const errorGroups: Array<any> = [errorGroup]
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const groups = ref<Array<any>>(baseGroups)
+	const unreadTotal = ref<number>(2)
+	const loading = ref<boolean>(false)
+	const slotsOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		groups.value = baseGroups
+		unreadTotal.value = 2
+		loading.value = false
+		slotsOn.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认（四组齐全，未读 2）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		groups.value = emptyGroups
+		unreadTotal.value = 0
+		echoText.value = '档位：空数据（四组占位「暂无消息」，全部已读按钮隐藏）'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		groups.value = boundaryGroups
+		unreadTotal.value = 121
+		echoText.value = '档位：边界（交易组未读 120 → 99+，超长摘要）'
+	}
+
+	function applyError(): void {
+		resetAll()
+		groups.value = errorGroups
+		unreadTotal.value = 3
+		echoText.value = '档位：错误（未知 type，四组全部占位；未读总数仍为 3）'
+	}
+
+	function applyLoading(): void {
+		resetAll()
+		loading.value = true
+		echoText.value = '档位：加载中'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function applySlots(): void {
+		resetAll()
+		slotsOn.value = true
+		echoText.value = '档位：header + empty 插槽'
+	}
+
+	function applyNoUnread(): void {
+		resetAll()
+		unreadTotal.value = 0
+		echoText.value = '档位：unreadTotal=0（全部已读按钮隐藏）'
+	}
+
+	function onClickGroup(payload: UTSJSONObject): void {
+		const group = payload.getJSON('group')
+		if (group == null) {
+			return
+		}
+		echoText.value = 'click-group（' + group.getString('title', '') + '）'
+	}
+
+	function onClickMessage(payload: UTSJSONObject): void {
+		const message = payload.getJSON('message')
+		if (message == null) {
+			return
+		}
+		echoText.value = 'click-message（' + message.getString('title', '') + '）'
+	}
+
+	function onReadAll(): void {
+		echoText.value = 'read-all（宿主把 unreadTotal 置 0 并刷新分组）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-xs $cu-space-sm;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

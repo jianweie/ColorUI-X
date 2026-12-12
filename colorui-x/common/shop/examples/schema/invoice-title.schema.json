@@ -1,0 +1,35 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/invoice-title.schema.json",
+	"title": "ShopInvoiceTitle",
+	"type": "object",
+	"required": [
+		"id",
+		"title",
+		"titleType",
+		"type",
+		"taxNo",
+		"bankName",
+		"bankAccount",
+		"companyAddress",
+		"companyPhone",
+		"status",
+		"isDefault",
+		"createdAt"
+	],
+	"additionalProperties": false,
+	"properties": {
+		"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+		"title": { "type": "string", "maxLength": 120 },
+		"titleType": { "type": "string", "enum": ["personal", "company"] },
+		"type": { "type": "string", "enum": ["normal", "special"] },
+		"taxNo": { "type": "string", "maxLength": 40 },
+		"bankName": { "type": "string", "maxLength": 120 },
+		"bankAccount": { "type": "string", "maxLength": 60 },
+		"companyAddress": { "type": "string", "maxLength": 200 },
+		"companyPhone": { "type": "string", "maxLength": 40 },
+		"status": { "type": "string", "enum": ["pending", "issued", "rejected"] },
+		"isDefault": { "type": "boolean" },
+		"createdAt": { "type": "string", "maxLength": 40 }
+	}
+}

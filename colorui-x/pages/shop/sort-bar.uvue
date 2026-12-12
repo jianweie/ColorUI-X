@@ -1,0 +1,138 @@
+<template>
+	<scroll-view class="shop-demo" direction="vertical">
+		<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">默认（默认排序 + 筛选入口）</text>
+			<view class="shop-demo__stage shop-demo__stage--bar">
+				<cu-shop-sort-bar :value="sortValue" :priceOrder="priceOrder" :showFilter="true"
+					:filterCount="0" @update:value="onValue" @update:priceOrder="onPriceOrder"
+					@clickFilter="onClickFilter" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">空态（本件无数据入参，以隐藏筛选入口代替）</text>
+			<view class="shop-demo__stage shop-demo__stage--bar">
+				<cu-shop-sort-bar :value="'sales'" :showFilter="false" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">长文本（价格降序 + 筛选角标 99）</text>
+			<view class="shop-demo__stage shop-demo__stage--bar">
+				<cu-shop-sort-bar :value="bValue" :priceOrder="bPriceOrder" :showFilter="true"
+					:filterActive="true" :filterCount="99" @update:value="onBValue"
+					@update:priceOrder="onBPriceOrder" @clickFilter="onClickFilter" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">错误（本件无 error prop，以未知排序值代替）</text>
+			<view class="shop-demo__stage shop-demo__stage--bar">
+				<cu-shop-sort-bar :value="'unknown'" :showFilter="true" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">加载（本件无 loading prop，跳过）</text>
+			<text class="shop-demo__skip">本件无 loading prop，跳过加载档</text>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">暗黑</text>
+			<view class="cu-theme-dark shop-demo__stage shop-demo__stage--bar">
+				<cu-shop-sort-bar :value="sortValue" :priceOrder="priceOrder" :showFilter="true"
+					:filterCount="0" @update:value="onValue" @update:priceOrder="onPriceOrder"
+					@clickFilter="onClickFilter" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">品牌色</text>
+			<view class="cu-brand-pink shop-demo__stage shop-demo__stage--bar">
+				<cu-shop-sort-bar :value="sortValue" :priceOrder="priceOrder" :showFilter="true"
+					:filterCount="0" @update:value="onValue" @update:priceOrder="onPriceOrder"
+					@clickFilter="onClickFilter" />
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// R2-2 演示页：sort-bar（无数据入参，全部档位由 props 驱动；价格档点击在「升序 / 降序」间切换并回抛）。
+	import CuShopSortBar from '@/pages/shop/components/cu-shop-sort-bar/cu-shop-sort-bar.uvue'
+
+	const sortValue = ref<string>('default')
+	const priceOrder = ref<string>('')
+	const bValue = ref<string>('price')
+	const bPriceOrder = ref<string>('desc')
+	const echoText = ref<string>('—')
+
+	function onValue(v: string): void {
+		sortValue.value = v
+		echoText.value = 'update:value ' + v
+	}
+
+	function onPriceOrder(v: string): void {
+		priceOrder.value = v
+		echoText.value = 'update:priceOrder ' + v
+	}
+
+	function onBValue(v: string): void {
+		bValue.value = v
+		echoText.value = 'update:value ' + v
+	}
+
+	function onBPriceOrder(v: string): void {
+		bPriceOrder.value = v
+		echoText.value = 'update:priceOrder ' + v
+	}
+
+	function onClickFilter(): void {
+		echoText.value = 'clickFilter'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-demo {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__skip {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__stage {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.shop-demo__stage--bar {
+		height: 100px;
+	}
+</style>

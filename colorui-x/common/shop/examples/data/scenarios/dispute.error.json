@@ -1,0 +1,11 @@
+{
+	"id": "dispute-5001",
+	"afterSaleId": "",
+	"status": "",
+	"messages": [],
+	"canEscalate": false,
+	"canClose": false,
+	"escalatedAt": "",
+	"closedAt": "",
+	"createdAt": ""
+}

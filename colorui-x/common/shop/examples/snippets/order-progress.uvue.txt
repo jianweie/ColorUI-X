@@ -1,0 +1,46 @@
+<!-- cu-shop-order-progress · 样例数据已内联为片段内字面量，不依赖全量库示例数据；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref<Array<any>>(JSON.parseArray(`
+[
+	{
+		"code": "created",
+		"title": "已下单",
+		"text": "订单已提交，等待付款",
+		"createdAt": "2026-10-28T10:11:02+08:00",
+		"isActive": false
+	},
+	{
+		"code": "paid",
+		"title": "已付款",
+		"text": "微信支付 ¥280.00",
+		"createdAt": "2026-10-28T10:12:33+08:00",
+		"isActive": false
+	},
+	{
+		"code": "shipped",
+		"title": "已发货",
+		"text": "顺丰速运 SF1234567890123",
+		"createdAt": "2026-10-29T09:30:00+08:00",
+		"isActive": false
+	},
+	{
+		"code": "delivered",
+		"title": "已送达",
+		"text": "快递已放入丰巢柜，取件码 8821",
+		"createdAt": "2026-10-31T15:20:00+08:00",
+		"isActive": true
+	}
+]
+`)!)
+
+function onClickNode() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-order-progress :nodes="data" @click-node="onClickNode" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

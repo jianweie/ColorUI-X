@@ -1,0 +1,263 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" scroll-y="true" style="flex: 1">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">折叠面板</text>
+				<text class="demo__sub">手风琴与多选展开容器</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-collapse</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">多开</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">value 控全部展开项，change 回全量。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">事件载荷</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">change 带 name 与 status。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">手风琴</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-collapse :value="accNames" :accordion="true" @change="onAccChange">
+						<cu-collapse-item name="a" title="手风琴 A"></cu-collapse-item>
+						<cu-collapse-item name="b" title="手风琴 B"></cu-collapse-item>
+						<cu-collapse-item name="c" title="手风琴 C（再点收起）"></cu-collapse-item>
+					</cu-collapse>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">accordion 为真时组内只保留一项。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">描边</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-collapse :border="false">
+						<cu-collapse-item title="父 border=false：首尾无外框线" :expanded="bd1" @change="toggle('bd1')"></cu-collapse-item>
+					</cu-collapse>
+					<view class="cux-sec__gap"></view>
+					<cu-collapse>
+						<cu-collapse-item title="子 border=false：本项上下都不画线" :border="false" :expanded="bd2" @change="toggle('bd2')"></cu-collapse-item>
+						<cu-collapse-item title="子 border=true（默认）：展开时标题下线 + 末尾线" :expanded="bd3" @change="toggle('bd3')"></cu-collapse-item>
+					</cu-collapse>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">父件外框与子件内框两条线。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">内容形态</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-collapse>
+						<cu-collapse-item title="超长内容" :expanded="bl" @change="toggle('bl')">
+							<text class="demo__body-text demo__body-text--long">这里是一段刻意写得很长的正文，用来看面板展开后长内容的换行、行高与内距表现，以及收起时是否真的完全不占位、不留半行残影。ColorUI-X 的融合口径是把 ColorUI 色彩层的视觉层与参考实现 v2.0 的组件语义层对起来，折叠面板这一族在 ColorUI 里没有对应类族，所以整组视觉只能取参考实现的值。</text>
+						</cu-collapse-item>
+						<cu-collapse-item title="内容为空的面板" :expanded="be" @change="toggle('be')"></cu-collapse-item>
+					</cu-collapse>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">图文混排、超长文本、空内容三种。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">初始展开</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-collapse :value="names" @change="onNamedChange" url="/pages/debug/icon" linkType="navigateTo" :customStyle="rootStyle" customClass="demo__custom-collapse">
+						<cu-collapse-item name="a" title="面板 A（初始 value 含 a）">
+							<text class="demo__body-text">初始 names = ['a','c'] ⇒ A、C 两项同时展开；点击后组把新的展开集合经 change 回传，页面回写 names。</text>
+						</cu-collapse-item>
+						<cu-collapse-item name="c" title="面板 C（初始 value 含 c）">
+							<text class="demo__body-text">customStyle / customClass 是真消费的（落父件根节点）；url / linkType 照 mixin 声明、参考实现零跳转逻辑，本仓同样不消费。</text>
+						</cu-collapse-item>
+					</cu-collapse>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">value 给定初始展开项，附 customStyle 与 customClass。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的折叠面板：value 为数组或单值（随 accordion 变化）、accordion 与 border 为布尔；change 携带 name 与 status。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-collapse demo（波次 2 批次 E1，父子件同页对照）
+	// 取证：components/cu-collapse/cu-collapse.uvue:24-34（7 条 props）、:37（emits 3 条）
+	// components/cu-collapse-item/cu-collapse-item.uvue:44-60（16 条 props）、:63（emit 1 条）、:104-118（onClick 与时间窗）
+
+	const echoChange = ref('尚未切换任何面板')
+	const echoPayload = ref('尚未收到 change 载荷')
+
+	// 组驱动模式：页面持有展开集合，组回写后经 :value 再下发（受控闭环）
+	const basicNames = ref<string[]>(['b1'])
+	const accNames = ref<string[]>([])
+	const names = ref<Array<string>>(['a', 'c'])
+
+	// 独立模式（子件不传 name）：每个面板一个状态位
+	const bp = ref(false)
+	const bq = ref(false)
+	const bd1 = ref(false)
+	const bd2 = ref(false)
+	const bd3 = ref(true)
+	const bl = ref(false)
+	const be = ref(false)
+
+	const rootStyle: UTSJSONObject = { 'padding-top': '10rpx', 'padding-bottom': '10rpx' }
+
+	// 组 change 载荷是「全部子项 {name,status} 的数组」→ 只取 status=open 的 name 作为新展开集合
+	function payloadToNames(p: Array<UTSJSONObject>): string[] {
+		const next: string[] = []
+		for (let i: number = 0; i < p.length; i++) {
+			const row: UTSJSONObject = p[i]
+			if (row.getString('status') == 'open') {
+				const n: string | null = row.getString('name')
+				if (n != null) { next.push(n) }
+			}
+		}
+		return next
+	}
+
+	function onBasicChange(p: Array<UTSJSONObject>) {
+		basicNames.value = payloadToNames(p)
+		echoChange.value = '组 change：共 ' + p.length.toString() + ' 项，展开 ' + basicNames.value.length.toString() + ' 项'
+	}
+
+	function onAccChange(p: Array<UTSJSONObject>) {
+		accNames.value = payloadToNames(p)
+	}
+
+	function onNamedChange(p: Array<UTSJSONObject>) {
+		names.value = payloadToNames(p)
+	}
+
+	function toggle(k: string) {
+		if (k == 'bd1') { bd1.value = !bd1.value }
+		if (k == 'bd2') { bd2.value = !bd2.value }
+		if (k == 'bd3') { bd3.value = !bd3.value }
+		if (k == 'bl') { bl.value = !bl.value }
+		if (k == 'be') { be.value = !be.value }
+		if (k == 'bq') { bq.value = !bq.value }
+		echoChange.value = '已切换：' + k
+	}
+
+	// 载荷演示：形参类型取 cu-cell 的先例（Ccu-cell:129-132 的 UTSJSONObject 单参数对象）
+	// 同时按载荷里的 name 翻对应状态位，证明「父不感知、状态在使用者侧」这条链路是通的
+	function onPayload(p: UTSJSONObject) {
+		if (p.getString('name') == 'demo-name-1') {
+			bp.value = !bp.value
+		} else {
+			bq.value = !bq.value
+		}
+		echoPayload.value = '收到 change：name=「' + p.getString('name') + '」 status=「' + p.getString('status') + '」'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.demo__echo {
+		margin-left: $cu-space-base;
+		margin-right: $cu-space-base;
+		margin-bottom: $cu-space-sm;
+		padding: $cu-space-sm;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+		background-color: $cu-bg-skeleton;
+		border-radius: $cu-radius-base;
+	}
+
+	.demo__body-text {
+		font-size: $cu-font-size-base;
+		line-height: 40rpx;
+		color: $cu-text-main;
+		flex-shrink: 0;
+	}
+
+	.demo__body-text--long {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+		flex-shrink: 1;
+	}
+
+
+	.demo__custom-collapse {
+		background-color: $cu-bg-grey-light;
+	}
+</style>

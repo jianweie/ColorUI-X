@@ -1,0 +1,275 @@
+<template>
+	<scroll-view :class="'ol ' + themeClass" direction="vertical" style="flex: 1">
+		<view class="ol__head">
+			<text class="ol__title">工单列表</text>
+			<text class="ol__sub">按状态筛选后点「查看详情」打开对应工单（示例数据只存本次运行，不接后端）</text>
+		</view>
+
+		<view class="ol__search">
+			<view class="ol__search-box">
+				<cu-input placeholder="搜索工单号 / 客户" border="none" :value="keyword" @input="onKeyword"></cu-input>
+			</view>
+			<cu-button type="primary" text="搜索" @click="onSearch"></cu-button>
+		</view>
+
+		<view class="ol__filters">
+			<view v-for="(f, i) in filters" :key="i" class="ol__filter">
+				<cu-tag :text="f" :type="i == activeFilter ? 'primary' : 'info'" :plain="i != activeFilter" @click="onFilter(i)"></cu-tag>
+			</view>
+		</view>
+
+		<!-- 本次运行会话内新建的工单：置顶渲染，卡片结构与下面三张种子卡同形 -->
+		<cu-card v-for="item in createdOrders" :key="item.no" mode="article" :title="item.no">
+			<view class="ol__cardcol">
+				<text v-if="item.description != ''" class="ol__para">{{ item.description }}</text>
+				<view class="ol__tags">
+					<view class="ol__tag">
+						<cu-tag :text="item.urgent ? '急单' : '普通'" :type="item.urgent ? 'error' : 'info'" size="mini"></cu-tag>
+					</view>
+					<view class="ol__tag">
+						<cu-tag :text="item.status" :type="statusTagType(item.status)" size="mini" :plain="item.status == '待派单'"></cu-tag>
+					</view>
+				</view>
+				<cu-cell title="客户" :value="item.customer" :border="false"></cu-cell>
+				<cu-cell title="设备编号" :value="item.device" :border="false"></cu-cell>
+				<view class="ol__rowbtn">
+					<cu-button type="primary" size="small" text="查看详情" @click="onOpen(item.no)"></cu-button>
+				</view>
+			</view>
+		</cu-card>
+
+		<cu-card mode="article" title="GD-2026-1019-027">
+			<view class="ol__cardcol">
+				<text class="ol__para">柜内 B 相母排连接处温升 38K，超允许值；已要求停电挂牌。</text>
+				<view class="ol__tags">
+					<view class="ol__tag">
+						<cu-tag text="急单" type="error" size="mini"></cu-tag>
+					</view>
+					<view class="ol__tag">
+						<cu-tag text="处理中" type="warning" size="mini" :plain="true"></cu-tag>
+					</view>
+				</view>
+				<cu-cell title="客户" value="南山田舍科技（怀化）" :border="false"></cu-cell>
+				<cu-cell title="计划时限" value="2026-10-20 18:00" :border="false"></cu-cell>
+				<view class="ol__rowbtn">
+					<cu-button type="primary" size="small" text="查看详情" @click="onOpen('GD-2026-1019-027')"></cu-button>
+				</view>
+			</view>
+		</cu-card>
+
+		<cu-card mode="article" title="GD-2026-1019-026">
+			<view class="ol__cardcol">
+				<text class="ol__para">2 层空调机组滤网压差偏高，按季度计划更换滤网 4 片。</text>
+				<view class="ol__tags">
+					<view class="ol__tag">
+						<cu-tag text="计划内" type="info" size="mini"></cu-tag>
+					</view>
+					<view class="ol__tag">
+						<cu-tag text="待派单" type="primary" size="mini" :plain="true"></cu-tag>
+					</view>
+				</view>
+				<cu-cell title="客户" value="南山田舍科技（怀化）" :border="false"></cu-cell>
+				<cu-cell title="计划时限" value="2026-10-21 12:00" :border="false"></cu-cell>
+				<view class="ol__rowbtn">
+					<cu-button type="primary" size="small" text="查看详情" @click="onOpen('GD-2026-1019-026')"></cu-button>
+				</view>
+			</view>
+		</cu-card>
+
+		<cu-card mode="article" title="GD-2026-1019-021">
+			<view class="ol__cardcol">
+				<text class="ol__para">大厅照明回路频闪，已更换驱动电源 1 只，等待客户验收签字。</text>
+				<view class="ol__tags">
+					<view class="ol__tag">
+						<cu-tag text="已完工" type="success" size="mini"></cu-tag>
+					</view>
+				</view>
+				<cu-cell title="客户" value="南山田舍科技（怀化）" :border="false"></cu-cell>
+				<cu-cell title="完成时间" value="2026-10-19 16:40" :border="false"></cu-cell>
+				<view class="ol__rowbtn">
+					<cu-button type="primary" size="small" text="查看详情" @click="onOpen('GD-2026-1019-021')"></cu-button>
+				</view>
+			</view>
+		</cu-card>
+
+		<view class="ol__echo">
+			<text class="ol__echo-text">{{ echo }}</text>
+		</view>
+
+		<view class="ol__more">
+			<cu-button type="info" :plain="true" text="加载更多" @click="onMore"></cu-button>
+		</view>
+
+		<cu-gap :height="24"></cu-gap>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+	import type { SampleOrder } from './sample-orders.uts'
+	import { listCreatedSampleOrders } from './sample-orders.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// T3-4 示例工程 · 工单列表：筛选 / 搜索 / 卡片行三件事，均用已实测档位。
+	const filters: string[] = ['全部', '待派单', '处理中', '已完工']
+	const activeFilter = ref(0)
+	const keyword = ref('')
+	const echo = ref('尚未触发筛选或查看')
+	// 本次运行会话内新建的工单；每次进页 / 返回本页从模块内存重读，浏览器刷新即空
+	const createdOrders = ref<SampleOrder[]>([])
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+		createdOrders.value = listCreatedSampleOrders()
+	})
+
+	// 状态到 cu-tag 档位的映射，与三张种子卡片的既有配色一致
+	function statusTagType(status: string): string {
+		if (status == '已完工') {
+			return 'success'
+		}
+		if (status == '处理中') {
+			return 'warning'
+		}
+		return 'primary'
+	}
+
+	function onKeyword(v: string) {
+		keyword.value = v
+	}
+
+	function onSearch() {
+		echo.value = '搜索关键词：' + (keyword.value == '' ? '（空）' : keyword.value)
+	}
+
+	function onFilter(i: number) {
+		activeFilter.value = i
+		echo.value = '筛选切换为：' + filters[i]
+	}
+
+	// 路由只带单号；encodeURIComponent 在 UTS 里返回可空串，空则退回原文（同 uni_modules/colorui-x/utils/route.uts:34-37）
+	function onOpen(no: string) {
+		const enc = encodeURIComponent(no)
+		const query = enc == null ? no : enc!
+		uni.navigateTo({
+			url: '/pages/sample/order-detail?no=' + query,
+			fail: () => {
+				echo.value = '工单 ' + no + ' 的详情页打开失败，请稍后重试'
+			}
+		})
+	}
+
+	function onMore() {
+		echo.value = '加载更多（演示用，无分页接口）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.ol {
+		background-color: $cu-bg-page;
+	}
+
+	.ol__head {
+		padding-top: $cu-space-lg;
+		padding-bottom: $cu-space-sm;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+	}
+
+	.ol__title {
+		font-size: $cu-font-size-xl;
+		color: $cu-text-main;
+	}
+
+	.ol__sub {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.ol__search {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+	}
+
+	.ol__search-box {
+		flex: 1;
+		margin-right: $cu-space-sm;
+		padding-left: $cu-space-sm;
+		padding-right: $cu-space-sm;
+		background-color: $cu-bg-surface;
+		border-radius: $cu-radius-base;
+	}
+
+	.ol__filters {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-sm;
+		padding-bottom: $cu-space-sm;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+	}
+
+	.ol__filter {
+		margin-right: $cu-space-sm;
+	}
+
+	.ol__para {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	/* article 卡内容区是行向（main.css:2288-2291）→ 多子节点必须自带列向容器，否则横向溢出被裁 */
+	.ol__cardcol {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+	}
+
+	.ol__tags {
+		display: flex;
+		flex-direction: row;
+		margin-top: $cu-space-sm;
+		margin-bottom: $cu-space-xs;
+	}
+
+	.ol__tag {
+		margin-right: $cu-space-sm;
+	}
+
+	.ol__rowbtn {
+		display: flex;
+		flex-direction: row;
+		justify-content: flex-end;
+		margin-top: $cu-space-sm;
+	}
+
+	.ol__echo {
+		margin-top: $cu-space-sm;
+		margin-left: $cu-space-base;
+		margin-right: $cu-space-base;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+		background-color: $cu-bg-grey-light;
+	}
+
+	.ol__echo-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+		text-align: center;
+	}
+
+	.ol__more {
+		margin-top: $cu-space-base;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+	}
+</style>

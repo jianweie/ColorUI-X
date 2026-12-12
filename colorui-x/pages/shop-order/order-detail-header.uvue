@@ -1,0 +1,282 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（待收货）</text></view>
+					<view class="shop-demo__btn" @tap="applyPendingPayment"><text class="shop-demo__btn-t">待付款 + 倒计时</text></view>
+					<view class="shop-demo__btn" @tap="applyCompleted"><text class="shop-demo__btn-t">已完成</text></view>
+					<view class="shop-demo__btn" @tap="applyAfterSale"><text class="shop-demo__btn-t">售后中</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyNoProgress"><text class="shop-demo__btn-t">隐藏进度入口</text></view>
+					<view class="shop-demo__btn" @tap="applyLongSubtitle"><text class="shop-demo__btn-t">长副标题（2 行截断）</text></view>
+					<view class="shop-demo__btn" @tap="applySlots"><text class="shop-demo__btn-t">插槽 icon / extra</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">status 与状态文案取 mockOrder()；长副标题档取 mockOrderBoundary() 的 remark（53 字）；倒计时档用固定 3600000ms（1 小时）演示，倒计时归零只发一次 countdownFinish。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">「查看进度」发 clickProgress；状态色只从 theme 取（primary / success / warning / danger / neutral），不接受任意色值。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-order-detail-header v-if="!slotOn" :status="status" :statusText="statusText"
+						:subtitle="subtitle" :countdownMs="countdownMs" :theme="theme" :showProgress="showProgress"
+						@countdownFinish="onCountdownFinish" @clickProgress="onClickProgress">
+						<template #extra>
+							<view v-if="extraOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">extra 插槽：发票已开具，可在订单详情查看</text>
+							</view>
+						</template>
+					</cu-shop-order-detail-header>
+					<cu-shop-order-detail-header v-else :status="status" :statusText="statusText"
+						:subtitle="subtitle" :countdownMs="countdownMs" :theme="theme" :showProgress="showProgress"
+						@countdownFinish="onCountdownFinish" @clickProgress="onClickProgress">
+						<template #icon>
+							<view class="shop-demo__icon"><text class="shop-demo__icon-t">i</text></view>
+						</template>
+						<template #extra>
+							<view class="shop-demo__extra">
+								<text class="shop-demo__extra-t">extra 插槽：icon 由宿主替换为自定义几何块</text>
+							</view>
+						</template>
+					</cu-shop-order-detail-header>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R5-1 演示页：order-detail-header（默认 / 待付款倒计时 / 已完成 / 售后中 / 隐藏进度 / 长副标题 / 插槽 / 暗黑 / 品牌色）。
+	// 状态与文案只读 mockOrder*()，不改 mock 对象。
+	import CuShopOrderDetailHeader from '@/pages/shop-order/components/cu-shop-order-detail-header/cu-shop-order-detail-header.uvue'
+	import { mockOrder, mockOrderBoundary } from '@/common/shop/examples/mock/index.uts'
+
+	const order = mockOrder()
+	const boundaryOrder = mockOrderBoundary()
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const status = ref<string>(order.getString('status', ''))
+	const statusText = ref<string>(order.getString('statusText', ''))
+	const subtitle = ref<string>('')
+	const countdownMs = ref<number>(0)
+	const theme = ref<string>('primary')
+	const showProgress = ref<boolean>(true)
+	const extraOn = ref<boolean>(false)
+	const slotOn = ref<boolean>(false)
+
+	function themeFor(value: string): string {
+		if (value == 'pending-payment') {
+			return 'warning'
+		}
+		if (value == 'pending-receipt') {
+			return 'success'
+		}
+		if (value == 'after-sale') {
+			return 'danger'
+		}
+		if (value == 'completed' || value == 'closed') {
+			return 'neutral'
+		}
+		return 'primary'
+	}
+
+	function resetAll(): void {
+		themeClass.value = ''
+		status.value = order.getString('status', '')
+		statusText.value = order.getString('statusText', '')
+		subtitle.value = ''
+		countdownMs.value = 0
+		theme.value = 'primary'
+		showProgress.value = true
+		extraOn.value = false
+		slotOn.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		status.value = 'pending-receipt'
+		theme.value = themeFor(status.value)
+		echoText.value = '档位：默认（待收货，进度入口可见）'
+	}
+
+	function applyPendingPayment(): void {
+		resetAll()
+		status.value = 'pending-payment'
+		theme.value = themeFor(status.value)
+		countdownMs.value = 3600000
+		echoText.value = '档位：待付款（倒计时 3600000ms）'
+	}
+
+	function applyCompleted(): void {
+		resetAll()
+		status.value = 'completed'
+		theme.value = themeFor(status.value)
+		echoText.value = '档位：已完成（neutral）'
+	}
+
+	function applyAfterSale(): void {
+		resetAll()
+		status.value = 'after-sale'
+		theme.value = themeFor(status.value)
+		echoText.value = '档位：售后中（danger）'
+	}
+
+	function applyNoProgress(): void {
+		resetAll()
+		showProgress.value = false
+		echoText.value = '档位：隐藏进度入口'
+	}
+
+	function applyLongSubtitle(): void {
+		resetAll()
+		subtitle.value = boundaryOrder.getString('remark', '')
+		echoText.value = '档位：长副标题（2 行截断）'
+	}
+
+	function applySlots(): void {
+		resetAll()
+		extraOn.value = true
+		slotOn.value = true
+		echoText.value = '档位：插槽 icon / extra'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function onCountdownFinish(): void {
+		echoText.value = 'countdownFinish（只发一次）'
+	}
+
+	function onClickProgress(): void {
+		echoText.value = 'clickProgress'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__icon {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 56rpx;
+		height: 56rpx;
+		border-radius: $cu-radius-circle;
+		background-color: $cu-color-purple;
+	}
+
+	.shop-demo__icon-t {
+		font-size: $cu-font-size-lg;
+		color: $cu-color-white;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

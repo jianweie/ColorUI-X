@@ -1,0 +1,45 @@
+<!-- cu-shop-pay-method-picker · 样例数据已内联为片段内字面量，不依赖全量库示例数据，图片已本地化（片段不联网）；复制片段前请把本包 examples/assets/images/ 整个目录拷到宿主项目 static/cu-shop-images/ 下，片段内图片引用形如 /static/cu-shop-images/xxx.jpg；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref<Array<any>>(JSON.parseArray(`
+[
+	{
+		"code": "wechat",
+		"name": "微信支付",
+		"iconUrl": "/static/cu-shop-images/pay-wechat_80x80.jpg",
+		"balanceFen": 0,
+		"isDisabled": false,
+		"disabledReason": "",
+		"isRecommended": true
+	},
+	{
+		"code": "alipay",
+		"name": "支付宝",
+		"iconUrl": "/static/cu-shop-images/pay-alipay_80x80.jpg",
+		"balanceFen": 0,
+		"isDisabled": false,
+		"disabledReason": "",
+		"isRecommended": false
+	},
+	{
+		"code": "balance",
+		"name": "余额支付",
+		"iconUrl": "/static/cu-shop-images/pay-balance_80x80.jpg",
+		"balanceFen": 5000,
+		"isDisabled": true,
+		"disabledReason": "余额不足，还差 ¥230.00",
+		"isRecommended": false
+	}
+]
+`)!)
+
+function onSubmit() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-pay-method-picker :methods="data" @submit="onSubmit" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

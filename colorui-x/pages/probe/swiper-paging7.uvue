@@ -1,0 +1,163 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass" direction="vertical" style="flex: 1">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 43 · P1 宽度复验</text>
+				<cu-tag text="待补结论" type="warning" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：补 width:100% 后复验</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：宽度与分页结果可量</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/_shots/w2r/swiper-paging7.png · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<text class="probe__t">承 6 页：给绝对定位的图片补 width:100% 后，P1-P5 五种写法全部退回三张并排（_shots/w2r/swiper-paging6.png，
+			量得三块非白段 34..334 / 440..869 / 975..1275）⇒ 致因不是「图片在不在文档流」，而是「图片带不带显式宽」。
+			合 4 页 X1/X2（scaleToFill + 700rpx 宽正常分页）与 X4（aspectFill + 700rpx 宽不分页）⇒ 同一宽度写法换 mode 就两种结果。
+			本页试「图片的显式宽只对一个内层绝对定位盒负责，item 的测量路径里不留带宽的图片」。
+			五格的盒一律留在文档流且 position:relative + 确定宽高（= 5 页 Y1 那个已证能分页的形状），不让绝对定位去找页级祖先。
+			判读两问：①一格只见一张 = 分页正常；②绿色铺到内容右缘 = 宽度正常。</text>
+
+		<text class="probe__h">Q1 主选：relative 盒内再套一个绝对定位盒（四边 0 + width/height 100%），图片在里层走文档流 100%×100%，aspectFill</text>
+		<swiper class="probe__sw">
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<view class="probe__box">
+					<view class="probe__clip">
+						<image class="probe__fill" :src="imgs[n]" mode="aspectFill"></image>
+					</view>
+				</view>
+			</swiper-item>
+		</swiper>
+
+		<text class="probe__h">Q2 同 Q1，但内层绝对定位盒只用 left/top + width/height 100%（不写 right/bottom，防「四边 0 不拉伸」在内层重演）</text>
+		<swiper class="probe__sw">
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<view class="probe__box">
+					<view class="probe__q2clip">
+						<image class="probe__fill" :src="imgs[n]" mode="aspectFill"></image>
+					</view>
+				</view>
+			</swiper-item>
+		</swiper>
+
+		<text class="probe__h">Q3 退路件：同 Q1 结构，mode 换 scaleToFill（参考实现默认档不是它，仅作可行性对照）</text>
+		<swiper class="probe__sw">
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<view class="probe__box">
+					<view class="probe__clip">
+						<image class="probe__fill" :src="imgs[n]" mode="scaleToFill"></image>
+					</view>
+				</view>
+			</swiper-item>
+		</swiper>
+
+		<text class="probe__h">Q4 阴性对照 = 5 页 Y1（图片绝对定位四边 0、不写宽高）：预期分页正常但图片只有固有宽</text>
+		<swiper class="probe__sw">
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<view class="probe__box">
+					<image class="probe__q4img" :src="imgs[n]" mode="aspectFill"></image>
+				</view>
+			</swiper-item>
+		</swiper>
+
+		<text class="probe__h">Q5 阳性对照 = 6 页 P4（图片绝对定位四边 0 + width/height 100%）：预期退回三张并排</text>
+		<swiper class="probe__sw">
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<view class="probe__box">
+					<image class="probe__q5img" :src="imgs[n]" mode="aspectFill"></image>
+				</view>
+			</swiper-item>
+		</swiper>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// swiper 分页语义探针第七页：把带显式宽的图片再往里套一层绝对定位盒，能否同时保住分页与铺满
+	const idxs: number[] = [0, 1, 2]
+	const imgs: string[] = ['/static/logo.png', '/static/logo.png', '/static/logo.png']
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.probe__t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.probe__h {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-main;
+	}
+
+	.probe__sw {
+		height: 160rpx;
+	}
+
+	/* 五格共用：留在文档流的 relative 定高盒（5 页 Y1 已证这个形状能分页） */
+	.probe__box {
+		position: relative;
+		width: 100%;
+		height: 160rpx;
+	}
+
+	/* Q1/Q3 内层：绝对定位 + 四边 0 + 显式 100%，给图片当宽度基准 */
+	.probe__clip {
+		position: absolute;
+		left: 0;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		width: 100%;
+		height: 100%;
+	}
+
+	/* Q2 内层：不写 right/bottom */
+	.probe__q2clip {
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: 100%;
+		height: 100%;
+	}
+
+	.probe__fill {
+		width: 100%;
+		height: 100%;
+	}
+
+	.probe__q4img {
+		position: absolute;
+		left: 0;
+		top: 0;
+		right: 0;
+		bottom: 0;
+	}
+
+	.probe__q5img {
+		position: absolute;
+		left: 0;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		width: 100%;
+		height: 100%;
+	}
+</style>

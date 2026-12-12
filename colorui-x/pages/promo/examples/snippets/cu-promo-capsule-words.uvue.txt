@@ -1,0 +1,1 @@
+<cu-promo-capsule-words :words="words" :lines="2" />

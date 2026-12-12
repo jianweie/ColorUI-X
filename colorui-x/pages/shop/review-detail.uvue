@@ -1,0 +1,145 @@
+<template>
+	<scroll-view class="shop-demo" direction="vertical">
+		<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">默认</text>
+			<view class="shop-demo__stage">
+				<cu-shop-review-detail :review="dReview" :liked="liked" @clickImage="onImage"
+					@like="onLike" @reply="onReply" @clickGoods="onGoods" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">空态</text>
+			<view class="shop-demo__stage">
+				<cu-shop-review-detail :review="eReview" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">长文本（边界数据，12 张图触发第 9 张「+N」遮罩）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-review-detail :review="bReview" :liked="liked" @clickImage="onImage"
+					@like="onLike" @reply="onReply" @clickGoods="onGoods" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">错误（本件无 error prop，以零值数据代替）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-review-detail :review="rReview" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">加载</text>
+			<view class="shop-demo__stage">
+				<cu-shop-review-detail :review="dReview" :loading="true" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">暗黑</text>
+			<view class="cu-theme-dark shop-demo__stage">
+				<cu-shop-review-detail :review="dReview" :liked="liked" @clickImage="onImage"
+					@like="onLike" @reply="onReply" @clickGoods="onGoods" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">品牌色</text>
+			<view class="cu-brand-pink shop-demo__stage">
+				<cu-shop-review-detail :review="dReview" :liked="liked" @clickImage="onImage"
+					@like="onLike" @reply="onReply" @clickGoods="onGoods" />
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// R3-1 演示页：review-detail（默认 / 空态 / 错误取 mockReview*；边界档把 9 张图与追评图拼到 12 张）。
+	import CuShopReviewDetail from '@/pages/shop/components/cu-shop-review-detail/cu-shop-review-detail.uvue'
+	import { mockReview, mockReviewEmpty, mockReviewBoundary, mockReviewError } from '@/common/shop/examples/mock/index.uts'
+
+	function buildBoundaryReview(): UTSJSONObject {
+		const base = mockReviewBoundary()
+		const clone = JSON.parseObject(JSON.stringify(base))!
+		const images: Array<any> = []
+		const first = base.getArray('images')
+		if (first != null) {
+			for (let i = 0; i < first.length; i++) {
+				images.push(first[i] as any)
+			}
+		}
+		const extra = base.getArray('appendImages')
+		if (extra != null) {
+			for (let i = 0; i < extra.length; i++) {
+				if (images.length >= 12) {
+					break
+				}
+				images.push(extra[i] as any)
+			}
+		}
+		clone.set('images', images)
+		return clone
+	}
+
+	const echoText = ref<string>('—')
+	const liked = ref<boolean>(false)
+	const dReview = ref<UTSJSONObject>(mockReview())
+	const eReview = ref<UTSJSONObject>(mockReviewEmpty())
+	const bReview = ref<UTSJSONObject>(buildBoundaryReview())
+	const rReview = ref<UTSJSONObject>(mockReviewError())
+
+	function onImage(p: UTSJSONObject): void {
+		echoText.value = 'clickImage ' + JSON.stringify(p)
+	}
+
+	function onLike(p: UTSJSONObject): void {
+		liked.value = !liked.value
+		echoText.value = 'like ' + JSON.stringify(p)
+	}
+
+	function onReply(): void {
+		echoText.value = 'reply'
+	}
+
+	function onGoods(): void {
+		echoText.value = 'clickGoods'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-demo {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__stage {
+		display: flex;
+		flex-direction: column;
+	}
+</style>

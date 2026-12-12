@@ -1,0 +1,178 @@
+<template>
+	<scroll-view class="shop-demo" direction="vertical">
+		<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">默认（三种按钮确认 / 加购 / 立即购买）</text>
+			<view class="shop-demo__btn"><cu-button text="打开规格（默认）" @click="openSec('default')"></cu-button></view>
+			<cu-shop-sku :visible="activeSec == 'default'" :goods="gDefault" :sku="sDefault"
+				:btnOptions="btnDefault" @clickBtnOperate="onClickBtnOperate" @close="onClose"
+				@clickCloseIcon="onClickCloseIcon" @clickOverlay="onClickOverlay" @selectSku="onSelectSku"
+				@add="onAdd" @reduce="onReduce" @changeStepper="onChangeStepper" @overLimit="onOverLimit">
+				<template #stepper-extra="{ sku }">
+					<text class="shop-demo__slot-t">库存 12 件，满 99 元包邮</text>
+				</template>
+			</cu-shop-sku>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">空态</text>
+			<view class="shop-demo__btn"><cu-button text="打开规格（空态）" @click="openSec('empty')"></cu-button></view>
+			<cu-shop-sku :visible="activeSec == 'empty'" :goods="gDefault" :sku="sEmpty" @clickBtnOperate="onClickBtnOperate"
+				@close="onClose" @clickCloseIcon="onClickCloseIcon" @clickOverlay="onClickOverlay"
+				@selectSku="onSelectSku" @add="onAdd" @reduce="onReduce" @changeStepper="onChangeStepper"
+				@overLimit="onOverLimit" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">长文本（3 组规格、长选项名、步进上限 5）</text>
+			<view class="shop-demo__btn"><cu-button text="打开规格（长文本）" @click="openSec('boundary')"></cu-button></view>
+			<cu-shop-sku :visible="activeSec == 'boundary'" :goods="gDefault" :sku="sBoundary" :stepperMax="5"
+				:stepperTitle="'购买数量（每单最多 5 件，超量请联系客服）'" :btnExtraText="'支持 7 天无理由退换，破损包赔'"
+				:buyText="'立即购买（限时特惠）'" :addCartText="'加入购物车（满 99 包邮）'" :confirmText="'确定规格后加入购物车'"
+				@clickBtnOperate="onClickBtnOperate" @close="onClose" @clickCloseIcon="onClickCloseIcon"
+				@clickOverlay="onClickOverlay" @selectSku="onSelectSku" @add="onAdd" @reduce="onReduce"
+				@changeStepper="onChangeStepper" @overLimit="onOverLimit" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">错误（本件无 error prop，以零值数据代替）</text>
+			<view class="shop-demo__btn"><cu-button text="打开规格（错误）" @click="openSec('error')"></cu-button></view>
+			<cu-shop-sku :visible="activeSec == 'error'" :goods="gDefault" :sku="sError" @clickBtnOperate="onClickBtnOperate"
+				@close="onClose" @clickCloseIcon="onClickCloseIcon" @clickOverlay="onClickOverlay"
+				@selectSku="onSelectSku" @add="onAdd" @reduce="onReduce" @changeStepper="onChangeStepper"
+				@overLimit="onOverLimit" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">加载（本件无 loading prop，跳过）</text>
+			<text class="shop-demo__skip">本件无 loading prop，跳过加载档</text>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">暗黑</text>
+			<view class="cu-theme-dark">
+				<view class="shop-demo__btn"><cu-button text="打开规格（暗黑）" @click="openSec('dark')"></cu-button></view>
+				<cu-shop-sku :visible="activeSec == 'dark'" :goods="gDefault" :sku="sDefault" :btnOptions="btnDefault"
+					@clickBtnOperate="onClickBtnOperate" @close="onClose" @clickCloseIcon="onClickCloseIcon"
+					@clickOverlay="onClickOverlay" @selectSku="onSelectSku" @add="onAdd" @reduce="onReduce"
+					@changeStepper="onChangeStepper" @overLimit="onOverLimit" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">品牌色</text>
+			<view class="cu-brand-pink">
+				<view class="shop-demo__btn"><cu-button text="打开规格（品牌色）" @click="openSec('brand')"></cu-button></view>
+				<cu-shop-sku :visible="activeSec == 'brand'" :goods="gDefault" :sku="sDefault" :btnOptions="btnDefault"
+					@clickBtnOperate="onClickBtnOperate" @close="onClose" @clickCloseIcon="onClickCloseIcon"
+					@clickOverlay="onClickOverlay" @selectSku="onSelectSku" @add="onAdd" @reduce="onReduce"
+					@changeStepper="onChangeStepper" @overLimit="onOverLimit" />
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// R2-1 演示页：sku（主数据 mockSku() + mockGoods()；弹层按档位开合；本件无 loading / error prop，加载档跳过、错误档以零值数据代替）。
+	import CuButton from '../../uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import CuShopSku from '@/pages/shop/components/cu-shop-sku/cu-shop-sku.uvue'
+	import { mockSku, mockSkuEmpty, mockSkuBoundary, mockSkuError, mockGoods } from '@/common/shop/examples/mock/index.uts'
+
+	const gDefault = ref(mockGoods())
+	const sDefault = ref(mockSku())
+	const sEmpty = ref(mockSkuEmpty())
+	const sBoundary = ref(mockSkuBoundary())
+	const sError = ref(mockSkuError())
+	const btnDefault: Array<any> = ['confirm', 'cart', 'buy']
+	const activeSec = ref<string>('')
+	const echoText = ref<string>('—')
+
+	function openSec(sec: string): void {
+		activeSec.value = sec
+		echoText.value = 'open ' + sec
+	}
+
+	function onClickBtnOperate(p: UTSJSONObject): void {
+		echoText.value = 'clickBtnOperate ' + JSON.stringify(p)
+	}
+
+	function onClose(): void {
+		activeSec.value = ''
+		echoText.value = 'close'
+	}
+
+	function onClickCloseIcon(): void {
+		echoText.value = 'clickCloseIcon'
+	}
+
+	function onClickOverlay(): void {
+		echoText.value = 'clickOverlay'
+	}
+
+	function onSelectSku(p: UTSJSONObject): void {
+		echoText.value = 'selectSku ' + JSON.stringify(p)
+	}
+
+	function onAdd(p: number): void {
+		echoText.value = 'add ' + p.toString()
+	}
+
+	function onReduce(p: number): void {
+		echoText.value = 'reduce ' + p.toString()
+	}
+
+	function onChangeStepper(p: number): void {
+		echoText.value = 'changeStepper ' + p.toString()
+	}
+
+	function onOverLimit(direction: string): void {
+		echoText.value = 'overLimit ' + direction
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-demo {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: column;
+		margin-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__skip {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__slot-t {
+		margin-left: $cu-space-sm;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+</style>

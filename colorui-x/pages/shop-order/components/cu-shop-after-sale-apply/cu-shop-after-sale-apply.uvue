@@ -1,0 +1,711 @@
+<template>
+	<cu-popup :show="props.show" mode="bottom" round="24rpx" :closeOnClickOverlay="true" :safeAreaInsetBottom="true"
+		@close="onPopupClose">
+		<view :class="rootClass" :style="[props.customStyle]">
+			<slot name="header">
+				<view class="cu-shop-after-sale-apply__header">
+					<text class="cu-shop-after-sale-apply__title">{{ titleText }}</text>
+					<view class="cu-shop-after-sale-apply__close"
+						hover-class="cu-shop-after-sale-apply__close--hover" @tap="onCloseTap">
+						<text class="cu-shop-after-sale-apply__close-t">×</text>
+					</view>
+				</view>
+			</slot>
+
+			<scroll-view class="cu-shop-after-sale-apply__scroll" scroll-y="true" :show-scrollbar="false">
+				<view class="cu-shop-after-sale-apply__scroll-inner">
+					<view class="cu-shop-after-sale-apply__type">
+						<text class="cu-shop-after-sale-apply__label">{{ typeLabel }}</text>
+						<text class="cu-shop-after-sale-apply__type-value">{{ typeText }}</text>
+					</view>
+
+					<view class="cu-shop-after-sale-apply__field">
+						<text class="cu-shop-after-sale-apply__label">{{ reasonLabel }}</text>
+						<view class="cu-shop-after-sale-apply__reasons">
+							<view v-for="(row, index) in reasonRows" :key="index" :class="reasonRowClass(index)"
+								hover-class="cu-shop-after-sale-apply__reason--hover" @tap="onReasonTap(index)">
+								<cu-radio :checked="reasonCode == rowCode(row)" :disabled="!rowEnabled(row)"
+									:name="rowCode(row)"></cu-radio>
+								<text :class="reasonTextClass(row)">{{ rowText(row) }}</text>
+							</view>
+						</view>
+						<text v-if="reasonError != ''" class="cu-shop-after-sale-apply__err">{{ reasonError }}</text>
+					</view>
+
+					<view class="cu-shop-after-sale-apply__field">
+						<text class="cu-shop-after-sale-apply__label">{{ descLabel }}</text>
+						<cu-textarea :value="description" :placeholder="descPlaceholder" :height="140" :maxlength="200"
+							:count="true" border="none" @input="onDescInput"></cu-textarea>
+						<text v-if="descError != ''" class="cu-shop-after-sale-apply__err">{{ descError }}</text>
+					</view>
+
+					<view class="cu-shop-after-sale-apply__field">
+						<text class="cu-shop-after-sale-apply__label">{{ amountLabelText }}</text>
+						<cu-input :value="amountText" type="digit" :placeholder="amountPlaceholder" border="none"
+							@input="onAmountInput"></cu-input>
+						<text class="cu-shop-after-sale-apply__hint">{{ amountMaxText }}</text>
+						<text v-if="amountError != ''" class="cu-shop-after-sale-apply__err">{{ amountError }}</text>
+					</view>
+
+					<view class="cu-shop-after-sale-apply__field">
+						<text class="cu-shop-after-sale-apply__label">{{ imagesLabel }}</text>
+						<cu-upload :fileList="images" :maxCount="props.maxImages" :width="80" :height="80"
+							accept="image" :uploadText="uploadText" @afterRead="onUpload"
+							@delete="onDeleteImage" @retry="onRetry"></cu-upload>
+						<text class="cu-shop-after-sale-apply__hint">{{ imagesHint }}</text>
+						<text v-if="imagesError != ''" class="cu-shop-after-sale-apply__err">{{ imagesError }}</text>
+					</view>
+
+					<view v-if="showContactRow" class="cu-shop-after-sale-apply__contact">
+						<text class="cu-shop-after-sale-apply__label">{{ contactLabel }}</text>
+						<text class="cu-shop-after-sale-apply__contact-value">{{ props.contact }}</text>
+					</view>
+
+					<view class="cu-shop-after-sale-apply__before"><slot name="before-submit"></slot></view>
+				</view>
+			</scroll-view>
+
+			<view class="cu-shop-after-sale-apply__submit">
+				<cu-button type="primary" :text="submitText" @click="onSubmitTap"></cu-button>
+			</view>
+			<view class="cu-shop-after-sale-apply__footer"><slot name="footer"></slot></view>
+		</view>
+	</cu-popup>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-after-sale-apply —— 售后申请表单（R8-1，自研，方案 §6.5）。
+	// 契约：8 条数据 props + 4 条 mixin；事件 update:show / submit{data,valid,errors} / upload{file} /
+	//       delete-image{index} / change{field,value} / retry；插槽 header / before-submit / footer。
+	// 校验：原因必选、描述 ≥5 字、金额 >0 且 ≤上限、质量问题与破损至少 1 张凭证；错误就地显示不弹轻提示。
+	// 内置原因取 after-sale.reason 枚举 8 条（方案写 12 条，以 §8.5 为准）。上传只 emit，宿主上传后自行保管 URL；
+	// 图片列表是组件内部状态（契约 8 props 面没有 images 入口，同 review-form 口径）。不请求接口、不持久化。
+	import CuPopup from '@/uni_modules/colorui-x/components/cu-popup/cu-popup.uvue'
+	import CuRadio from '@/uni_modules/colorui-x/components/cu-radio/cu-radio.uvue'
+	import CuTextarea from '@/uni_modules/colorui-x/components/cu-textarea/cu-textarea.uvue'
+	import CuInput from '@/uni_modules/colorui-x/components/cu-input/cu-input.uvue'
+	import CuUpload from '@/uni_modules/colorui-x/components/cu-upload/cu-upload.uvue'
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+
+	const props = defineProps({
+		show: { type: Boolean, default: false },
+		order: { type: Object, default: (): UTSJSONObject => ({}) },
+		type: { type: String, default: 'refund-only' },
+		reasons: { type: Array, default: (): Array<any> => [] },
+		maxRefundFen: { type: Number, default: 0 },
+		maxImages: { type: Number, default: 9 },
+		contact: { type: String, default: '' },
+		showContact: { type: Boolean, default: true },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['update:show', 'submit', 'upload', 'delete-image', 'change', 'retry'])
+
+	const reasonCode = ref<string>('')
+	const description = ref<string>('')
+	const amountText = ref<string>('')
+	const images = ref<Array<any>>([])
+	const attempted = ref<boolean>(false)
+
+	// order 声明为 type: Object ⇒ props.order 推断为 Any，直接取字段编不过（getJSON/getString 找不到名称）。
+	// 统一经此函数转 UTSJSONObject 再取值。
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function isDigit(ch: string): boolean {
+		return '0123456789'.indexOf(ch) >= 0
+	}
+
+	function yuanToFen(text: string): number {
+		let cleaned = ''
+		let dotSeen = false
+		for (let i = 0; i < text.length; i++) {
+			const ch = text.substring(i, i + 1)
+			if (isDigit(ch)) {
+				cleaned += ch
+			} else if (ch == '.' && !dotSeen) {
+				dotSeen = true
+				cleaned += '.'
+			}
+		}
+		if (cleaned == '' || cleaned == '.') {
+			return -1
+		}
+		const parts = cleaned.split('.')
+		let intPart = parts[0]
+		if (intPart == '') {
+			intPart = '0'
+		}
+		let decPart = ''
+		if (parts.length > 1) {
+			decPart = parts[1]
+		}
+		if (decPart.length > 2) {
+			decPart = decPart.substring(0, 2)
+		}
+		let intVal = 0
+		for (let i = 0; i < intPart.length; i++) {
+			intVal = intVal * 10 + '0123456789'.indexOf(intPart.substring(i, i + 1))
+		}
+		let decVal = 0
+		for (let i = 0; i < decPart.length; i++) {
+			decVal = decVal * 10 + '0123456789'.indexOf(decPart.substring(i, i + 1))
+		}
+		if (decPart.length == 1) {
+			decVal = decVal * 10
+		}
+		return intVal * 100 + decVal
+	}
+
+	function moneyOf(fen: number): string {
+		return formatFen(fen, true, shopCurrencySymbol.value)
+	}
+
+	function reasonTextOf(code: string): string {
+		if (code == 'no-reason') {
+			return cuShopT('shop.afterSaleApply.reasonNoReason')
+		}
+		if (code == 'quality') {
+			return cuShopT('shop.afterSaleApply.reasonQuality')
+		}
+		if (code == 'wrong-item') {
+			return cuShopT('shop.afterSaleApply.reasonWrongItem')
+		}
+		if (code == 'missing') {
+			return cuShopT('shop.afterSaleApply.reasonMissing')
+		}
+		if (code == 'damaged') {
+			return cuShopT('shop.afterSaleApply.reasonDamaged')
+		}
+		if (code == 'not-as-described') {
+			return cuShopT('shop.afterSaleApply.reasonNotAsDescribed')
+		}
+		if (code == 'logistics') {
+			return cuShopT('shop.afterSaleApply.reasonLogistics')
+		}
+		return cuShopT('shop.afterSaleApply.reasonOther')
+	}
+
+	function typeLabelOf(type: string): string {
+		if (type == 'refund-only') {
+			return cuShopT('shop.afterSaleApply.typeRefundOnly')
+		}
+		if (type == 'return-refund') {
+			return cuShopT('shop.afterSaleApply.typeReturnRefund')
+		}
+		if (type == 'exchange') {
+			return cuShopT('shop.afterSaleApply.typeExchange')
+		}
+		if (type == 'reship') {
+			return cuShopT('shop.afterSaleApply.typeReship')
+		}
+		return type
+	}
+
+	function makeRow(code: string, text: string, enabled: boolean): UTSJSONObject {
+		const row: UTSJSONObject = { code: code, text: text, enabled: enabled }
+		return row
+	}
+
+	function builtinReasonRows(): Array<any> {
+		const codes: Array<string> = ['no-reason', 'quality', 'wrong-item', 'missing', 'damaged',
+			'not-as-described', 'logistics', 'other']
+		const out: Array<any> = []
+		for (let i = 0; i < codes.length; i++) {
+			out.push(makeRow(codes[i], reasonTextOf(codes[i]), true))
+		}
+		return out
+	}
+
+	function hostReasonRows(): Array<any> {
+		const out: Array<any> = []
+		for (let i = 0; i < props.reasons.length; i++) {
+			const raw = props.reasons[i]
+			if (raw == null || typeof raw != 'object') {
+				continue
+			}
+			const obj = raw as UTSJSONObject
+			const code = obj.getString('code', '')
+			if (code == '') {
+				continue
+			}
+			let text = obj.getString('text', '')
+			if (text == '') {
+				text = reasonTextOf(code)
+			}
+			out.push(makeRow(code, text, obj.getBoolean('isEnabled', true)))
+		}
+		return out
+	}
+
+	function makeError(field: string, code: string): UTSJSONObject {
+		const item: UTSJSONObject = { field: field, code: code }
+		return item
+	}
+
+	function imageUrls(): Array<string> {
+		const out: Array<string> = []
+		for (let i = 0; i < images.value.length; i++) {
+			out.push((images.value[i] as UTSJSONObject).getString('url', ''))
+		}
+		return out
+	}
+
+	const capFen = computed((): number => {
+		if (props.maxRefundFen > 0) {
+			return props.maxRefundFen
+		}
+		const amounts = toObj(props.order).getJSON('amounts')
+		const paid = amounts == null ? 0 : amounts.getNumber('paidFen', 0)
+		const refunded = amounts == null ? 0 : amounts.getNumber('refundedFen', 0)
+		const left = paid - refunded
+		return left > 0 ? left : 0
+	})
+
+	const amountFen = computed((): number => yuanToFen(amountText.value))
+
+	const requiresEvidence = computed((): boolean => reasonCode.value == 'quality' || reasonCode.value == 'damaged')
+
+	const reasonRows = computed((): Array<any> => {
+		if (props.reasons.length > 0) {
+			return hostReasonRows()
+		}
+		return builtinReasonRows()
+	})
+
+	const validation = computed((): Array<any> => {
+		const out: Array<any> = []
+		if (reasonCode.value == '') {
+			out.push(makeError('reason', 'reasonRequired'))
+		}
+		if (description.value.trim().length < 5) {
+			out.push(makeError('description', 'descTooShort'))
+		}
+		const fen = amountFen.value
+		if (fen <= 0) {
+			out.push(makeError('amount', 'amountInvalid'))
+		} else if (capFen.value >= 0 && fen > capFen.value) {
+			out.push(makeError('amount', 'amountTooLarge'))
+		}
+		if (requiresEvidence.value && images.value.length == 0) {
+			out.push(makeError('images', 'evidenceRequired'))
+		}
+		return out
+	})
+
+	const titleText = computed((): string => cuShopT('shop.afterSaleApply.title'))
+
+	const typeLabel = computed((): string => cuShopT('shop.afterSaleApply.typeLabel'))
+
+	const typeText = computed((): string => typeLabelOf(props.type))
+
+	const reasonLabel = computed((): string => cuShopT('shop.afterSaleApply.reasonLabel'))
+
+	const descLabel = computed((): string => cuShopT('shop.afterSaleApply.descLabel'))
+
+	const descPlaceholder = computed((): string => cuShopT('shop.afterSaleApply.descPlaceholder'))
+
+	const amountLabelText = computed((): string => {
+		return cuShopT('shop.afterSaleApply.amountLabel') + '（' + shopCurrencySymbol.value + '）'
+	})
+
+	const amountPlaceholder = computed((): string => cuShopT('shop.afterSaleApply.amountPlaceholder'))
+
+	const amountMaxText = computed((): string => {
+		return cuShopTf('shop.afterSaleApply.amountMax', 'amount', moneyOf(capFen.value))
+	})
+
+	const imagesLabel = computed((): string => cuShopT('shop.afterSaleApply.imagesLabel'))
+
+	const imagesHint = computed((): string => cuShopT('shop.afterSaleApply.imagesHint'))
+
+	const uploadText = computed((): string => cuShopT('shop.afterSaleApply.uploadText'))
+
+	const contactLabel = computed((): string => cuShopT('shop.afterSaleApply.contactLabel'))
+
+	const submitText = computed((): string => cuShopT('shop.afterSaleApply.submit'))
+
+	const showContactRow = computed((): boolean => props.showContact && props.contact != '')
+
+	function errorTextOf(code: string): string {
+		if (code == 'reasonRequired') {
+			return cuShopT('shop.afterSaleApply.errReason')
+		}
+		if (code == 'descTooShort') {
+			return cuShopT('shop.afterSaleApply.errDesc')
+		}
+		if (code == 'amountInvalid') {
+			return cuShopT('shop.afterSaleApply.errAmount')
+		}
+		if (code == 'amountTooLarge') {
+			return cuShopT('shop.afterSaleApply.errAmountMax')
+		}
+		if (code == 'evidenceRequired') {
+			return cuShopT('shop.afterSaleApply.errEvidence')
+		}
+		return ''
+	}
+
+	function errorOf(field: string): string {
+		if (!attempted.value) {
+			return ''
+		}
+		for (let i = 0; i < validation.value.length; i++) {
+			const item = validation.value[i] as UTSJSONObject
+			if (item.getString('field', '') == field) {
+				return errorTextOf(item.getString('code', ''))
+			}
+		}
+		return ''
+	}
+
+	const reasonError = computed((): string => errorOf('reason'))
+
+	const descError = computed((): string => errorOf('description'))
+
+	const amountError = computed((): string => errorOf('amount'))
+
+	const imagesError = computed((): string => errorOf('images'))
+
+	function rowAt(index: number): UTSJSONObject {
+		if (index < 0 || index >= reasonRows.value.length) {
+			return {} as UTSJSONObject
+		}
+		return reasonRows.value[index] as UTSJSONObject
+	}
+
+	function rowCode(row: any | null): string {
+		if (row == null) {
+			return ''
+		}
+		return (row as UTSJSONObject).getString('code', '')
+	}
+
+	function rowText(row: any | null): string {
+		if (row == null) {
+			return ''
+		}
+		return (row as UTSJSONObject).getString('text', '')
+	}
+
+	function rowEnabled(row: any | null): boolean {
+		if (row == null) {
+			return false
+		}
+		return (row as UTSJSONObject).getBoolean('enabled', false)
+	}
+
+	function reasonRowClass(index: number): string {
+		let cls = 'cu-shop-after-sale-apply__reason'
+		const row = rowAt(index)
+		if (!rowEnabled(row)) {
+			cls += ' cu-shop-after-sale-apply__reason--disabled'
+		} else if (row.getString('code', '') == reasonCode.value) {
+			cls += ' cu-shop-after-sale-apply__reason--on'
+		}
+		return cls
+	}
+
+	function reasonTextClass(row: any | null): string {
+		let cls = 'cu-shop-after-sale-apply__reason-t'
+		if (rowCode(row) == reasonCode.value) {
+			cls += ' cu-shop-after-sale-apply__reason-t--on'
+		}
+		return cls
+	}
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-after-sale-apply'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function resetForm(): void {
+		reasonCode.value = ''
+		description.value = ''
+		amountText.value = capFen.value > 0 ? formatFen(capFen.value, false, '') : ''
+		images.value = []
+		attempted.value = false
+	}
+
+	watch((): boolean => props.show, (val: boolean) => {
+		if (val) {
+			resetForm()
+		}
+	})
+
+	function onCloseTap(): void {
+		emit('update:show', false)
+	}
+
+	function onPopupClose(): void {
+		emit('update:show', false)
+	}
+
+	function onReasonTap(index: number): void {
+		const row = rowAt(index)
+		if (!rowEnabled(row)) {
+			return
+		}
+		const code = rowCode(row)
+		if (code == '') {
+			return
+		}
+		reasonCode.value = code
+		const payload: UTSJSONObject = { field: 'reason', value: code }
+		emit('change', payload)
+	}
+
+	function onDescInput(value: string): void {
+		description.value = value
+		const payload: UTSJSONObject = { field: 'description', value: value }
+		emit('change', payload)
+	}
+
+	function onAmountInput(value: string): void {
+		let fen = yuanToFen(value)
+		const cap = capFen.value
+		if (fen > cap) {
+			fen = cap
+			amountText.value = cap > 0 ? formatFen(cap, false, '') : ''
+		} else {
+			amountText.value = value
+		}
+		const payload: UTSJSONObject = { field: 'amount', value: amountText.value }
+		emit('change', payload)
+	}
+
+	function onUpload(picked: UTSJSONObject): void {
+		const files = picked.getArray('file')
+		if (files == null) {
+			return
+		}
+		const next: Array<any> = []
+		for (let i = 0; i < images.value.length; i++) {
+			next.push(images.value[i])
+		}
+		for (let i = 0; i < files.length; i++) {
+			const raw = files[i] as UTSJSONObject
+			const tile: UTSJSONObject = {
+				url: raw.getString('url', ''),
+				thumb: raw.getString('thumb', ''),
+				status: 'success'
+			}
+			next.push(tile)
+		}
+		images.value = next
+		const payload: UTSJSONObject = { file: files }
+		emit('upload', payload)
+	}
+
+	function onDeleteImage(removed: UTSJSONObject): void {
+		const index = removed.getNumber('index', 0)
+		if (index < 0 || index >= images.value.length) {
+			return
+		}
+		const next: Array<any> = []
+		for (let i = 0; i < images.value.length; i++) {
+			if (i != index) {
+				next.push(images.value[i])
+			}
+		}
+		images.value = next
+		const payload: UTSJSONObject = { index: index }
+		emit('delete-image', payload)
+	}
+
+	function onRetry(): void {
+		emit('retry')
+	}
+
+	function onSubmitTap(): void {
+		attempted.value = true
+		const errs = validation.value
+		const valid = errs.length == 0
+		const fen = amountFen.value
+		const data: UTSJSONObject = {
+			orderId: toObj(props.order).getString('id', ''),
+			type: props.type,
+			reason: reasonCode.value,
+			description: description.value,
+			amountFen: fen > 0 ? fen : 0,
+			images: imageUrls(),
+			contact: props.contact
+		}
+		const payload: UTSJSONObject = { data: data, valid: valid, errors: errs }
+		emit('submit', payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-after-sale-apply {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-after-sale-apply__header {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding: $shop-space-base;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+		border-bottom-width: 1rpx;
+		border-bottom-style: solid;
+		border-bottom-color: $shop-border-light;
+	}
+
+	.cu-shop-after-sale-apply__title {
+		font-size: $shop-font-lg;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-after-sale-apply__close {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 56rpx;
+		height: 56rpx;
+	}
+
+	.cu-shop-after-sale-apply__close--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-after-sale-apply__close-t {
+		font-size: $shop-font-xl;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-after-sale-apply__scroll {
+		height: 820rpx;
+	}
+
+	.cu-shop-after-sale-apply__scroll-inner {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-base;
+	}
+
+	.cu-shop-after-sale-apply__type {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding-bottom: $shop-space-sm;
+		border-bottom-width: 1rpx;
+		border-bottom-style: solid;
+		border-bottom-color: $shop-border-light;
+	}
+
+	.cu-shop-after-sale-apply__type-value {
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-after-sale-apply__field {
+		display: flex;
+		flex-direction: column;
+		padding-top: $shop-space-base;
+	}
+
+	.cu-shop-after-sale-apply__label {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+		margin-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-after-sale-apply__reasons {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-after-sale-apply__reason {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-top: 14rpx;
+		padding-bottom: 14rpx;
+	}
+
+	.cu-shop-after-sale-apply__reason--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-after-sale-apply__reason--disabled {
+		opacity: 0.5;
+	}
+
+	.cu-shop-after-sale-apply__reason-t {
+		margin-left: 12rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-after-sale-apply__reason-t--on {
+		color: $shop-color-primary;
+		font-weight: $shop-font-weight-bold;
+	}
+
+	.cu-shop-after-sale-apply__hint {
+		margin-top: 8rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-after-sale-apply__err {
+		margin-top: 8rpx;
+		font-size: $shop-font-xs;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-after-sale-apply__contact {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding-top: $shop-space-base;
+	}
+
+	.cu-shop-after-sale-apply__contact-value {
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-after-sale-apply__before {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-after-sale-apply__submit {
+		padding: $shop-space-sm;
+		padding-bottom: $shop-space-xs;
+		border-top-width: 1rpx;
+		border-top-style: solid;
+		border-top-color: $shop-border-light;
+	}
+
+	.cu-shop-after-sale-apply__footer {
+		display: flex;
+		flex-direction: column;
+		padding: 0 $shop-space-sm $shop-space-xs $shop-space-sm;
+	}
+</style>

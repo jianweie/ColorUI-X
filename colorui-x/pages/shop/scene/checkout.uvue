@@ -1,0 +1,397 @@
+<template>
+	<scroll-view :class="'shop-scene ' + themeClass" scroll-y direction="vertical">
+		<view class="shop-scene__head">
+			<text class="shop-scene__title">确认订单</text>
+			<text class="shop-scene__sub">地址 → 配送时间 → 配送范围 → 支付方式 → 金额明细 → 协议 → 券包：结算台七件的下单动线。</text>
+			<view class="shop-scene__switch">
+				<text class="shop-scene__switch-k">切换数据</text>
+				<view v-for="(t, ti) in modeLabels" :key="ti" :class="modeClass(ti)" @tap="pickMode(ti)">
+					<text :class="modeTextClass(ti)">{{ t }}</text>
+				</view>
+			</view>
+			<view class="shop-scene__switch">
+				<text class="shop-scene__switch-k">外观</text>
+				<view v-for="(t, ti) in themeLabels" :key="ti" :class="themeBtnClass(ti)" @tap="pickTheme(ti)">
+					<text :class="themeTextClass(ti)">{{ t }}</text>
+				</view>
+			</view>
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">地址列表</text>
+			<!-- dataMapOptions 不传：城市分组走组件默认（见台账 230） -->
+			<cu-shop-address-list :data="addressData" @add="onAddrAdd" @clickItem="onAddrClickItem" @itemClick="onAddrItemClick" @editIcon="onAddrEdit" @delIcon="onAddrDel" @swipeDel="onAddrSwipeDel" @longCopy="onAddrLongCopy" @longSet="onAddrLongSet" @longDel="onAddrLongDel" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">配送日期与时段</text>
+			<cu-shop-delivery-date :data="dateList" @select="onDateSelect" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">配送范围</text>
+			<!-- deliverable 由 delivery-range.status == 'available' 推出，reason 取实体 tip -->
+			<cu-shop-delivery-range :address="rangeAddress" :deliverable="rangeDeliverable" :feeFen="rangeFeeFen" :estimateAt="rangeEstimateAt" :reason="rangeReason" @changeAddress="onRangeChangeAddress" @retry="onRangeRetry" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">支付方式</text>
+			<!-- 异常档无 mockPayMethodsError()：回落 Empty() -->
+			<cu-shop-pay-method-picker :methods="payMethods" :value="payValue" :amountFen="payAmountFen" :showAgreement="true" :agreed="payAgreed" @submit="onPaySubmit" @clickAgreement="onPayAgreement" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">金额明细</text>
+			<!-- 异常档无 mockAmountSummaryError()：回落 Empty() -->
+			<cu-shop-amount-summary :rows="amountRows" :totalFen="amountTotalFen" @clickRow="onAmountRow" @clickTotal="onAmountTotal" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">协议勾选</text>
+			<cu-shop-agreement-check :agreements="agreementList" @clickLink="onAgreementLink" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">优惠券选择</text>
+			<text class="shop-scene__note">弹层件默认不展开，点按钮开合。</text>
+			<view class="shop-scene__btn" @tap="showCoupon = !showCoupon">
+				<text class="shop-scene__btn-t">{{ showCoupon ? '收起券包' : '展开券包' }}</text>
+			</view>
+			<cu-shop-coupon-picker :show="showCoupon" :coupons="couponList" :selectedId="couponSelectedId" :onlyUsable="true" @select="onCouponSelect" @confirm="onCouponConfirm" @retry="onCouponRetry" />
+		</view>
+
+		<view class="shop-scene__echo">
+			<text class="shop-scene__echo-t">{{ echoText }}</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import CuShopAddressList from '@/pages/shop/components/cu-shop-address-list/cu-shop-address-list.uvue'
+	import CuShopDeliveryDate from '@/pages/shop/components/cu-shop-delivery-date/cu-shop-delivery-date.uvue'
+	import CuShopDeliveryRange from '@/pages/shop/components/cu-shop-delivery-range/cu-shop-delivery-range.uvue'
+	import CuShopPayMethodPicker from '@/pages/shop/components/cu-shop-pay-method-picker/cu-shop-pay-method-picker.uvue'
+	import CuShopAmountSummary from '@/pages/shop/components/cu-shop-amount-summary/cu-shop-amount-summary.uvue'
+	import CuShopAgreementCheck from '@/pages/shop/components/cu-shop-agreement-check/cu-shop-agreement-check.uvue'
+	import CuShopCouponPicker from '@/pages/shop/components/cu-shop-coupon-picker/cu-shop-coupon-picker.uvue'
+	// R12-1 场景页：结算台七件组合（address-list / delivery-date / delivery-range / pay-method-picker / amount-summary / agreement-check / coupon-picker）。
+	// 组件标签走 easycom，不 import 兄弟组件；数据只取 examples/mock 的现成函数，页内不构造业务数据。
+	import { mockAddress, mockAddressEmpty, mockAddressError, mockAddressList, mockDelivery, mockDeliveryEmpty, mockDeliveryError, mockDeliveryRange, mockDeliveryRangeEmpty, mockDeliveryRangeError, mockPay, mockPayEmpty, mockPayError, mockAgreement, mockAgreementEmpty, mockAgreementError, mockUserCouponList, mockUserCouponError, mockCheckout, mockCheckoutEmpty, mockCheckoutError } from '@/common/shop/examples/mock/index.uts'
+	import { mockPayMethods, mockPayMethodsEmpty, mockAmountSummary, mockAmountSummaryEmpty } from '@/common/shop/examples/mock/nested.uts'
+
+	import { cuThemeRootClass, cuThemeMode, setThemeMode, applyThemeNavigationBar } from '../../../uni_modules/colorui-x/store/theme.uts'
+
+	// 三档外观的顺序是契约（与 store/theme.uts 的 cuThemeModeList 一致）
+	const themeLabels: string[] = ['浅色', '深色', '跟随系统']
+	const themeKeys: string[] = ['light', 'dark', 'auto']
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	const modeLabels: string[] = ['正常', '空', '异常']
+	const mode = ref<number>(0)
+	const showCoupon = ref<boolean>(false)
+	const echoText = ref<string>('—')
+
+	const addressData = computed((): Array<any> => {
+		// 地址列表件的数据是数组：空档给空表，异常档给单条零值地址，与演示页同口径
+		if (mode.value == 1) { return mockAddressList(0) }
+		if (mode.value == 2) { return [mockAddressError()] }
+		return mockAddressList(3)
+	})
+
+	const deliveryData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockDeliveryEmpty() }
+		if (mode.value == 2) { return mockDeliveryError() }
+		return mockDelivery()
+	})
+	const dateList = computed((): Array<any> => {
+		const out: Array<any> = []
+		const raw = deliveryData.value.getArray('dates')
+		if (raw == null) { return out }
+		for (let i = 0; i < raw.length; i++) {
+			out.push(raw[i] as any)
+		}
+		return out
+	})
+
+	const rangeData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockDeliveryRangeEmpty() }
+		if (mode.value == 2) { return mockDeliveryRangeError() }
+		return mockDeliveryRange()
+	})
+	const rangeAddress = computed((): UTSJSONObject => {
+		const empty: UTSJSONObject = {}
+		const raw = rangeData.value.getJSON('address')
+		return raw == null ? empty : raw
+	})
+	const rangeDeliverable = computed((): boolean => rangeData.value.getString('status', '') == 'available')
+	const rangeFeeFen = computed((): number => rangeData.value.getNumber('feeFen', 0))
+	const rangeEstimateAt = computed((): string => rangeData.value.getString('estimatedAt', ''))
+	const rangeReason = computed((): string => rangeData.value.getString('tip', ''))
+
+	const payData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockPayEmpty() }
+		if (mode.value == 2) { return mockPayError() }
+		return mockPay()
+	})
+	const payMethods = computed((): Array<any> => {
+		// 异常档无 mockPayMethodsError()：回落 Empty()
+		if (mode.value == 1 || mode.value == 2) { return mockPayMethodsEmpty() }
+		return mockPayMethods()
+	})
+	const payValue = computed((): string => payData.value.getString('selectedMethod', ''))
+	const payAmountFen = computed((): number => payData.value.getNumber('amountFen', 0))
+	const payAgreed = computed((): boolean => payData.value.getBoolean('isAgreementChecked', false))
+
+	const summaryData = computed((): UTSJSONObject => {
+		// 异常档无 mockAmountSummaryError()：回落 Empty()
+		if (mode.value == 1 || mode.value == 2) { return mockAmountSummaryEmpty() }
+		return mockAmountSummary()
+	})
+	const amountRows = computed((): Array<any> => {
+		const out: Array<any> = []
+		const raw = summaryData.value.getArray('rows')
+		if (raw == null) { return out }
+		for (let i = 0; i < raw.length; i++) {
+			out.push(raw[i] as any)
+		}
+		return out
+	})
+	const amountTotalFen = computed((): number => summaryData.value.getNumber('totalFen', 0))
+
+	const agreementList = computed((): Array<any> => {
+		if (mode.value == 1) { return mockAgreementEmpty() }
+		if (mode.value == 2) { return mockAgreementError() }
+		return mockAgreement()
+	})
+
+	// 异常档无 mockUserCouponListError()：单张失效券包成一行，与演示页同口径
+	const couponList = computed((): Array<any> => {
+		if (mode.value == 1) { return mockUserCouponList(0) }
+		if (mode.value == 2) { return [mockUserCouponError()] }
+		return mockUserCouponList(6)
+	})
+	const checkoutData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockCheckoutEmpty() }
+		if (mode.value == 2) { return mockCheckoutError() }
+		return mockCheckout()
+	})
+	const couponSelectedId = computed((): string => checkoutData.value.getString('selectedCouponId', ''))
+
+	function pickMode(i: number) {
+		mode.value = i
+		echoText.value = '数据档位 = ' + modeLabels[i]
+	}
+
+	function modeClass(i: number): string {
+		return mode.value == i ? 'shop-scene__btn shop-scene__btn--on' : 'shop-scene__btn'
+	}
+
+	function modeTextClass(i: number): string {
+		return mode.value == i ? 'shop-scene__btn-t shop-scene__btn-t--on' : 'shop-scene__btn-t'
+	}
+	function themeIndex(): number {
+		const k = cuThemeMode.value
+		for (let i = 0; i < themeKeys.length; i++) {
+			if (themeKeys[i] == k) { return i }
+		}
+		return 2
+	}
+
+	function pickTheme(i: number) {
+		setThemeMode(themeKeys[i])
+		applyThemeNavigationBar()
+		echoText.value = '外观 = ' + themeLabels[i]
+	}
+
+	function themeBtnClass(i: number): string {
+		return themeIndex() == i ? 'shop-scene__btn shop-scene__btn--on' : 'shop-scene__btn'
+	}
+
+	function themeTextClass(i: number): string {
+		return themeIndex() == i ? 'shop-scene__btn-t shop-scene__btn-t--on' : 'shop-scene__btn-t'
+	}
+
+
+	function onAddrAdd() {
+		echoText.value = 'address-list.add'
+	}
+
+	function onAddrClickItem(payload: UTSJSONObject) {
+		showCoupon.value = false
+		echoText.value = 'address-list.clickItem ' + JSON.stringify(payload)
+	}
+
+	function onAddrItemClick(payload: UTSJSONObject) {
+		echoText.value = 'address-list.itemClick ' + JSON.stringify(payload)
+	}
+
+	function onAddrEdit(payload: UTSJSONObject) {
+		echoText.value = 'address-list.editIcon ' + JSON.stringify(payload)
+	}
+
+	function onAddrDel(payload: UTSJSONObject) {
+		echoText.value = 'address-list.delIcon ' + JSON.stringify(payload)
+	}
+
+	function onAddrSwipeDel(payload: UTSJSONObject) {
+		echoText.value = 'address-list.swipeDel ' + JSON.stringify(payload)
+	}
+
+	function onAddrLongCopy(payload: UTSJSONObject) {
+		echoText.value = 'address-list.longCopy ' + JSON.stringify(payload)
+	}
+
+	function onAddrLongSet(payload: UTSJSONObject) {
+		echoText.value = 'address-list.longSet ' + JSON.stringify(payload)
+	}
+
+	function onAddrLongDel(payload: UTSJSONObject) {
+		echoText.value = 'address-list.longDel ' + JSON.stringify(payload)
+	}
+
+	function onDateSelect(payload: UTSJSONObject) {
+		echoText.value = 'delivery-date.select ' + JSON.stringify(payload)
+	}
+
+	function onRangeChangeAddress(payload: UTSJSONObject) {
+		echoText.value = 'delivery-range.changeAddress ' + JSON.stringify(payload)
+	}
+
+	function onRangeRetry() {
+		echoText.value = 'delivery-range.retry'
+	}
+
+	function onPaySubmit(payload: UTSJSONObject) {
+		echoText.value = 'pay-method-picker.submit ' + JSON.stringify(payload)
+	}
+
+	function onPayAgreement() {
+		echoText.value = 'pay-method-picker.clickAgreement'
+	}
+
+	function onAmountRow(payload: UTSJSONObject) {
+		echoText.value = 'amount-summary.clickRow ' + JSON.stringify(payload)
+	}
+
+	function onAmountTotal() {
+		echoText.value = 'amount-summary.clickTotal'
+	}
+
+	function onAgreementLink(payload: UTSJSONObject) {
+		echoText.value = 'agreement-check.clickLink ' + JSON.stringify(payload)
+	}
+
+	function onCouponSelect(payload: UTSJSONObject) {
+		echoText.value = 'coupon-picker.select ' + JSON.stringify(payload)
+	}
+
+	function onCouponConfirm(payload: UTSJSONObject) {
+		showCoupon.value = false
+		echoText.value = 'coupon-picker.confirm ' + JSON.stringify(payload)
+	}
+
+	function onCouponRetry() {
+		echoText.value = 'coupon-picker.retry'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-scene {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-scene__head {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-base;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-scene__title {
+		font-size: $cu-font-size-xl;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__sub {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-scene__switch {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+		margin-top: $cu-space-sm;
+	}
+
+	.shop-scene__switch-k {
+		margin-right: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: $cu-space-xs $cu-space-sm;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-scene__btn--on {
+		background-color: $cu-color-blue;
+	}
+
+	.shop-scene__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__btn-t--on {
+		color: $cu-color-white;
+	}
+
+	.shop-scene__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-scene__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__note {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-scene__echo {
+		display: flex;
+		flex-direction: row;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-skeleton;
+	}
+
+	.shop-scene__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+</style>

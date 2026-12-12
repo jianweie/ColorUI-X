@@ -1,0 +1,25 @@
+{
+	"id": "install-9001",
+	"orderId": "",
+	"status": "",
+	"appointmentDate": "",
+	"slot": "",
+	"address": {
+		"id": "",
+		"name": "",
+		"phone": "",
+		"province": "",
+		"city": "",
+		"district": "",
+		"street": "",
+		"detail": "",
+		"regionIds": [],
+		"isDefault": false,
+		"tag": ""
+	},
+	"contactName": "",
+	"contactPhone": "",
+	"remark": "",
+	"createdAt": "",
+	"updatedAt": ""
+}

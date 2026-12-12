@@ -1,0 +1,123 @@
+<!-- cu-shop-delivery-datetime · 样例数据已内联为片段内字面量，不依赖全量库示例数据；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref<Array<any>>(JSON.parseArray(`
+[
+	{
+		"date": "2026-11-01",
+		"label": "明天",
+		"week": "周日",
+		"isDisabled": false,
+		"slots": [
+			{
+				"id": "slot-1101-0900",
+				"text": "09:00–11:00",
+				"startAt": "2026-11-01T09:00:00+08:00",
+				"endAt": "2026-11-01T11:00:00+08:00",
+				"feeFen": 0,
+				"isAvailable": true,
+				"disabledReason": ""
+			},
+			{
+				"id": "slot-1101-1400",
+				"text": "14:00–16:00",
+				"startAt": "2026-11-01T14:00:00+08:00",
+				"endAt": "2026-11-01T16:00:00+08:00",
+				"feeFen": 0,
+				"isAvailable": false,
+				"disabledReason": "已约满"
+			},
+			{
+				"id": "slot-1101-1900",
+				"text": "19:00–21:00",
+				"startAt": "2026-11-01T19:00:00+08:00",
+				"endAt": "2026-11-01T21:00:00+08:00",
+				"feeFen": 500,
+				"isAvailable": true,
+				"disabledReason": ""
+			}
+		]
+	},
+	{
+		"date": "2026-11-02",
+		"label": "后天",
+		"week": "周一",
+		"isDisabled": false,
+		"slots": [
+			{
+				"id": "slot-1102-0900",
+				"text": "09:00–11:00",
+				"startAt": "2026-11-02T09:00:00+08:00",
+				"endAt": "2026-11-02T11:00:00+08:00",
+				"feeFen": 0,
+				"isAvailable": true,
+				"disabledReason": ""
+			},
+			{
+				"id": "slot-1102-1400",
+				"text": "14:00–16:00",
+				"startAt": "2026-11-02T14:00:00+08:00",
+				"endAt": "2026-11-02T16:00:00+08:00",
+				"feeFen": 0,
+				"isAvailable": true,
+				"disabledReason": ""
+			},
+			{
+				"id": "slot-1102-1900",
+				"text": "19:00–21:00",
+				"startAt": "2026-11-02T19:00:00+08:00",
+				"endAt": "2026-11-02T21:00:00+08:00",
+				"feeFen": 500,
+				"isAvailable": true,
+				"disabledReason": ""
+			}
+		]
+	},
+	{
+		"date": "2026-11-03",
+		"label": "11月3日",
+		"week": "周二",
+		"isDisabled": true,
+		"slots": [
+			{
+				"id": "slot-1103-0900",
+				"text": "09:00–11:00",
+				"startAt": "2026-11-03T09:00:00+08:00",
+				"endAt": "2026-11-03T11:00:00+08:00",
+				"feeFen": 0,
+				"isAvailable": false,
+				"disabledReason": "该日暂停配送"
+			},
+			{
+				"id": "slot-1103-1400",
+				"text": "14:00–16:00",
+				"startAt": "2026-11-03T14:00:00+08:00",
+				"endAt": "2026-11-03T16:00:00+08:00",
+				"feeFen": 0,
+				"isAvailable": false,
+				"disabledReason": "该日暂停配送"
+			},
+			{
+				"id": "slot-1103-1900",
+				"text": "19:00–21:00",
+				"startAt": "2026-11-03T19:00:00+08:00",
+				"endAt": "2026-11-03T21:00:00+08:00",
+				"feeFen": 500,
+				"isAvailable": false,
+				"disabledReason": "该日暂停配送"
+			}
+		]
+	}
+]
+`)!)
+
+function onSelect() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-delivery-datetime :data="data" @select="onSelect" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

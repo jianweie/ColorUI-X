@@ -1,0 +1,400 @@
+<template>
+	<view :class="'smp ' + themeClass" style="flex: 1">
+		<!-- 页头与五张目标图同一形态：蓝底、居中标题、左箭头、右侧省略号 -->
+		<cu-navbar :title="navTitle" height="100rpx" :fixed="false" :safeAreaInsetTop="false" bgColor="#0081ff" leftIconColor="#ffffff" titleStyle="color:#ffffff;" rightText="···" />
+
+		<scroll-view class="smp__body" direction="vertical" style="flex: 1">
+			<!-- S1 按钮与标签 -->
+			<view v-if="screen == 1" class="smp__screen">
+				<cu-card mode="article" title="按钮：默认 / 圆角 / 描边 / 渐变 / 尺寸档">
+					<view class="smp__wrap">
+						<view class="smp__wrap-item">
+							<cu-button type="primary" text="主要按钮" @click="onTap"></cu-button>
+						</view>
+						<view class="smp__wrap-item">
+							<cu-button type="success" shape="circle" text="圆角按钮" @click="onTap"></cu-button>
+						</view>
+						<view class="smp__wrap-item">
+							<cu-button type="primary" :plain="true" text="描边按钮" @click="onTap"></cu-button>
+						</view>
+						<view class="smp__wrap-item">
+							<cu-button shape="circle" color="linear-gradient(to right, #0081ff, #1cbbb4)" text="渐变按钮" @click="onTap"></cu-button>
+						</view>
+						<view class="smp__wrap-item">
+							<cu-button type="error" size="small" text="小按钮" @click="onTap"></cu-button>
+						</view>
+						<view class="smp__wrap-item">
+							<cu-button type="warning" size="large" text="大按钮" @click="onTap"></cu-button>
+						</view>
+					</view>
+				</cu-card>
+
+				<cu-card mode="article" title="标签：实底 / 描边 / 圆角 / 尺寸档">
+					<view class="smp__wrap">
+						<view class="smp__wrap-item">
+							<cu-tag text="标签" type="error"></cu-tag>
+						</view>
+						<view class="smp__wrap-item">
+							<cu-tag text="描边标签" type="success" :plain="true"></cu-tag>
+						</view>
+						<view class="smp__wrap-item">
+							<cu-tag text="圆角标签" type="warning" shape="circle"></cu-tag>
+						</view>
+						<view class="smp__wrap-item">
+							<cu-tag text="小标签" type="primary" size="mini"></cu-tag>
+						</view>
+					</view>
+				</cu-card>
+
+				<view class="smp__echo">
+					<text class="smp__echo-text">{{ tapEcho }}</text>
+				</view>
+			</view>
+
+			<!-- S2 卡片与列表 -->
+			<view v-if="screen == 2" class="smp__screen">
+				<cu-cell-group class="smp__white">
+					<cu-cell :isLink="true" :clickable="true" :border="true" @click="onCell">
+						<template #title>
+							<view class="smp__cellcol">
+								<text class="smp__cell-label">客户名称</text>
+								<text class="smp__cell-value">南山田舍科技（怀化）</text>
+							</view>
+						</template>
+					</cu-cell>
+					<cu-cell :isLink="true" :clickable="true" :border="true" @click="onCell">
+						<template #title>
+							<view class="smp__cellcol">
+								<text class="smp__cell-label">设备编号</text>
+								<text class="smp__cell-value">PDS-G-0311</text>
+							</view>
+						</template>
+					</cu-cell>
+					<cu-cell :isLink="true" :clickable="true" :border="true" @click="onCell">
+						<template #title>
+							<view class="smp__cellcol">
+								<text class="smp__cell-label">上次巡检</text>
+								<text class="smp__cell-value">2026-07-18</text>
+							</view>
+						</template>
+					</cu-cell>
+					<cu-cell :isLink="true" :clickable="true" :border="false" @click="onCell">
+						<template #title>
+							<view class="smp__cellcol">
+								<text class="smp__cell-label">受理班组</text>
+								<text class="smp__cell-value">东侧机电班</text>
+							</view>
+						</template>
+					</cu-cell>
+				</cu-cell-group>
+
+				<cu-card mode="article" title="工单 GD-2026-1019-027">
+					<view class="smp__cardcol">
+						<text class="smp__para">柜内 B 相母排连接处温升 38K，超允许值；已要求停电挂牌。</text>
+						<view class="smp__wrap smp__tags">
+							<view class="smp__wrap-item">
+								<cu-tag text="急单" type="error"></cu-tag>
+							</view>
+							<view class="smp__wrap-item">
+								<cu-tag text="处理中" type="warning" :plain="true"></cu-tag>
+							</view>
+						</view>
+					</view>
+				</cu-card>
+
+				<view class="smp__echo">
+					<text class="smp__echo-text">{{ cellEcho }}</text>
+				</view>
+			</view>
+
+			<!-- S3 导航栏 -->
+			<view v-if="screen == 3" class="smp__screen">
+				<view class="smp__white">
+					<cu-navbar title="页面标题" height="100rpx" leftIcon="cuIcon-home" leftIconColor="#0081ff" :fixed="false" :safeAreaInsetTop="false" rightText="操作">
+						<template #right>
+							<text class="smp__navlink">操作</text>
+						</template>
+					</cu-navbar>
+					<view class="smp__search">
+						<view class="smp__search-box">
+							<cu-input placeholder="搜索工单号 / 客户" border="none"></cu-input>
+						</view>
+						<cu-button type="primary" text="搜索" @click="onSearch"></cu-button>
+					</view>
+				</view>
+
+				<cu-navbar title="深色导航" height="100rpx" leftIcon="cuIcon-back" leftIconColor="#ffffff" bgColor="#0081ff" titleStyle="color:#ffffff;" :fixed="false" :safeAreaInsetTop="false" rightText="···" />
+
+				<view class="smp__note">
+					<text class="smp__note-text">导航栏下方的随流内容区，用于验证固定条与内容的层叠关系。</text>
+				</view>
+
+				<view class="smp__echo">
+					<text class="smp__echo-text">{{ searchEcho }}</text>
+				</view>
+			</view>
+
+			<!-- S4 表单 -->
+			<view v-if="screen == 4" class="smp__screen">
+				<view class="smp__form">
+					<cu-form-item label="客户名称" labelWidth="170rpx" borderBottom="true">
+						<cu-input value="南山田舍科技" border="none"></cu-input>
+					</cu-form-item>
+					<cu-form-item label="设备编号" labelWidth="170rpx" borderBottom="true">
+						<cu-input value="PDS-G-0311" border="none"></cu-input>
+					</cu-form-item>
+					<cu-form-item label="联系电话" labelWidth="170rpx" borderBottom="true">
+						<cu-input value="138****0000" type="number" border="none"></cu-input>
+					</cu-form-item>
+					<cu-form-item label="缺陷描述" labelWidth="170rpx" borderBottom="true">
+						<cu-textarea value="柜内 B 相母排连接处温升 38K，超允许值。" :height="70" border="none"></cu-textarea>
+					</cu-form-item>
+					<cu-form-item label="紧急程度" labelWidth="170rpx" borderBottom="true" rightIcon="cuIcon-right">
+						<template #right>
+							<cu-tag text="急单" type="error"></cu-tag>
+						</template>
+					</cu-form-item>
+					<cu-form-item label="只读项" labelWidth="170rpx" :borderBottom="''">
+						<text class="smp__ro">不可编辑</text>
+					</cu-form-item>
+				</view>
+			</view>
+
+			<!-- S5 步骤条与进度 -->
+			<view v-if="screen == 5" class="smp__screen">
+				<cu-card>
+					<cu-steps :current="2">
+						<cu-steps-item :current="2" :index="0" :total="4" title="报修"></cu-steps-item>
+						<cu-steps-item :current="2" :index="1" :total="4" title="派单"></cu-steps-item>
+						<cu-steps-item :current="2" :index="2" :total="4" title="处理"></cu-steps-item>
+						<cu-steps-item :current="2" :index="3" :total="4" title="完工"></cu-steps-item>
+					</cu-steps>
+				</cu-card>
+
+				<cu-card mode="article" title="进度条：默认 28upx / sm 20upx / xs 10upx">
+					<view class="smp__cardcol">
+						<view class="smp__bar">
+							<cu-progress :percentage="60" :showText="false" activeColor="#0081ff"></cu-progress>
+						</view>
+						<view class="smp__bar">
+							<cu-progress :percentage="35" size="sm" :showText="false" activeColor="#39b54a"></cu-progress>
+						</view>
+						<view class="smp__bar">
+							<cu-progress :percentage="80" size="xs" :showText="false" activeColor="#f37b1d"></cu-progress>
+						</view>
+					</view>
+				</cu-card>
+			</view>
+		</scroll-view>
+
+		<view class="smp__switch">
+			<view v-for="(t, i) in tabs" :key="i" class="smp__tab" @tap="go(i)">
+				<text class="smp__tab-text" :class="i + 1 == screen ? 'smp__tab-text--on' : ''">{{ t }}</text>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// T0-2 视觉还原样张：五屏逐张对照 docs/04-测试与验收/实测记录/_shots/T0-2/target-S1..S5.png，
+	// 目标图由 docs/04-测试与验收/实测记录/_upstream/main.css 机械换算重建（1upx = 0.5px，375×812 视口），来源与限制写在 docs/04-测试与验收/实测记录/T0-2.md。
+	// 只新增 1 条路由，五屏靠页内切换（底部切换条），避免为取证污染 pages.json 的路由面。
+	// 色值只出现在「使用者传给组件的颜色 prop」这一例外形态（编码基线 §6.2）；<style> 段全部走 token。
+	const screen = ref(1)
+
+	const screenTitles: string[] = ['S1 按钮与标签', 'S2 卡片与列表', 'S3 导航栏', 'S4 表单', 'S5 步骤条与进度']
+	const tabs: string[] = ['S1', 'S2', 'S3', 'S4', 'S5']
+
+	const navTitle = computed((): string => {
+		return screenTitles[screen.value - 1]
+	})
+
+	const tapEcho = ref('按钮事件回显：尚未点击')
+	const cellEcho = ref('列表行点击回显：尚未点击')
+	const searchEcho = ref('搜索按钮回显：尚未点击')
+
+	function go(i: number) {
+		screen.value = i + 1
+	}
+
+	function onTap() {
+		tapEcho.value = '按钮事件回显：已收到 click'
+	}
+
+	function onCell(e: UTSJSONObject) {
+		void e
+		cellEcho.value = '列表行点击回显：已收到 click'
+	}
+
+	function onSearch() {
+		searchEcho.value = '搜索按钮回显：已收到 click'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.smp {
+		display: flex;
+		flex-direction: column;
+		background-color: $cu-bg-page;
+	}
+
+	.smp__body {
+		background-color: $cu-bg-page;
+	}
+
+	.smp__screen {
+		padding-bottom: $cu-space-lg;
+	}
+
+	.smp__wrap {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		flex: 1;
+	}
+
+	/* article 卡内容区是行向（main.css:2288-2291）→ 多子节点必须自带列向容器，否则横向溢出被裁 */
+	.smp__cardcol {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+	}
+
+	.smp__wrap-item {
+		margin-right: $cu-space-sm;
+		margin-bottom: $cu-space-sm;
+	}
+
+	.smp__echo {
+		margin-top: $cu-space-sm;
+		margin-left: $cu-space-base;
+		margin-right: $cu-space-base;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+		background-color: $cu-bg-grey-light;
+	}
+
+	.smp__echo-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+		text-align: center;
+	}
+
+	.smp__cellcol {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.smp__cell-label {
+		font-size: $cu-font-size-md;
+		color: $cu-text-placeholder;
+	}
+
+	.smp__cell-value {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		color: $cu-text-main;
+	}
+
+	.smp__para {
+		font-size: $cu-font-size-base;
+		line-height: $cu-space-lg;
+		color: $cu-text-placeholder;
+	}
+
+	.smp__tags {
+		margin-top: $cu-space-base;
+	}
+
+	.smp__white {
+		background-color: $cu-bg-surface;
+	}
+
+	.smp__navlink {
+		font-size: $cu-font-size-md;
+		color: $cu-color-blue;
+	}
+
+	.smp__search {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-top: $cu-space-sm;
+		padding-bottom: $cu-space-sm;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+		background-color: $cu-bg-surface;
+	}
+
+	.smp__search-box {
+		flex: 1;
+		margin-right: $cu-space-sm;
+		padding-left: $cu-space-sm;
+		padding-right: $cu-space-sm;
+		background-color: $cu-bg-grey-light;
+		border-radius: $cu-radius-base;
+	}
+
+	.smp__note {
+		margin: $cu-space-base;
+		padding: $cu-space-base;
+		background-color: $cu-bg-surface;
+		border-radius: $cu-radius-lg;
+	}
+
+	.smp__note-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.smp__form {
+		background-color: $cu-bg-surface;
+	}
+
+	.smp__ro {
+		font-size: $cu-font-size-md;
+		color: $cu-text-main;
+	}
+
+	.smp__bar {
+		margin-bottom: $cu-space-base;
+	}
+
+	.smp__switch {
+		display: flex;
+		flex-direction: row;
+		height: 96rpx;
+		background-color: $cu-bg-surface;
+		border-top-width: 1px;
+		border-top-style: solid;
+		border-top-color: $cu-border-light;
+	}
+
+	.smp__tab {
+		flex: 1;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.smp__tab-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.smp__tab-text--on {
+		font-size: $cu-font-size-md;
+		color: $cu-color-blue;
+	}
+</style>

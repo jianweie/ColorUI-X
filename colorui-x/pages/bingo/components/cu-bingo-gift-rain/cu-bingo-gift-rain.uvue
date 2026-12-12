@@ -1,0 +1,297 @@
+<template>
+	<view class="cu-bingo-gift-rain" :style="stageStyle">
+		<view
+			v-for="p in packets"
+			:key="p.id"
+			class="cu-bingo-gift-rain__packet"
+			:style="packetStyle(p)"
+			@tap="onPacketTap(p)"
+		>
+			<image v-if="rainImage != ''" class="cu-bingo-gift-rain__img" :src="rainImage" mode="aspectFit"></image>
+			<view v-else class="cu-bingo-gift-rain__css">
+				<view class="cu-bingo-gift-rain__css-band"></view>
+				<view class="cu-bingo-gift-rain__css-seal"></view>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-bingo-gift-rain —— 红包雨（R3-3，方案 §7.10）。
+	// 单 ticker 驱动所有红包（P0-7：20 节点 / 16ms ≈ 62fps），每个红包节点各自 @tap 命中；
+	// 时间到或 stop() 走同一收尾：清场 + 只发一次 game-over。
+	import type { BingoTicker } from '../../utils/ticker.uts'
+	import { startTicker } from '../../utils/ticker.uts'
+
+	class RainPacket {
+		id: number
+		left: number
+		top: number
+		vy: number
+		payloadIndex: number
+
+		constructor(id: number, left: number, top: number, vy: number, payloadIndex: number) {
+			this.id = id
+			this.left = left
+			this.top = top
+			this.vy = vy
+			this.payloadIndex = payloadIndex
+		}
+	}
+
+	const props = defineProps({
+		stageWidth: { type: String, default: '375px' },
+		stageHeight: { type: String, default: '500px' },
+		rainTime: { type: Number, default: 30000 },
+		rainNum: { type: Number, default: 5 },
+		spawnInterval: { type: Number, default: 1000 },
+		rainImage: { type: String, default: '' },
+		rainWidth: { type: String, default: '50px' },
+		rainHeight: { type: String, default: '50px' },
+		speed: { type: Number, default: 180 },
+		maxPackets: { type: Number, default: 20 },
+		frameInterval: { type: Number, default: 16 },
+		prizeList: { type: Array, default: (): UTSJSONObject[] => [] },
+		disabled: { type: Boolean, default: false }
+	})
+
+	const emit = defineEmits(['start', 'hit', 'game-over'])
+
+	const packets = ref<RainPacket[]>([])
+	const hits = ref(0)
+
+	let ticker: BingoTicker | null = null
+	let startedAt: number = 0
+	let lastAt: number = 0
+	let spawnAcc: number = 0
+	let spawnSeq: number = 0
+	let nextId: number = 1
+	let running: boolean = false
+	let finished: boolean = false
+
+	function pxOf(value: string, fallback: number): number {
+		const n = parseFloat(value)
+		if (isNaN(n) || n <= 0) { return fallback }
+		return n
+	}
+
+	const stageStyle = computed((): string => {
+		const w = pxOf(props.stageWidth, 375)
+		const h = pxOf(props.stageHeight, 500)
+		return 'width:' + w + 'px;height:' + h + 'px;'
+	})
+
+	function packetStyle(p: RainPacket): string {
+		const w = pxOf(props.rainWidth, 50)
+		const h = pxOf(props.rainHeight, 50)
+		return 'left:' + p.left + 'px;top:' + p.top + 'px;width:' + w + 'px;height:' + h + 'px;'
+	}
+
+	function prizeAt(index: number): UTSJSONObject | null {
+		const list = props.prizeList
+		if (list.length == 0) { return null }
+		let i = index % list.length
+		if (i < 0) { i = i + list.length }
+		const raw: any | null = list[i]
+		if (raw == null) { return null }
+		if (typeof raw == 'string' || typeof raw == 'number' || typeof raw == 'boolean') { return null }
+		return raw as UTSJSONObject
+	}
+
+	function spawnBatch(): void {
+		const floorNum = Math.floor(props.rainNum)
+		if (floorNum <= 0) { return }
+		const maxCount = Math.floor(props.maxPackets)
+		let room = maxCount - packets.value.length
+		if (room <= 0) { return }
+		let batch = floorNum
+		if (batch > room) { batch = room }
+		const stageW = pxOf(props.stageWidth, 375)
+		const w = pxOf(props.rainWidth, 50)
+		const h = pxOf(props.rainHeight, 50)
+		const span = stageW - w
+		const baseSpeed = props.speed > 0 ? props.speed : 180
+		const prizeLen = props.prizeList.length
+		for (let i = 0; i < batch; i++) {
+			let left = 0
+			if (span > 0) {
+				if (batch == 1) {
+					left = span * Math.random()
+				} else {
+					left = span * i / (batch - 1) + (Math.random() - 0.5) * 16
+				}
+			}
+			if (left < 0) { left = 0 }
+			if (left > span && span > 0) { left = span }
+			const vy = baseSpeed * (0.8 + Math.random() * 0.4)
+			let payloadIndex = spawnSeq
+			if (prizeLen > 0) { payloadIndex = spawnSeq % prizeLen }
+			packets.value.push(new RainPacket(nextId, left, -h, vy, payloadIndex))
+			nextId++
+			spawnSeq++
+		}
+	}
+
+	function stopTick(): void {
+		const t = ticker
+		if (t != null) { t.cancel() }
+	}
+
+	function finish(): void {
+		if (finished) { return }
+		finished = true
+		running = false
+		stopTick()
+		packets.value = []
+		const payload: UTSJSONObject = { hits: hits.value }
+		emit('game-over', payload)
+	}
+
+	function tick(): void {
+		const now = Date.now()
+		let dt = now - lastAt
+		lastAt = now
+		if (dt < 0) { dt = 0 }
+		if (now - startedAt >= props.rainTime) {
+			finish()
+			return
+		}
+		const interval = props.spawnInterval > 0 ? props.spawnInterval : 1000
+		spawnAcc += dt
+		while (spawnAcc >= interval) {
+			spawnAcc -= interval
+			spawnBatch()
+		}
+		const stageH = pxOf(props.stageHeight, 500)
+		const list = packets.value
+		let dropped = false
+		for (let i = 0; i < list.length; i++) {
+			const p = list[i]
+			p.top = p.top + p.vy * dt / 1000
+			if (p.top > stageH) { dropped = true }
+		}
+		if (dropped) {
+			const next: RainPacket[] = []
+			for (let i = 0; i < list.length; i++) {
+				if (list[i].top <= stageH) { next.push(list[i]) }
+			}
+			packets.value = next
+		}
+	}
+
+	// 必须返回 boolean：App 端带参 void 暴露方法会被编译成 `callKotlinFunction(...) as Unit`，反射返回 null 抛 NPE（台账 109）
+	function start(): boolean {
+		if (running) { return false }
+		stopTick()
+		packets.value = []
+		hits.value = 0
+		spawnAcc = 0
+		spawnSeq = 0
+		nextId = 1
+		finished = false
+		running = true
+		startedAt = Date.now()
+		lastAt = startedAt
+		const payload: UTSJSONObject = { index: -1 }
+		emit('start', payload)
+		const t = ticker
+		if (t != null) { t.run() }
+		return true
+	}
+
+	function stop(): boolean {
+		if (!running) { return false }
+		finish()
+		return true
+	}
+
+	function reset(): void {
+		stopTick()
+		running = false
+		finished = false
+		packets.value = []
+		hits.value = 0
+		spawnAcc = 0
+		spawnSeq = 0
+		nextId = 1
+	}
+
+	function onPacketTap(p: RainPacket): void {
+		if (!running || finished || props.disabled) { return }
+		const list = packets.value
+		const next: RainPacket[] = []
+		let removed = false
+		for (let i = 0; i < list.length; i++) {
+			if (list[i].id == p.id) {
+				removed = true
+			} else {
+				next.push(list[i])
+			}
+		}
+		if (!removed) { return }
+		packets.value = next
+		hits.value = hits.value + 1
+		const payload: UTSJSONObject = { index: p.payloadIndex, prize: prizeAt(p.payloadIndex) }
+		emit('hit', payload)
+	}
+
+	const interval = props.frameInterval > 0 ? props.frameInterval : 16
+	ticker = startTicker(tick, interval)
+
+	onUnmounted((): void => {
+		stopTick()
+		running = false
+	})
+
+	defineExpose({ start, stop, reset })
+</script>
+
+<style lang="scss" scoped>
+	@import '../../theme/bingo-token.scss';
+
+	.cu-bingo-gift-rain {
+		position: relative;
+		overflow: hidden;
+		border-radius: 16px;
+		background-color: var(--cu-bingo-stage, #fef2ce);
+	}
+
+	.cu-bingo-gift-rain__packet {
+		position: absolute;
+	}
+
+	.cu-bingo-gift-rain__img {
+		width: 100%;
+		height: 100%;
+	}
+
+	.cu-bingo-gift-rain__css {
+		position: relative;
+		width: 100%;
+		height: 100%;
+		border-radius: 8px;
+		background-color: var(--cu-bingo-accent, #e54d42);
+	}
+
+	.cu-bingo-gift-rain__css-band {
+		position: absolute;
+		left: 0;
+		top: 40%;
+		width: 100%;
+		height: 20%;
+		background-color: var(--cu-bingo-gold, #fbbd08);
+	}
+
+	.cu-bingo-gift-rain__css-seal {
+		position: absolute;
+		left: 32%;
+		top: 32%;
+		width: 36%;
+		height: 36%;
+		border-radius: 50%;
+		background-color: var(--cu-bingo-gold, #fbbd08);
+		border-width: 2px;
+		border-style: solid;
+		border-color: var(--cu-bingo-accent, #e54d42);
+	}
+</style>

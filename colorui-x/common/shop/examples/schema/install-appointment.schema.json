@@ -1,0 +1,33 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/install-appointment.schema.json",
+	"title": "ShopInstallAppointment",
+	"type": "object",
+	"required": [
+		"id",
+		"orderId",
+		"status",
+		"appointmentDate",
+		"slot",
+		"address",
+		"contactName",
+		"contactPhone",
+		"remark",
+		"createdAt",
+		"updatedAt"
+	],
+	"additionalProperties": false,
+	"properties": {
+		"id": { "type": "string", "maxLength": 64 },
+		"orderId": { "type": "string", "maxLength": 64 },
+		"status": { "type": "string", "enum": ["pending", "booked", "completed", "cancelled"] },
+		"appointmentDate": { "type": "string" },
+		"slot": { "type": "string", "maxLength": 60 },
+		"address": { "$ref": "address.schema.json" },
+		"contactName": { "type": "string", "maxLength": 60 },
+		"contactPhone": { "type": "string", "maxLength": 30 },
+		"remark": { "type": "string", "maxLength": 500 },
+		"createdAt": { "type": "string" },
+		"updatedAt": { "type": "string" }
+	}
+}

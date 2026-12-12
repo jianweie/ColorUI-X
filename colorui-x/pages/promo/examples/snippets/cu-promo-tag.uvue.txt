@@ -1,0 +1,1 @@
+<cu-promo-tag type="red" text="限时特惠" />

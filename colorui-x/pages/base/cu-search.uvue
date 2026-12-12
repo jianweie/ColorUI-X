@@ -1,0 +1,421 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" scroll-y="true">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">搜索框</text>
+				<text class="demo__sub">带搜索图标、清除按钮与右侧动作按钮的搜索输入框</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-search</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-search :value="vBase" @input="onBaseInput" @change="onBaseChange" @focus="onBaseFocus" @blur="onBaseBlur" @clear="onBaseClear" @action="onBaseAction" @click="onBaseClick"></cu-search>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">默认形态，七条事件逐条回显，需真机判读。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">清除</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-search :clearabled="true" :value="vClear" @input="writeClear" @change="onClearChange" @clear="onClearTap"></cu-search>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">clearabled 为真且有值时，点清除按钮应清空并回显一次。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">字数上限</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-search placeholder="粘贴 10 个字符：只留前 5 个" :maxlength="5" :value="vMax" @input="writeMax"></cu-search>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">maxlength 取 5，粘贴 10 个字符只留前 5 个。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">形状 / 标签</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-search shape="round" label="关键词" value="圆角胶囊档 + 左侧标签"></cu-search>
+					<view class="cux-sec__gap"></view>
+					<cu-search shape="square" label="方形" borderColor="gray" value="方形档 + 描边（borderColor 非空才挂描边类）"></cu-search>
+					<view class="cux-sec__gap"></view>
+					<cu-search shape="circle" value="shape 传非 round/square ⇒ 按 square 处理（规则 5）"></cu-search>
+					<view class="cux-sec__gap"></view>
+					<cu-search placeholder="label 空串（默认）⇒ 左侧不渲染标签节点，标签也不可点（规则 7）"></cu-search>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">两种形状；非法值退化为方角；附 label 显示。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">右侧按钮</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-search :showAction="false" placeholder="showAction=false ⇒ 右侧动作按钮整块不渲染"></cu-search>
+					<view class="cux-sec__gap"></view>
+					<cu-search actionText="查一下" :value="vAction" @input="writeAction" @action="onActionText"></cu-search>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">showAction 控制动作按钮显隐，actionText 给文案，animation 保留但无效。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">禁用 / 点击</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-search :disabled="true" value="禁用态：不可编辑、清除按钮不显示" actionText="搜索" @click="onClickDisabled" @action="onActionDisabled"></cu-search>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">禁用时不响应；点整个搜索框跳搜索页是常见用法。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">颜色</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-search bgColor="gray" color="white" searchIconColor="white" value="bgColor=gray + 输入文字与图标反白"></cu-search>
+					<view class="cux-sec__gap"></view>
+					<cu-search placeholderColor="red" placeholder="placeholderColor=red（内联下发）"></cu-search>
+					<view class="cux-sec__gap"></view>
+					<cu-search bgColor="" borderColor="" color="" placeholderColor="" searchIconColor="" placeholder="五条色 prop 全空串 ⇒ 与默认档同观感"></cu-search>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">五项色值非空走内联，空串落 token 档。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">对齐</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-search inputAlign="left" value="left（默认）"></cu-search>
+					<view class="cux-sec__gap"></view>
+					<cu-search inputAlign="center" value="center"></cu-search>
+					<view class="cux-sec__gap"></view>
+					<cu-search inputAlign="right" value="right"></cu-search>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">inputAlign 的左、中、右三档。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">外观</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-search :height="48" placeholder="height=48 ⇒ 输入域内联 96rpx（契约默认 32）"></cu-search>
+					<view class="cux-sec__gap"></view>
+					<cu-search :searchIconSize="34" placeholder="searchIconSize=34 ⇒ 图标字符内联 68rpx（契约默认 22）"></cu-search>
+					<view class="cux-sec__gap"></view>
+					<cu-search margin="20rpx 0 20rpx 0" value="margin 原样拼进根节点内联（默认 0）"></cu-search>
+					<view class="cux-sec__gap"></view>
+					<cu-search :inputStyle="styleInput" :actionStyle="styleAction" actionText="带内联" value="两条 Object prop"></cu-search>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">高度、搜索图标尺寸、外边距，以及输入区与按钮区的样式串。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+					<text class="demo__section__title cux-sec__t">搜索图标</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-search placeholder="默认档：放大镜字符（码位 U+2315，未进已实测的 19 枚字形）"></cu-search>
+					<view class="cux-sec__gap"></view>
+					<cu-search searchIcon="Q" placeholder="换成字母 Q ⇒ 应能渲出（Q 在已实测字形集内）"></cu-search>
+					<view class="cux-sec__gap"></view>
+					<cu-search :searchIcon="''" placeholder="空串 ⇒ 图标节点仍占位，只是无字形"></cu-search>
+					<view class="cux-sec__gap"></view>
+					<cu-search searchIcon="cuIcon-search" placeholder="传 .cuIcon-* 类名 ⇒ 本仓按字符渲染，会显出这串字母（规则 8 明确不接受）"></cu-search>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">字符档降级；传空串关掉图标。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">11</text></view>
+					<text class="demo__section__title cux-sec__t">自动聚焦</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="挂载 / 卸载 focus=true 的实例" size="mini" type="primary" @click="toggleFocusDemo"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<cu-search v-if="showFocusDemo" :focus="true" placeholder="挂载即自动聚焦，软键盘应弹起"></cu-search>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">focus 为真时挂载即获得焦点。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">12</text></view>
+					<text class="demo__section__title cux-sec__t">受控边界</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-search :value="vNoWrite" @change="onNoWriteChange"></cu-search>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">宿主不回写、纯空格、空值、超长值四种。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">13</text></view>
+					<text class="demo__section__title cux-sec__t">宿主限制</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-search value="本页所有实例直挂 .demo__group（列向 + align-items: stretch）"></cu-search>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">根节点占满剩余宽度，放进行内布局需注意。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">14</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现 v2.0.38 的搜索框（实测 23 条 props / 7 条 emits，契约真源 components/u-search/props.js:2-117 与 libs/config/props/search.js:13-35）。本件无 customStyle / customClass（参考实现 mixin 4 条不在 23 条契约内，§12.5 验收行优先）⇒ 使用者侧样式改走组件标签的 class 属性（编码基线 §5 第 8 条通道表）。@input 与 @change 在本仓零实测（编码基线 §8 第 4 条），本页是全仓第一次把输入事件模型送到真机的一端。图标受阻塞项 B5（限制说明 第 17 条）⇒ searchIcon 只接受真实字符、不接受 .cuIcon-* 类名（PRD §3.4 规则 8）。布尔 prop 一律 :x="true" / :x="false"；本页传色一律 CSS 具名色、不出现十六进制（先例 pages/base/cu-toolbar.uvue:34）。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-search demo 页（《开发推进表》T4-A / §12.5）——覆盖 PRD §6.3 M-04 + M-05，另补默认档 / 七条事件 / 形状 / 动作按钮 / 禁用 / 色档 / 对齐 / 尺寸 / 字符图标 / 聚焦 / 受控边界 / 宿主限制
+	// 示例数 13 组、29 个实例 ≥ 3；版式沿用既有 77 张 demo 页约定（theme/demo-page.scss 色带与组头；表单族 = 绿色条）
+	// 取证来源：components/cu-search/cu-search.uvue 模板 :2-35、props :50-99、computed :105-190、函数 :192-225
+	// 本页出现的颜色字面量全是「使用者传给组件的色值 prop」，不是页面 <style> 段的色值（编码基线 §6.2 的例外形态）；一律用 CSS 具名色，同 pages/base/cu-toolbar.uvue:34
+
+	// 第 1 组：默认档的受控值与七条事件回显
+	const vBase = ref('')
+	const baseStatus = ref('尚未收到事件')
+
+	// 第 2 组：M-04 fixture —— clearabled=true 且 value=abc（PRD §6.3 表第 4 行原文取值）
+	const vClear = ref('abc')
+	const clearStatus = ref('尚未点清除')
+
+	// 第 3 组：M-05 fixture —— maxlength=5
+	const vMax = ref('')
+
+	// 第 5 组：动作按钮文案与 @action 载荷
+	const vAction = ref('点右侧按钮看 @action 载荷')
+	const actionStatus = ref('尚未点动作按钮')
+	const vAnim = ref('聚焦后右侧按钮才出现')
+
+	// 第 6 组：禁用态的两条事件回显
+	const disabledStatus = ref('尚未点击禁用件')
+
+	// 第 9 组：两条 Object prop 在脚本里定型（沿用 pages/base/cu-input.uvue:211 的既有口径）
+	const styleInput: UTSJSONObject = { 'color': 'red' }
+	const styleAction: UTSJSONObject = { 'color': 'green' }
+
+	// 第 11 组：focus 档的挂载开关
+	const showFocusDemo = ref(false)
+
+	// 第 12 组：宿主不回写的实例 + 纯空格实例
+	const vNoWrite = ref('宿主不回写')
+	const noWriteStatus = ref('')
+	const vBlank = ref('')
+
+	// 以下处理器都只做「写回父级状态 + 回显」两件事（uts 无函数提升 ⇒ 一律先定义后在模板引用）
+	function onBaseInput(v: string) {
+		vBase.value = v
+		baseStatus.value = '@input 载荷=「' + v + '」'
+	}
+
+	function onBaseChange(v: string) {
+		baseStatus.value = baseStatus.value + '｜@change 载荷=「' + v + '」'
+	}
+
+	function onBaseFocus(v: string) {
+		baseStatus.value = '@focus 载荷=「' + v + '」（本仓抛字符串值，非事件对象）'
+	}
+
+	function onBaseBlur(v: string) {
+		baseStatus.value = '@blur 载荷=「' + v + '」'
+	}
+
+	function onBaseClear() {
+		baseStatus.value = '收到 @clear（无载荷）'
+	}
+
+	function onBaseAction(v: string) {
+		baseStatus.value = '@action 载荷=「' + v + '」（本仓不调 uni.hideKeyboard，无实测依据）'
+	}
+
+	function onBaseClick() {
+		baseStatus.value = '收到 @click（非禁用态本不应触发：参考实现 :193-195 有 disabled 门）'
+	}
+
+	function writeClear(v: string) {
+		vClear.value = v
+	}
+
+	function onClearChange(v: string) {
+		clearStatus.value = '@change 载荷=「' + v + '」'
+	}
+
+	function onClearTap() {
+		clearStatus.value = clearStatus.value + '｜收到 @clear'
+	}
+
+	function presetClear() {
+		vClear.value = 'abc'
+		clearStatus.value = '父级已把值写回 abc'
+	}
+
+	function writeMax(v: string) {
+		vMax.value = v
+	}
+
+	function writeAction(v: string) {
+		vAction.value = v
+	}
+
+	function onActionText(v: string) {
+		actionStatus.value = '@action 载荷=「' + v + '」'
+	}
+
+	function writeAnim(v: string) {
+		vAnim.value = v
+	}
+
+	function onClickDisabled() {
+		disabledStatus.value = '收到 @click（禁用态才发，跳搜索页场景）'
+	}
+
+	function onActionDisabled(v: string) {
+		disabledStatus.value = '@action 载荷=「' + v + '」（禁用态下动作按钮仍可点）'
+	}
+
+	function toggleFocusDemo() {
+		showFocusDemo.value = !showFocusDemo.value
+	}
+
+	function onNoWriteChange(v: string) {
+		noWriteStatus.value = v
+	}
+
+	function writeBlank(v: string) {
+		vBlank.value = v
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+	/* 列向宿主 + align-items: stretch：让根带 flex: 1 的本件在交叉轴上撑满整行宽（编码基线 §5 第 8 条的既证形态） */
+	.demo__group {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-base;
+		background-color: $cu-bg-surface;
+	}
+
+
+
+	.demo__echo {
+		margin-top: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+</style>

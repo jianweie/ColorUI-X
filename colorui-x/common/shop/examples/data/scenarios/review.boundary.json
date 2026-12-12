@@ -1,0 +1,50 @@
+{
+	"id": "review-4001",
+	"goodsId": "goods-88001",
+	"orderItemId": "1927364500123456790",
+	"userName": "山**客_来自湖南怀化的老顾客",
+	"avatar": "https://picsum.photos/seed/user-4001-boundary/80/80",
+	"score": 5,
+	"content": "下单第二天就发货了，物流信息更新很及时，收到时外箱完好、内衬到位。油瓶是深色玻璃的，避光性比塑料桶好，瓶口有导流环，倒油不挂壁。开瓶后先凉拌了一次黄瓜，香味清正不抢味；接着炒了腊肉和青菜，油烟比之前的调和油小很多，厨房台面不再黏手。家里老人血压高，特意查了这是低温冷榨的一级山茶油，单不饱和脂肪酸含量高，吃着更放心。唯一建议是礼盒装的纸提手可以再加固一点，两瓶装提着稍沉，其他都很满意。",
+	"images": [
+		"https://picsum.photos/seed/review-4001-boundary-1/600/600",
+		"https://picsum.photos/seed/review-4001-boundary-2/600/600",
+		"https://picsum.photos/seed/review-4001-boundary-3/600/600",
+		"https://picsum.photos/seed/review-4001-boundary-4/600/600",
+		"https://picsum.photos/seed/review-4001-boundary-5/600/600",
+		"https://picsum.photos/seed/review-4001-boundary-6/600/600",
+		"https://picsum.photos/seed/review-4001-boundary-7/600/600",
+		"https://picsum.photos/seed/review-4001-boundary-8/600/600",
+		"https://picsum.photos/seed/review-4001-boundary-9/600/600"
+	],
+	"skuText": "500ml / 单瓶装（礼盒装，含手提袋与贺卡）",
+	"anonymous": false,
+	"status": "published",
+	"tags": [
+		{ "text": "质量好", "type": "quality", "count": 128 },
+		{ "text": "物流快", "type": "logistics", "count": 96 },
+		{ "text": "服务好", "type": "service", "count": 41 },
+		{ "text": "包装仔细", "type": "good", "count": 33 },
+		{ "text": "性价比高", "type": "good", "count": 27 },
+		{ "text": "味道一般", "type": "neutral", "count": 6 },
+		{ "text": "包装破损", "type": "bad", "count": 3 }
+	],
+	"appendContent": "追评：第三瓶开封后特意做了油炸测试，180℃ 下炸小酥肉，油色依然清亮、不起沫，滤渣后还能复用一次。对比之前买的桶装油，这款虽然单价高一些，但用量省、油烟少，长期算下来并不贵。已经把链接推给同事，客服还主动发了保存小贴士，细节到位。",
+	"appendImages": [
+		"https://picsum.photos/seed/review-4001-append-1/600/600",
+		"https://picsum.photos/seed/review-4001-append-2/600/600",
+		"https://picsum.photos/seed/review-4001-append-3/600/600",
+		"https://picsum.photos/seed/review-4001-append-4/600/600",
+		"https://picsum.photos/seed/review-4001-append-5/600/600",
+		"https://picsum.photos/seed/review-4001-append-6/600/600",
+		"https://picsum.photos/seed/review-4001-append-7/600/600",
+		"https://picsum.photos/seed/review-4001-append-8/600/600",
+		"https://picsum.photos/seed/review-4001-append-9/600/600"
+	],
+	"appendAt": "2026-10-31T23:59:59+08:00",
+	"reply": "感谢您的长文反馈，提手加固的建议已记录并反馈给包装组；油炸后的油不建议反复多次使用，祝您生活愉快。",
+	"replyAt": "2026-11-01T10:00:00+08:00",
+	"likeCount": 99999,
+	"liked": true,
+	"createdAt": "2026-10-29T20:30:00+08:00"
+}

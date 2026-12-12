@@ -1,0 +1,217 @@
+<template>
+	<view class="cu-promo-capsule-words" :class="rootClass" :style="customStyle">
+		<slot>
+			<view v-if="safeLines == 2" class="cu-promo-capsule-words__row2">
+				<text class="cu-promo-capsule-words__label">热门推荐：</text>
+				<view class="cu-promo-capsule-words__list">
+					<view v-for="(w, i) in shownWords" :key="i" class="cu-promo-capsule-words__word"
+						@tap="onWordTap(w, i)" hover-class="cu-promo-capsule-words__word--hover">
+						<text class="cu-promo-capsule-words__word-text">{{ displayOf(w) }}</text>
+					</view>
+					<view v-if="showRefresh" class="cu-promo-capsule-words__refresh" @tap.stop="onRefresh"
+						hover-class="cu-promo-capsule-words__refresh--hover">
+						<text class="cu-promo-capsule-words__refresh-text">换一批</text>
+					</view>
+				</view>
+			</view>
+			<scroll-view v-else class="cu-promo-capsule-words__row1" direction="horizontal" :scroll-x="true">
+				<view class="cu-promo-capsule-words__row1-inner">
+					<view v-for="(w, i) in shownWords" :key="i" class="cu-promo-capsule-words__word"
+						@tap="onWordTap(w, i)" hover-class="cu-promo-capsule-words__word--hover">
+						<text class="cu-promo-capsule-words__word-text">{{ w }}</text>
+					</view>
+				</view>
+			</scroll-view>
+		</slot>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-promo-capsule-words —— 胶囊词条（R3-7）：lines 1 单行横滑 / lines 2 双行换行 + 热门推荐 + 换一批。
+	// 词条一律自绘胶囊（圆角 24rpx + 1rpx 描边 + 主题底色），不嵌标签组件；换一批只发 action，不自取数、不洗牌。
+	// 词条收口走 promoText 口径：空串不渲染、数字/布尔转字符串、对象与数组丢弃（卡面二选一，选 promoText 口径）。
+	import { promoText } from '../../utils/field.uts'
+	import { promoClip } from '../../utils/clip.uts'
+	import { cuWarn } from '@/uni_modules/colorui-x/utils/logger.uts'
+	import type { PromoActionPayload, PromoChangePayload } from '../../types.uts'
+
+	// 双行上限与截断长度（本仓自定，卡面 §实现语义 2/3）
+	const TWO_LINE_LIMIT = 12
+	const CLIP_CHARS = 8
+
+	const props = defineProps({
+		items: { type: Array, default: (): UTSJSONObject[] => [] },
+		fieldMapping: { type: Object, default: (): UTSJSONObject => ({}) },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' },
+		words: { type: Array, default: (): string[] => [] },
+		lines: { type: Number, default: 2 },
+		showRefresh: { type: Boolean, default: true },
+		max: { type: Number, default: 0 }
+	})
+
+	// 本件是字符串列表，不发 click（附表 A）
+	const emit = defineEmits(['change', 'action'])
+
+	// 1 / 2 之外一律落 2；告警在 onMounted 统一发一次
+	const safeLines = computed((): number => props.lines == 1 ? 1 : 2)
+
+	// v-for 遍历 type: Array 的 prop 元素是 Any?，先按 promoText 口径收口并过滤空串
+	const allWords = computed((): string[] => {
+		const out: string[] = []
+		for (const v of props.words) {
+			const w: string = promoText(v, '')
+			if (w != '') { out.push(w) }
+		}
+		return out
+	})
+
+	// limit：max > 0 取 max；否则双行 12、单行全部；max < 0 按 0 处理；超过可用条数按可用条数
+	const shownWords = computed((): string[] => {
+		const all: string[] = allWords.value
+		let limit: number = props.max
+		if (isNaN(limit)) { limit = 0 }
+		if (limit <= 0) {
+			limit = safeLines.value == 2 ? TWO_LINE_LIMIT : all.length
+		}
+		if (limit > all.length) { limit = all.length }
+		const out: string[] = []
+		let i: number = 0
+		while (i < limit) {
+			out.push(all[i])
+			i = i + 1
+		}
+		return out
+	})
+
+	// 双行按 8 字截断（7 字 + 省略号），单行原文；change 载荷始终是未截断原文
+	function displayOf(w: string): string {
+		if (safeLines.value == 2) { return promoClip(w, CLIP_CHARS) }
+		return w
+	}
+
+	const rootClass = computed((): string => props.customClass)
+
+	function onWordTap(w: string, i: number) {
+		const payload: PromoChangePayload = { value: w, index: i }
+		emit('change', payload)
+	}
+
+	function onRefresh() {
+		const empty: UTSJSONObject = {}
+		const payload: PromoActionPayload = { type: 'refresh', item: empty, index: -1 }
+		emit('action', payload)
+	}
+
+	onMounted(() => {
+		const n: number = props.lines
+		if (n != 1 && n != 2) {
+			cuWarn('[cu-promo-capsule-words] 未知 lines: ' + n.toString() + '，已落 2')
+		}
+	})
+</script>
+
+<style lang="scss" scoped>
+	@import '../../theme/promo-token.scss';
+
+	.cu-promo-capsule-words {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
+
+	.cu-promo-capsule-words__row2 {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: flex-start;
+	}
+
+	.cu-promo-capsule-words__label {
+		margin-right: 8rpx;
+		margin-bottom: 12rpx;
+		font-size: 26rpx;
+		color: $promo-text-sub;
+	}
+
+	.cu-promo-capsule-words__list {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		flex: 1;
+	}
+
+	.cu-promo-capsule-words__word {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: 12rpx;
+		margin-bottom: 12rpx;
+		padding-left: 22rpx;
+		padding-right: 22rpx;
+		padding-top: 8rpx;
+		padding-bottom: 8rpx;
+		flex-shrink: 0;
+		border-radius: 24rpx;
+		background-color: var(--cu-bg-surface, #ffffff);
+		border-left-width: 1rpx;
+		border-right-width: 1rpx;
+		border-top-width: 1rpx;
+		border-bottom-width: 1rpx;
+		border-style: solid;
+		border-color: $promo-border;
+	}
+
+	.cu-promo-capsule-words__word--hover {
+		opacity: 0.92;
+	}
+
+	.cu-promo-capsule-words__word-text {
+		font-size: 24rpx;
+		color: var(--cu-text-main, #333333);
+		overflow: hidden;
+	}
+
+	.cu-promo-capsule-words__refresh {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: 12rpx;
+		margin-bottom: 12rpx;
+		padding-left: 22rpx;
+		padding-right: 22rpx;
+		padding-top: 8rpx;
+		padding-bottom: 8rpx;
+		flex-shrink: 0;
+		border-radius: 24rpx;
+		background-color: $promo-tag-light-bg;
+	}
+
+	.cu-promo-capsule-words__refresh--hover {
+		opacity: 0.92;
+	}
+
+	.cu-promo-capsule-words__refresh-text {
+		font-size: 24rpx;
+		color: $promo-price;
+	}
+
+	/* 单行：scroll-view 本体设 row，内容层才能继承 row 并撑出真实宽度（H5 的 .uni-scroll-view-content 取 flex-direction: inherit） */
+	.cu-promo-capsule-words__row1 {
+		display: flex;
+		flex-direction: row;
+		width: 100%;
+		height: 72rpx;
+		flex-shrink: 0;
+	}
+
+	.cu-promo-capsule-words__row1-inner {
+		display: flex;
+		flex-direction: row;
+		flex-shrink: 0;
+	}
+</style>

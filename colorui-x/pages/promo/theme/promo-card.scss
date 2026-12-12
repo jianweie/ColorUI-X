@@ -1,0 +1,97 @@
+@import './promo-token.scss';
+
+// 商品卡骨架：图上文下为默认形态，--horizontal 图左文右，--idol 大圆角。
+// 图片宽高比由组件层行内 style 给（R2 卡片按 col 定宽高），本文件只管定位与圆角裁切。
+// 名称截断走 promoClip 字符截断（§3.6），这里只做单行溢出兜底；颜色与字号只落在 <text> 上。
+
+.cu-promo-card {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	background-color: $promo-card-bg;
+	border-radius: $promo-radius;
+	border-left-width: 1rpx;
+	border-right-width: 1rpx;
+	border-top-width: 1rpx;
+	border-bottom-width: 1rpx;
+	border-style: solid;
+	border-color: $promo-border;
+	overflow: hidden;
+}
+
+.cu-promo-card__image-wrap {
+	position: relative;
+	overflow: hidden;
+	border-radius: $promo-radius;
+}
+
+.cu-promo-card__image {
+	width: 100%;
+	height: 100%;
+}
+
+.cu-promo-card__body {
+	display: flex;
+	flex-direction: column;
+	padding: $promo-gap;
+}
+
+.cu-promo-card__name {
+	font-size: $promo-name-size;
+	color: $promo-text-main;
+	overflow: hidden;
+}
+
+.cu-promo-card__desc {
+	margin-top: 8rpx;
+	font-size: $promo-desc-size;
+	color: $promo-text-sub;
+	overflow: hidden;
+}
+
+.cu-promo-card__tag {
+	margin-top: 12rpx;
+}
+
+.cu-promo-card__price {
+	margin-top: 12rpx;
+}
+
+.cu-promo-card__action {
+	margin-top: 12rpx;
+}
+
+.cu-promo-card__row {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+}
+
+.cu-promo-card--col2 {
+	width: 50%;
+	margin-left: 10rpx;
+	margin-right: 10rpx;
+}
+
+.cu-promo-card--col3 {
+	width: 33.333%;
+	margin-left: 8rpx;
+	margin-right: 8rpx;
+}
+
+.cu-promo-card--idol {
+	border-radius: 24rpx;
+}
+
+.cu-promo-card--horizontal {
+	flex-direction: row;
+}
+
+.cu-promo-card--horizontal .cu-promo-card__body {
+	flex: 1;
+	margin-left: $promo-gap;
+}
+
+.cu-promo-card--no-img {
+	padding: $promo-gap;
+}

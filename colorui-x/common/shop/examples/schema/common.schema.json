@@ -1,0 +1,708 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/common.schema.json",
+	"title": "ColorUI Shop X 信封与嵌套类型 Schema（57 个 $defs）",
+	"$defs": {
+		"ErrorEnvelope": {
+			"type": "object",
+			"required": ["code", "message"],
+			"properties": {
+				"code": { "type": "string" },
+				"message": { "type": "string" }
+			},
+			"additionalProperties": false
+		},
+		"Health": {
+			"type": "object",
+			"required": ["status", "operations", "entities"],
+			"properties": {
+				"status": { "type": "string" },
+				"operations": { "type": "integer", "minimum": 0 },
+				"entities": { "type": "integer", "minimum": 0 }
+			},
+			"additionalProperties": false
+		},
+		"EntityList": {
+			"type": "object",
+			"required": ["entities"],
+			"properties": {
+				"entities": { "type": "array", "items": { "type": "string" } }
+			},
+			"additionalProperties": false
+		},
+		"ScenarioList": {
+			"type": "object",
+			"required": ["scenarios"],
+			"properties": {
+				"scenarios": { "type": "array", "items": { "type": "string" } }
+			},
+			"additionalProperties": false
+		},
+		"ShopTag": {
+			"type": "object",
+			"required": ["text", "type"],
+			"properties": {
+				"text": { "type": "string", "maxLength": 20 },
+				"type": { "type": "string", "enum": ["promo", "new", "service", "stock"] }
+			},
+			"additionalProperties": false
+		},
+		"ShopPromotion": {
+			"type": "object",
+			"required": ["type", "text", "amountFen", "thresholdFen"],
+			"properties": {
+				"type": { "type": "string", "enum": ["discount", "coupon", "full-reduction", "gift"] },
+				"text": { "type": "string", "maxLength": 120 },
+				"amountFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"thresholdFen": { "type": "number", "minimum": 0, "multipleOf": 1 }
+			},
+			"additionalProperties": false
+		},
+		"ShopShop": {
+			"type": "object",
+			"required": ["id", "name", "logoUrl"],
+			"properties": {
+				"id": { "type": "string", "maxLength": 64 },
+				"name": { "type": "string", "maxLength": 120 },
+				"logoUrl": { "type": "string" }
+			},
+			"additionalProperties": false
+		},
+		"ShopResultDetail": {
+			"type": "object",
+			"required": ["label", "value"],
+			"properties": {
+				"label": { "type": "string", "maxLength": 60 },
+				"value": { "type": "string", "maxLength": 200 }
+			},
+			"additionalProperties": false
+		},
+		"ShopInstallment": {
+			"type": "object",
+			"required": ["periods", "amountFen", "feeFen", "text"],
+			"properties": {
+				"periods": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"amountFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"feeFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"text": { "type": "string", "maxLength": 60 }
+			},
+			"additionalProperties": false
+		},
+		"ShopAmountRow": {
+			"type": "object",
+			"required": ["type", "label", "amountFen", "isEmphasized", "formula"],
+			"properties": {
+				"type": { "type": "string", "enum": ["goods", "freight", "discount", "points", "refund"] },
+				"label": { "type": "string", "maxLength": 120 },
+				"amountFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"isEmphasized": { "type": "boolean" },
+				"formula": { "type": "string", "maxLength": 200 }
+			},
+			"additionalProperties": false
+		},
+		"ShopSkuGroup": {
+			"type": "object",
+			"required": ["id", "name", "values"],
+			"properties": {
+				"id": { "type": "string", "maxLength": 64 },
+				"name": { "type": "string", "maxLength": 120 },
+				"values": { "type": "array", "items": { "$ref": "#/$defs/ShopSkuValue" } }
+			},
+			"additionalProperties": false
+		},
+		"ShopSkuValue": {
+			"type": "object",
+			"required": ["id", "text", "imageUrl", "isSelected", "isDisabled"],
+			"properties": {
+				"id": { "type": "string", "maxLength": 64 },
+				"text": { "type": "string", "maxLength": 120 },
+				"imageUrl": { "type": "string" },
+				"isSelected": { "type": "boolean" },
+				"isDisabled": { "type": "boolean" }
+			},
+			"additionalProperties": false
+		},
+		"ShopSkuItem": {
+			"type": "object",
+			"required": ["id", "groupId", "valueIds", "stock", "priceFen", "imageUrl", "isDisabled"],
+			"properties": {
+				"id": { "type": "string", "maxLength": 64 },
+				"groupId": { "type": "string", "maxLength": 64 },
+				"valueIds": { "type": "array", "items": { "type": "string" } },
+				"stock": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"priceFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"imageUrl": { "type": "string" },
+				"isDisabled": { "type": "boolean" }
+			},
+			"additionalProperties": false
+		},
+		"ShopGoodsMedia": {
+			"type": "object",
+			"required": ["type", "url", "coverUrl", "duration"],
+			"properties": {
+				"type": { "type": "string", "enum": ["image", "video"] },
+				"url": { "type": "string" },
+				"coverUrl": { "type": "string" },
+				"duration": { "type": "number", "minimum": 0 }
+			},
+			"additionalProperties": false
+		},
+		"ShopSortOption": {
+			"type": "object",
+			"required": ["value", "label", "isActive"],
+			"properties": {
+				"value": { "type": "string", "enum": ["default", "sales", "price", "newest"] },
+				"label": { "type": "string", "maxLength": 60 },
+				"isActive": { "type": "boolean" }
+			},
+			"additionalProperties": false
+		},
+		"ShopServicePromise": {
+			"type": "object",
+			"required": ["type", "text", "description"],
+			"properties": {
+				"type": { "type": "string", "enum": ["authentic", "return", "freight", "fast-refund", "install", "warranty"] },
+				"text": { "type": "string", "maxLength": 60 },
+				"description": { "type": "string", "maxLength": 300 }
+			},
+			"additionalProperties": false
+		},
+		"ShopReviewTag": {
+			"type": "object",
+			"required": ["text", "type", "count"],
+			"properties": {
+				"text": { "type": "string", "maxLength": 60 },
+				"type": { "type": "string", "enum": ["good", "neutral", "bad", "service", "logistics", "quality"] },
+				"count": { "type": "number", "minimum": 0, "multipleOf": 1 }
+			},
+			"additionalProperties": false
+		},
+		"ShopReviewSummary": {
+			"type": "object",
+			"required": ["score", "total", "goodRate", "tags", "latest"],
+			"properties": {
+				"score": { "type": "number", "minimum": 0, "maximum": 5, "multipleOf": 0.1 },
+				"total": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"goodRate": { "type": "number", "minimum": 0, "maximum": 100 },
+				"tags": { "type": "array", "items": { "$ref": "#/$defs/ShopReviewTag" } },
+				"latest": { "$ref": "review.schema.json" }
+			},
+			"additionalProperties": false
+		},
+		"ShopParamItem": {
+			"type": "object",
+			"required": ["label", "value", "isCopyable"],
+			"properties": {
+				"label": { "type": "string", "maxLength": 60 },
+				"value": { "type": "string", "maxLength": 200 },
+				"isCopyable": { "type": "boolean" }
+			},
+			"additionalProperties": false
+		},
+		"ShopParamGroup": {
+			"type": "object",
+			"required": ["title", "items"],
+			"properties": {
+				"title": { "type": "string", "maxLength": 60 },
+				"items": { "type": "array", "items": { "$ref": "#/$defs/ShopParamItem" } }
+			},
+			"additionalProperties": false
+		},
+		"ShopGoodsActions": {
+			"type": "object",
+			"required": ["isFavorited", "cartCount", "isServiceEnabled", "isBuyEnabled"],
+			"properties": {
+				"isFavorited": { "type": "boolean" },
+				"cartCount": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"isServiceEnabled": { "type": "boolean" },
+				"isBuyEnabled": { "type": "boolean" }
+			},
+			"additionalProperties": false
+		},
+		"ShopQaQuestion": {
+			"type": "object",
+			"required": ["id", "question", "answer", "askerName", "answeredAt", "status", "helpfulCount"],
+			"properties": {
+				"id": { "type": "string", "maxLength": 64 },
+				"question": { "type": "string" },
+				"answer": { "type": "string" },
+				"askerName": { "type": "string", "maxLength": 60 },
+				"answeredAt": { "type": "string" },
+				"status": { "type": "string", "enum": ["pending", "answered", "closed"] },
+				"helpfulCount": { "type": "number", "minimum": 0, "multipleOf": 1 }
+			},
+			"additionalProperties": false
+		},
+		"ShopCartItem": {
+			"type": "object",
+			"required": [
+				"id",
+				"goodsId",
+				"skuId",
+				"title",
+				"imageUrl",
+				"skuText",
+				"priceFen",
+				"originPriceFen",
+				"quantity",
+				"stock",
+				"isChecked",
+				"isInvalid",
+				"invalidReason",
+				"shopId",
+				"shopName",
+				"promotionText"
+			],
+			"properties": {
+				"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+				"goodsId": { "type": "string", "minLength": 1, "maxLength": 64 },
+				"skuId": { "type": "string", "maxLength": 64 },
+				"title": { "type": "string", "maxLength": 120 },
+				"imageUrl": { "type": "string" },
+				"skuText": { "type": "string", "maxLength": 120 },
+				"priceFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"originPriceFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"quantity": { "type": "number", "minimum": 1, "multipleOf": 1 },
+				"stock": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"isChecked": { "type": "boolean" },
+				"isInvalid": { "type": "boolean" },
+				"invalidReason": { "type": "string", "maxLength": 200 },
+				"shopId": { "type": "string", "maxLength": 64 },
+				"shopName": { "type": "string", "maxLength": 120 },
+				"promotionText": { "type": "string", "maxLength": 120 }
+			},
+			"additionalProperties": false
+		},
+		"ShopPayMethod": {
+			"type": "object",
+			"required": ["code", "name", "iconUrl", "balanceFen", "isDisabled", "disabledReason", "isRecommended"],
+			"properties": {
+				"code": { "type": "string", "enum": ["wechat", "alipay", "balance", "cod"] },
+				"name": { "type": "string", "maxLength": 60 },
+				"iconUrl": { "type": "string" },
+				"balanceFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"isDisabled": { "type": "boolean" },
+				"disabledReason": { "type": "string", "maxLength": 200 },
+				"isRecommended": { "type": "boolean" }
+			},
+			"additionalProperties": false
+		},
+		"ShopOrderItem": {
+			"type": "object",
+			"required": ["id", "goodsId", "skuId", "title", "imageUrl", "skuText", "priceFen", "quantity", "refundStatus", "isReviewed", "afterSaleId"],
+			"properties": {
+				"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+				"goodsId": { "type": "string", "minLength": 1, "maxLength": 64 },
+				"skuId": { "type": "string", "maxLength": 64 },
+				"title": { "type": "string", "maxLength": 120 },
+				"imageUrl": { "type": "string" },
+				"skuText": { "type": "string", "maxLength": 120 },
+				"priceFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"quantity": { "type": "number", "minimum": 1, "multipleOf": 1 },
+				"refundStatus": { "type": "string", "maxLength": 200 },
+				"isReviewed": { "type": "boolean" },
+				"afterSaleId": { "type": "string", "maxLength": 64 }
+			},
+			"additionalProperties": false
+		},
+		"ShopOrderAmounts": {
+			"type": "object",
+			"required": ["goodsFen", "freightFen", "discountFen", "couponFen", "pointsFen", "taxFen", "payableFen", "paidFen", "refundedFen"],
+			"properties": {
+				"goodsFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"freightFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"discountFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"couponFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"pointsFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"taxFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"payableFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"paidFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"refundedFen": { "type": "number", "minimum": 0, "multipleOf": 1 }
+			},
+			"additionalProperties": false
+		},
+		"ShopOrderPayment": {
+			"type": "object",
+			"required": ["method", "amountFen", "paidAt", "transactionNo"],
+			"properties": {
+				"method": { "type": "string", "enum": ["wechat", "alipay", "balance", "cod"] },
+				"amountFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"paidAt": { "type": "string" },
+				"transactionNo": { "type": "string", "maxLength": 64 }
+			},
+			"additionalProperties": false
+		},
+		"ShopOrderDelivery": {
+			"type": "object",
+			"required": ["type", "feeFen", "carrierName", "trackingNo", "estimatedAt"],
+			"properties": {
+				"type": { "type": "string", "enum": ["express", "pickup", "local-delivery"] },
+				"feeFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"carrierName": { "type": "string", "maxLength": 60 },
+				"trackingNo": { "type": "string", "maxLength": 64 },
+				"estimatedAt": { "type": "string" }
+			},
+			"additionalProperties": false
+		},
+		"ShopOrderAction": {
+			"type": "object",
+			"required": ["code", "text", "isPrimary", "isDisabled"],
+			"properties": {
+				"code": { "type": "string", "enum": ["cancel", "pay", "remind-shipment", "view-logistics", "confirm-receipt", "apply-after-sale", "buy-again", "review", "delete", "view-after-sale", "contact-service"] },
+				"text": { "type": "string", "maxLength": 60 },
+				"isPrimary": { "type": "boolean" },
+				"isDisabled": { "type": "boolean" }
+			},
+			"additionalProperties": false
+		},
+		"ShopOrderInvoice": {
+			"type": "object",
+			"required": ["type", "titleType", "title", "taxNo", "status", "amountFen"],
+			"properties": {
+				"type": { "type": "string", "enum": ["normal", "special"] },
+				"titleType": { "type": "string", "enum": ["personal", "company"] },
+				"title": { "type": "string", "maxLength": 200 },
+				"taxNo": { "type": "string", "maxLength": 64 },
+				"status": { "type": "string", "enum": ["pending", "issued", "rejected"] },
+				"amountFen": { "type": "number", "minimum": 0, "multipleOf": 1 }
+			},
+			"additionalProperties": false
+		},
+		"ShopOrderProgress": {
+			"type": "object",
+			"required": ["nodes", "currentIndex", "exceptionText"],
+			"properties": {
+				"nodes": { "type": "array", "items": { "$ref": "#/$defs/ShopOrderProgressNode" } },
+				"currentIndex": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"exceptionText": { "type": "string", "maxLength": 200 }
+			},
+			"additionalProperties": false
+		},
+		"ShopOrderProgressNode": {
+			"type": "object",
+			"required": ["code", "title", "text", "createdAt", "isActive"],
+			"properties": {
+				"code": { "type": "string", "enum": ["created", "paid", "shipped", "delivered", "received", "completed", "closed"] },
+				"title": { "type": "string", "maxLength": 60 },
+				"text": { "type": "string", "maxLength": 200 },
+				"createdAt": { "type": "string" },
+				"isActive": { "type": "boolean" }
+			},
+			"additionalProperties": false
+		},
+		"ShopOrderEntry": {
+			"type": "object",
+			"required": ["code", "title", "iconUrl", "count"],
+			"properties": {
+				"code": { "type": "string", "enum": ["pending-payment", "pending-shipment", "pending-receipt", "pending-review", "all"] },
+				"title": { "type": "string", "maxLength": 60 },
+				"iconUrl": { "type": "string" },
+				"count": { "type": "number", "minimum": 0, "multipleOf": 1 }
+			},
+			"additionalProperties": false
+		},
+		"ShopCarrier": {
+			"type": "object",
+			"required": ["code", "name", "phone", "logoUrl"],
+			"properties": {
+				"code": { "type": "string", "minLength": 1, "maxLength": 32 },
+				"name": { "type": "string", "maxLength": 80 },
+				"phone": { "type": "string", "maxLength": 30 },
+				"logoUrl": { "type": "string" }
+			},
+			"additionalProperties": false
+		},
+		"ShopDeliveryDate": {
+			"type": "object",
+			"required": ["date", "label", "week", "isDisabled", "slots"],
+			"properties": {
+				"date": { "type": "string" },
+				"label": { "type": "string", "maxLength": 60 },
+				"week": { "type": "string", "maxLength": 30 },
+				"isDisabled": { "type": "boolean" },
+				"slots": { "type": "array", "items": { "$ref": "#/$defs/ShopDeliverySlot" } }
+			},
+			"additionalProperties": false
+		},
+		"ShopDeliverySlot": {
+			"type": "object",
+			"required": ["id", "text", "startAt", "endAt", "feeFen", "isAvailable", "disabledReason"],
+			"properties": {
+				"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+				"text": { "type": "string", "maxLength": 60 },
+				"startAt": { "type": "string" },
+				"endAt": { "type": "string" },
+				"feeFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"isAvailable": { "type": "boolean" },
+				"disabledReason": { "type": "string", "maxLength": 200 }
+			},
+			"additionalProperties": false
+		},
+		"ShopAddressRecognized": {
+			"type": "object",
+			"required": ["name", "phone", "province", "city", "district", "street", "detail", "isSuccess"],
+			"properties": {
+				"name": { "type": "string", "maxLength": 60 },
+				"phone": { "type": "string", "maxLength": 30 },
+				"province": { "type": "string", "maxLength": 60 },
+				"city": { "type": "string", "maxLength": 60 },
+				"district": { "type": "string", "maxLength": 60 },
+				"street": { "type": "string", "maxLength": 60 },
+				"detail": { "type": "string", "maxLength": 200 },
+				"isSuccess": { "type": "boolean" }
+			},
+			"additionalProperties": false
+		},
+		"ShopLogisticsNode": {
+			"type": "object",
+			"required": ["id", "status", "text", "address", "createdAt"],
+			"properties": {
+				"id": { "type": "string", "maxLength": 64 },
+				"status": { "type": "string", "enum": ["pending", "in-transit", "delivering", "signed", "exception"] },
+				"text": { "type": "string", "maxLength": 200 },
+				"address": { "type": "string", "maxLength": 200 },
+				"createdAt": { "type": "string" }
+			},
+			"additionalProperties": false
+		},
+		"ShopPickupPoint": {
+			"type": "object",
+			"required": ["id", "name", "address", "distance", "phone", "workTime", "isSelected"],
+			"properties": {
+				"id": { "type": "string", "maxLength": 64 },
+				"name": { "type": "string", "maxLength": 120 },
+				"address": { "type": "string", "maxLength": 200 },
+				"distance": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"phone": { "type": "string", "maxLength": 30 },
+				"workTime": { "type": "string", "maxLength": 60 },
+				"isSelected": { "type": "boolean" }
+			},
+			"additionalProperties": false
+		},
+		"ShopAfterSaleItem": {
+			"type": "object",
+			"required": ["orderItemId", "goodsId", "title", "imageUrl", "skuText", "priceFen", "quantity", "refundFen"],
+			"properties": {
+				"orderItemId": { "type": "string", "minLength": 1, "maxLength": 64 },
+				"goodsId": { "type": "string", "minLength": 1, "maxLength": 64 },
+				"title": { "type": "string", "maxLength": 120 },
+				"imageUrl": { "type": "string" },
+				"skuText": { "type": "string", "maxLength": 120 },
+				"priceFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"quantity": { "type": "number", "minimum": 1, "multipleOf": 1 },
+				"refundFen": { "type": "number", "minimum": 0, "multipleOf": 1 }
+			},
+			"additionalProperties": false
+		},
+		"ShopAfterSaleAmounts": {
+			"type": "object",
+			"required": ["goodsFen", "freightFen", "discountFen", "refundedFen", "refundableFen", "actualFen"],
+			"properties": {
+				"goodsFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"freightFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"discountFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"refundedFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"refundableFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"actualFen": { "type": "number", "minimum": 0, "multipleOf": 1 }
+			},
+			"additionalProperties": false
+		},
+		"ShopAfterSaleNode": {
+			"type": "object",
+			"required": ["code", "title", "text", "createdAt"],
+			"properties": {
+				"code": { "type": "string", "maxLength": 64 },
+				"title": { "type": "string", "maxLength": 120 },
+				"text": { "type": "string", "maxLength": 200 },
+				"createdAt": { "type": "string" }
+			},
+			"additionalProperties": false
+		},
+		"ShopEvidence": {
+			"type": "object",
+			"required": ["type", "url", "thumbnailUrl"],
+			"properties": {
+				"type": { "type": "string", "enum": ["image", "video"] },
+				"url": { "type": "string" },
+				"thumbnailUrl": { "type": "string" }
+			},
+			"additionalProperties": false
+		},
+		"ShopDisputeMessage": {
+			"type": "object",
+			"required": ["id", "role", "text", "evidenceUrls", "createdAt"],
+			"properties": {
+				"id": { "type": "string", "maxLength": 64 },
+				"role": { "type": "string", "enum": ["user", "service", "platform"] },
+				"text": { "type": "string", "maxLength": 500 },
+				"evidenceUrls": { "type": "array", "items": { "type": "string" } },
+				"createdAt": { "type": "string" }
+			},
+			"additionalProperties": false
+		},
+		"ShopChatSession": {
+			"type": "object",
+			"required": ["id", "name", "avatar", "isOnline", "lastText", "lastAt", "unread"],
+			"properties": {
+				"id": { "type": "string", "maxLength": 64 },
+				"name": { "type": "string", "maxLength": 60 },
+				"avatar": { "type": "string" },
+				"isOnline": { "type": "boolean" },
+				"lastText": { "type": "string", "maxLength": 200 },
+				"lastAt": { "type": "string" },
+				"unread": { "type": "number", "minimum": 0, "multipleOf": 1 }
+			},
+			"additionalProperties": false
+		},
+		"ShopChatMessage": {
+			"type": "object",
+			"required": ["id", "type", "direction", "status", "content", "imageUrl", "goods", "order", "systemText", "createdAt", "sender"],
+			"properties": {
+				"id": { "type": "string", "maxLength": 64 },
+				"type": { "type": "string", "enum": ["text", "image", "goods", "order", "system"] },
+				"direction": { "type": "string", "enum": ["in", "out"] },
+				"status": { "type": "string", "enum": ["sending", "sent", "failed"] },
+				"content": { "type": "string" },
+				"imageUrl": { "type": "string" },
+				"goods": { "type": "object" },
+				"order": { "type": "object" },
+				"systemText": { "type": "string", "maxLength": 200 },
+				"createdAt": { "type": "string" },
+				"sender": { "$ref": "#/$defs/ShopChatSender" }
+			},
+			"additionalProperties": false
+		},
+		"ShopChatSender": {
+			"type": "object",
+			"required": ["id", "name", "avatar", "role"],
+			"properties": {
+				"id": { "type": "string", "maxLength": 64 },
+				"name": { "type": "string", "maxLength": 60 },
+				"avatar": { "type": "string" },
+				"role": { "type": "string", "enum": ["user", "service", "system"] }
+			},
+			"additionalProperties": false
+		},
+		"ShopServiceRating": {
+			"type": "object",
+			"required": ["score", "tags", "content", "isAnonymous"],
+			"properties": {
+				"score": { "type": "number", "minimum": 1, "maximum": 5, "multipleOf": 1 },
+				"tags": { "type": "array", "items": { "$ref": "#/$defs/ShopRatingTag" } },
+				"content": { "type": "string" },
+				"isAnonymous": { "type": "boolean" }
+			},
+			"additionalProperties": false
+		},
+		"ShopServiceMessage": {
+			"type": "object",
+			"required": ["id", "title", "content", "createdAt", "unread"],
+			"properties": {
+				"id": { "type": "string", "maxLength": 64 },
+				"title": { "type": "string", "maxLength": 120 },
+				"content": { "type": "string" },
+				"createdAt": { "type": "string" },
+				"unread": { "type": "number", "minimum": 0, "multipleOf": 1 }
+			},
+			"additionalProperties": false
+		},
+		"ShopMessageGroup": {
+			"type": "object",
+			"required": ["type", "title", "iconUrl", "unread", "latestText", "latestAt", "items"],
+			"properties": {
+				"type": { "type": "string", "enum": ["trade", "logistics", "after-sale", "activity"] },
+				"title": { "type": "string", "maxLength": 60 },
+				"iconUrl": { "type": "string" },
+				"unread": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"latestText": { "type": "string", "maxLength": 200 },
+				"latestAt": { "type": "string" },
+				"items": { "type": "array", "items": { "$ref": "#/$defs/ShopMessageItem" } }
+			},
+			"additionalProperties": false
+		},
+		"ShopMessageItem": {
+			"type": "object",
+			"required": ["id", "type", "title", "content", "status", "createdAt", "url"],
+			"properties": {
+				"id": { "type": "string", "maxLength": 64 },
+				"type": { "type": "string", "enum": ["trade", "logistics", "after-sale", "activity"] },
+				"title": { "type": "string", "maxLength": 120 },
+				"content": { "type": "string" },
+				"status": { "type": "string", "enum": ["unread", "read"] },
+				"createdAt": { "type": "string" },
+				"url": { "type": "string" }
+			},
+			"additionalProperties": false
+		},
+		"ShopRatingTag": {
+			"type": "object",
+			"required": ["code", "text", "isSelected"],
+			"properties": {
+				"code": { "type": "string", "enum": ["attitude", "speed", "professional", "solve"] },
+				"text": { "type": "string", "maxLength": 60 },
+				"isSelected": { "type": "boolean" }
+			},
+			"additionalProperties": false
+		},
+		"ShopReceiveInvoiceExt": {
+			"type": "object",
+			"required": ["key", "label", "value"],
+			"properties": {
+				"key": { "type": "string", "maxLength": 60 },
+				"label": { "type": "string", "maxLength": 60 },
+				"value": { "type": "string", "maxLength": 200 }
+			},
+			"additionalProperties": false
+		},
+		"ShopInvoiceSelection": {
+			"type": "object",
+			"required": ["type", "content", "titleId", "receiveInvoiceId", "email"],
+			"properties": {
+				"type": { "type": "string", "enum": ["none", "normal", "special"] },
+				"content": { "type": "string", "enum": ["detail", "category"] },
+				"titleId": { "type": "string", "maxLength": 64 },
+				"receiveInvoiceId": { "type": "string", "maxLength": 64 },
+				"email": { "type": "string", "maxLength": 120 }
+			},
+			"additionalProperties": false
+		},
+		"ShopHistoryGroup": {
+			"type": "object",
+			"required": ["date", "label", "items"],
+			"properties": {
+				"date": { "type": "string", "maxLength": 10 },
+				"label": { "type": "string", "maxLength": 20 },
+				"items": { "type": "array", "items": { "$ref": "#/$defs/ShopHistoryItem" } }
+			},
+			"additionalProperties": false
+		},
+		"ShopHistoryItem": {
+			"type": "object",
+			"required": ["id", "goodsId", "title", "imageUrl", "priceFen", "visitedAt"],
+			"properties": {
+				"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+				"goodsId": { "type": "string", "maxLength": 64 },
+				"title": { "type": "string", "maxLength": 200 },
+				"imageUrl": { "type": "string" },
+				"priceFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"visitedAt": { "type": "string", "maxLength": 40 }
+			},
+			"additionalProperties": false
+		},
+		"ShopFavoriteItem": {
+			"type": "object",
+			"required": ["id", "type", "targetId", "title", "imageUrl", "priceFen", "isInvalid", "invalidReason"],
+			"properties": {
+				"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+				"type": { "type": "string", "enum": ["goods", "shop"] },
+				"targetId": { "type": "string", "maxLength": 64 },
+				"title": { "type": "string", "maxLength": 200 },
+				"imageUrl": { "type": "string" },
+				"priceFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"isInvalid": { "type": "boolean" },
+				"invalidReason": { "type": "string", "maxLength": 200 }
+			},
+			"additionalProperties": false
+		}
+	}
+}

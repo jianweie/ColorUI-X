@@ -1,0 +1,33 @@
+// 本地 mock：只用于演示与单测，不设概率、不扣库存、不校验次数。
+// 固定取奖品列表第 3 项（不足 3 项取第 1 项），返回一条成功响应，形状与 draw-response.json 的 success 组一致。
+import type { BingoActivity, BingoDrawResponse, BingoPrize } from '../../types.uts'
+
+export function mockDraw(activity: BingoActivity): BingoDrawResponse {
+	const prizes = activity.prizes
+	let remaining = activity.dailyLimit - 1
+	if (remaining < 0) {
+		remaining = 0
+	}
+	if (prizes.length == 0) {
+		return {
+			code: 1004,
+			message: '奖品已抽完',
+			requestId: 'mock_req_001',
+			prizeId: '',
+			prizeIndex: -1,
+			prize: null,
+			remainingChances: remaining
+		}
+	}
+	const index = prizes.length > 2 ? 2 : 0
+	const prize: BingoPrize = prizes[index]
+	return {
+		code: 0,
+		message: 'ok',
+		requestId: 'mock_req_001',
+		prizeId: prize.id,
+		prizeIndex: index,
+		prize: prize,
+		remainingChances: remaining
+	}
+}

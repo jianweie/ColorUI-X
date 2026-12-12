@@ -1,0 +1,34 @@
+[
+	{
+		"id": "quick-1",
+		"title": "领券中心",
+		"iconUrl": "https://picsum.photos/seed/quick-1/80/80",
+		"url": "/pages/shop/coupon",
+		"badge": "HOT",
+		"groupIndex": 1
+	},
+	{
+		"id": "quick-2",
+		"title": "每日上新",
+		"iconUrl": "https://picsum.photos/seed/quick-2/80/80",
+		"url": "/pages/shop/goods-card",
+		"badge": "",
+		"groupIndex": 1
+	},
+	{
+		"id": "quick-3",
+		"title": "会员专区",
+		"iconUrl": "https://picsum.photos/seed/quick-3/80/80",
+		"url": "/pages/shop/ecard",
+		"badge": "会员",
+		"groupIndex": 2
+	},
+	{
+		"id": "quick-4",
+		"title": "售后助手",
+		"iconUrl": "https://picsum.photos/seed/quick-4/80/80",
+		"url": "/pages/shop/result-page",
+		"badge": "",
+		"groupIndex": 2
+	}
+]

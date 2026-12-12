@@ -1,0 +1,48 @@
+<template>
+	<view class="cu-bingo-probe">
+		<text class="cu-bingo-probe__text">cu-bingo-probe OK</text>
+		<text class="cu-bingo-probe__count">组件内收到：start {{ startCount }} · reset {{ resetCount }}</text>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { ref } from 'vue'
+
+	// R0-1 最小探针：只验证跨模块 SCSS 导入与 easycom 自动扫描。
+	// R0-4 追加 start() / reset() 与 defineExpose，验证父页 ref 方法通道。
+	const startCount = ref(0)
+	const resetCount = ref(0)
+
+	function start(): void {
+		startCount.value++
+	}
+
+	function reset(): void {
+		resetCount.value++
+	}
+
+	defineExpose({ start, reset })
+</script>
+
+<style lang="scss" scoped>
+	@import '../../theme/bingo-token.scss';
+
+	.cu-bingo-probe {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding: 24rpx;
+		border-radius: $cu-bingo-radius;
+	}
+
+	.cu-bingo-probe__text {
+		font-size: 32rpx;
+		color: #333333;
+	}
+
+	.cu-bingo-probe__count {
+		margin-top: 8rpx;
+		font-size: 26rpx;
+		color: #666666;
+	}
+</style>

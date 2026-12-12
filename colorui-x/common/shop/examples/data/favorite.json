@@ -1,0 +1,13 @@
+{
+	"id": "favorite-1001",
+	"type": "goods",
+	"items": [
+		{ "id": "favorite-item-1", "type": "goods", "targetId": "goods-88001", "title": "有机山茶油 500ml", "imageUrl": "https://picsum.photos/seed/goods-88001/200/200", "priceFen": 12800, "isInvalid": false, "invalidReason": "" },
+		{ "id": "favorite-item-2", "type": "goods", "targetId": "goods-88002", "title": "高山云雾绿茶 250g", "imageUrl": "https://picsum.photos/seed/goods-88002/200/200", "priceFen": 9900, "isInvalid": true, "invalidReason": "商品已下架" },
+		{ "id": "favorite-item-3", "type": "shop", "targetId": "shop-1001", "title": "南山田舍旗舰店", "imageUrl": "https://picsum.photos/seed/shop-1001/200/200", "priceFen": 0, "isInvalid": false, "invalidReason": "" },
+		{ "id": "favorite-item-4", "type": "shop", "targetId": "shop-1002", "title": "湘西山货铺", "imageUrl": "https://picsum.photos/seed/shop-1002/200/200", "priceFen": 0, "isInvalid": false, "invalidReason": "" }
+	],
+	"total": 4,
+	"isEditing": false,
+	"invalidCount": 1
+}

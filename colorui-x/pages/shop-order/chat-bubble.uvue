@@ -1,0 +1,354 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（五种消息体）</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空数据</text></view>
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（30 条）</text></view>
+					<view class="shop-demo__btn" @tap="applyError"><text class="shop-demo__btn-t">错误（发送失败）</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyLoading"><text class="shop-demo__btn-t">加载中</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+					<view class="shop-demo__btn" @tap="applySlots"><text class="shop-demo__btn-t">default + extra 插槽</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyNoAvatar"><text class="shop-demo__btn-t">隐藏头像</text></view>
+					<view class="shop-demo__btn" @tap="applyNoTime"><text class="shop-demo__btn-t">隐藏时间</text></view>
+					<view class="shop-demo__btn" @tap="applyNarrowImage"><text class="shop-demo__btn-t">图片最大宽 120</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">默认取 mockChatMessages()（系统 / 文本 / 图片 / 商品 / 订单五种消息体齐备）；空档为空数组；边界档取 mockChatMessagesBoundary()（30 条，含超长中文与英文消息）；错误档只取 status=failed 的一条。本件只读 props，不请求接口。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">点气泡发 click { message }；点图片发 click-image { message, index }；点失败气泡左侧「!」发 retry { message }；长按气泡发 long-press { message, x, y }（只 emit，不弹复制菜单、不预览大图）。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<view v-if="fakeLoading" class="shop-demo__empty">
+						<text class="shop-demo__empty-t">加载中（本件无 loading prop，仅占位示意）</text>
+					</view>
+					<view v-else-if="messages.length == 0" class="shop-demo__empty">
+						<text class="shop-demo__empty-t">空数据（本件无空态插槽，由宿主决定占位）</text>
+					</view>
+					<view v-else class="shop-demo__bubbles">
+						<cu-shop-chat-bubble v-for="(msg, index) in messages" :key="index" :message="msg"
+							:self="isSelf(msg)" :showAvatar="showAvatar" :showTime="showTime"
+							:maxImageWidth="maxImageWidth" @click="onClick" @click-image="onClickImage"
+							@retry="onRetry" @long-press="onLongPress">
+							<template #extra>
+								<view v-if="slotsOn && index == 0" class="shop-demo__extra">
+									<text class="shop-demo__extra-t">extra 插槽：气泡下方附加区</text>
+								</view>
+							</template>
+						</cu-shop-chat-bubble>
+					</view>
+					<view v-if="slotsOn" class="shop-demo__custom">
+						<cu-shop-chat-bubble :message="slotMessage" :self="false" :showAvatar="true" :showTime="true">
+							<template #default>
+								<view class="shop-demo__custom-body">
+									<text class="shop-demo__custom-t">default 插槽：自定义消息体（{{ slotMsgType(slotMessage) }}）</text>
+								</view>
+							</template>
+						</cu-shop-chat-bubble>
+					</view>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R9-1 演示页：chat-bubble（默认 / 空 / 边界 / 错误 / 加载 / 暗黑 / 品牌色 / default + extra 插槽 / 三个开关）。
+	import CuShopChatBubble from '@/pages/shop-order/components/cu-shop-chat-bubble/cu-shop-chat-bubble.uvue'
+	import { mockChatMessages, mockChatMessagesEmpty, mockChatMessagesBoundary } from '@/common/shop/examples/mock/nested.uts'
+
+	const baseMessages: Array<any> = mockChatMessages()
+	const boundaryMessages: Array<any> = mockChatMessagesBoundary()
+	const emptyMessages: Array<any> = mockChatMessagesEmpty()
+	const failedMessages: Array<any> = []
+	for (let i = 0; i < baseMessages.length; i++) {
+		const raw = baseMessages[i]
+		if (raw == null) {
+			continue
+		}
+		const msg = raw as UTSJSONObject
+		if (msg.getString('status', '') == 'failed') {
+			failedMessages.push(msg)
+		}
+	}
+	const slotMessage: UTSJSONObject = {
+		id: 'msg-slot-1',
+		type: 'custom',
+		direction: 'in',
+		status: 'sent',
+		content: '',
+		imageUrl: '',
+		goods: {},
+		order: {},
+		systemText: '',
+		createdAt: '2026-10-30T18:00:00+08:00',
+		sender: { id: 'service-3001', name: '南山田舍客服', avatar: '', role: 'service' }
+	}
+
+	// 插槽作用域变量在 UTS 模板里不保留类型（推断为 any），取字段经此函数转 UTSJSONObject。
+	function slotMsgType(msg: any | null): string {
+		if (msg == null) {
+			return ''
+		}
+		return (msg as UTSJSONObject).getString('type', '')
+	}
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const messages = ref<Array<any>>(baseMessages)
+	const showAvatar = ref<boolean>(true)
+	const showTime = ref<boolean>(true)
+	const maxImageWidth = ref<number>(200)
+	const slotsOn = ref<boolean>(false)
+	const fakeLoading = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		messages.value = baseMessages
+		showAvatar.value = true
+		showTime.value = true
+		maxImageWidth.value = 200
+		slotsOn.value = false
+		fakeLoading.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认（五种消息体）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		messages.value = emptyMessages
+		echoText.value = '档位：空数据'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		messages.value = boundaryMessages
+		echoText.value = '档位：边界（30 条，含超长消息）'
+	}
+
+	function applyError(): void {
+		resetAll()
+		messages.value = failedMessages
+		echoText.value = '档位：错误（发送失败，点「!」重试）'
+	}
+
+	function applyLoading(): void {
+		resetAll()
+		fakeLoading.value = true
+		echoText.value = '档位：加载中（本件无 loading prop，仅占位示意）'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function applySlots(): void {
+		resetAll()
+		slotsOn.value = true
+		echoText.value = '档位：default + extra 插槽'
+	}
+
+	function applyNoAvatar(): void {
+		resetAll()
+		showAvatar.value = false
+		echoText.value = '档位：showAvatar=false'
+	}
+
+	function applyNoTime(): void {
+		resetAll()
+		showTime.value = false
+		echoText.value = '档位：showTime=false'
+	}
+
+	function applyNarrowImage(): void {
+		resetAll()
+		maxImageWidth.value = 120
+		echoText.value = '档位：maxImageWidth=120'
+	}
+
+	function isSelf(message: any | null): boolean {
+		if (message == null) {
+			return false
+		}
+		return (message as UTSJSONObject).getString('direction', '') == 'out'
+	}
+
+	function idOf(payload: UTSJSONObject): string {
+		const msg = payload.getJSON('message')
+		if (msg == null) {
+			return ''
+		}
+		return msg.getString('id', '')
+	}
+
+	function onClick(payload: UTSJSONObject): void {
+		echoText.value = 'click（' + idOf(payload) + '）'
+	}
+
+	function onClickImage(payload: UTSJSONObject): void {
+		echoText.value = 'click-image（' + idOf(payload) + ' · index=' + payload.getNumber('index', 0).toString() + '）'
+	}
+
+	function onRetry(payload: UTSJSONObject): void {
+		echoText.value = 'retry（' + idOf(payload) + '）'
+	}
+
+	function onLongPress(payload: UTSJSONObject): void {
+		echoText.value = 'long-press（' + idOf(payload) + ' · x=' + payload.getNumber('x', 0).toString() + ' · y=' + payload.getNumber('y', 0).toString() + '）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__empty {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		padding: $cu-space-xl;
+	}
+
+	.shop-demo__empty-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__bubbles {
+		display: flex;
+		flex-direction: column;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: column;
+		padding-top: $cu-space-xs;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__custom {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__custom-body {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-xs;
+		border-radius: $cu-radius-base;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__custom-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

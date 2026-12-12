@@ -1,0 +1,324 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyBlank"><text class="shop-demo__btn-t">空表单（默认）</text></view>
+					<view class="shop-demo__btn" @tap="applyPrefill"><text class="shop-demo__btn-t">预填（mockReturnLogistics）</text></view>
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（长名 / 30 位单号 / 5 凭证）</text></view>
+					<view class="shop-demo__btn" @tap="applyEmptyCarriers"><text class="shop-demo__btn-t">承运商为空</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applySubmitting"><text class="shop-demo__btn-t">提交中</text></view>
+					<view class="shop-demo__btn" @tap="applySlots"><text class="shop-demo__btn-t">header + footer 插槽</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">表单值取 mockReturnLogistics()（承运商 SF / 运单号 SF1234567890123 / 发货时间 2026-10-30）与 mockReturnLogisticsBoundary()（超长承运商名 / 30 位运单号 / 5 张凭证）；承运商列表取 mockCarriers()（3 条）、mockCarriersBoundary()（8 条，含空 logoUrl）与 mockCarriersEmpty()（空列表）。空表单传 {}，发货时间默认今天。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">点「打开表单」受控弹层；承运商与发货日期用 cu-picker 选择并发 change { field, value }；运单号输入发 change { field: 'trackingNo', value }；选择凭证发 upload { file }（宿主回填 images），删除发 delete-image { index }；提交先做三项校验（承运商、运单号 ≥6 位且仅字母数字与「-」、发货时间不晚于今天），不通过发 submit { valid: false, errors }，通过先弹 cu-modal「确认已寄回？」再发 submit { valid: true, data }；关闭发 update:show false + cancel。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<text class="shop-demo__note">{{ stateNote }}</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="openForm"><text class="shop-demo__btn-t">打开表单</text></view>
+				</view>
+				<view :class="themeClass">
+					<cu-shop-return-logistics-form :show="formShow" :carriers="carriers" :value="formValue"
+						:maxImages="6" :images="images" :submitting="submitting" @update:show="onUpdateShow"
+						@change="onChange" @submit="onSubmit" @upload="onUpload" @delete-image="onDeleteImage"
+						@cancel="onCancel">
+						<template #header>
+							<view v-if="headerSlotOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">header 插槽：退货物流（默认标题区被整体替换）</text>
+							</view>
+						</template>
+						<template #footer>
+							<view v-if="footerSlotOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">footer 插槽：寄回前请拍下包裹面单留档</text>
+							</view>
+						</template>
+					</cu-shop-return-logistics-form>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R8-2 演示页：return-logistics-form（空表单 / 预填 / 边界 / 承运商为空 / 提交中 / 插槽 / 暗黑 / 品牌色）。
+	// 数据取 mockReturnLogistics*() 与 mockCarriers*()；表单受控，show / images 均由演示页持有。
+	import CuShopReturnLogisticsForm from '@/pages/shop-order/components/cu-shop-return-logistics-form/cu-shop-return-logistics-form.uvue'
+	import { mockReturnLogistics, mockReturnLogisticsBoundary } from '@/common/shop/examples/mock/index.uts'
+	import { mockCarriers, mockCarriersBoundary, mockCarriersEmpty } from '@/common/shop/examples/mock/nested.uts'
+
+	const baseValue = mockReturnLogistics()
+	const boundaryValue = mockReturnLogisticsBoundary()
+	const baseCarriers = mockCarriers()
+	const boundaryCarriers = mockCarriersBoundary()
+	const emptyCarriers = mockCarriersEmpty()
+
+	const baseImages: Array<string> = []
+	for (let i = 0; i < baseValue.getArray('evidenceUrls')!.length; i++) {
+		baseImages.push(baseValue.getArray('evidenceUrls')![i] as string)
+	}
+	const boundaryImages: Array<string> = []
+	for (let i = 0; i < boundaryValue.getArray('evidenceUrls')!.length; i++) {
+		boundaryImages.push(boundaryValue.getArray('evidenceUrls')![i] as string)
+	}
+
+	const echoText = ref<string>('—')
+	const stateNote = ref<string>('当前档位：空表单（发货时间默认今天）')
+	const themeClass = ref<string>('')
+	const formShow = ref<boolean>(false)
+	const carriers = ref<Array<any>>(baseCarriers)
+	const formValue = ref<UTSJSONObject>({})
+	const images = ref<Array<string>>(baseImages)
+	const submitting = ref<boolean>(false)
+	const headerSlotOn = ref<boolean>(false)
+	const footerSlotOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		formShow.value = false
+		carriers.value = baseCarriers
+		formValue.value = {}
+		images.value = []
+		submitting.value = false
+		headerSlotOn.value = false
+		footerSlotOn.value = false
+	}
+
+	function applyBlank(): void {
+		resetAll()
+		formShow.value = true
+		stateNote.value = '档位：空表单（发货时间默认今天）'
+	}
+
+	function applyPrefill(): void {
+		resetAll()
+		formValue.value = baseValue
+		images.value = baseImages
+		formShow.value = true
+		stateNote.value = '档位：预填（承运商 SF / 运单号 SF1234567890123 / 发货时间 2026-10-30）'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		formValue.value = boundaryValue
+		carriers.value = boundaryCarriers
+		images.value = boundaryImages
+		formShow.value = true
+		stateNote.value = '档位：边界（超长承运商名 / 30 位运单号 / 5 张凭证 / 8 条承运商）'
+	}
+
+	function applyEmptyCarriers(): void {
+		resetAll()
+		formValue.value = baseValue
+		carriers.value = emptyCarriers
+		formShow.value = true
+		stateNote.value = '档位：承运商为空（列表 0 条，选承运商弹层为空选项）'
+	}
+
+	function applySubmitting(): void {
+		resetAll()
+		formValue.value = baseValue
+		submitting.value = true
+		formShow.value = true
+		stateNote.value = '档位：提交中（按钮 loading 且禁用，重复提交被拦）'
+	}
+
+	function applySlots(): void {
+		resetAll()
+		formValue.value = baseValue
+		headerSlotOn.value = true
+		footerSlotOn.value = true
+		formShow.value = true
+		stateNote.value = '档位：header + footer 插槽（标题区与按钮下方追加宿主内容）'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		formValue.value = baseValue
+		themeClass.value = 'cu-theme-dark'
+		formShow.value = true
+		stateNote.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		formValue.value = baseValue
+		themeClass.value = 'cu-brand-pink'
+		formShow.value = true
+		stateNote.value = '档位：品牌色'
+	}
+
+	function openForm(): void {
+		formShow.value = true
+	}
+
+	function onUpdateShow(value: boolean): void {
+		formShow.value = value
+		echoText.value = 'update:show（show=' + value.toString() + '）'
+	}
+
+	function onChange(payload: UTSJSONObject): void {
+		echoText.value = 'change（field=' + payload.getString('field', '') + ', value=' + payload.getString('value', '') + '）'
+	}
+
+	function onSubmit(payload: UTSJSONObject): void {
+		const valid = payload.getBoolean('valid', false)
+		const errors = payload.getArray('errors')! as Array<any>
+		if (valid) {
+			echoText.value = 'submit（valid=true, trackingNo=' + payload.getJSON('data')!.getString('trackingNo', '') + '）'
+			stateNote.value = '提交通过：数据已发宿主，演示页关层'
+			formShow.value = false
+			return
+		}
+		let joined = ''
+		for (let i = 0; i < errors.length; i++) {
+			if (i > 0) {
+				joined += ' / '
+			}
+			joined += errors[i] as string
+		}
+		echoText.value = 'submit（valid=false, errors=' + joined + '）'
+		stateNote.value = '提交被拦：' + joined
+	}
+
+	function onUpload(payload: UTSJSONObject): void {
+		const files = payload.getArray('file')! as Array<any>
+		echoText.value = 'upload（file 数量=' + files.length.toString() + '）'
+		for (let i = 0; i < files.length; i++) {
+			const url = (files[i] as UTSJSONObject).getString('url', '')
+			if (url != '') {
+				images.value.push(url)
+			}
+		}
+		stateNote.value = 'upload：宿主把 file 回填到 images（当前 ' + images.value.length.toString() + ' 张）'
+	}
+
+	function onDeleteImage(payload: UTSJSONObject): void {
+		const index = payload.getNumber('index', 0)
+		echoText.value = 'delete-image（index=' + index.toString() + '）'
+		if (index >= 0 && index < images.value.length) {
+			const next: Array<string> = []
+			for (let i = 0; i < images.value.length; i++) {
+				if (i != index) {
+					next.push(images.value[i])
+				}
+			}
+			images.value = next
+		}
+		stateNote.value = 'delete-image：宿主从 images 移除第 ' + index.toString() + ' 张（当前 ' + images.value.length.toString() + ' 张）'
+	}
+
+	function onCancel(): void {
+		echoText.value = 'cancel'
+		stateNote.value = '已取消（update:show false）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__note {
+		font-size: $cu-font-size-xs;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

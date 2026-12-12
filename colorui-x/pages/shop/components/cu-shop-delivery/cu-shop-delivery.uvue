@@ -1,0 +1,703 @@
+<template>
+	<cu-popup :show="props.show" mode="bottom" :round="props.round" :closeOnClickOverlay="props.closeOnClickOverlay"
+		:safeAreaInsetBottom="props.safeAreaInsetBottom" @close="onCloseMask">
+		<view :class="rootClass" :style="[props.customStyle]">
+			<view class="cu-shop-delivery__header">
+				<slot name="title">
+					<text class="cu-shop-delivery__title">{{ titleText }}</text>
+				</slot>
+				<view class="cu-shop-delivery__close" hover-class="cu-shop-delivery__close--hover" @tap="onClose">
+					<text class="cu-shop-delivery__close-t">×</text>
+				</view>
+			</view>
+
+			<view class="cu-shop-delivery__types">
+				<text class="cu-shop-delivery__label">{{ typeTitleText }}</text>
+				<view class="cu-shop-delivery__type-row">
+					<view v-for="(type, ti) in props.deliveryTypes" :key="ti" :class="typeClass(type, ti)"
+						hover-class="cu-shop-delivery__type--hover" @tap="onTypeTap(type, ti)">
+						<text :class="typeTextClass(type, ti)">{{ typeTextOf(type) }}</text>
+						<text v-if="typeDescOf(type) != ''" class="cu-shop-delivery__type-desc">{{ typeDescOf(type) }}</text>
+					</view>
+				</view>
+			</view>
+
+			<view class="cu-shop-delivery__body">
+				<view class="cu-shop-delivery__time-head">
+					<slot name="deliveryTimeTitle">
+						<text class="cu-shop-delivery__label">{{ deliveryTimeTitleText }}</text>
+					</slot>
+					<text class="cu-shop-delivery__picked">{{ pickedText }}</text>
+				</view>
+
+				<scroll-view v-if="mode == 'date'" class="cu-shop-delivery__rail" scroll-x="true" :show-scrollbar="false">
+					<view class="cu-shop-delivery__track">
+						<view v-for="(group, gi) in props.deliveryDateData" :key="gi" :class="dateCellClass(group)"
+							hover-class="cu-shop-delivery__date--hover" @tap="onDateTap(group)">
+							<text :class="dateLabelClass(group)">{{ labelOf(group) }}</text>
+							<text class="cu-shop-delivery__date-week">{{ weekOf(group) }}</text>
+							<text class="cu-shop-delivery__date-day">{{ dayOf(group) }}</text>
+						</view>
+					</view>
+				</scroll-view>
+
+				<view v-else class="cu-shop-delivery__timed">
+					<scroll-view class="cu-shop-delivery__rail" scroll-x="true" :show-scrollbar="false">
+						<view class="cu-shop-delivery__track">
+							<view v-for="(group, gi) in props.deliveryDateData" :key="gi" :class="dateCellClass(group)"
+								hover-class="cu-shop-delivery__date--hover" @tap="onDateTap(group)">
+								<text :class="dateLabelClass(group)">{{ labelOf(group) }}</text>
+								<text class="cu-shop-delivery__date-week">{{ weekOf(group) }}</text>
+							</view>
+						</view>
+					</scroll-view>
+					<view class="cu-shop-delivery__slots">
+						<view v-for="(slot, si) in currentSlots" :key="si" :class="slotClass(slot)"
+							hover-class="cu-shop-delivery__slot--hover" @tap="onSlotTap(slot)">
+							<view class="cu-shop-delivery__slot-main">
+								<text :class="slotTextClass(slot)">{{ textOf(slot) }}</text>
+								<text v-if="feeOf(slot) != ''" class="cu-shop-delivery__slot-fee">{{ feeOf(slot) }}</text>
+							</view>
+							<text v-if="mode == 'accurate' && preciseOf(slot) != ''" class="cu-shop-delivery__slot-precise">{{ preciseOf(slot) }}</text>
+							<text v-if="slotDisabled(slot)" class="cu-shop-delivery__slot-reason">{{ slotReason(slot) }}</text>
+						</view>
+					</view>
+				</view>
+			</view>
+
+			<view class="cu-shop-delivery__footer">
+				<cu-button type="primary" :disabled="!canConfirm" :text="buttonTextValue" @click="onConfirm">
+					<slot name="buttonText">
+						<text class="cu-shop-delivery__btn-t">{{ buttonTextValue }}</text>
+					</slot>
+				</cu-button>
+			</view>
+		</view>
+	</cu-popup>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-delivery —— 配送方式及时间（R6-2，参考 Delivery，`_ref_api.md#cu-shop-delivery`）。
+	// 契约：9 条数据 props（visibility→show、title、deliveryTypes、deliveryTimeTitle、deliveryDateData、buttonText
+	//       + popup 结构透传 closeOnClickOverlay / safeAreaInsetBottom / round）+ 4 条 mixin；事件 closeMask / close / confirm { item, type } / deliveryTypeChange；
+	// 插槽 title / deliveryTimeTitle / buttonText；参考实现的三个弹层样式 / 时长项按方案 §7.4 去掉（见 LIMITS.md）。
+	// 三种模式按 deliveryDateData 形状推断：无 slots → 日期；有 slots 无 startAt/endAt → 日期时段；两者齐 → 精确时段。
+	// 三种模式内部自绘，不 import 三个子件；不请求接口、不持久化、不弹 toast。
+	import CuPopup from '@/uni_modules/colorui-x/components/cu-popup/cu-popup.uvue'
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+
+	const props = defineProps({
+		show: { type: Boolean, default: false },
+		title: { type: String, default: '' },
+		deliveryTypes: { type: Array, default: (): Array<any> => [] },
+		deliveryTimeTitle: { type: String, default: '' },
+		deliveryDateData: { type: Array, default: (): Array<any> => [] },
+		buttonText: { type: String, default: '' },
+		closeOnClickOverlay: { type: Boolean, default: true },
+		safeAreaInsetBottom: { type: Boolean, default: true },
+		round: { type: String, default: '24rpx' },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['closeMask', 'close', 'confirm', 'deliveryTypeChange'])
+
+	const typeIndex = ref<number>(0)
+	const selectedDateKey = ref<string>('')
+	const selectedSlotId = ref<string>('')
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function typeDisabledOf(type: any | null): boolean {
+		return toObj(type).getBoolean('disabled', false)
+	}
+
+	function firstEnabledTypeIndex(): number {
+		for (let i = 0; i < props.deliveryTypes.length; i++) {
+			if (!typeDisabledOf(props.deliveryTypes[i])) {
+				return i
+			}
+		}
+		return 0
+	}
+
+	watch((): boolean => props.show, (val: boolean) => {
+		if (val) {
+			typeIndex.value = firstEnabledTypeIndex()
+			selectedDateKey.value = ''
+			selectedSlotId.value = ''
+		}
+	})
+
+
+	function labelOf(group: any | null): string {
+		return toObj(group).getString('label', '')
+	}
+
+	function weekOf(group: any | null): string {
+		return toObj(group).getString('week', '')
+	}
+
+	function dateOf(group: any | null): string {
+		return toObj(group).getString('date', '')
+	}
+
+	function dayOf(group: any | null): string {
+		const text = dateOf(group)
+		if (text.length >= 10) {
+			return text.substring(5)
+		}
+		return text
+	}
+
+	function dateDisabledOf(group: any | null): boolean {
+		return toObj(group).getBoolean('isDisabled', false)
+	}
+
+	function slotsOf(group: any | null): Array<any> {
+		return toObj(group).getArray('slots')! as Array<any>
+	}
+
+	function typeTextOf(type: any | null): string {
+		return toObj(type).getString('text', '')
+	}
+
+	function typeLabelOf(type: any | null): string {
+		return toObj(type).getString('label', '')
+	}
+
+	function typeDescOf(type: any | null): string {
+		return toObj(type).getString('desc', '')
+	}
+
+
+
+	const mode = computed((): string => {
+		let hasSlots = false
+		let hasRange = false
+		for (let i = 0; i < props.deliveryDateData.length; i++) {
+			const slots = slotsOf(props.deliveryDateData[i])
+			if (slots.length > 0) {
+				hasSlots = true
+			}
+			for (let j = 0; j < slots.length; j++) {
+				const slot = toObj(slots[j])
+				if (slot.getString('startAt', '') != '' && slot.getString('endAt', '') != '') {
+					hasRange = true
+				}
+			}
+		}
+		if (!hasSlots) {
+			return 'date'
+		}
+		return hasRange ? 'accurate' : 'datetime'
+	})
+
+	const titleText = computed((): string => props.title != '' ? props.title : cuShopT('shop.delivery.title'))
+
+	const typeTitleText = computed((): string => cuShopT('shop.delivery.typeTitle'))
+
+	const deliveryTimeTitleText = computed((): string => props.deliveryTimeTitle != '' ? props.deliveryTimeTitle : cuShopT('shop.delivery.deliveryTimeTitle'))
+
+	const buttonTextValue = computed((): string => props.buttonText != '' ? props.buttonText : cuShopT('shop.delivery.buttonText'))
+
+	const typeLabel = computed((): string => {
+		if (props.deliveryTypes.length == 0) {
+			return ''
+		}
+		return typeLabelOf(props.deliveryTypes[typeIndex.value])
+	})
+
+	const currentGroup = computed((): UTSJSONObject => {
+		for (let i = 0; i < props.deliveryDateData.length; i++) {
+			const group = props.deliveryDateData[i]
+			if (dateOf(group) == selectedDateKey.value) {
+				return toObj(group)
+			}
+		}
+		if (props.deliveryDateData.length > 0) {
+			return toObj(props.deliveryDateData[0])
+		}
+		return {} as UTSJSONObject
+	})
+
+	const currentSlots = computed((): Array<any> => slotsOf(currentGroup.value))
+
+	const selectedSlot = computed((): UTSJSONObject => {
+		for (let i = 0; i < currentSlots.value.length; i++) {
+			const slot = currentSlots.value[i]
+			if (toObj(slot).getString('id', '') == selectedSlotId.value) {
+				return toObj(slot)
+			}
+		}
+		return {} as UTSJSONObject
+	})
+
+	const canConfirm = computed((): boolean => {
+		if (mode.value == 'date') {
+			return selectedDateKey.value != ''
+		}
+		return selectedSlotId.value != ''
+	})
+
+	const pickedText = computed((): string => {
+		if (mode.value == 'date') {
+			if (selectedDateKey.value == '') {
+				return cuShopT('shop.delivery.selectHint')
+			}
+			return labelOf(currentGroup.value) + ' ' + weekOf(currentGroup.value)
+		}
+		if (selectedSlotId.value == '') {
+			return cuShopT('shop.delivery.selectHint')
+		}
+		return labelOf(currentGroup.value) + ' ' + toObj(selectedSlot.value).getString('text', '')
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-delivery'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function typeClass(type: any | null, index: number): string {
+		let cls = 'cu-shop-delivery__type'
+		if (index == typeIndex.value) {
+			cls += ' cu-shop-delivery__type--active'
+		}
+		if (typeDisabledOf(type)) {
+			cls += ' cu-shop-delivery__type--disabled'
+		}
+		return cls
+	}
+
+	function typeTextClass(type: any | null, index: number): string {
+		let cls = 'cu-shop-delivery__type-t'
+		if (index == typeIndex.value) {
+			cls += ' cu-shop-delivery__type-t--active'
+		}
+		if (typeDisabledOf(type)) {
+			cls += ' cu-shop-delivery__type-t--disabled'
+		}
+		return cls
+	}
+
+	function dateCellClass(group: any | null): string {
+		let cls = 'cu-shop-delivery__date'
+		if (dateOf(group) == selectedDateKey.value) {
+			cls += ' cu-shop-delivery__date--active'
+		}
+		if (dateDisabledOf(group)) {
+			cls += ' cu-shop-delivery__date--disabled'
+		}
+		return cls
+	}
+
+	function dateLabelClass(group: any | null): string {
+		let cls = 'cu-shop-delivery__date-label'
+		if (dateOf(group) == selectedDateKey.value) {
+			cls += ' cu-shop-delivery__date-label--active'
+		}
+		if (dateDisabledOf(group)) {
+			cls += ' cu-shop-delivery__date-label--disabled'
+		}
+		return cls
+	}
+
+	function slotDisabled(slot: any | null): boolean {
+		return dateDisabledOf(currentGroup.value) || !toObj(slot).getBoolean('isAvailable', true)
+	}
+
+	function slotClass(slot: any | null): string {
+		let cls = 'cu-shop-delivery__slot'
+		if (toObj(slot).getString('id', '') == selectedSlotId.value) {
+			cls += ' cu-shop-delivery__slot--active'
+		}
+		if (slotDisabled(slot)) {
+			cls += ' cu-shop-delivery__slot--disabled'
+		}
+		return cls
+	}
+
+	function slotTextClass(slot: any | null): string {
+		let cls = 'cu-shop-delivery__slot-t'
+		if (toObj(slot).getString('id', '') == selectedSlotId.value) {
+			cls += ' cu-shop-delivery__slot-t--active'
+		}
+		if (slotDisabled(slot)) {
+			cls += ' cu-shop-delivery__slot-t--disabled'
+		}
+		return cls
+	}
+
+	function textOf(slot: any | null): string {
+		return toObj(slot).getString('text', '')
+	}
+
+	function slotReason(slot: any | null): string {
+		const reason = toObj(slot).getString('disabledReason', '')
+		return reason != '' ? reason : cuShopT('shop.delivery.full')
+	}
+
+	function feeOf(slot: any | null): string {
+		const fen = toObj(slot).getNumber('feeFen', 0)
+		if (fen <= 0) {
+			return ''
+		}
+		return cuShopT('shop.delivery.feeLabel') + ' ' + formatFen(fen, true, shopCurrencySymbol.value)
+	}
+
+	function clockOf(iso: string): string {
+		if (iso.length < 16) {
+			return ''
+		}
+		return iso.substring(11, 16)
+	}
+
+	function preciseOf(slot: any | null): string {
+		const start = clockOf(toObj(slot).getString('startAt', ''))
+		const end = clockOf(toObj(slot).getString('endAt', ''))
+		if (start == '' || end == '') {
+			return ''
+		}
+		return start + '-' + end
+	}
+
+	function onTypeTap(type: any | null, index: number): void {
+		if (typeDisabledOf(type)) {
+			return
+		}
+		typeIndex.value = index
+		emit('deliveryTypeChange', typeLabelOf(type))
+	}
+
+	function onDateTap(group: any | null): void {
+		if (dateDisabledOf(group)) {
+			return
+		}
+		selectedDateKey.value = dateOf(group)
+		selectedSlotId.value = ''
+	}
+
+	function onSlotTap(slot: any | null): void {
+		if (slotDisabled(slot)) {
+			return
+		}
+		selectedSlotId.value = toObj(slot).getString('id', '')
+	}
+
+	function onConfirm(): void {
+		if (!canConfirm.value) {
+			return
+		}
+		let item: UTSJSONObject = {} as UTSJSONObject
+		if (mode.value == 'date') {
+			item = currentGroup.value
+		} else {
+			item = selectedSlot.value
+		}
+		const payload: UTSJSONObject = { item: item, type: typeLabel.value }
+		emit('confirm', payload)
+	}
+
+	function onCloseMask(): void {
+		emit('closeMask')
+	}
+
+	function onClose(): void {
+		emit('close')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-delivery {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-delivery__header {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding-bottom: $shop-space-sm;
+	}
+
+	.cu-shop-delivery__title {
+		font-size: $shop-font-lg;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-delivery__close {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 48rpx;
+		height: 48rpx;
+	}
+
+	.cu-shop-delivery__close--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-delivery__close-t {
+		font-size: $shop-font-lg;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-delivery__types {
+		display: flex;
+		flex-direction: column;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+	}
+
+	.cu-shop-delivery__label {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-delivery__type-row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-delivery__type {
+		display: flex;
+		flex-direction: column;
+		margin-right: $shop-space-xs;
+		margin-bottom: $shop-space-xs;
+		padding: $shop-space-xs $shop-space-sm;
+		border-radius: $shop-radius-base;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $shop-border-light;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-delivery__type--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-delivery__type--active {
+		border-color: $shop-color-primary;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-delivery__type--disabled {
+		opacity: 0.45;
+	}
+
+	.cu-shop-delivery__type-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-delivery__type-t--active {
+		color: $shop-color-primary;
+		font-weight: $shop-font-weight-bold;
+	}
+
+	.cu-shop-delivery__type-t--disabled {
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-delivery__type-desc {
+		margin-top: 4rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-delivery__body {
+		display: flex;
+		flex-direction: column;
+		padding-top: $shop-space-sm;
+		border-top-width: 1px;
+		border-top-style: solid;
+		border-top-color: $shop-border-light;
+	}
+
+	.cu-shop-delivery__time-head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-delivery__picked {
+		font-size: $shop-font-xs;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-delivery__rail {
+		display: flex;
+		flex-direction: row;
+		width: 100%;
+	}
+
+	.cu-shop-delivery__track {
+		display: flex;
+		flex-direction: row;
+	}
+
+	.cu-shop-delivery__date {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		flex-shrink: 0;
+		min-width: 120rpx;
+		margin-right: $shop-space-xs;
+		padding: $shop-space-sm $shop-space-xs;
+		border-radius: $shop-radius-md;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $shop-border-light;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-delivery__date--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-delivery__date--active {
+		border-color: $shop-color-primary;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-delivery__date--disabled {
+		opacity: 0.45;
+	}
+
+	.cu-shop-delivery__date-label {
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-delivery__date-label--active {
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-delivery__date-label--disabled {
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-delivery__date-week {
+		margin-top: 4rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-delivery__date-day {
+		margin-top: 4rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-delivery__timed {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-delivery__slots {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-delivery__slot {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-xs;
+		padding: $shop-space-sm;
+		border-radius: $shop-radius-base;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $shop-border-light;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-delivery__slot--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-delivery__slot--active {
+		border-color: $shop-color-primary;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-delivery__slot--disabled {
+		opacity: 0.45;
+	}
+
+	.cu-shop-delivery__slot-main {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-delivery__slot-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-delivery__slot-t--active {
+		color: $shop-color-primary;
+		font-weight: $shop-font-weight-bold;
+	}
+
+	.cu-shop-delivery__slot-t--disabled {
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-delivery__slot-fee {
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-color-warning;
+	}
+
+	.cu-shop-delivery__slot-precise {
+		margin-top: 4rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-delivery__slot-reason {
+		margin-top: 4rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-delivery__footer {
+		display: flex;
+		flex-direction: column;
+		padding-top: $shop-space-base;
+	}
+
+	.cu-shop-delivery__btn-t {
+		font-size: $shop-font-base;
+		color: $shop-bg-surface;
+	}
+</style>

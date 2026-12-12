@@ -1,0 +1,297 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]" @tap="onClick">
+		<view v-if="loading" class="cu-shop-shop-card__skeleton">
+			<view class="cu-shop-shop-card__sk-avatar"></view>
+			<view class="cu-shop-shop-card__sk-info">
+				<view class="cu-shop-shop-card__sk-line"></view>
+				<view class="cu-shop-shop-card__sk-line cu-shop-shop-card__sk-line--short"></view>
+			</view>
+		</view>
+		<view v-else class="cu-shop-shop-card__main">
+			<view class="cu-shop-shop-card__avatar-box">
+				<image v-if="logoUrl != ''" class="cu-shop-shop-card__avatar" :src="logoUrl" mode="aspectFill"></image>
+				<view v-else class="cu-shop-shop-card__avatar cu-shop-shop-card__avatar--empty">
+					<text class="cu-shop-shop-card__avatar-t">{{ initial }}</text>
+				</view>
+			</view>
+			<view class="cu-shop-shop-card__info">
+				<text class="cu-shop-shop-card__name">{{ shopName }}</text>
+				<view v-if="showStats" class="cu-shop-shop-card__stats">
+					<text class="cu-shop-shop-card__stat">{{ ratingText }}</text>
+					<text class="cu-shop-shop-card__stat">{{ followersText }}</text>
+					<text class="cu-shop-shop-card__stat">{{ goodsCountText }}</text>
+				</view>
+				<view class="cu-shop-shop-card__extra">
+					<slot name="extra"></slot>
+				</view>
+			</view>
+			<view class="cu-shop-shop-card__right">
+				<view v-if="showFollow" :class="followClass" @tap.stop="onFollowTap">
+					<text :class="followTextClass">{{ followText }}</text>
+				</view>
+				<view class="cu-shop-shop-card__enter" @tap.stop="onEnterTap">
+					<text class="cu-shop-shop-card__enter-t">{{ enterText }}</text>
+				</view>
+				<slot name="right"></slot>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-shop-card —— 店铺卡（R2-2，自研，方案 §6.2）。
+	// 契约：5 props + 4 条 mixin；事件 click / follow { shop, followed } / enter；插槽 extra / right。
+	// 规则：粉丝数 ≥10000 显示「1.2万」（截断到一位小数，不四舍五入）；评分一位小数；空头像显示店名首字；
+	// 关注按钮用 @tap.stop 阻止冒泡；数据取 ShopShopDetail（shop.json 为真源）。不请求、不持久化、不弹 toast。
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		shop: { type: Object, default: (): UTSJSONObject => ({}) },
+		showFollow: { type: Boolean, default: true },
+		followed: { type: Boolean, default: false },
+		showStats: { type: Boolean, default: true },
+		loading: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['click', 'follow', 'enter'])
+
+	// type: Object 的 prop 在 UTS 里推断为 Any，直接取字段编不过（getString/getJSON 找不到名称）。
+	// 统一经此函数转 UTSJSONObject 再取值。
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	const shopName = computed((): string => toObj(props.shop).getString('name', ''))
+	const logoUrl = computed((): string => toObj(props.shop).getString('logoUrl', ''))
+	const initial = computed((): string => {
+		if (shopName.value == '') {
+			return ''
+		}
+		return shopName.value.substring(0, 1)
+	})
+
+	const ratingText = computed((): string => {
+		const rating = toObj(props.shop).getNumber('rating', 0)
+		return '★ ' + rating.toFixed(1)
+	})
+
+	function formatFollowers(n: number): string {
+		if (n < 10000) {
+			return n.toString()
+		}
+		const truncated = Math.floor(n / 1000) / 10
+		return truncated.toFixed(1) + '万'
+	}
+
+	const followersText = computed((): string => cuShopTf('shop.shopCard.followers', 'n', formatFollowers(toObj(props.shop).getNumber('followers', 0))))
+	const goodsCountText = computed((): string => cuShopTf('shop.shopCard.goodsCount', 'n', toObj(props.shop).getNumber('goodsCount', 0).toString()))
+	const followText = computed((): string => {
+		if (props.followed) {
+			return cuShopT('shop.shopCard.followed')
+		}
+		return cuShopT('shop.shopCard.follow')
+	})
+	const enterText = computed((): string => cuShopT('shop.shopCard.enter'))
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-shop-card'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	const followClass = computed((): string => {
+		let cls = 'cu-shop-shop-card__follow'
+		if (props.followed) {
+			cls += ' cu-shop-shop-card__follow--followed'
+		}
+		return cls
+	})
+
+	const followTextClass = computed((): string => {
+		let cls = 'cu-shop-shop-card__follow-t'
+		if (props.followed) {
+			cls += ' cu-shop-shop-card__follow-t--followed'
+		}
+		return cls
+	})
+
+	function onClick(): void {
+		emit('click')
+	}
+
+	function onFollowTap(): void {
+		const payload: UTSJSONObject = { shop: props.shop, followed: !props.followed }
+		emit('follow', payload)
+	}
+
+	function onEnterTap(): void {
+		emit('enter')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-shop-card {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		padding: $shop-space-sm;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-shop-card__main {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-shop-card__avatar-box {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-shop-card__avatar {
+		width: 96rpx;
+		height: 96rpx;
+		border-radius: $shop-radius-circle;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-shop-card__avatar--empty {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-shop-card__avatar-t {
+		font-size: $shop-font-lg;
+		font-weight: $shop-font-weight-bold;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-shop-card__info {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $shop-space-sm;
+		overflow: hidden;
+	}
+
+	.cu-shop-shop-card__name {
+		font-size: $shop-font-md;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.cu-shop-shop-card__stats {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-shop-card__stat {
+		margin-right: $shop-space-sm;
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-shop-card__extra {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-shop-card__right {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		margin-left: $shop-space-sm;
+	}
+
+	.cu-shop-shop-card__follow {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-left: $shop-space-base;
+		padding-right: $shop-space-base;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+		border-radius: $shop-radius-round;
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-shop-card__follow--followed {
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-shop-card__follow-t {
+		font-size: $shop-font-sm;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-shop-card__follow-t--followed {
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-shop-card__enter {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-shop-card__enter-t {
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-shop-card__skeleton {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-shop-card__sk-avatar {
+		width: 96rpx;
+		height: 96rpx;
+		border-radius: $shop-radius-circle;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-shop-card__sk-info {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $shop-space-sm;
+	}
+
+	.cu-shop-shop-card__sk-line {
+		height: 24rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-shop-card__sk-line--short {
+		width: 40%;
+		margin-top: $shop-space-xs;
+	}
+</style>

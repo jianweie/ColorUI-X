@@ -1,0 +1,382 @@
+<template>
+	<scroll-view :class="'shop-scene ' + themeClass" scroll-y direction="vertical">
+		<view class="shop-scene__head">
+			<text class="shop-scene__title">评价板块</text>
+			<text class="shop-scene__sub">发布评价 → 评价详情 → 概览 → 问大家 → 评论：一页看完评价与问答的五件组合。</text>
+			<view class="shop-scene__switch">
+				<text class="shop-scene__switch-k">切换数据</text>
+				<view v-for="(t, ti) in modeLabels" :key="ti" :class="modeClass(ti)" @tap="pickMode(ti)">
+					<text :class="modeTextClass(ti)">{{ t }}</text>
+				</view>
+			</view>
+			<view class="shop-scene__switch">
+				<text class="shop-scene__switch-k">外观</text>
+				<view v-for="(t, ti) in themeLabels" :key="ti" :class="themeBtnClass(ti)" @tap="pickTheme(ti)">
+					<text :class="themeTextClass(ti)">{{ t }}</text>
+				</view>
+			</view>
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">发布评价</text>
+			<text class="shop-scene__note">组件用 show / score / anonymous 三个受控属性，页内 ref 接 @update:* 回写；提交后组件自发 update:show=false 收起，切档恢复。</text>
+			<cu-shop-review-form :show="formShow" :orderItem="formOrderItem" :score="formScore" :anonymous="formAnonymous" @update:show="onFormShow" @update:score="onFormScore" @update:anonymous="onFormAnonymous" @submit="onFormSubmit" @upload="onFormUpload" @deleteImage="onFormDeleteImage" @change="onFormChange" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">评价详情</text>
+			<cu-shop-review-detail :review="reviewData" :liked="reviewLiked" @clickImage="onReviewImage" @like="onReviewLike" @reply="onReviewReply" @clickGoods="onReviewGoods" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">评价概览</text>
+			<cu-shop-review-summary :summary="summaryData" :tags="summaryTags" @clickTag="onSummaryTag" @clickAll="onSummaryAll" @clickReview="onSummaryReview" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">问大家</text>
+			<cu-shop-qa-panel :questions="qaQuestions" :hasMore="qaHasMore" :showAsk="qaCanAsk" @expand="onQaExpand" @useful="onQaUseful" @ask="onQaAsk" @loadMore="onQaLoadMore" @retry="onQaRetry" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">评论</text>
+			<!-- operation 无 mock 取数源（见台账 230），走组件默认 ['reply','like','more']；type / imagesRows / lines 同理走默认 -->
+			<cu-shop-comment :info="commentData" :follow="commentData" :images="commentImages" :videos="commentVideos" @clickOperate="onCommentOperate" @click="onCommentClick" @clickImages="onCommentImages" @clickVideo="onCommentVideo" />
+		</view>
+
+		<view class="shop-scene__echo">
+			<text class="shop-scene__echo-t">{{ echoText }}</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import CuShopReviewForm from '@/pages/shop/components/cu-shop-review-form/cu-shop-review-form.uvue'
+	import CuShopReviewDetail from '@/pages/shop/components/cu-shop-review-detail/cu-shop-review-detail.uvue'
+	import CuShopReviewSummary from '@/pages/shop/components/cu-shop-review-summary/cu-shop-review-summary.uvue'
+	import CuShopQaPanel from '@/pages/shop/components/cu-shop-qa-panel/cu-shop-qa-panel.uvue'
+	import CuShopComment from '@/pages/shop/components/cu-shop-comment/cu-shop-comment.uvue'
+	// R12-1 场景页：评价板块五件组合（review-form / review-detail / review-summary / qa-panel / comment）。
+	// 组件标签走 easycom，不 import 兄弟组件；数据只取 examples/mock 的现成函数，页内不构造业务数据。
+	import { mockReview, mockReviewEmpty, mockReviewError, mockReviewList, mockComment, mockCommentEmpty, mockCommentError, mockQa, mockQaEmpty, mockQaError } from '@/common/shop/examples/mock/index.uts'
+	import { mockOrderItem, mockOrderItemEmpty, mockOrderItemError } from '@/common/shop/examples/mock/nested.uts'
+
+	import { cuThemeRootClass, cuThemeMode, setThemeMode, applyThemeNavigationBar } from '../../../uni_modules/colorui-x/store/theme.uts'
+
+	// 三档外观的顺序是契约（与 store/theme.uts 的 cuThemeModeList 一致）
+	const themeLabels: string[] = ['浅色', '深色', '跟随系统']
+	const themeKeys: string[] = ['light', 'dark', 'auto']
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	const modeLabels: string[] = ['正常', '空', '异常']
+	const mode = ref<number>(0)
+	const formShow = ref<boolean>(true)
+	const formScore = ref<number>(5)
+	const formAnonymous = ref<boolean>(false)
+	const echoText = ref<string>('—')
+
+	const reviewData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockReviewEmpty() }
+		if (mode.value == 2) { return mockReviewError() }
+		return mockReview()
+	})
+	const reviewLiked = computed((): boolean => reviewData.value.getBoolean('liked', false))
+	const formOrderItem = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockOrderItemEmpty() }
+		if (mode.value == 2) { return mockOrderItemError() }
+		return mockOrderItem()
+	})
+
+	const summaryTags = computed((): Array<any> => {
+		const out: Array<any> = []
+		const raw = reviewData.value.getArray('tags')
+		if (raw == null) { return out }
+		for (let i = 0; i < raw.length; i++) {
+			out.push(raw[i] as any)
+		}
+		return out
+	})
+	// summary 无独立 mock 取数源（见台账 230）：按组件契约从评价实体派生的纯形态适配
+	// score 取当前评分、total 取 mockReviewList() 条数、latest 取当前评价对象；goodRate 无字段不填，走组件默认。
+	const summaryData = computed((): UTSJSONObject => {
+		const out: UTSJSONObject = {
+			score: reviewData.value.getNumber('score', 0),
+			total: mockReviewList().length,
+			latest: reviewData.value
+		}
+		return out
+	})
+
+	const qaData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockQaEmpty() }
+		if (mode.value == 2) { return mockQaError() }
+		return mockQa()
+	})
+	const qaQuestions = computed((): Array<any> => {
+		const out: Array<any> = []
+		const raw = qaData.value.getArray('questions')
+		if (raw == null) { return out }
+		for (let i = 0; i < raw.length; i++) {
+			out.push(raw[i] as any)
+		}
+		return out
+	})
+	const qaHasMore = computed((): boolean => qaData.value.getBoolean('hasMore', false))
+	const qaCanAsk = computed((): boolean => qaData.value.getBoolean('canAsk', false))
+
+	const commentData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockCommentEmpty() }
+		if (mode.value == 2) { return mockCommentError() }
+		return mockComment()
+	})
+	const commentImages = computed((): Array<any> => {
+		const out: Array<any> = []
+		const raw = commentData.value.getArray('images')
+		if (raw == null) { return out }
+		for (let i = 0; i < raw.length; i++) {
+			out.push(raw[i] as any)
+		}
+		return out
+	})
+	const commentVideos = computed((): Array<any> => {
+		const out: Array<any> = []
+		const raw = commentData.value.getArray('videos')
+		if (raw == null) { return out }
+		for (let i = 0; i < raw.length; i++) {
+			out.push(raw[i] as any)
+		}
+		return out
+	})
+
+	function pickMode(i: number) {
+		mode.value = i
+		formShow.value = true
+		echoText.value = '数据档位 = ' + modeLabels[i]
+	}
+
+	function modeClass(i: number): string {
+		return mode.value == i ? 'shop-scene__btn shop-scene__btn--on' : 'shop-scene__btn'
+	}
+
+	function modeTextClass(i: number): string {
+		return mode.value == i ? 'shop-scene__btn-t shop-scene__btn-t--on' : 'shop-scene__btn-t'
+	}
+	function themeIndex(): number {
+		const k = cuThemeMode.value
+		for (let i = 0; i < themeKeys.length; i++) {
+			if (themeKeys[i] == k) { return i }
+		}
+		return 2
+	}
+
+	function pickTheme(i: number) {
+		setThemeMode(themeKeys[i])
+		applyThemeNavigationBar()
+		echoText.value = '外观 = ' + themeLabels[i]
+	}
+
+	function themeBtnClass(i: number): string {
+		return themeIndex() == i ? 'shop-scene__btn shop-scene__btn--on' : 'shop-scene__btn'
+	}
+
+	function themeTextClass(i: number): string {
+		return themeIndex() == i ? 'shop-scene__btn-t shop-scene__btn-t--on' : 'shop-scene__btn-t'
+	}
+
+
+	function onFormShow(value: boolean) {
+		formShow.value = value
+		echoText.value = 'review-form.update:show ' + value.toString()
+	}
+
+	function onFormScore(value: number) {
+		formScore.value = value
+		echoText.value = 'review-form.update:score ' + value.toString()
+	}
+
+	function onFormAnonymous(value: boolean) {
+		formAnonymous.value = value
+		echoText.value = 'review-form.update:anonymous ' + value.toString()
+	}
+
+	function onFormSubmit(payload: UTSJSONObject) {
+		echoText.value = 'review-form.submit ' + JSON.stringify(payload)
+	}
+
+	function onFormUpload(payload: UTSJSONObject) {
+		echoText.value = 'review-form.upload ' + JSON.stringify(payload)
+	}
+
+	function onFormDeleteImage(payload: UTSJSONObject) {
+		echoText.value = 'review-form.deleteImage ' + JSON.stringify(payload)
+	}
+
+	function onFormChange(payload: UTSJSONObject) {
+		echoText.value = 'review-form.change ' + JSON.stringify(payload)
+	}
+
+	function onReviewImage(payload: UTSJSONObject) {
+		echoText.value = 'review-detail.clickImage ' + JSON.stringify(payload)
+	}
+
+	function onReviewLike(payload: UTSJSONObject) {
+		echoText.value = 'review-detail.like ' + JSON.stringify(payload)
+	}
+
+	function onReviewReply() {
+		echoText.value = 'review-detail.reply'
+	}
+
+	function onReviewGoods() {
+		echoText.value = 'review-detail.clickGoods'
+	}
+
+	function onSummaryTag(payload: UTSJSONObject) {
+		echoText.value = 'review-summary.clickTag ' + JSON.stringify(payload)
+	}
+
+	function onSummaryAll() {
+		echoText.value = 'review-summary.clickAll'
+	}
+
+	function onSummaryReview(payload: UTSJSONObject) {
+		echoText.value = 'review-summary.clickReview ' + JSON.stringify(payload)
+	}
+
+	function onQaExpand(payload: UTSJSONObject) {
+		echoText.value = 'qa-panel.expand ' + JSON.stringify(payload)
+	}
+
+	function onQaUseful(payload: UTSJSONObject) {
+		echoText.value = 'qa-panel.useful ' + JSON.stringify(payload)
+	}
+
+	function onQaAsk() {
+		echoText.value = 'qa-panel.ask'
+	}
+
+	function onQaLoadMore() {
+		echoText.value = 'qa-panel.loadMore'
+	}
+
+	function onQaRetry() {
+		echoText.value = 'qa-panel.retry'
+	}
+
+	function onCommentOperate(payload: string) {
+		echoText.value = 'comment.clickOperate ' + payload
+	}
+
+	function onCommentClick(payload: UTSJSONObject) {
+		echoText.value = 'comment.click ' + JSON.stringify(payload)
+	}
+
+	function onCommentImages(payload: UTSJSONObject) {
+		echoText.value = 'comment.clickImages ' + JSON.stringify(payload)
+	}
+
+	function onCommentVideo(payload: UTSJSONObject) {
+		echoText.value = 'comment.clickVideo ' + JSON.stringify(payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-scene {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-scene__head {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-base;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-scene__title {
+		font-size: $cu-font-size-xl;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__sub {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-scene__switch {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+		margin-top: $cu-space-sm;
+	}
+
+	.shop-scene__switch-k {
+		margin-right: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: $cu-space-xs $cu-space-sm;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-scene__btn--on {
+		background-color: $cu-color-blue;
+	}
+
+	.shop-scene__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__btn-t--on {
+		color: $cu-color-white;
+	}
+
+	.shop-scene__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-scene__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__note {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-scene__echo {
+		display: flex;
+		flex-direction: row;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-skeleton;
+	}
+
+	.shop-scene__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+</style>

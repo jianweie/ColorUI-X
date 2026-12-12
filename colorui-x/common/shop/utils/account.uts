@@ -1,0 +1,66 @@
+// 会员等级与到期纯计算（R11-C，方案 §6.9 user-header / member-card / points-center）：只读入参，不读 store、不调平台 API、不返回 UI 文案。
+// 等级 code 取自方案 §8.5 的 member.level 五档，本文件是唯一映射入口，组件里不再复制分支判断。
+
+export function levelIndex(level: string): number {
+	if (level == 'normal') {
+		return 0
+	}
+	if (level == 'silver') {
+		return 1
+	}
+	if (level == 'gold') {
+		return 2
+	}
+	if (level == 'platinum') {
+		return 3
+	}
+	if (level == 'diamond') {
+		return 4
+	}
+	return -1
+}
+
+// 满级（diamond）仍返回 diamond，让调用方能直接判断「无下一档」；未知 code 返回空串。
+export function nextLevel(level: string): string {
+	const index = levelIndex(level)
+	if (index < 0) {
+		return ''
+	}
+	if (index >= 4) {
+		return 'diamond'
+	}
+	if (index == 0) {
+		return 'silver'
+	}
+	if (index == 1) {
+		return 'gold'
+	}
+	if (index == 2) {
+		return 'platinum'
+	}
+	return 'diamond'
+}
+
+export function progressToNext(points: number, currentThreshold: number, nextThreshold: number): number {
+	if (nextThreshold <= currentThreshold) {
+		return 0
+	}
+	let value = points
+	if (value < currentThreshold) {
+		value = currentThreshold
+	}
+	if (value > nextThreshold) {
+		value = nextThreshold
+	}
+	return (value - currentThreshold) / (nextThreshold - currentThreshold)
+}
+
+export function isExpiringSoon(expireAtMs: number, nowMs: number, days: number): boolean {
+	if (days <= 0) {
+		return false
+	}
+	if (expireAtMs < nowMs) {
+		return false
+	}
+	return expireAtMs - nowMs <= days * 86400000
+}

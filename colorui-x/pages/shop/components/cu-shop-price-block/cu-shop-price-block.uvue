@@ -1,0 +1,185 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]" @tap="onClick">
+		<view class="cu-shop-price-block__main">
+			<slot name="prefix">
+				<text v-if="prefix != ''" class="cu-shop-price-block__prefix">{{ prefix }}</text>
+			</slot>
+			<text :class="priceClass">{{ priceText }}</text>
+			<slot name="suffix">
+				<text v-if="suffix != ''" class="cu-shop-price-block__suffix">{{ suffix }}</text>
+			</slot>
+		</view>
+		<view v-if="showOrigin || showMember" class="cu-shop-price-block__meta">
+			<text v-if="showOrigin" class="cu-shop-price-block__origin">{{ originText }}</text>
+			<view v-if="showMember" class="cu-shop-price-block__member">
+				<text class="cu-shop-price-block__member-tag">VIP</text>
+				<text class="cu-shop-price-block__member-price">{{ memberText }}</text>
+			</view>
+		</view>
+		<text v-if="showInstallment" class="cu-shop-price-block__installment">{{ installmentText }}</text>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-price-block —— 价格区（R1-1，方案 §6.1 自研件）。
+	// 金额显示只走 utils/price.uts 的 formatFen；货币符号取 store/shop-config.uts。
+	// installment 字段以 docs/01-交付与接入/电商数据字典.md 的 ShopInstallment 为准（periods / amountFen / feeFen / text），
+	// 方案 §6.1 的 { count, perFen, feeFen } 与字典冲突，按推进表 §0.7 以字典为准（偏差登记 REC/R1-1.md）。
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+
+	const props = defineProps({
+		priceFen: { type: Number, default: 0 },
+		originPriceFen: { type: Number, default: 0 },
+		memberPriceFen: { type: Number, default: 0 },
+		installment: { type: Object, default: (): UTSJSONObject => ({ periods: 0, amountFen: 0, feeFen: 0, text: '' }) },
+		size: { type: String, default: 'md' },
+		prefix: { type: String, default: '' },
+		suffix: { type: String, default: '' },
+		showSymbol: { type: Boolean, default: true },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['click'])
+
+	// type: Object 的 prop 在 UTS 里推断为 Any，直接取字段编不过（getString/getJSON 找不到名称）。
+	// 统一经此函数转 UTSJSONObject 再取值。
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	const symbol = computed((): string => props.showSymbol ? shopCurrencySymbol.value : '')
+	const priceText = computed((): string => formatFen(props.priceFen, true, symbol.value))
+	const originText = computed((): string => formatFen(props.originPriceFen, true, symbol.value))
+	const memberText = computed((): string => formatFen(props.memberPriceFen, true, symbol.value))
+
+	const showOrigin = computed((): boolean => props.originPriceFen > props.priceFen)
+	const showMember = computed((): boolean => props.memberPriceFen > 0)
+
+	const installmentPeriods = computed((): number => toObj(props.installment).getNumber('periods', 0))
+	const installmentAmount = computed((): number => toObj(props.installment).getNumber('amountFen', 0))
+	const installmentText = computed((): string => {
+		const periodText = toObj(props.installment).getString('text', '')
+		if (periodText != '') {
+			return periodText
+		}
+		return formatFen(installmentAmount.value, true, symbol.value) + ' × ' + installmentPeriods.value.toString()
+	})
+
+	const showInstallment = computed((): boolean => {
+		if (installmentPeriods.value <= 0) { return false }
+		return installmentAmount.value * installmentPeriods.value >= props.priceFen
+	})
+
+	const priceClass = computed((): string => {
+		return 'cu-shop-price-block__price cu-shop-price-block__price--' + props.size
+	})
+
+	const rootClass = computed((): string => {
+		return 'cu-shop-price-block' + (props.customClass == '' ? '' : ' ' + props.customClass)
+	})
+
+	function onClick(): void {
+		const payload: UTSJSONObject = { priceFen: props.priceFen }
+		emit('click', payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-price-block {
+		display: flex;
+		flex-direction: column;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-price-block__main {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-end;
+	}
+
+	.cu-shop-price-block__prefix {
+		margin-right: $shop-space-xs;
+		font-size: $shop-font-sm;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-price-block__suffix {
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-price-block__price {
+		font-weight: $shop-font-weight-bold;
+		line-height: $shop-line-tight;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-price-block__price--sm {
+		font-size: $shop-font-base;
+	}
+
+	.cu-shop-price-block__price--md {
+		font-size: $shop-font-lg;
+	}
+
+	.cu-shop-price-block__price--lg {
+		font-size: $shop-font-xl;
+	}
+
+	.cu-shop-price-block__price--xl {
+		font-size: $shop-font-xl;
+	}
+
+	.cu-shop-price-block__meta {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-price-block__origin {
+		font-size: $shop-font-xs;
+		text-decoration: line-through;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-price-block__member {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-left: $shop-space-sm;
+	}
+
+	.cu-shop-price-block__member-tag {
+		margin-right: $shop-space-xs;
+		padding-left: $shop-space-xs;
+		padding-right: $shop-space-xs;
+		border-radius: $shop-radius-base;
+		background-color: $shop-color-warning;
+		font-size: $shop-font-xs;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-price-block__member-price {
+		font-size: $shop-font-sm;
+		color: $shop-color-warning;
+	}
+
+	.cu-shop-price-block__installment {
+		margin-top: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+</style>

@@ -1,0 +1,676 @@
+<template>
+	<view class="cu-shop-history" :class="rootClass" :style="[customStyle]">
+		<view v-if="!props.loading && hasItems" class="cu-shop-history__bar">
+			<text class="cu-shop-history__total">{{ totalText }}</text>
+			<view class="cu-shop-history__bar-right">
+				<view v-if="props.editing" class="cu-shop-history__link" hover-class="cu-shop-history__link--hover"
+					@tap="onToggleSelectAll">
+					<text class="cu-shop-history__link-t">{{ selectAllLabel }}</text>
+				</view>
+				<view class="cu-shop-history__link" hover-class="cu-shop-history__link--hover" @tap="onAskClear">
+					<text class="cu-shop-history__link-t cu-shop-history__link-t--danger">{{ clearText }}</text>
+				</view>
+			</view>
+		</view>
+
+		<view v-if="props.loading" class="cu-shop-history__loading">
+			<cu-loading-icon :show="true" mode="circle" :size="26" :vertical="true" :text="loadingText"></cu-loading-icon>
+		</view>
+
+		<view v-else-if="!hasItems" class="cu-shop-history__empty">
+			<slot name="empty">
+				<cu-empty :text="emptyText" :marginTop="20"></cu-empty>
+			</slot>
+		</view>
+
+		<view v-else class="cu-shop-history__list">
+			<view v-for="(row, index) in rows" :key="index" :class="rowClass(row)">
+				<view v-if="kindOf(row) == 'head'" class="cu-shop-history__head">
+					<text class="cu-shop-history__head-t">{{ headLabelOf(row) }}</text>
+				</view>
+
+				<view v-else :class="itemClass(row)">
+					<view v-if="props.editing" class="cu-shop-history__check">
+						<cu-checkbox :checked="isChecked(row)" @change="onToggleRow(row)"></cu-checkbox>
+					</view>
+					<view class="cu-shop-history__cover" hover-class="cu-shop-history__cover--hover" @tap="onClickRow(row)">
+						<image v-if="imageUrlOf(row) != ''" class="cu-shop-history__cover-img" :src="imageUrlOf(row)"
+							mode="aspectFill"></image>
+					</view>
+					<view class="cu-shop-history__main" hover-class="cu-shop-history__main--hover" @tap="onClickRow(row)">
+						<text class="cu-shop-history__title">{{ titleOf(row) }}</text>
+						<view class="cu-shop-history__meta">
+							<text class="cu-shop-history__price">{{ priceOf(row) }}</text>
+							<text class="cu-shop-history__time">{{ timeOf(row) }}</text>
+						</view>
+					</view>
+				</view>
+			</view>
+		</view>
+
+		<view v-if="!props.loading && hasItems && props.editing" class="cu-shop-history__bottom">
+			<text class="cu-shop-history__selected">{{ selectedText }}</text>
+			<cu-button type="error" size="small" :plain="true" :text="deleteText" :disabled="selectedCount == 0"
+				@click="onAskDelete"></cu-button>
+		</view>
+
+		<view class="cu-shop-history__footer">
+			<slot name="footer"></slot>
+		</view>
+
+		<cu-modal :show="askShow" :title="askTitle" :content="askContent" :showCancelButton="true"
+			:confirmText="confirmText" :cancelText="cancelText" @confirm="onAskConfirm" @cancel="onAskCancel"
+			@close="onAskCancel"></cu-modal>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-history —— 浏览记录（R11-2，方案 §6.9）。
+	// 契约：4 条数据 props（groups / editing / selectedIds / loading）+ 4 条 mixin；
+	//       事件 clear（无载荷）/ update:selectedIds（载荷是新的 id 数组本身，供宿主 v-model 回写）/ delete{ ids } / click{ item }；
+	//       插槽 empty、footer；允许基础件 cu-checkbox / cu-modal / cu-button / cu-empty / cu-loading-icon。
+	// 分组：分组由宿主传入（字典 history.groups[].date + label），本件不自己算日期；组内按 visitedAt 倒序（选择排序，
+	//       本仓无 Array.sort 与 new Date(字符串) 先例，ISO 串只按段拆年月日时分秒换毫秒）；无条目的组不占位。
+	// 失效：方案要「失效商品同样展示并标已失效」，但 ShopHistoryItem 只有 id/goodsId/title/imageUrl/priceFen/visitedAt
+	//       六个字段、字典与 schema 均无失效位 ⇒ 不加 prop、不造字段，本件不渲染失效标（详见 limits.d/history.md，已登台账待裁定）。
+	// 受控：editing 与 selectedIds 都是宿主值，点勾选只发 update:selectedIds，宿主回写才变态；
+	//       「清空全部」与「删除选中」共用一个 cu-modal 二次确认，确认后只发 clear / delete，组件自身不删数据、不请求接口、不持久化、不弹轻提示。
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import CuCheckbox from '@/uni_modules/colorui-x/components/cu-checkbox/cu-checkbox.uvue'
+	import CuEmpty from '@/uni_modules/colorui-x/components/cu-empty/cu-empty.uvue'
+	import CuLoadingIcon from '@/uni_modules/colorui-x/components/cu-loading-icon/cu-loading-icon.uvue'
+	import CuModal from '@/uni_modules/colorui-x/components/cu-modal/cu-modal.uvue'
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+
+	const props = defineProps({
+		groups: { type: Array, default: (): Array<any> => [] },
+		editing: { type: Boolean, default: false },
+		selectedIds: { type: Array, default: (): Array<any> => [] },
+		loading: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['clear', 'update:selectedIds', 'delete', 'click'])
+
+	const askKind = ref('')
+
+	const askShow = computed((): boolean => askKind.value != '')
+
+	// UTS 不做前向引用：取数与比较函数排在消费它们的 computed 之前。
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function intText(value: number): string {
+		const fixed = value.toFixed(0)
+		return fixed
+	}
+
+	function itemsOf(group: UTSJSONObject): Array<any> {
+		const raw = group.getArray('items')
+		if (raw == null) {
+			const empty: Array<any> = []
+			return empty
+		}
+return raw as Array<any>
+w
+	}
+
+	function idOf(item: UTSJSONObject): string {
+		return item.getString('id', '')
+	}
+
+	// visitedAt 段拆解：YYYY-MM-DDTHH:mm:ss，取不到时间段按 00:00:00 计，保证同日仍能比出先后。
+	function visitMs(iso: string): number {
+		if (iso.length < 10) {
+			return 0
+		}
+		const y = parseInt(iso.substring(0, 4))
+		const mo = parseInt(iso.substring(5, 7))
+		const d = parseInt(iso.substring(8, 10))
+		let h = 0
+		let mi = 0
+		let s = 0
+		if (iso.length >= 19) {
+			h = parseInt(iso.substring(11, 13))
+			mi = parseInt(iso.substring(14, 16))
+			s = parseInt(iso.substring(17, 19))
+		}
+		if (isNaN(y) || isNaN(mo) || isNaN(d)) {
+			return 0
+		}
+		if (isNaN(h)) {
+			h = 0
+		}
+		if (isNaN(mi)) {
+			mi = 0
+		}
+		if (isNaN(s)) {
+			s = 0
+		}
+		return new Date(y, mo - 1, d, h, mi, s, 0).getTime()
+	}
+
+	function itemVisitedMs(item: any | null): number {
+		return visitMs(toObj(item).getString('visitedAt', ''))
+	}
+
+	// 组内倒序（最近的浏览排前面）：选择排序，每轮挑 visitedAt 最大的一条。
+	function sortDesc(list: Array<any>): Array<any> {
+		const pool: Array<any> = []
+		for (let i = 0; i < list.length; i++) {
+			pool.push(list[i])
+		}
+		const out: Array<any> = []
+		const used: boolean[] = []
+		for (let i = 0; i < pool.length; i++) {
+			used.push(false)
+		}
+		for (let k = 0; k < pool.length; k++) {
+			let pick = -1
+			for (let i = 0; i < pool.length; i++) {
+				if (used[i]) {
+					continue
+				}
+				if (pick < 0 || itemVisitedMs(pool[i]) > itemVisitedMs(pool[pick])) {
+					pick = i
+				}
+			}
+			if (pick < 0) {
+				break
+			}
+			used[pick] = true
+			out.push(pool[pick])
+		}
+		return out
+	}
+
+	// 分组头 + 条目摊平成一维 rows（本仓分组列表既有写法，先例 cu-shop-message-center.uvue:131-160）。
+	function buildRows(): Array<UTSJSONObject> {
+		const out: Array<UTSJSONObject> = []
+		const gs = props.groups
+		for (let gi = 0; gi < gs.length; gi++) {
+			const group = toObj(gs[gi])
+			const sorted = sortDesc(itemsOf(group))
+			if (sorted.length == 0) {
+				continue
+			}
+			let label = group.getString('label', '')
+			if (label == '') {
+				label = group.getString('date', '')
+			}
+			const head: UTSJSONObject = { kind: 'head', label: label }
+			out.push(head)
+			for (let ii = 0; ii < sorted.length; ii++) {
+				const row: UTSJSONObject = { kind: 'item', item: sorted[ii] }
+				out.push(row)
+			}
+		}
+		return out
+	}
+
+	const rows = computed((): Array<UTSJSONObject> => buildRows())
+
+	const itemCount = computed((): number => {
+		let count = 0
+		const list = rows.value
+		for (let i = 0; i < list.length; i++) {
+			if (list[i].getString('kind', '') == 'item') {
+				count += 1
+			}
+		}
+		return count
+	})
+
+	const hasItems = computed((): boolean => itemCount.value > 0)
+
+	const allIds = computed((): Array<string> => {
+		const out: Array<string> = []
+		const list = rows.value
+		for (let i = 0; i < list.length; i++) {
+			if (list[i].getString('kind', '') != 'item') {
+				continue
+			}
+			const id = idOf(toObj(list[i].getJSON('item')))
+			if (id != '') {
+				out.push(id)
+			}
+		}
+		return out
+	})
+
+	const selectedList = computed((): Array<string> => {
+		const out: Array<string> = []
+		const raw = props.selectedIds
+		for (let i = 0; i < raw.length; i++) {
+			const text = '' + raw[i]
+			if (text != '') {
+				out.push(text)
+			}
+		}
+		return out
+	})
+
+	const selectedCount = computed((): number => selectedList.value.length)
+
+	function kindOf(row: UTSJSONObject): string {
+		return row.getString('kind', '')
+	}
+
+	function headLabelOf(row: UTSJSONObject): string {
+		return row.getString('label', '')
+	}
+
+	function nodeOf(row: UTSJSONObject): UTSJSONObject {
+		const inner = row.getJSON('item')
+		if (inner == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return inner
+	}
+
+	function imageUrlOf(row: UTSJSONObject): string {
+		return nodeOf(row).getString('imageUrl', '')
+	}
+
+	function hasImage(row: UTSJSONObject): boolean {
+		return imageUrlOf(row) != ''
+	}
+
+	function titleOf(row: UTSJSONObject): string {
+		return nodeOf(row).getString('title', '')
+	}
+
+	function priceOf(row: UTSJSONObject): string {
+		return formatFen(nodeOf(row).getNumber('priceFen', 0), true, shopCurrencySymbol.value)
+	}
+
+	function timeOf(row: UTSJSONObject): string {
+		const raw = nodeOf(row).getString('visitedAt', '')
+		if (raw.length < 16) {
+			return ''
+		}
+		return raw.substring(11, 16)
+	}
+
+	function itemClass(row: UTSJSONObject): string {
+		let cls = 'cu-shop-history__item'
+		if (!hasImage(row)) {
+			cls += ' cu-shop-history__item--noimg'
+		}
+		return cls
+	}
+
+	// uvue 只支持单类选择器，头行与条目行靠同一个 __row 基类 + 修饰类分开。
+	function rowClass(row: UTSJSONObject): string {
+		if (kindOf(row) == 'head') {
+			return 'cu-shop-history__row cu-shop-history__row--head'
+		}
+		return 'cu-shop-history__row'
+	}
+
+	function isChecked(row: UTSJSONObject): boolean {
+		const id = idOf(nodeOf(row))
+		if (id == '') {
+			return false
+		}
+		const ids = selectedList.value
+		for (let i = 0; i < ids.length; i++) {
+			if (ids[i] == id) {
+				return true
+			}
+		}
+		return false
+	}
+
+	function allChecked(): boolean {
+		const ids = allIds.value
+		if (ids.length == 0) {
+			return false
+		}
+		const picked = selectedList.value
+		for (let i = 0; i < ids.length; i++) {
+			let hit = false
+			for (let k = 0; k < picked.length; k++) {
+				if (picked[k] == ids[i]) {
+					hit = true
+				}
+			}
+			if (!hit) {
+				return false
+			}
+		}
+		return true
+	}
+
+	const loadingText = computed((): string => cuShopT('shop.history.loadingText'))
+
+	const emptyText = computed((): string => cuShopT('shop.history.emptyText'))
+
+	const clearText = computed((): string => cuShopT('shop.history.clearText'))
+
+	const deleteText = computed((): string => cuShopT('shop.history.deleteText'))
+
+	const confirmText = computed((): string => cuShopT('shop.history.confirmText'))
+
+	const cancelText = computed((): string => cuShopT('shop.history.cancelText'))
+
+	const selectAllText = computed((): string => cuShopT('shop.history.selectAllText'))
+
+	const unselectAllText = computed((): string => cuShopT('shop.history.unselectAllText'))
+
+	const totalText = computed((): string => cuShopTf('shop.history.totalText', 'count', intText(itemCount.value)))
+
+	const selectedText = computed((): string => cuShopTf('shop.history.selectedText', 'count', intText(selectedCount.value)))
+
+	const selectAllLabel = computed((): string => {
+		if (allChecked()) {
+			return unselectAllText.value
+		}
+		return selectAllText.value
+	})
+
+	const askTitle = computed((): string => {
+		if (askKind.value == 'delete') {
+			return cuShopT('shop.history.deleteTitle')
+		}
+		return cuShopT('shop.history.clearTitle')
+	})
+
+	const askContent = computed((): string => {
+		if (askKind.value == 'delete') {
+			return cuShopTf('shop.history.deleteContent', 'count', intText(selectedCount.value))
+		}
+		return cuShopT('shop.history.clearContent')
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-history'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function emitIds(ids: Array<string>): void {
+		const next: Array<any> = []
+		for (let i = 0; i < ids.length; i++) {
+			next.push(ids[i])
+		}
+		emit('update:selectedIds', next)
+	}
+
+	function onToggleRow(row: UTSJSONObject): void {
+		const id = idOf(nodeOf(row))
+		if (id == '') {
+			return
+		}
+		const picked = selectedList.value
+		const out: Array<string> = []
+		let removed = false
+		for (let i = 0; i < picked.length; i++) {
+			if (picked[i] == id) {
+				removed = true
+				continue
+			}
+			out.push(picked[i])
+		}
+		if (!removed) {
+			out.push(id)
+		}
+		emitIds(out)
+	}
+
+	function onToggleSelectAll(): void {
+		if (allChecked()) {
+			emitIds([])
+			return
+		}
+		emitIds(allIds.value)
+	}
+
+	function onClickRow(row: UTSJSONObject): void {
+		const payload: UTSJSONObject = { item: nodeOf(row) }
+		emit('click', payload)
+	}
+
+	function onAskClear(): void {
+		askKind.value = 'clear'
+	}
+
+	function onAskDelete(): void {
+		if (selectedCount.value <= 0) {
+			return
+		}
+		askKind.value = 'delete'
+	}
+
+	function onAskCancel(): void {
+		askKind.value = ''
+	}
+
+	function onAskConfirm(): void {
+		const kind = askKind.value
+		askKind.value = ''
+		if (kind == 'delete') {
+			const ids: Array<any> = []
+			const picked = selectedList.value
+			for (let i = 0; i < picked.length; i++) {
+				ids.push(picked[i])
+			}
+			const payload: UTSJSONObject = { ids: ids }
+			emit('delete', payload)
+			return
+		}
+		if (kind == 'clear') {
+			emit('clear')
+		}
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-history {
+		display: flex;
+		flex-direction: column;
+		padding-top: $shop-space-sm;
+		padding-right: $shop-space-base;
+		padding-bottom: $shop-space-base;
+		padding-left: $shop-space-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-history__bar {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding-bottom: $shop-space-sm;
+		border-bottom-width: 1rpx;
+		border-bottom-style: solid;
+		border-bottom-color: $shop-border-light;
+	}
+
+	.cu-shop-history__total {
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-history__bar-right {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-history__link {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-left: $shop-space-base;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-history__link--hover {
+		opacity: 0.6;
+	}
+
+	.cu-shop-history__link-t {
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-history__link-t--danger {
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-history__loading {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-xl;
+		padding-bottom: $shop-space-xl;
+	}
+
+	.cu-shop-history__empty {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.cu-shop-history__list {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-history__row {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-history__row--head {
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-history__head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-history__head-t {
+		font-size: $shop-font-sm;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-history__item {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+		border-bottom-width: 1rpx;
+		border-bottom-style: solid;
+		border-bottom-color: $shop-border-light;
+	}
+
+	.cu-shop-history__item--noimg {
+		padding-left: 0;
+	}
+
+	.cu-shop-history__check {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-right: $shop-space-sm;
+	}
+
+	.cu-shop-history__cover {
+		display: flex;
+		flex-direction: row;
+		width: 120rpx;
+		height: 120rpx;
+		margin-right: $shop-space-sm;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+		overflow: hidden;
+	}
+
+	.cu-shop-history__cover--hover {
+		opacity: 0.85;
+	}
+
+	.cu-shop-history__cover-img {
+		display: flex;
+		flex-direction: row;
+		width: 120rpx;
+		height: 120rpx;
+	}
+
+	.cu-shop-history__main {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+	}
+
+	.cu-shop-history__main--hover {
+		opacity: 0.85;
+	}
+
+	.cu-shop-history__title {
+		font-size: $shop-font-base;
+		line-height: $shop-line-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-history__meta {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-history__price {
+		font-size: $shop-font-md;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-history__time {
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-history__bottom {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: $shop-space-base;
+	}
+
+	.cu-shop-history__selected {
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-history__footer {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+	}
+</style>

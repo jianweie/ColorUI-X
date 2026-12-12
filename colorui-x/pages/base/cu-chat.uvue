@@ -1,0 +1,181 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" direction="vertical" style="flex: 1">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">聊天</text>
+				<text class="demo__sub">消息气泡与快捷操作区</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-chat</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">对方消息</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__list">
+						<cu-chat avatar="/static/logo.png" text="在的，请问需要哪款配色？" date="09:12"></cu-chat>
+						<cu-chat avatar="/static/logo.png" text="只有气泡没有时间的档"></cu-chat>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">头像、气泡与时间三件齐全的默认形态。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">己方消息</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__list">
+						<cu-chat avatar="/static/logo.png" text="我想要蓝色渐变那一套" :self="true" date="09:13"></cu-chat>
+						<cu-chat text="无头像的 self 档（avatar 空值）" :self="true"></cu-chat>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">self 为真时整行右靠、文字右对齐。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">系统提示</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__list">
+						<cu-chat info="对方已通过好友申请"></cu-chat>
+						<cu-chat info="参考实现 rgba(0,0,0,0.2) 半透明黑底无 token 档，本档只出文字与圆角内距，底色缺失"></cu-chat>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">info 档是系统提示行，不是一条消息，排版与消息行不同。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">颜色</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__list">
+						<cu-chat text="浅蓝底气泡" bgColor="#cce6ff" color="#333333"></cu-chat>
+						<cu-chat text="绿底己方气泡（参考实现是 bg-green text-white 两个类，本仓改内联）" :self="true" bgColor="#39b54a" color="#ffffff"></cu-chat>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">color 与 bgColor 走内联；模板属性引不到 scss 变量。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">边界</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__list">
+						<cu-chat></cu-chat>
+						<cu-chat avatar="/static/logo.png" text="超长文本档：参考实现 .main 的 max-width 是 calc(100% - 260upx)，本仓 calc 被编译拒，改 flex: 1 承担宽度上限，所以这段超长文字会把主区撑到可用宽度上限后换行，用来观察气泡是否仍然贴左、头像是否被压缩" date="09:20"></cu-chat>
+						<cu-chat avatar="/static/logo.png" :self="true">
+							<view class="demo__card">
+								<text class="demo__card__title">slot 档</text>
+								<text class="demo__card__text">气泡之外塞自定义节点（参考实现 .main 里除 .content 外的兄弟节点）</text>
+							</view>
+						</cu-chat>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">全空值时不渲染任何子节点；附超长文本与插槽自定义节点。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的聊天行：self 与 info 为布尔、color 与 bgColor 为任意 CSS 色值、默认插槽承载内容；无事件。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-chat 的 demo 页（波次 2 F2）
+	// 参考实现 `.cu-chat` 本体只给 flex column（main.css:2053-2056），本仓组件是「行」，容器由本页 .demo__list 的列向 view 承担。
+	// 头像走 <image src>（本仓组件侧先例见 cu-image / cu-avatar / cu-album，A1 批；src 路径形态与默认 mode 行为仍未实测 ⇒ 真机验证项）；
+	// 布尔 prop 一律 `:self="true"` 绑定语法（编码基线 §3 第 4 条：裸写与 xx="{{ true }}" 都被编译产物否掉）。
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	/* 参考实现 `.cu-chat { display:flex; flex-direction:column }` 的容器角色落在此节点（组件本体是行） */
+	.demo__list {
+		display: flex;
+		flex-direction: column;
+		background-color: $cu-bg-surface;
+	}
+
+	.demo__card {
+		display: flex;
+		flex-direction: column;
+		align-self: flex-start;
+		padding: $cu-space-sm;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-grey-light;
+	}
+
+	.demo__card__title {
+		font-size: $cu-font-size-base;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.demo__card__text {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+</style>

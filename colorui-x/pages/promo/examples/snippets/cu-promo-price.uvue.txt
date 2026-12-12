@@ -1,0 +1,1 @@
+<cu-promo-price :value="129" :decimals="2" :thousands="true" :line-price="199" />

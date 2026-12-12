@@ -1,0 +1,51 @@
+{
+	"id": "",
+	"type": "",
+	"items": [],
+	"address": {
+		"id": "",
+		"name": "",
+		"phone": "",
+		"province": "",
+		"city": "",
+		"district": "",
+		"street": "",
+		"detail": "",
+		"regionIds": [],
+		"isDefault": false,
+		"tag": ""
+	},
+	"delivery": {
+		"id": "",
+		"orderId": "",
+		"type": "",
+		"feeFen": 0,
+		"estimatedAt": "",
+		"addressId": "",
+		"dates": []
+	},
+	"selectedCouponId": "",
+	"pointsAvailable": 0,
+	"pointsUsed": 0,
+	"deductFen": 0,
+	"amounts": {
+		"goodsFen": 0,
+		"freightFen": 0,
+		"discountFen": 0,
+		"couponFen": 0,
+		"pointsFen": 0,
+		"taxFen": 0,
+		"payableFen": 0,
+		"paidFen": 0,
+		"refundedFen": 0
+	},
+	"agreements": [],
+	"invoice": {
+		"type": "",
+		"content": "",
+		"titleId": "",
+		"receiveInvoiceId": "",
+		"email": ""
+	},
+	"remark": ""
+}

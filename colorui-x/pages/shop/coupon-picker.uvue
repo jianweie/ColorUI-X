@@ -1,0 +1,294 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyOpen"><text class="shop-demo__btn-t">打开选择器</text></view>
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（不使用）</text></view>
+					<view class="shop-demo__btn" @tap="applySelected"><text class="shop-demo__btn-t">已选中 uc-8001</text></view>
+					<view class="shop-demo__btn" @tap="applyOnlyUsable"><text class="shop-demo__btn-t">只看可用</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyLoading"><text class="shop-demo__btn-t">加载中</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空态（含重试）</text></view>
+					<view class="shop-demo__btn" @tap="applySlots"><text class="shop-demo__btn-t">header / footer 插槽</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+					<view class="shop-demo__btn" @tap="applyClose"><text class="shop-demo__btn-t">关闭</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">coupons 取 mockUserCoupon()（可用、isBest、减 ¥10.00、门槛 ¥99.00）+ mockUserCouponBoundary()（不可用，reason 说明锁定原因）；空态取空数组，重试档只回显 retry。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">可用 / 不可用分组；不可用券置灰且点按无效；「不使用优惠券」置空选择。「只看可用」是受控开关，点按发 update:onlyUsable。点券只改组件内高亮并发 select，「确定」才发 confirm 把选择回传给宿主。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">插槽</text>
+				<text class="shop-demo__p">插槽档替换 header 标题与 footer 确定按钮；其余档位走内置兜底。header / footer 替换后关闭与确认逻辑由宿主负责。</text>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+
+		<view :class="themeClass">
+			<cu-shop-coupon-picker v-if="!slotsOn" :show="show" :coupons="coupons" :selectedId="selectedId"
+				:bestId="bestId" :onlyUsable="onlyUsable" :loading="loading" @update:show="onShowChange"
+				@select="onSelect" @confirm="onConfirm" @update:onlyUsable="onOnlyUsableChange" @retry="onRetry" />
+			<cu-shop-coupon-picker v-else :show="show" :coupons="coupons" :selectedId="selectedId"
+				:bestId="bestId" :onlyUsable="onlyUsable" :loading="loading" @update:show="onShowChange"
+				@select="onSelect" @confirm="onConfirm" @update:onlyUsable="onOnlyUsableChange" @retry="onRetry">
+				<template #header>
+					<view class="shop-demo__slot-head">
+						<text class="shop-demo__slot-head-t">我的优惠券（header 插槽）</text>
+					</view>
+				</template>
+				<template #footer>
+					<view class="shop-demo__slot-btn" @tap="onSlotConfirm">
+						<text class="shop-demo__slot-btn-t">footer 插槽：确认使用</text>
+					</view>
+				</template>
+			</cu-shop-coupon-picker>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R4-2 演示页：coupon-picker（默认 / 已选中 / 只看可用 / 加载 / 空态 / header+footer 插槽 / 暗黑 / 品牌色 / 关闭）。
+	// 可用与不可用两张券分别取 mockUserCoupon() 与 mockUserCouponBoundary()；不修改 mock 对象。
+	import CuShopCouponPicker from '@/pages/shop/components/cu-shop-coupon-picker/cu-shop-coupon-picker.uvue'
+	import { mockUserCoupon, mockUserCouponBoundary } from '@/common/shop/examples/mock/index.uts'
+
+	const usableCoupon = mockUserCoupon()
+	const unusableCoupon = mockUserCouponBoundary()
+	const defaultCoupons: Array<any> = [usableCoupon, unusableCoupon]
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const show = ref<boolean>(true)
+	const coupons = ref<Array<any>>(defaultCoupons)
+	const selectedId = ref<string>('')
+	const bestId = ref<string>('')
+	const onlyUsable = ref<boolean>(false)
+	const loading = ref<boolean>(false)
+	const slotsOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		show.value = true
+		coupons.value = defaultCoupons
+		selectedId.value = ''
+		bestId.value = ''
+		onlyUsable.value = false
+		loading.value = false
+		slotsOn.value = false
+	}
+
+	function applyOpen(): void {
+		resetAll()
+		echoText.value = '档位：打开选择器（默认券列表）'
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认（未选择，显示「不使用优惠券」）'
+	}
+
+	function applySelected(): void {
+		resetAll()
+		selectedId.value = 'uc-8001'
+		echoText.value = '档位：已选中 uc-8001（仅高亮，点确定才回传）'
+	}
+
+	function applyOnlyUsable(): void {
+		resetAll()
+		onlyUsable.value = true
+		echoText.value = '档位：只看可用（不可用分组隐藏）'
+	}
+
+	function applyLoading(): void {
+		resetAll()
+		loading.value = true
+		echoText.value = '档位：加载中（列表与点选被拦）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		const emptyCoupons: Array<any> = []
+		coupons.value = emptyCoupons
+		echoText.value = '档位：空态（无可用券，重试按发 retry）'
+	}
+
+	function applySlots(): void {
+		resetAll()
+		slotsOn.value = true
+		echoText.value = '档位：header / footer 插槽'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function applyClose(): void {
+		show.value = false
+		echoText.value = '档位：关闭（update:show=false 演示）'
+	}
+
+	function onShowChange(val: boolean): void {
+		show.value = val
+		echoText.value = 'update:show（' + val.toString() + '）'
+	}
+
+	function onSelect(payload: UTSJSONObject): void {
+		const coupon = payload.getJSON('coupon')
+		if (coupon == null || coupon.getString('id', '') == '') {
+			echoText.value = 'select（不使用优惠券）'
+		} else {
+			echoText.value = 'select（' + coupon.getString('id', '') + '）'
+		}
+	}
+
+	function onConfirm(payload: UTSJSONObject): void {
+		const coupon = payload.getJSON('coupon')
+		show.value = false
+		if (coupon == null || coupon.getString('id', '') == '') {
+			echoText.value = 'confirm（不使用优惠券，已关闭）'
+		} else {
+			echoText.value = 'confirm（' + coupon.getString('id', '') + '，已关闭）'
+		}
+	}
+
+	function onOnlyUsableChange(val: boolean): void {
+		onlyUsable.value = val
+		echoText.value = 'update:onlyUsable（' + val.toString() + '）'
+	}
+
+	function onRetry(): void {
+		echoText.value = 'retry（演示页只回显，不重新拉取）'
+	}
+
+	function onSlotConfirm(): void {
+		show.value = false
+		echoText.value = 'footer 插槽确认（宿主自行关闭）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__slot-head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $cu-space-sm;
+		padding-bottom: $cu-space-sm;
+	}
+
+	.shop-demo__slot-head-t {
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__slot-btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		height: 80rpx;
+		border-radius: 40rpx;
+		background-color: $cu-color-blue;
+	}
+
+	.shop-demo__slot-btn-t {
+		font-size: $cu-font-size-base;
+		color: $cu-color-white;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

@@ -1,0 +1,304 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyOpen"><text class="shop-demo__btn-t">协商中（默认）</text></view>
+					<view class="shop-demo__btn" @tap="applyEscalated"><text class="shop-demo__btn-t">平台介入中（含平台消息）</text></view>
+					<view class="shop-demo__btn" @tap="applyClosed"><text class="shop-demo__btn-t">已关闭</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空消息（零值）</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyNineEvidence"><text class="shop-demo__btn-t">9 图举证</text></view>
+					<view class="shop-demo__btn" @tap="applyLoading"><text class="shop-demo__btn-t">加载中</text></view>
+					<view class="shop-demo__btn" @tap="applySlots"><text class="shop-demo__btn-t">header + footer 插槽</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">纠纷单取 mockDispute()（open / canEscalate + canClose / 3 条 user→service→user 消息）；平台介入档把 status 改成 escalated 并换 mockDisputeMessages()（4 条，含居中平台消息）；已关闭取 mockDisputeBoundary()（closed / 6 条消息 / 两个开关均 false）；空消息取 mockDisputeEmpty()；9 图举证把首条消息的 evidenceUrls 扩到 9 条。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">发送发 send { text, images }（演示页把新消息追加进列表）；选择凭证发 upload { file }（组件内部留草稿并把本地路径随 send 带出），删除发 delete-image（组件内部处理）→ 这里验证 upload 与 retry；申请平台介入 / 关闭协商先弹 cu-modal 二次确认，确认后分别发 escalate 与 close（关闭演示会把状态改成 closed，输入区变「协商已关闭」）。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<text class="shop-demo__note">{{ stateNote }}</text>
+				<view :class="themeClass">
+					<cu-shop-after-sale-dispute :dispute="dispute" :messages="messagesData" :canEscalate="canEscalate"
+						:canClose="canClose" :loading="loading" @send="onSend" @escalate="onEscalate" @close="onClose"
+						@upload="onUpload" @retry="onRetry">
+						<template #header>
+							<view v-if="headerSlotOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">header 插槽：售后协商（默认标题区被整体替换）</text>
+							</view>
+						</template>
+						<template #footer>
+							<view v-if="footerSlotOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">footer 插槽：协商超时 48 小时将自动申请平台介入</text>
+							</view>
+						</template>
+					</cu-shop-after-sale-dispute>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R8-2 演示页：after-sale-dispute（协商中 / 平台介入 / 已关闭 / 空消息 / 9 图 / 加载 / 插槽 / 暗黑 / 品牌色）。
+	import CuShopAfterSaleDispute from '@/pages/shop-order/components/cu-shop-after-sale-dispute/cu-shop-after-sale-dispute.uvue'
+	import { mockDispute, mockDisputeEmpty, mockDisputeBoundary } from '@/common/shop/examples/mock/index.uts'
+	import { mockDisputeMessages } from '@/common/shop/examples/mock/nested.uts'
+	import { formatDate } from '../../uni_modules/colorui-x/utils/date.uts'
+
+	const baseDispute = mockDispute()
+	const baseMessages = baseDispute.getArray('messages')! as Array<any>
+	const escalatedMessages = mockDisputeMessages()
+	const nineMessages = mockDisputeMessages()
+
+	const nineEvidenceUrls: Array<string> = []
+	for (let i = 1; i <= 9; i++) {
+		nineEvidenceUrls.push('/static/shop/evidence/evidence-' + i.toString() + '.jpg')
+	}
+	const firstNine = JSON.parseObject(JSON.stringify(nineMessages[0]))!
+	firstNine.set('evidenceUrls', nineEvidenceUrls)
+	const nineMessageList: Array<any> = [firstNine]
+
+	const echoText = ref<string>('—')
+	const stateNote = ref<string>('当前档位：协商中（3 条消息，可申请平台介入 / 可关闭）')
+	const themeClass = ref<string>('')
+	const dispute = ref<UTSJSONObject>(baseDispute)
+	const messagesData = ref<Array<any>>(baseMessages)
+	const canEscalate = ref<boolean>(true)
+	const canClose = ref<boolean>(true)
+	const loading = ref<boolean>(false)
+	const headerSlotOn = ref<boolean>(false)
+	const footerSlotOn = ref<boolean>(false)
+
+	function cloneDispute(): UTSJSONObject {
+		return JSON.parseObject(JSON.stringify(baseDispute))!
+	}
+
+	function resetAll(): void {
+		themeClass.value = ''
+		dispute.value = baseDispute
+		messagesData.value = baseMessages
+		canEscalate.value = true
+		canClose.value = true
+		loading.value = false
+		headerSlotOn.value = false
+		footerSlotOn.value = false
+	}
+
+	function applyOpen(): void {
+		resetAll()
+		stateNote.value = '档位：协商中（3 条消息，可申请平台介入 / 可关闭）'
+	}
+
+	function applyEscalated(): void {
+		resetAll()
+		const copy = cloneDispute()
+		copy.set('status', 'escalated')
+		dispute.value = copy
+		messagesData.value = escalatedMessages
+		stateNote.value = '档位：平台介入中（4 条消息，第 3 条为居中平台消息，两个按钮仍在）'
+	}
+
+	function applyClosed(): void {
+		resetAll()
+		const boundary = mockDisputeBoundary()
+		dispute.value = boundary
+		messagesData.value = boundary.getArray('messages')! as Array<any>
+		canEscalate.value = false
+		canClose.value = false
+		stateNote.value = '档位：已关闭（6 条消息，输入区换成「协商已关闭」，两个按钮不渲染）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		dispute.value = mockDisputeEmpty()
+		messagesData.value = []
+		canEscalate.value = false
+		canClose.value = false
+		stateNote.value = '档位：空消息（零值；列表显「暂无协商消息」，输入区可用）'
+	}
+
+	function applyNineEvidence(): void {
+		resetAll()
+		messagesData.value = nineMessageList
+		stateNote.value = '档位：9 图举证（首条消息 9 张凭证，按上限全量展示）'
+	}
+
+	function applyLoading(): void {
+		resetAll()
+		loading.value = true
+		stateNote.value = '档位：加载中（骨架屏，输入区与按钮不渲染）'
+	}
+
+	function applySlots(): void {
+		resetAll()
+		headerSlotOn.value = true
+		footerSlotOn.value = true
+		stateNote.value = '档位：header + footer 插槽（标题区替换 + 输入区下方追加）'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		stateNote.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		stateNote.value = '档位：品牌色'
+	}
+
+	function onSend(payload: UTSJSONObject): void {
+		const text = payload.getString('text', '')
+		const images = payload.getArray('images')! as Array<any>
+		echoText.value = 'send（text=' + text + ', images=' + images.length.toString() + '）'
+		const next: Array<any> = []
+		for (let i = 0; i < messagesData.value.length; i++) {
+			next.push(messagesData.value[i] as any)
+		}
+		const urls: Array<string> = []
+		for (let i = 0; i < images.length; i++) {
+			urls.push(images[i] as string)
+		}
+		const message: UTSJSONObject = {
+			id: 'dispute-msg-local-' + next.length.toString(),
+			role: 'user',
+			text: text,
+			evidenceUrls: urls,
+			createdAt: formatDate(Date.now(), 'YYYY-MM-DD') + 'T18:00:00+08:00'
+		}
+		next.push(message)
+		messagesData.value = next
+		stateNote.value = '演示页已把新消息追加到列表（宿主行为）'
+	}
+
+	function onEscalate(): void {
+		echoText.value = 'escalate（二次确认通过）'
+		stateNote.value = '已申请平台介入（仅发事件，状态由宿主刷新）'
+	}
+
+	function onClose(): void {
+		echoText.value = 'close（二次确认通过）'
+		const copy = JSON.parseObject(JSON.stringify(dispute.value))!
+		copy.set('status', 'closed')
+		dispute.value = copy
+		stateNote.value = '已关闭协商（演示页把状态改成 closed，输入区禁用）'
+	}
+
+	function onUpload(payload: UTSJSONObject): void {
+		const files = payload.getArray('file')! as Array<any>
+		echoText.value = 'upload（file 数量=' + files.length.toString() + '）'
+	}
+
+	function onRetry(payload: UTSJSONObject): void {
+		echoText.value = 'retry（file 非空=' + (payload.getJSON('file') != null).toString() + '）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__note {
+		font-size: $cu-font-size-xs;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

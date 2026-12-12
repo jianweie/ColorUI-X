@@ -1,0 +1,15 @@
+// 按字符数截断，26 件共用；单件包只带 colorui-promo-x 目录，故本文件零 import、不引正则与 Intl。
+// 截断结果长度恰为 maxChars（末位替换为省略号），配合单行 text-overflow 使用（本表 §3.6）。
+export function promoClip(text: string, maxChars: number): string {
+	if (maxChars <= 0) { return text }
+	if (text.length <= maxChars) { return text }
+	if (maxChars == 1) { return '…' }
+	return text.substring(0, maxChars - 1) + '…'
+}
+
+// 两位补零，供 mm:ss 类时长拼接；与自持的上一版逻辑一致（<10 前置 0）。
+export function promoPad2(value: number): string {
+	const v: number = Math.floor(value)
+	if (v < 10) { return '0' + v.toString() }
+	return v.toString()
+}

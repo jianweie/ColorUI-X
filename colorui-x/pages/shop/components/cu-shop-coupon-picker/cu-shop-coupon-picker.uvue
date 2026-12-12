@@ -1,0 +1,663 @@
+<template>
+	<cu-popup :show="props.show" mode="bottom" round="24rpx" :closeOnClickOverlay="true"
+		:safeAreaInsetBottom="true" @close="onPopupClose">
+		<view :class="rootClass" :style="[customStyle]">
+			<view class="cu-shop-coupon-picker__header">
+				<slot name="header">
+					<view class="cu-shop-coupon-picker__title-row">
+						<text class="cu-shop-coupon-picker__title">{{ titleText }}</text>
+					</view>
+				</slot>
+			</view>
+			<view class="cu-shop-coupon-picker__filter" hover-class="cu-shop-coupon-picker__filter--hover"
+				@tap="onToggleOnlyUsable">
+				<view :class="filterDotClass">
+					<text v-if="props.onlyUsable" class="cu-shop-coupon-picker__dot-check">✓</text>
+				</view>
+				<text class="cu-shop-coupon-picker__filter-t">{{ onlyUsableText }}</text>
+			</view>
+			<scroll-view class="cu-shop-coupon-picker__body" direction="vertical">
+				<view v-if="props.loading" class="cu-shop-coupon-picker__tip">
+					<text class="cu-shop-coupon-picker__tip-t">{{ loadingText }}</text>
+				</view>
+				<view v-else-if="props.coupons.length == 0" class="cu-shop-coupon-picker__empty">
+					<slot name="empty">
+						<cu-empty :text="emptyText" :marginTop="20"></cu-empty>
+						<view class="cu-shop-coupon-picker__retry" hover-class="cu-shop-coupon-picker__retry--hover"
+							@tap="onRetry">
+							<text class="cu-shop-coupon-picker__retry-t">{{ retryText }}</text>
+						</view>
+					</slot>
+				</view>
+				<view v-else class="cu-shop-coupon-picker__list">
+					<view class="cu-shop-coupon-picker__none" hover-class="cu-shop-coupon-picker__none--hover"
+						@tap="onSelectNone">
+						<view :class="noneDotClass">
+							<text v-if="noneSelected" class="cu-shop-coupon-picker__dot-check">✓</text>
+						</view>
+						<text class="cu-shop-coupon-picker__none-t">{{ noneText }}</text>
+					</view>
+					<view v-if="usableCoupons.length > 0" class="cu-shop-coupon-picker__group">
+						<text class="cu-shop-coupon-picker__group-t">{{ usableTitle }}</text>
+						<view v-for="(coupon, index) in usableCoupons" :key="index"
+							:class="couponRowClass(coupon, index)" hover-class="cu-shop-coupon-picker__coupon--hover"
+							@tap="onSelect(coupon)">
+							<view class="cu-shop-coupon-picker__amount">
+								<text class="cu-shop-coupon-picker__amount-value">{{ amountOf(coupon) }}</text>
+								<text class="cu-shop-coupon-picker__amount-label">{{ amountLabel }}</text>
+							</view>
+							<view class="cu-shop-coupon-picker__info">
+								<view class="cu-shop-coupon-picker__name-row">
+									<text class="cu-shop-coupon-picker__name">{{ couponTitle(coupon) }}</text>
+									<text v-if="isBest(coupon)" class="cu-shop-coupon-picker__best">{{ bestText }}</text>
+								</view>
+								<text v-if="thresholdOf(coupon) != ''"
+									class="cu-shop-coupon-picker__threshold">{{ thresholdOf(coupon) }}</text>
+								<text class="cu-shop-coupon-picker__expires">{{ expiresOf(coupon) }}</text>
+								<text v-if="tagOf(coupon) != ''" class="cu-shop-coupon-picker__tag">{{ tagOf(coupon) }}</text>
+							</view>
+							<view :class="radioClass(coupon)">
+								<text v-if="isActive(coupon)" class="cu-shop-coupon-picker__radio-check">✓</text>
+							</view>
+						</view>
+					</view>
+					<view v-if="!props.onlyUsable && unusableCoupons.length > 0" class="cu-shop-coupon-picker__group">
+						<text class="cu-shop-coupon-picker__group-t">{{ unusableTitle }}</text>
+						<view v-for="(coupon, index) in unusableCoupons" :key="index"
+							:class="couponRowClass(coupon, index)" @tap="onSelect(coupon)">
+							<view class="cu-shop-coupon-picker__amount">
+								<text :class="amountValueClass(coupon)">{{ amountOf(coupon) }}</text>
+								<text class="cu-shop-coupon-picker__amount-label">{{ amountLabel }}</text>
+							</view>
+							<view class="cu-shop-coupon-picker__info">
+								<view class="cu-shop-coupon-picker__name-row">
+									<text class="cu-shop-coupon-picker__name">{{ couponTitle(coupon) }}</text>
+									<text v-if="isBest(coupon)" class="cu-shop-coupon-picker__best">{{ bestText }}</text>
+								</view>
+								<text v-if="thresholdOf(coupon) != ''"
+									class="cu-shop-coupon-picker__threshold">{{ thresholdOf(coupon) }}</text>
+								<text class="cu-shop-coupon-picker__expires">{{ expiresOf(coupon) }}</text>
+								<text v-if="reasonOf(coupon) != ''"
+									class="cu-shop-coupon-picker__reason">{{ reasonOf(coupon) }}</text>
+							</view>
+							<view :class="radioClass(coupon)"></view>
+						</view>
+					</view>
+				</view>
+			</scroll-view>
+			<view class="cu-shop-coupon-picker__footer">
+				<slot name="footer">
+					<view class="cu-shop-coupon-picker__confirm" hover-class="cu-shop-coupon-picker__confirm--hover"
+						@tap="onConfirm">
+						<text class="cu-shop-coupon-picker__confirm-t">{{ confirmText }}</text>
+					</view>
+				</slot>
+			</view>
+		</view>
+	</cu-popup>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-coupon-picker —— 优惠券选择（R4-2，方案 §6.3）。
+	// 契约：6 条数据 props + 4 条 mixin；事件 update:show / select{ coupon } / confirm{ coupon } / update:onlyUsable / retry；
+	//       插槽 header / empty / footer。
+	// 可用 / 不可用分组；isBest 或 bestId 命中标「推荐」；顶部「不使用优惠券」；
+	// 选中只改组件内高亮并经 select 抛出，confirm 才把最终选择回传；
+	// 不请求接口、不持久化、不弹 toast。
+	import CuPopup from '@/uni_modules/colorui-x/components/cu-popup/cu-popup.uvue'
+	import CuEmpty from '@/uni_modules/colorui-x/components/cu-empty/cu-empty.uvue'
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+
+	const props = defineProps({
+		show: { type: Boolean, default: false },
+		coupons: { type: Array, default: (): Array<any> => [] },
+		selectedId: { type: String, default: '' },
+		bestId: { type: String, default: '' },
+		onlyUsable: { type: Boolean, default: false },
+		loading: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['update:show', 'select', 'confirm', 'update:onlyUsable', 'retry'])
+
+	const activeId = ref<string>(props.selectedId)
+
+	watch((): string => props.selectedId, (val: string) => {
+		activeId.value = val
+	})
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function innerOf(value: any | null): UTSJSONObject {
+		const nested = toObj(value).getJSON('coupon')
+		if (nested == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return nested
+	}
+
+	function idOf(value: any | null): string {
+		return toObj(value).getString('id', '')
+	}
+
+	function isUsable(value: any | null): boolean {
+		return toObj(value).getBoolean('isUsable', false)
+	}
+
+	const usableCoupons = computed((): Array<any> => props.coupons.filter((item: any | null): boolean => isUsable(item)) as Array<any>)
+
+	const unusableCoupons = computed((): Array<any> => props.coupons.filter((item: any | null): boolean => !isUsable(item)) as Array<any>)
+
+	const noneSelected = computed((): boolean => activeId.value == '')
+
+	const titleText = computed((): string => cuShopT('shop.couponPicker.title'))
+
+	const onlyUsableText = computed((): string => cuShopT('shop.couponPicker.onlyUsable'))
+
+	const noneText = computed((): string => cuShopT('shop.couponPicker.none'))
+
+	const bestText = computed((): string => cuShopT('shop.couponPicker.best'))
+
+	const amountLabel = computed((): string => cuShopT('shop.couponPicker.amountUnit'))
+
+	const emptyText = computed((): string => cuShopT('shop.couponPicker.empty'))
+
+	const retryText = computed((): string => cuShopT('shop.couponPicker.retry'))
+
+	const loadingText = computed((): string => cuShopT('shop.couponPicker.loading'))
+
+	const confirmText = computed((): string => cuShopT('shop.couponPicker.confirm'))
+
+	const usableTitle = computed((): string => cuShopTf('shop.couponPicker.usable', 'n', usableCoupons.value.length.toString()))
+
+	const unusableTitle = computed((): string => cuShopTf('shop.couponPicker.unusable', 'n', unusableCoupons.value.length.toString()))
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-coupon-picker'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	const filterDotClass = computed((): string => {
+		let cls = 'cu-shop-coupon-picker__dot'
+		if (props.onlyUsable) {
+			cls += ' cu-shop-coupon-picker__dot--on'
+		}
+		return cls
+	})
+
+	const noneDotClass = computed((): string => {
+		let cls = 'cu-shop-coupon-picker__dot cu-shop-coupon-picker__dot--radio'
+		if (noneSelected.value) {
+			cls += ' cu-shop-coupon-picker__dot--on'
+		}
+		return cls
+	})
+
+	function isActive(value: any | null): boolean {
+		if (activeId.value == '') {
+			return false
+		}
+		return activeId.value == idOf(value)
+	}
+
+	function isBest(value: any | null): boolean {
+		const obj = toObj(value)
+		if (obj.getBoolean('isBest', false)) {
+			return true
+		}
+		if (props.bestId == '') {
+			return false
+		}
+		return props.bestId == idOf(value)
+	}
+
+	function couponRowClass(value: any | null, index: number): string {
+		let cls = 'cu-shop-coupon-picker__coupon'
+		if (!isUsable(value)) {
+			cls += ' cu-shop-coupon-picker__coupon--disabled'
+		} else if (isActive(value)) {
+			cls += ' cu-shop-coupon-picker__coupon--active'
+		}
+		return cls
+	}
+
+	function radioClass(value: any | null): string {
+		let cls = 'cu-shop-coupon-picker__radio'
+		if (!isUsable(value)) {
+			cls += ' cu-shop-coupon-picker__radio--disabled'
+		} else if (isActive(value)) {
+			cls += ' cu-shop-coupon-picker__radio--on'
+		}
+		return cls
+	}
+
+	function amountValueClass(value: any | null): string {
+		let cls = 'cu-shop-coupon-picker__amount-value'
+		if (!isUsable(value)) {
+			cls += ' cu-shop-coupon-picker__amount-value--disabled'
+		}
+		return cls
+	}
+
+	function couponTitle(value: any | null): string {
+		return innerOf(value).getString('title', '')
+	}
+
+	function amountOf(value: any | null): string {
+		return formatFen(toObj(value).getNumber('discountFen', 0), false, shopCurrencySymbol.value)
+	}
+
+	function thresholdOf(value: any | null): string {
+		const threshold = innerOf(value).getNumber('thresholdFen', 0)
+		if (threshold <= 0) {
+			return ''
+		}
+		return cuShopTf('shop.couponPicker.threshold', 'n', formatFen(threshold, false, shopCurrencySymbol.value))
+	}
+
+	function expiresOf(value: any | null): string {
+		const raw = toObj(value).getString('expiresAt', '')
+		if (raw.length < 10) {
+			return ''
+		}
+		return cuShopTf('shop.couponPicker.expires', 'n', raw.substring(0, 10))
+	}
+
+	function tagOf(value: any | null): string {
+		return innerOf(value).getString('tagText', '')
+	}
+
+	function reasonOf(value: any | null): string {
+		return toObj(value).getString('reason', '')
+	}
+
+	function selectedCoupon(): UTSJSONObject {
+		if (activeId.value == '') {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		for (let i = 0; i < props.coupons.length; i++) {
+			if (idOf(props.coupons[i]) == activeId.value) {
+				return toObj(props.coupons[i])
+			}
+		}
+		const empty: UTSJSONObject = {}
+		return empty
+	}
+
+	function onPopupClose(): void {
+		emit('update:show', false)
+	}
+
+	function onToggleOnlyUsable(): void {
+		emit('update:onlyUsable', !props.onlyUsable)
+	}
+
+	function onSelectNone(): void {
+		if (props.loading) {
+			return
+		}
+		activeId.value = ''
+		const empty: UTSJSONObject = {}
+		const payload: UTSJSONObject = { coupon: empty }
+		emit('select', payload)
+	}
+
+	function onSelect(value: any | null): void {
+		if (props.loading || !isUsable(value)) {
+			return
+		}
+		activeId.value = idOf(value)
+		const payload: UTSJSONObject = { coupon: toObj(value) }
+		emit('select', payload)
+	}
+
+	function onConfirm(): void {
+		const payload: UTSJSONObject = { coupon: selectedCoupon() }
+		emit('confirm', payload)
+	}
+
+	function onRetry(): void {
+		emit('retry')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-coupon-picker {
+		display: flex;
+		flex-direction: column;
+		padding-left: $shop-space-sm;
+		padding-right: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-coupon-picker__header {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-coupon-picker__title-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+	}
+
+	.cu-shop-coupon-picker__title {
+		font-size: $shop-font-md;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-coupon-picker__filter {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		align-self: flex-end;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-coupon-picker__filter--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-coupon-picker__filter-t {
+		margin-left: 8rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-coupon-picker__dot {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 32rpx;
+		height: 32rpx;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $shop-border-base;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-coupon-picker__dot--radio {
+		border-radius: $shop-radius-circle;
+	}
+
+	.cu-shop-coupon-picker__dot--on {
+		border-color: $shop-color-primary;
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-coupon-picker__dot-check {
+		font-size: $shop-font-xs;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-coupon-picker__body {
+		max-height: 720rpx;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-coupon-picker__tip {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-lg;
+		padding-bottom: $shop-space-lg;
+	}
+
+	.cu-shop-coupon-picker__tip-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-coupon-picker__empty {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.cu-shop-coupon-picker__retry {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		min-width: 200rpx;
+		height: 64rpx;
+		margin-bottom: $shop-space-sm;
+		padding-left: $shop-space-sm;
+		padding-right: $shop-space-sm;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $shop-color-primary;
+		border-radius: $shop-radius-round;
+	}
+
+	.cu-shop-coupon-picker__retry--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-coupon-picker__retry-t {
+		font-size: $shop-font-sm;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-coupon-picker__list {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-coupon-picker__none {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: $shop-space-sm;
+		margin-bottom: $shop-space-xs;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-coupon-picker__none--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-coupon-picker__none-t {
+		margin-left: $shop-space-sm;
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-coupon-picker__group {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-coupon-picker__group-t {
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-coupon-picker__coupon {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $shop-space-xs;
+		padding: $shop-space-sm;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $shop-border-light;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-coupon-picker__coupon--hover {
+		opacity: 0.85;
+	}
+
+	.cu-shop-coupon-picker__coupon--active {
+		border-color: $shop-color-danger;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-coupon-picker__coupon--disabled {
+		border-color: $shop-border-light;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-coupon-picker__amount {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		min-width: 140rpx;
+	}
+
+	.cu-shop-coupon-picker__amount-value {
+		font-size: $shop-font-lg;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-coupon-picker__amount-label {
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-coupon-picker__amount-value--disabled {
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-coupon-picker__info {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $shop-space-sm;
+	}
+
+	.cu-shop-coupon-picker__name-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-coupon-picker__name {
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-coupon-picker__best {
+		margin-left: 8rpx;
+		padding-left: 8rpx;
+		padding-right: 8rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-color-danger;
+		font-size: $shop-font-xs;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-coupon-picker__threshold {
+		margin-top: 4rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-coupon-picker__expires {
+		margin-top: 4rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-coupon-picker__tag {
+		margin-top: 4rpx;
+		font-size: $shop-font-xs;
+		color: $shop-color-warning;
+	}
+
+	.cu-shop-coupon-picker__reason {
+		margin-top: 4rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-coupon-picker__radio {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 36rpx;
+		height: 36rpx;
+		margin-left: $shop-space-xs;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $shop-border-base;
+		border-radius: $shop-radius-circle;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-coupon-picker__radio--on {
+		border-color: $shop-color-danger;
+		background-color: $shop-color-danger;
+	}
+
+	.cu-shop-coupon-picker__radio--disabled {
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-coupon-picker__radio-check {
+		font-size: $shop-font-xs;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-coupon-picker__footer {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-coupon-picker__confirm {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		height: 80rpx;
+		border-radius: $shop-radius-round;
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-coupon-picker__confirm--hover {
+		opacity: 0.85;
+	}
+
+	.cu-shop-coupon-picker__confirm-t {
+		font-size: $shop-font-base;
+		color: var(--cu-color-white, #ffffff);
+	}
+</style>

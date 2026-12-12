@@ -1,0 +1,94 @@
+{
+	"id": "1927364500123456789",
+	"orderNo": "SO2026102800012345",
+	"status": "pending-receipt",
+	"statusText": "",
+	"shop": {
+		"id": "shop-1001",
+		"name": "南山田舍旗舰店",
+		"logoUrl": "https://picsum.photos/seed/shop-1001/80/80"
+	},
+	"items": [
+		{
+			"id": "1927364500123456790",
+			"goodsId": "goods-88001",
+			"skuId": "sku-88001-2",
+			"title": "有机山茶油 500ml",
+			"imageUrl": "https://picsum.photos/seed/goods-88001/200/200",
+			"skuText": "墨绿 / 500ml",
+			"priceFen": 12800,
+			"quantity": 2,
+			"refundStatus": "",
+			"isReviewed": false,
+			"afterSaleId": ""
+		},
+		{
+			"id": "1927364500123456791",
+			"goodsId": "goods-88002",
+			"skuId": "sku-88002-1",
+			"title": "手工红薯粉条 农家自晒 干货 1kg",
+			"imageUrl": "https://picsum.photos/seed/goods-88002/200/200",
+			"skuText": "原味 / 1kg",
+			"priceFen": 3600,
+			"quantity": 1,
+			"refundStatus": "",
+			"isReviewed": false,
+			"afterSaleId": ""
+		}
+	],
+	"amounts": {
+		"goodsFen": 29200,
+		"freightFen": 800,
+		"discountFen": 2000,
+		"couponFen": 1000,
+		"pointsFen": 1000,
+		"taxFen": 0,
+		"payableFen": 28000,
+		"paidFen": 28000,
+		"refundedFen": 0
+	},
+	"address": {
+		"id": "addr-2001",
+		"name": "刘**",
+		"phone": "138****6688",
+		"province": "湖南省",
+		"city": "怀化市",
+		"district": "鹤城区",
+		"street": "迎丰街道",
+		"detail": "迎丰中路 88 号 3 栋 2 单元 601",
+		"regionIds": ["430000", "431200", "431202", "431202001"],
+		"isDefault": false,
+		"tag": "home"
+	},
+	"payment": {
+		"method": "wechat",
+		"amountFen": 28000,
+		"paidAt": "2026-10-28T10:12:33+08:00",
+		"transactionNo": "4200002185202610281234567890"
+	},
+	"delivery": {
+		"type": "express",
+		"feeFen": 800,
+		"carrierName": "顺丰速运",
+		"trackingNo": "SF1234567890123",
+		"estimatedAt": "2026-10-31T18:00:00+08:00"
+	},
+	"invoice": {
+		"type": "normal",
+		"titleType": "company",
+		"title": "怀化南山田舍科技有限公司",
+		"taxNo": "91431200MA4L000000",
+		"status": "issued",
+		"amountFen": 28000
+	},
+	"actions": [],
+	"remark": "放门口快递柜，别打电话",
+	"afterSaleId": "",
+	"afterSaleDeadline": "2026-11-12T23:59:59+08:00",
+	"countdownMs": 0,
+	"createdAt": "2026-10-28T10:11:02+08:00",
+	"paidAt": "2026-10-28T10:12:33+08:00",
+	"shippedAt": "2026-10-29T09:30:00+08:00",
+	"finishedAt": "",
+	"closedAt": ""
+}

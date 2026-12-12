@@ -1,0 +1,268 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" scroll-y="true">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">骨架屏</text>
+				<text class="demo__sub">加载占位栅格</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-skeleton</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-skeleton></cu-skeleton>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">rows 为 0、title 为真，只有一条半宽的标题块。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">三行</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-skeleton :rows="3"></cu-skeleton>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">默认行宽全宽，末行收成七成。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">无标题</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-skeleton :rows="3" :title="false"></cu-skeleton>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">title 为假时首行不该有额外的上外边距。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">超长档</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-skeleton :rows="12"></cu-skeleton>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">行数拉到 12 的高骨架。</text>
+			</view>
+		</view>
+
+		<view class="sk-demo__spacer"></view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">行宽 / 行高</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-skeleton :rows="4" rowsWidth="60%" :rowsHeight="30"></cu-skeleton>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">rowsWidth 取六成、rowsHeight 取 30 的组合。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">零高度</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-skeleton :rows="2" :rowsHeight="0"></cu-skeleton>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">rowsHeight 为 0 时高度塌掉，只剩上外边距。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">标题尺寸</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-skeleton :rows="2" titleWidth="30%" :titleHeight="24"></cu-skeleton>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">标题块宽三成、高 24。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">头像</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-skeleton :rows="3" :avatar="true"></cu-skeleton>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">默认圆形头像，尺寸 32。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">方形头像</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-skeleton :rows="2" :avatar="true" avatarShape="square" :avatarSize="60"></cu-skeleton>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">方形配更大的头像尺寸 60。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+					<text class="demo__section__title cux-sec__t">头像形状边界</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-skeleton :rows="1" :avatar="true" avatarShape="triangle"></cu-skeleton>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">传非法值时只剩基类灰块，没有形状修饰类。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">11</text></view>
+					<text class="demo__section__title cux-sec__t">关闭</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-skeleton :rows="5" :loading="false">
+						<text class="sk-demo__real-title">真实内容标题</text>
+						<text class="sk-demo__real-body">loading 为 false 时骨架整块让位给插槽，这是骨架屏的常态用法（参考实现 u-skeleton.vue:47）。</text>
+					</cu-skeleton>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">loading 为假时关闭骨架，改为渲染默认插槽的真实内容。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">12</text></view>
+					<text class="demo__section__title cux-sec__t">自定义样式</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-skeleton :rows="2" :animate="true" customClass="sk-demo__custom" :customStyle="rootStyleDemo"></cu-skeleton>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customClass 与 customStyle 叠加；animate 声明未消费，同传一条演示。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">13</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">灰块底色全部走 token；动画层未移植（theme/ 实测 0 条 animation-* / @keyframes），animate 声明未消费</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-skeleton demo 页（波次 2 · E3）：easycom autoscan 直接挂标签，不 import（派工简报 §3）
+	// 对象型 props 一律在脚本里定型成 UTSJSONObject，不在模板写内联字面量（先例 pages/debug/cell.uvue:148-149）
+	const rootStyleDemo: UTSJSONObject = { 'padding': '10rpx' }
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.sk-demo__spacer {
+		height: $cu-space-lg;
+		flex-shrink: 0;
+	}
+
+	.sk-demo__real-title {
+		font-size: $cu-font-size-md;
+		color: $cu-text-main;
+	}
+
+	.sk-demo__real-body {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.sk-demo__custom {
+		background-color: $cu-bg-skeleton;
+	}
+</style>

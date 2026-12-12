@@ -1,0 +1,266 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" scroll-y="true" style="flex: 1">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">列表</text>
+				<text class="demo__sub">带边框与分组的列表容器</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-list</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-list :customStyle="boxLimit">
+						<cu-list-item><text class="demo__line-text">列表项 1</text></cu-list-item>
+						<cu-list-item><text class="demo__line-text">列表项 2</text></cu-list-item>
+						<cu-list-item><text class="demo__line-text">列表项 3（超长文本对照）</text><text class="demo__line-text demo__line-text--long">这里是用来观察单行被超长文本撑开与换行表现的一段很长很长的列表项正文内容</text></cu-list-item>
+					</cu-list>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">容器本体：可纵向滚动，内层再垫一层 view。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">滚动边界</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">滚到顶与滚到底时，两条事件在真机上的实际触发。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">滚到锚点</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__tap" @tap="jumpTo('a')"><text class="demo__tap__text">滚到 anchor="a"</text></view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__tap" @tap="jumpTo('c')"><text class="demo__tap__text">滚到 anchor="c"</text></view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__tap" @tap="jumpTo('')"><text class="demo__tap__text">清空 scrollIntoView（边界空值）</text></view>
+					<view class="cux-sec__gap"></view>
+					<cu-list :scrollIntoView="intoId" :scrollWithAnimation="true" :customStyle="boxLimit">
+						<cu-list-item anchor="a"><text class="demo__line-text">锚点 a</text></cu-list-item>
+						<cu-list-item><text class="demo__line-text"> filler 1</text></cu-list-item>
+						<cu-list-item><text class="demo__line-text"> filler 2</text></cu-list-item>
+						<cu-list-item anchor="c"><text class="demo__line-text">锚点 c</text></cu-list-item>
+					</cu-list>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">父子契约的唯一通道：容器给目标 id，子项给 anchor。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">滚动位置</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__tap" @tap="setTop(120)"><text class="demo__tap__text">scrollTop=120</text></view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__tap" @tap="setTop(0)"><text class="demo__tap__text">scrollTop=0（回顶）</text></view>
+					<view class="cux-sec__gap"></view>
+					<cu-list :scrollTop="topVal" :showScrollbar="true" :customStyle="boxLimit">
+						<cu-list-item v-for="(t, i) in twenty" :key="i"><text class="demo__line-text">{{ t }}</text></cu-list-item>
+					</cu-list>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">scrollTop 与 showScrollbar 两个 prop 的真值绑定。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">未消费项</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-list :offsetAccuracy="50" :enableFlex="true" :pagingEnabled="true" :scrollable="false" :enableBackToTop="true" :preLoadScreen="2" :height="200" :width="300" :url="'/pages/debug/icon'" linkType="navigateTo" :customStyle="boxLimit">
+						<cu-list-item><text class="demo__line-text">这一节传进来的 10 条 prop 都不改变表现（逐条原因见下方说明）</text></cu-list-item>
+					</cu-list>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">只声明不消费的条目，照参考实现行为保留。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">自定义 / 边界</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-list :customStyle="boxStyle">
+						<cu-list-item><text class="demo__line-text">customStyle 给底色、内距与定高</text></cu-list-item>
+					</cu-list>
+					<view class="cux-sec__gap"></view>
+					<cu-list customClass="demo__custom-list" :customStyle="boxLimit">
+						<cu-list-item><text class="demo__line-text">customClass 传类名（App 端读不到效果，见 docs/01-交付与接入/限制说明.md 第 25 条）</text></cu-list-item>
+					</cu-list>
+					<view class="cux-sec__gap"></view>
+					<cu-list :customStyle="boxLimit"></cu-list>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customStyle 与 customClass 叠加，附空值边界。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现 v2.0 的列表容器（18 条 props、3 条 emits、默认 slot）。本页逐条走真实消费情况：消费项看行为，只声明不消费项标注原因。本件是纵向滚动容器，根节点为 scroll-view，非 nvue 分支照移植。⚠ 根为 scroll-view 且自带 flex:1（组件 :75-78），直挂页面根 scroll-view 会塌 0 高；定高请外层容器或 customStyle 传 flex: 0 0 auto（限制 26）</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-list demo（波次 2 批次 E1）
+	// 取证：components/cu-list/cu-list.uvue:27-46（18 条 props）、:49（3 条 emits）、:52-83（rootClass 与两条 scroll 处理）
+	// 组件全靠 easycom 默认 autoscan 解析，本页不写 import（pages.json:94-100）
+
+	const echoScroll = ref('尚未收到 scrolltolower / scrolltoupper')
+	const intoId = ref('')
+	const topVal = ref(0)
+
+	// 数组走 computed + 显式 string[] 返回类型，形态同 components/cu-index-list/cu-index-list.uvue:65
+	const twenty = computed((): string[] => {
+		return ['滚动条向下的第 1 条', '第 2 条', '第 3 条', '第 4 条', '第 5 条', '第 6 条', '第 7 条', '第 8 条', '第 9 条', '第 10 条', '第 11 条', '第 12 条', '第 13 条', '第 14 条', '第 15 条', '第 16 条', '第 17 条', '第 18 条', '第 19 条', '滚到底的第 20 条']
+	})
+
+	// 定高走 customStyle：组件根 .cu-list 声明 flex: 1，单传 height 会被 flex-basis: 0 吞掉，
+	// 必须与 flex 三值同传才拿到 300rpx（判据见 pages/probe/class-fallthrough.uvue 的 F 格与 K 格，2026-10-20 真机量得 525 设备像素）
+	const boxLimit: UTSJSONObject = { 'height': '300rpx', 'flex-grow': '0', 'flex-shrink': '0', 'flex-basis': 'auto' }
+
+	const boxStyle: UTSJSONObject = { 'background-color': '#f5f5f5', 'padding-top': '10rpx', 'padding-bottom': '10rpx', 'height': '300rpx', 'flex-grow': '0', 'flex-shrink': '0', 'flex-basis': 'auto' }
+
+	function onLower() {
+		echoScroll.value = '收到 scrolltolower（距底 lowerThreshold 内触发）'
+	}
+
+	function onUpper() {
+		echoScroll.value = '收到 scrolltoupper（回顶触发，载荷无）'
+	}
+
+	function jumpTo(a: string) {
+		if (a == '') {
+			intoId.value = ''
+			return
+		}
+		intoId.value = 'cu-list-item-' + a
+	}
+
+	function setTop(v: number) {
+		topVal.value = v
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	/* 定高盒已改走 customStyle（台账 5 结案 2026-10-20）：本页曾把 .demo__box 挂在 cu-list 组件标签上，
+	   探针 #fef2ce 当时全零像素被读成「页面类不透传」，第四版探针（pages/probe/class-fallthrough.uvue 的 B 格）
+	   证明类确实落到组件根、当时的零像素是被 cu-list-item 白底行盖住 + flex: 1 吞掉显式高度两因叠加；
+	   结论：挂类能拿到背景与内距，但拿不到 height ⇒ 定高只能经 customStyle 与 flex 三值同传（K 格实证）。 */
+
+	.demo__line-text {
+		font-size: $cu-font-size-md;
+		color: $cu-text-main;
+		flex-shrink: 0;
+	}
+
+	/* 超长文本对照：允许收缩（显式写 1，不赌 App 端初值），观察它在行内换行而不是把兄弟节点挤出屏幕 */
+	.demo__line-text--long {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+		flex-shrink: 1;
+	}
+
+	.demo__echo {
+		margin-left: $cu-space-base;
+		margin-right: $cu-space-base;
+		margin-bottom: $cu-space-sm;
+		padding: $cu-space-sm;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+		background-color: $cu-bg-skeleton;
+		border-radius: $cu-radius-base;
+	}
+
+
+	.demo__tap {
+		display: flex;
+		flex-direction: row;
+		align-self: stretch;
+		margin-left: $cu-space-base;
+		margin-right: $cu-space-base;
+		margin-bottom: $cu-space-xs;
+		padding-top: $cu-space-sm;
+		padding-bottom: $cu-space-sm;
+		justify-content: center;
+		background-color: $cu-bg-control;
+		border-radius: $cu-radius-base;
+		flex-shrink: 0;
+	}
+
+	.demo__tap__text {
+		font-size: $cu-font-size-base;
+		color: $cu-color-blue;
+	}
+
+	.demo__custom-list {
+		background-color: $cu-bg-grey-light;
+	}
+</style>

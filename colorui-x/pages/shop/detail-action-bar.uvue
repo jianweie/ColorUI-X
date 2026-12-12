@@ -1,0 +1,248 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位（底栏固定贴底，等高占位由宿主负责；本页预留底部空间）</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认</text></view>
+					<view class="shop-demo__btn" @tap="applyFavorited"><text class="shop-demo__btn-t">收藏态</text></view>
+					<view class="shop-demo__btn" @tap="applyBadge99"><text class="shop-demo__btn-t">角标 99+</text></view>
+					<view class="shop-demo__btn" @tap="applyNoBadge"><text class="shop-demo__btn-t">无角标</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyNoEntries"><text class="shop-demo__btn-t">隐藏购物车/客服/店铺</text></view>
+					<view class="shop-demo__btn" @tap="applySingle"><text class="shop-demo__btn-t">单按钮</text></view>
+					<view class="shop-demo__btn" @tap="applyDisabled"><text class="shop-demo__btn-t">禁用（售罄）</text></view>
+					<view class="shop-demo__btn" @tap="applyNoSafeArea"><text class="shop-demo__btn-t">无安全区</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyLongText"><text class="shop-demo__btn-t">长文案（超 6 字截断）</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">占位块说明</text>
+				<text class="shop-demo__p">组件为 position: fixed，不占文档流；宿主需在页面底部放等高占位块。本页用 padding-bottom 预留。</text>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+
+		<view :class="themeClass">
+			<cu-shop-detail-action-bar :cartCount="cartCount" :favorited="favorited" :showCart="showCart"
+				:showService="showService" :showShop="showShop" :primaryText="primaryText"
+				:secondaryText="secondaryText" :disabled="disabled" :safeArea="safeArea"
+				@clickService="onClickService" @clickShop="onClickShop" @clickFavorite="onClickFavorite"
+				@clickCart="onClickCart" @clickPrimary="onClickPrimary" @clickSecondary="onClickSecondary" />
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R3-2 演示页：detail-action-bar（默认 / 收藏态 / 角标 / 隐藏入口 / 单按钮 / 禁用 / 无安全区 / 长文案 / 暗黑 / 品牌）。
+	// 初值只用 nested.uts 的 mockGoodsActions() 只读计数；档位切换用 ref 重设 props，不修改 mock 对象。
+	import CuShopDetailActionBar from '@/pages/shop/components/cu-shop-detail-action-bar/cu-shop-detail-action-bar.uvue'
+	import { mockGoodsActions } from '@/common/shop/examples/mock/nested.uts'
+
+	const actions = mockGoodsActions()
+
+	const cartCount = ref<number>(actions.getNumber('cartCount', 0))
+	const favorited = ref<boolean>(actions.getBoolean('isFavorited', false))
+	const showCart = ref<boolean>(true)
+	const showService = ref<boolean>(actions.getBoolean('isServiceEnabled', true))
+	const showShop = ref<boolean>(true)
+	const primaryText = ref<string>('加入购物车')
+	const secondaryText = ref<string>('立即购买')
+	const disabled = ref<boolean>(!actions.getBoolean('isBuyEnabled', true))
+	const safeArea = ref<boolean>(true)
+	const themeClass = ref<string>('')
+
+	const echoText = ref<string>('—')
+
+	function setName(name: string): void {
+		echoText.value = name
+	}
+
+	function resetAll(): void {
+		cartCount.value = actions.getNumber('cartCount', 0)
+		favorited.value = actions.getBoolean('isFavorited', false)
+		showCart.value = true
+		showService.value = actions.getBoolean('isServiceEnabled', true)
+		showShop.value = true
+		primaryText.value = '加入购物车'
+		secondaryText.value = '立即购买'
+		disabled.value = !actions.getBoolean('isBuyEnabled', true)
+		safeArea.value = true
+		themeClass.value = ''
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		setName('档位：默认')
+	}
+
+	function applyFavorited(): void {
+		resetAll()
+		favorited.value = true
+		setName('档位：收藏态')
+	}
+
+	function applyBadge99(): void {
+		resetAll()
+		cartCount.value = 120
+		setName('档位：角标 99+（cartCount=120）')
+	}
+
+	function applyNoBadge(): void {
+		resetAll()
+		cartCount.value = 0
+		setName('档位：无角标（cartCount=0）')
+	}
+
+	function applyNoEntries(): void {
+		resetAll()
+		showCart.value = false
+		showService.value = false
+		showShop.value = false
+		setName('档位：隐藏购物车/客服/店铺')
+	}
+
+	function applySingle(): void {
+		resetAll()
+		secondaryText.value = ''
+		setName('档位：单按钮（secondaryText 为空）')
+	}
+
+	function applyDisabled(): void {
+		resetAll()
+		disabled.value = true
+		setName('档位：禁用（售罄）')
+	}
+
+	function applyNoSafeArea(): void {
+		resetAll()
+		safeArea.value = false
+		setName('档位：无安全区')
+	}
+
+	function applyLongText(): void {
+		resetAll()
+		primaryText.value = '加入购物车并领取优惠券'
+		secondaryText.value = '立即购买并结算'
+		setName('档位：长文案（应截断为 6 字 + 省略号）')
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		setName('档位：暗黑')
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		setName('档位：品牌色')
+	}
+
+	function onClickService(): void {
+		echoText.value = 'clickService'
+	}
+
+	function onClickShop(): void {
+		echoText.value = 'clickShop'
+	}
+
+	function onClickFavorite(): void {
+		echoText.value = 'clickFavorite（受控，组件不翻转）'
+	}
+
+	function onClickCart(): void {
+		echoText.value = 'clickCart'
+	}
+
+	function onClickPrimary(): void {
+		echoText.value = 'clickPrimary'
+	}
+
+	function onClickSecondary(): void {
+		echoText.value = 'clickSecondary'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__pad {
+		height: 200rpx;
+	}
+</style>

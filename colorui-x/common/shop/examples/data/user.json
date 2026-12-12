@@ -1,0 +1,17 @@
+{
+	"id": "user-1001",
+	"nickname": "山田舍客",
+	"avatar": "https://picsum.photos/seed/user-1001/120/120",
+	"phone": "13800138866",
+	"memberLevel": "gold",
+	"memberName": "黄金会员",
+	"memberGrowth": 3200,
+	"memberNextGrowth": 5000,
+	"entries": [
+		{ "code": "pending-payment", "title": "待付款", "iconUrl": "https://picsum.photos/seed/order-entry-payment/80/80", "count": 2 },
+		{ "code": "pending-shipment", "title": "待发货", "iconUrl": "https://picsum.photos/seed/order-entry-shipment/80/80", "count": 1 },
+		{ "code": "pending-receipt", "title": "待收货", "iconUrl": "https://picsum.photos/seed/order-entry-receipt/80/80", "count": 3 },
+		{ "code": "pending-review", "title": "待评价", "iconUrl": "https://picsum.photos/seed/order-entry-review/80/80", "count": 5 },
+		{ "code": "all", "title": "全部订单", "iconUrl": "https://picsum.photos/seed/order-entry-all/80/80", "count": 0 }
+	]
+}

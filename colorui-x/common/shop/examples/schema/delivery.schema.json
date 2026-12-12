@@ -1,0 +1,25 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/delivery.schema.json",
+	"title": "ShopDelivery",
+	"type": "object",
+	"required": [
+		"id",
+		"orderId",
+		"type",
+		"feeFen",
+		"estimatedAt",
+		"addressId",
+		"dates"
+	],
+	"additionalProperties": false,
+	"properties": {
+		"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+		"orderId": { "type": "string", "maxLength": 64 },
+		"type": { "type": "string", "enum": ["express", "pickup", "local-delivery"] },
+		"feeFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"estimatedAt": { "type": "string" },
+		"addressId": { "type": "string", "maxLength": 64 },
+		"dates": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/ShopDeliveryDate" } }
+	}
+}

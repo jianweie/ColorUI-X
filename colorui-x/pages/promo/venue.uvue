@@ -1,0 +1,1130 @@
+<template>
+	<scroll-view :class="'promo-venue-scroll ' + themeClass" direction="vertical" :scroll-y="true"
+		:scroll-top="jumpScrollTop" :scroll-into-view="intoView" :scroll-with-animation="true"
+		@scroll="onPageScroll">
+		<view class="promo-venue">
+			<view id="promo-venue-origin" class="promo-venue__origin"></view>
+
+			<view v-if="caseMode != ''" class="promo-venue__mode">
+				<text class="promo-venue__mode-t">模式：{{ caseMode }}（忽略 ?name，本页全部组件按该模式渲染）</text>
+			</view>
+			<view class="promo-venue__head">
+				<text class="promo-venue__head-t">会场族</text>
+				<text class="promo-venue__head-n">7 件</text>
+			</view>
+			<text class="promo-venue__head-d">会场入口 / 胶囊词 / 楼层 Tab / 异形轮播 / 跟随滚动 / 锚点导航 / 底部浮层导航</text>
+			<view class="promo-venue__log">
+				<text class="promo-venue__log-t">事件 · anchor change {{ anchorChangeCount }} · hall click {{ hallClickCount }} · floor {{ floorClickCount }}/{{ floorChangeCount }} · bottom {{ bottomClickCount }}/{{ backTopCount }} · arc {{ arcChangeCount }}/{{ arcClickCount }} · follow {{ followChangeCount }}/{{ followClickCount }} · capsule {{ capsuleChangeCount }}/{{ capsuleActionCount }}</text>
+				<text class="promo-venue__log-l">last：{{ lastLog }}</text>
+			</view>
+
+			<view v-if="unknownName" class="promo-venue__seg">
+				<view class="promo-venue__seg-card">
+					<text class="promo-venue__note">该件尚未接入</text>
+				</view>
+			</view>
+
+			<!-- 锚点导航（吸顶件，置于第一个区块之前；不参与自身锚点） -->
+			<view v-if="showAnchor" id="promo-venue-anchor" class="promo-venue__seg">
+				<view class="promo-venue__seg-h">
+					<view class="promo-venue__seg-ico"><cu-icon name="cuIcon-list" size="16px" color="#ffffff"></cu-icon></view>
+					<view class="promo-venue__seg-main">
+						<text class="promo-venue__seg-cn">锚点导航</text>
+						<text class="promo-venue__seg-slug">cu-promo-anchor-nav</text>
+					</view>
+					<text class="promo-venue__seg-n">2 变体</text>
+				</view>
+				<view class="promo-venue__seg-card">
+					<view class="promo-venue__seg-stage">
+						<view v-if="isSlots" class="promo-venue__sbody">
+							<text class="promo-venue__sl">① 默认插槽</text>
+							<view class="promo-venue__demo">
+								<cu-promo-anchor-nav :items="anchorItems" :sticky-top="0" :offset-top="999999" :scroll-top="0">
+									<text class="promo-venue__slot">SLOT-DEFAULT</text>
+								</cu-promo-anchor-nav>
+							</view>
+							<text class="promo-venue__sl">② 具名插槽：本件无具名插槽</text>
+							<view class="promo-venue__demo">
+								<cu-promo-anchor-nav :items="anchorItems" :sticky-top="0" :offset-top="999999" :scroll-top="0">
+									<text class="promo-venue__slot">SLOT-NAME</text>
+								</cu-promo-anchor-nav>
+							</view>
+							<text class="promo-venue__sl">③ 不传插槽（兜底）</text>
+							<view class="promo-venue__demo">
+								<cu-promo-anchor-nav :items="anchorItems" :sticky-top="0" :offset-top="999999" :scroll-top="0"></cu-promo-anchor-nav>
+							</view>
+						</view>
+						<view v-else-if="isDirtyEmpty" class="promo-venue__sbody">
+							<view class="promo-venue__demo">
+								<cu-promo-anchor-nav :items="dirtyItemsEmpty" :sticky-top="0" :offset-top="999999" :scroll-top="0"></cu-promo-anchor-nav>
+							</view>
+						</view>
+						<view v-else-if="isDirtyMissing" class="promo-venue__sbody">
+							<view class="promo-venue__demo">
+								<cu-promo-anchor-nav :items="dirtyItemsMissing" :sticky-top="0" :offset-top="999999" :scroll-top="0"></cu-promo-anchor-nav>
+							</view>
+						</view>
+						<view v-else-if="isDirtyType" class="promo-venue__sbody">
+							<view class="promo-venue__demo">
+								<cu-promo-anchor-nav :items="dirtyItemsType" :sticky-top="0" :offset-top="999999" :scroll-top="0"></cu-promo-anchor-nav>
+							</view>
+						</view>
+						<view v-else-if="isMapping" class="promo-venue__sbody">
+							<text class="promo-venue__note">fieldMapping：name → label（一级键覆盖）</text>
+							<view class="promo-venue__demo">
+								<cu-promo-anchor-nav :items="anchorMappingItems" :field-mapping="anchorMapping" :sticky-top="0"
+									:offset-top="999999" :scroll-top="0" @change="onAnchorCaseChange"></cu-promo-anchor-nav>
+							</view>
+						</view>
+						<view v-else class="promo-venue__sbody">
+							<text class="promo-venue__sl">默认 5 项 · 页面滚动 ≥120px 吸顶（fixed + 同高占位）</text>
+							<view class="promo-venue__demo">
+								<cu-promo-anchor-nav :items="anchorItems" :active="anchorActive" :sticky-top="0" :offset-top="120"
+									:scroll-top="pageScrollTop" @change="onAnchorChange"></cu-promo-anchor-nav>
+							</view>
+							<text class="promo-venue__sl">边界：空数组（offsetTop 拉高，保持流内便于同屏对照）</text>
+							<view class="promo-venue__demo">
+								<cu-promo-anchor-nav :items="anchorEmpty" :sticky-top="0" :offset-top="999999"
+									:scroll-top="pageScrollTop"></cu-promo-anchor-nav>
+							</view>
+						</view>
+					</view>
+					<text class="promo-venue__seg-note">锚点导航：items 锚点列表，滚动 ≥offsetTop 吸顶（fixed + 同高占位），change 联动跳转。</text>
+				</view>
+			</view>
+
+			<!-- 会场入口 -->
+			<view v-if="showHall" id="promo-venue-hall" class="promo-venue__seg">
+				<view class="promo-venue__seg-h">
+					<view class="promo-venue__seg-ico"><cu-icon name="cuIcon-upstage" size="16px" color="#ffffff"></cu-icon></view>
+					<view class="promo-venue__seg-main">
+						<text class="promo-venue__seg-cn">会场入口</text>
+						<text class="promo-venue__seg-slug">cu-promo-hall</text>
+					</view>
+					<text class="promo-venue__seg-n">2 变体</text>
+				</view>
+				<view class="promo-venue__seg-card">
+					<view class="promo-venue__seg-stage">
+						<view v-if="isSlots" class="promo-venue__sbody">
+							<text class="promo-venue__sl">① 默认插槽（替换整块）</text>
+							<view class="promo-venue__demo">
+								<cu-promo-hall :items="hallDemo" title="会场" more-text="更多">
+									<text class="promo-venue__slot">SLOT-DEFAULT</text>
+								</cu-promo-hall>
+							</view>
+							<text class="promo-venue__sl">② 具名插槽：title / item</text>
+							<view class="promo-venue__demo">
+								<cu-promo-hall :items="hallDemo" title="会场" more-text="更多">
+									<template #title>
+										<text class="promo-venue__slot">SLOT-TITLE</text>
+									</template>
+									<template #item>
+										<text class="promo-venue__slot">SLOT-ITEM</text>
+									</template>
+								</cu-promo-hall>
+							</view>
+							<text class="promo-venue__sl">③ 不传插槽（兜底）</text>
+							<view class="promo-venue__demo">
+								<cu-promo-hall :items="hallDemo" title="会场" more-text="更多"></cu-promo-hall>
+							</view>
+						</view>
+						<view v-else-if="isDirtyEmpty" class="promo-venue__sbody">
+							<view class="promo-venue__demo">
+								<cu-promo-hall :items="dirtyItemsEmpty"></cu-promo-hall>
+							</view>
+						</view>
+						<view v-else-if="isDirtyMissing" class="promo-venue__sbody">
+							<view class="promo-venue__demo">
+								<cu-promo-hall :items="dirtyItemsMissing"></cu-promo-hall>
+							</view>
+						</view>
+						<view v-else-if="isDirtyType" class="promo-venue__sbody">
+							<view class="promo-venue__demo">
+								<cu-promo-hall :items="dirtyItemsType"></cu-promo-hall>
+							</view>
+						</view>
+						<view v-else-if="isMapping" class="promo-venue__sbody">
+							<text class="promo-venue__note">fieldMapping：title / subtitle 走嵌套点路径 ext.*</text>
+							<view class="promo-venue__demo">
+								<cu-promo-hall :items="hallMappingItems" :field-mapping="hallMapping" @click="onHallCaseClick"></cu-promo-hall>
+							</view>
+						</view>
+						<view v-else class="promo-venue__sbody">
+							<text class="promo-venue__sl">默认：hallDemo 3 个会场 · col=3 · 楼中楼 2 条</text>
+							<view class="promo-venue__demo">
+								<cu-promo-hall :items="hallDemo" title="会场直通车" subtitle="精选 3 个会场" more-text="更多" :col="3"
+									@click="onHallClick"></cu-promo-hall>
+							</view>
+							<text class="promo-venue__sl">边界：无图会场 + 无图无价商品</text>
+							<view class="promo-venue__demo">
+								<cu-promo-hall :items="hallNoImage" title="边界态" :col="3" @click="onHallClick"></cu-promo-hall>
+							</view>
+						</view>
+					</view>
+					<text class="promo-venue__seg-note">会场入口：title / subtitle / more 头部，col 列数，楼中楼商品条，无图兜底。</text>
+				</view>
+			</view>
+
+			<!-- 胶囊词 -->
+			<view v-if="showCapsule" id="promo-venue-capsule" class="promo-venue__seg">
+				<view class="promo-venue__seg-h">
+					<view class="promo-venue__seg-ico"><cu-icon name="cuIcon-text" size="16px" color="#ffffff"></cu-icon></view>
+					<view class="promo-venue__seg-main">
+						<text class="promo-venue__seg-cn">胶囊词</text>
+						<text class="promo-venue__seg-slug">cu-promo-capsule-words</text>
+					</view>
+					<text class="promo-venue__seg-n">3 变体</text>
+				</view>
+				<view class="promo-venue__seg-card">
+					<view class="promo-venue__seg-stage">
+						<view v-if="isSlots" class="promo-venue__sbody">
+							<text class="promo-venue__sl">① 默认插槽</text>
+							<view class="promo-venue__demo">
+								<cu-promo-capsule-words :words="capsuleWords" :lines="2">
+									<text class="promo-venue__slot">SLOT-DEFAULT</text>
+								</cu-promo-capsule-words>
+							</view>
+							<text class="promo-venue__sl">② 具名插槽：本件无具名插槽</text>
+							<view class="promo-venue__demo">
+								<cu-promo-capsule-words :words="capsuleWords" :lines="2">
+									<text class="promo-venue__slot">SLOT-NAME</text>
+								</cu-promo-capsule-words>
+							</view>
+							<text class="promo-venue__sl">③ 不传插槽（兜底）</text>
+							<view class="promo-venue__demo">
+								<cu-promo-capsule-words :words="capsuleWords" :lines="2"></cu-promo-capsule-words>
+							</view>
+						</view>
+						<view v-else-if="isDirtyEmpty" class="promo-venue__sbody">
+							<view class="promo-venue__demo">
+								<cu-promo-capsule-words :words="capsuleDirtyEmpty" :lines="2"></cu-promo-capsule-words>
+							</view>
+						</view>
+						<view v-else-if="isDirtyMissing" class="promo-venue__sbody">
+							<view class="promo-venue__demo">
+								<cu-promo-capsule-words :words="capsuleDirtyMissing" :lines="2"></cu-promo-capsule-words>
+							</view>
+						</view>
+						<view v-else-if="isDirtyType" class="promo-venue__sbody">
+							<text class="promo-venue__note">words 混入 123 / true / 对象：数字与布尔转字符串，对象按 promoText 口径丢弃</text>
+							<view class="promo-venue__demo">
+								<cu-promo-capsule-words :words="capsuleDirtyType" :lines="2"></cu-promo-capsule-words>
+							</view>
+						</view>
+						<view v-else-if="isMapping" class="promo-venue__sbody">
+							<text class="promo-venue__note">本件读 words 不读 fieldMapping；本模式只验证开关可用与不报错。</text>
+							<view class="promo-venue__demo">
+								<cu-promo-capsule-words :words="capsuleWords" :lines="2" :field-mapping="mappingDemo"></cu-promo-capsule-words>
+							</view>
+						</view>
+						<view v-else class="promo-venue__sbody">
+							<text class="promo-venue__sl">默认：双行 12 条（hallDemo 标题 3 + 页面补 9）· 词条换一批</text>
+							<view class="promo-venue__demo">
+								<cu-promo-capsule-words :words="capsuleWords" :lines="2" @change="onCapsuleChange"
+									@action="onCapsuleAction"></cu-promo-capsule-words>
+							</view>
+							<text class="promo-venue__sl">单行 lines=1（横滑，无「热门推荐」与换一批）</text>
+							<view class="promo-venue__demo">
+								<cu-promo-capsule-words :words="capsuleWords" :lines="1" @change="onCapsuleChange"
+									@action="onCapsuleAction"></cu-promo-capsule-words>
+							</view>
+							<text class="promo-venue__sl">边界：空数组</text>
+							<view class="promo-venue__demo">
+								<cu-promo-capsule-words :words="capsuleEmpty" :lines="2"></cu-promo-capsule-words>
+							</view>
+						</view>
+					</view>
+					<text class="promo-venue__seg-note">胶囊词：lines 单 / 双行，双行带换一批，words 混入标量转字符串、对象丢弃。</text>
+				</view>
+			</view>
+
+			<!-- 楼层 Tab -->
+			<view v-if="showFloorTab" id="promo-venue-floor-tab" class="promo-venue__seg">
+				<view class="promo-venue__seg-h">
+					<view class="promo-venue__seg-ico"><cu-icon name="cuIcon-titles" size="16px" color="#ffffff"></cu-icon></view>
+					<view class="promo-venue__seg-main">
+						<text class="promo-venue__seg-cn">楼层 Tab</text>
+						<text class="promo-venue__seg-slug">cu-promo-floor-tab</text>
+					</view>
+					<text class="promo-venue__seg-n">3 变体</text>
+				</view>
+				<view class="promo-venue__seg-card">
+					<view class="promo-venue__seg-stage">
+						<view v-if="isSlots" class="promo-venue__sbody">
+							<text class="promo-venue__sl">① 默认插槽（替换整条）</text>
+							<view class="promo-venue__demo">
+								<cu-promo-floor-tab :items="floorTabItems">
+									<text class="promo-venue__slot">SLOT-DEFAULT</text>
+								</cu-promo-floor-tab>
+							</view>
+							<text class="promo-venue__sl">② 具名插槽：icon</text>
+							<view class="promo-venue__demo">
+								<cu-promo-floor-tab :items="floorTabItems" :scroll="true">
+									<template #icon>
+										<text class="promo-venue__slot">SLOT-ICON</text>
+									</template>
+								</cu-promo-floor-tab>
+							</view>
+							<text class="promo-venue__sl">③ 不传插槽（兜底）</text>
+							<view class="promo-venue__demo">
+								<cu-promo-floor-tab :items="floorTabItems" :scroll="true"></cu-promo-floor-tab>
+							</view>
+						</view>
+						<view v-else-if="isDirtyEmpty" class="promo-venue__sbody">
+							<view class="promo-venue__demo">
+								<cu-promo-floor-tab :items="dirtyItemsEmpty"></cu-promo-floor-tab>
+							</view>
+						</view>
+						<view v-else-if="isDirtyMissing" class="promo-venue__sbody">
+							<view class="promo-venue__demo">
+								<cu-promo-floor-tab :items="dirtyItemsMissing"></cu-promo-floor-tab>
+							</view>
+						</view>
+						<view v-else-if="isDirtyType" class="promo-venue__sbody">
+							<view class="promo-venue__demo">
+								<cu-promo-floor-tab :items="dirtyItemsType"></cu-promo-floor-tab>
+							</view>
+						</view>
+						<view v-else-if="isMapping" class="promo-venue__sbody">
+							<text class="promo-venue__note">fieldMapping：name → label / desc → sub（一级键覆盖）</text>
+							<view class="promo-venue__demo">
+								<cu-promo-floor-tab :items="floorMappingItems" :field-mapping="floorMapping" type="complex"
+									:scroll="true" @click="onFloorCaseClick" @change="onFloorCaseChange"></cu-promo-floor-tab>
+							</view>
+						</view>
+						<view v-else class="promo-venue__sbody">
+							<text class="promo-venue__sl">默认：8 项横滑（scroll=true）· base 档 + 下划线</text>
+							<view class="promo-venue__demo">
+								<cu-promo-floor-tab :items="floorTabItems" :scroll="true" @click="onFloorClick"
+									@change="onFloorChange"></cu-promo-floor-tab>
+							</view>
+							<text class="promo-venue__sl">complex：两行文字，选中项标题跟主色</text>
+							<view class="promo-venue__demo">
+								<cu-promo-floor-tab :items="floorTabComplexItems" type="complex" :scroll="true"></cu-promo-floor-tab>
+							</view>
+							<text class="promo-venue__sl">边界：空数组</text>
+							<view class="promo-venue__demo">
+								<cu-promo-floor-tab :items="floorTabEmpty"></cu-promo-floor-tab>
+							</view>
+						</view>
+					</view>
+					<text class="promo-venue__seg-note">楼层 Tab：base / complex 两档，scroll 横滑，选中项标题跟主色。</text>
+				</view>
+			</view>
+
+			<!-- 异形轮播 -->
+			<view v-if="showArc" id="promo-venue-arc" class="promo-venue__seg">
+				<view class="promo-venue__seg-h">
+					<view class="promo-venue__seg-ico"><cu-icon name="cuIcon-pic" size="16px" color="#ffffff"></cu-icon></view>
+					<view class="promo-venue__seg-main">
+						<text class="promo-venue__seg-cn">异形轮播</text>
+						<text class="promo-venue__seg-slug">cu-promo-arc-swiper</text>
+					</view>
+					<text class="promo-venue__seg-n">2 变体</text>
+				</view>
+				<view class="promo-venue__seg-card">
+					<view class="promo-venue__seg-stage">
+						<view v-if="isSlots" class="promo-venue__sbody">
+							<text class="promo-venue__sl">① 默认插槽（替换整组）</text>
+							<view class="promo-venue__demo">
+								<cu-promo-arc-swiper :items="hallDemo">
+									<text class="promo-venue__slot">SLOT-DEFAULT</text>
+								</cu-promo-arc-swiper>
+							</view>
+							<text class="promo-venue__sl">② 具名插槽：item</text>
+							<view class="promo-venue__demo">
+								<cu-promo-arc-swiper :items="hallDemo">
+									<template #item>
+										<text class="promo-venue__slot">SLOT-ITEM</text>
+									</template>
+								</cu-promo-arc-swiper>
+							</view>
+							<text class="promo-venue__sl">③ 不传插槽（兜底）</text>
+							<view class="promo-venue__demo">
+								<cu-promo-arc-swiper :items="hallDemo"></cu-promo-arc-swiper>
+							</view>
+						</view>
+						<view v-else-if="isDirtyEmpty" class="promo-venue__sbody">
+							<view class="promo-venue__demo">
+								<cu-promo-arc-swiper :items="dirtyItemsEmpty"></cu-promo-arc-swiper>
+							</view>
+						</view>
+						<view v-else-if="isDirtyMissing" class="promo-venue__sbody">
+							<view class="promo-venue__demo">
+								<cu-promo-arc-swiper :items="dirtyItemsMissing"></cu-promo-arc-swiper>
+							</view>
+						</view>
+						<view v-else-if="isDirtyType" class="promo-venue__sbody">
+							<view class="promo-venue__demo">
+								<cu-promo-arc-swiper :items="dirtyItemsType"></cu-promo-arc-swiper>
+							</view>
+						</view>
+						<view v-else-if="isMapping" class="promo-venue__sbody">
+							<text class="promo-venue__note">fieldMapping：name → label（一级键覆盖）</text>
+							<view class="promo-venue__demo">
+								<cu-promo-arc-swiper :items="arcMappingItems" :field-mapping="arcMapping" @change="onArcCaseChange"
+									@click="onArcCaseClick"></cu-promo-arc-swiper>
+							</view>
+						</view>
+						<view v-else class="promo-venue__sbody">
+							<view class="promo-venue__btns">
+								<view class="promo-venue__btn" hover-class="promo-venue__btn--hover" @tap="setArcAngle(0)">
+									<text class="promo-venue__btn-t">arcAngle 0</text>
+								</view>
+								<view class="promo-venue__btn" hover-class="promo-venue__btn--hover" @tap="setArcAngle(30)">
+									<text class="promo-venue__btn-t">arcAngle 30</text>
+								</view>
+							</view>
+							<text class="promo-venue__sl">默认：hallDemo 3 张 · 当前 arcAngle = {{ arcAngle }}</text>
+							<view class="promo-venue__demo">
+								<cu-promo-arc-swiper :items="hallDemo" :arc-angle="arcAngle" :item-width="300" :item-height="400"
+									:spacing="24" @change="onArcChange" @click="onArcClick"></cu-promo-arc-swiper>
+							</view>
+							<text class="promo-venue__sl">边界：无图卡（image 空串 → 占位块）</text>
+							<view class="promo-venue__demo">
+								<cu-promo-arc-swiper :items="arcNoImage" :arc-angle="arcAngle" :item-width="300" :item-height="400"
+									:spacing="24" @change="onArcChange" @click="onArcClick"></cu-promo-arc-swiper>
+							</view>
+						</view>
+					</view>
+					<text class="promo-venue__seg-note">异形轮播：arcAngle 弧度（0 / 30），item-width / height / spacing，无图卡占位。</text>
+				</view>
+			</view>
+
+			<!-- 跟随滚动 -->
+			<view v-if="showFollow" id="promo-venue-follow" class="promo-venue__seg">
+				<view class="promo-venue__seg-h">
+					<view class="promo-venue__seg-ico"><cu-icon name="cuIcon-move" size="16px" color="#ffffff"></cu-icon></view>
+					<view class="promo-venue__seg-main">
+						<text class="promo-venue__seg-cn">跟随滚动</text>
+						<text class="promo-venue__seg-slug">cu-promo-follow-swipe</text>
+					</view>
+					<text class="promo-venue__seg-n">2 变体</text>
+				</view>
+				<view class="promo-venue__seg-card">
+					<view class="promo-venue__seg-stage">
+						<view v-if="isSlots" class="promo-venue__sbody">
+							<text class="promo-venue__sl">① 默认插槽</text>
+							<view class="promo-venue__demo">
+								<cu-promo-follow-swipe :items="followItems" :tabs="followTabs">
+									<text class="promo-venue__slot">SLOT-DEFAULT</text>
+								</cu-promo-follow-swipe>
+							</view>
+							<text class="promo-venue__sl">② 具名插槽：本件无具名插槽</text>
+							<view class="promo-venue__demo">
+								<cu-promo-follow-swipe :items="followItems" :tabs="followTabs">
+									<text class="promo-venue__slot">SLOT-NAME</text>
+								</cu-promo-follow-swipe>
+							</view>
+							<text class="promo-venue__sl">③ 不传插槽（兜底）</text>
+							<view class="promo-venue__demo">
+								<cu-promo-follow-swipe :items="followItems" :tabs="followTabs"></cu-promo-follow-swipe>
+							</view>
+						</view>
+						<view v-else-if="isDirtyEmpty" class="promo-venue__sbody">
+							<view class="promo-venue__demo">
+								<cu-promo-follow-swipe :items="dirtyItemsEmpty" :tabs="followDirtyTabsEmpty"></cu-promo-follow-swipe>
+							</view>
+						</view>
+						<view v-else-if="isDirtyMissing" class="promo-venue__sbody">
+							<view class="promo-venue__demo">
+								<cu-promo-follow-swipe :items="dirtyItemsMissing" :tabs="followDirtyTabsMissing"></cu-promo-follow-swipe>
+							</view>
+						</view>
+						<view v-else-if="isDirtyType" class="promo-venue__sbody">
+							<view class="promo-venue__demo">
+								<cu-promo-follow-swipe :items="dirtyItemsType" :tabs="followDirtyTabsType"></cu-promo-follow-swipe>
+							</view>
+						</view>
+						<view v-else-if="isMapping" class="promo-venue__sbody">
+							<text class="promo-venue__note">fieldMapping：name → label（一级键覆盖）</text>
+							<view class="promo-venue__demo">
+								<cu-promo-follow-swipe :items="followMappingItems" :tabs="followMappingTabs"
+									:field-mapping="followMapping" @change="onFollowCaseChange" @click="onFollowCaseClick"></cu-promo-follow-swipe>
+							</view>
+						</view>
+						<view v-else class="promo-venue__sbody">
+							<text class="promo-venue__sl">默认：8 标签 / 8 卡（前 3 卡取 hallDemo，后 5 卡页面字面量）</text>
+							<view class="promo-venue__demo">
+								<cu-promo-follow-swipe :items="followItems" :tabs="followTabs" @change="onFollowChange"
+									@click="onFollowClick"></cu-promo-follow-swipe>
+							</view>
+							<text class="promo-venue__sl">边界：空数组（items 与 tabs 同为 0 条，不联动告警）</text>
+							<view class="promo-venue__demo">
+								<cu-promo-follow-swipe :items="followEmpty" :tabs="followTabsEmpty"></cu-promo-follow-swipe>
+							</view>
+						</view>
+					</view>
+					<text class="promo-venue__seg-note">跟随滚动：tabs 标签与 items 卡联动横滑，空数组不联动告警。</text>
+				</view>
+			</view>
+
+			<!-- 底部浮层导航 -->
+			<view v-if="showBottom" id="promo-venue-bottom" class="promo-venue__seg">
+				<view class="promo-venue__seg-h">
+					<view class="promo-venue__seg-ico"><cu-icon name="cuIcon-apps" size="16px" color="#ffffff"></cu-icon></view>
+					<view class="promo-venue__seg-main">
+						<text class="promo-venue__seg-cn">底部浮层导航</text>
+						<text class="promo-venue__seg-slug">cu-promo-bottom-bar</text>
+					</view>
+					<text class="promo-venue__seg-n">2 变体</text>
+				</view>
+				<view class="promo-venue__seg-card">
+					<view class="promo-venue__seg-stage">
+						<view v-if="isSlots" class="promo-venue__sbody">
+							<text class="promo-venue__sl">① 默认插槽（static 布局用于同屏对照）</text>
+							<view class="promo-venue__demo">
+								<cu-promo-bottom-bar :items="bottomBarItems" :custom-style="staticPos">
+									<text class="promo-venue__slot">SLOT-DEFAULT</text>
+								</cu-promo-bottom-bar>
+							</view>
+							<text class="promo-venue__sl">② 具名插槽：icon</text>
+							<view class="promo-venue__demo">
+								<cu-promo-bottom-bar :items="bottomBarItems" :custom-style="staticPos">
+									<template #icon>
+										<text class="promo-venue__slot">SLOT-ICON</text>
+									</template>
+								</cu-promo-bottom-bar>
+							</view>
+							<text class="promo-venue__sl">③ 不传插槽（兜底）</text>
+							<view class="promo-venue__demo">
+								<cu-promo-bottom-bar :items="bottomBarItems" :custom-style="staticPos"></cu-promo-bottom-bar>
+							</view>
+						</view>
+						<view v-else-if="isDirtyEmpty" class="promo-venue__sbody">
+							<view class="promo-venue__demo">
+								<cu-promo-bottom-bar :items="dirtyItemsEmpty" @click="onBottomCaseClick" @back-top="onBackTop"></cu-promo-bottom-bar>
+							</view>
+						</view>
+						<view v-else-if="isDirtyMissing" class="promo-venue__sbody">
+							<view class="promo-venue__demo">
+								<cu-promo-bottom-bar :items="dirtyItemsMissing" @click="onBottomCaseClick" @back-top="onBackTop"></cu-promo-bottom-bar>
+							</view>
+						</view>
+						<view v-else-if="isDirtyType" class="promo-venue__sbody">
+							<view class="promo-venue__demo">
+								<cu-promo-bottom-bar :items="dirtyItemsType" @click="onBottomCaseClick" @back-top="onBackTop"></cu-promo-bottom-bar>
+							</view>
+						</view>
+						<view v-else-if="isMapping" class="promo-venue__sbody">
+							<text class="promo-venue__note">fieldMapping：name → label（一级键覆盖）</text>
+							<view class="promo-venue__demo">
+								<cu-promo-bottom-bar :items="bottomMappingItems" :field-mapping="bottomMapping"
+									@click="onBottomCaseClick" @back-top="onBackTop"></cu-promo-bottom-bar>
+							</view>
+						</view>
+						<view v-else class="promo-venue__sbody">
+							<text class="promo-venue__sl">边界：空数组（static 布局用于同屏对照）</text>
+							<view class="promo-venue__demo">
+								<cu-promo-bottom-bar :items="bottomBarEmpty" :custom-style="staticPos"></cu-promo-bottom-bar>
+							</view>
+							<text class="promo-venue__sl">默认：4 项固定底栏 · 滚动 &gt; 400px 出现回顶 ↑</text>
+						</view>
+					</view>
+					<text class="promo-venue__seg-note">底部浮层导航：items 固定底栏，scroll-top 驱动回顶（阈值 400px），static 同屏对照。</text>
+				</view>
+			</view>
+
+			<cu-promo-bottom-bar v-if="showBottom && !isSlots" :items="bottomBarItems" :active="0"
+				:scroll-top="pageScrollTop" :back-top-threshold="400" @click="onBottomClick"
+				@back-top="onBackTop"></cu-promo-bottom-bar>
+
+			<view class="promo-venue__bottomsafe"></view>
+			<view class="promo-venue__safe"></view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// 会场族集页（R3-8）：P0-3 通过分支 —— 根节点为 scroll-view，页面滚动量取 @scroll 的 detail.scrollTop。
+	// 锚点跳转不依赖 uni.pageScrollTo（根 scroll-view 页面上它不生效）：先算目标块与内容原点的 rect 差，
+	// 再下发 scroll-top（App / H5 都走这条），并同步 scroll-into-view（H5 / 小程序）。
+	// 区块顺序与 id 严格照卡：anchor → hall → capsule → floor-tab → arc → follow → bottom；BottomBar 固定不参与锚点。
+	// ?case= 五模式：该页 7 件全部进入对应模式；数据只从 examples/dirty.uts 与本页字面量取，不新建示例 JSON。
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+	import CuPromoAnchorNav from '@/pages/promo/components/cu-promo-anchor-nav/cu-promo-anchor-nav.uvue'
+	import CuPromoArcSwiper from '@/pages/promo/components/cu-promo-arc-swiper/cu-promo-arc-swiper.uvue'
+	import CuPromoBottomBar from '@/pages/promo/components/cu-promo-bottom-bar/cu-promo-bottom-bar.uvue'
+	import CuPromoCapsuleWords from '@/pages/promo/components/cu-promo-capsule-words/cu-promo-capsule-words.uvue'
+	import CuPromoFloorTab from '@/pages/promo/components/cu-promo-floor-tab/cu-promo-floor-tab.uvue'
+	import CuPromoFollowSwipe from '@/pages/promo/components/cu-promo-follow-swipe/cu-promo-follow-swipe.uvue'
+	import CuPromoHall from '@/pages/promo/components/cu-promo-hall/cu-promo-hall.uvue'
+	import { hallDemo } from '@/pages/promo/examples/mock/hall.uts'
+	import { dirtyItemsEmpty, dirtyItemsMissing, dirtyItemsType, dirtyScalarEmpty } from '@/pages/promo/examples/dirty.uts'
+	import type { PromoActionPayload, PromoChangePayload, PromoClickPayload } from '@/pages/promo/types.uts'
+
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+
+	const KNOWN: string[] = [
+		'cu-promo-hall', 'cu-promo-floor-tab', 'cu-promo-anchor-nav', 'cu-promo-bottom-bar',
+		'cu-promo-arc-swiper', 'cu-promo-follow-swipe', 'cu-promo-capsule-words'
+	]
+
+	// ---- 页面数据（不新建 JSON） ----
+	const hallImage: string = 'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo'
+
+	const hallNoImage: UTSJSONObject[] = [{
+		id: 'h-n',
+		title: '无图会场',
+		subtitle: 'image 空串 + 商品无图无价',
+		image: '',
+		items: [{ id: 'g-n', image: '', name: '无图商品', price: 0 }]
+	}]
+
+	const capsuleExtra: string[] = ['限时秒杀', '满减专区', '新品首发', '品牌闪购', '会员专享', '以旧换新', '直播同款', '每日签到', '会场红包']
+
+	function buildCapsuleWords(): string[] {
+		const out: string[] = []
+		for (const h of hallDemo) {
+			const t = h.getString('title')
+			if (t != null && t != '') { out.push(t!) }
+		}
+		for (const w of capsuleExtra) { out.push(w) }
+		return out
+	}
+
+	const capsuleWords: string[] = buildCapsuleWords()
+	const capsuleEmpty: string[] = []
+	const capsuleDirtyEmpty: Array<any> = []
+	const capsuleDirtyMissing: Array<any> = [dirtyScalarEmpty]
+	const capsuleDirtyType: Array<any> = [123, true, {}]
+
+	const floorTabItems: UTSJSONObject[] = [
+		{ id: 'f-1', name: '推荐' },
+		{ id: 'f-2', name: '女装' },
+		{ id: 'f-3', name: '男装' },
+		{ id: 'f-4', name: '数码' },
+		{ id: 'f-5', name: '家电' },
+		{ id: 'f-6', name: '美食' },
+		{ id: 'f-7', name: '美妆' },
+		{ id: 'f-8', name: '更多' }
+	]
+	const floorTabEmpty: UTSJSONObject[] = []
+	const floorTabComplexItems: UTSJSONObject[] = [
+		{ id: 'f-c1', name: '推荐', desc: '大促精选' },
+		{ id: 'f-c2', name: '女装', desc: '满300减50' },
+		{ id: 'f-c3', name: '数码', desc: '12期免息' },
+		{ id: 'f-c4', name: '美妆', desc: '第2件半价' }
+	]
+
+	const anchorItems: UTSJSONObject[] = [
+		{ id: 'promo-venue-hall', name: '会场入口' },
+		{ id: 'promo-venue-capsule', name: '胶囊词' },
+		{ id: 'promo-venue-floor-tab', name: '楼层 Tab' },
+		{ id: 'promo-venue-arc', name: '异形轮播' },
+		{ id: 'promo-venue-follow', name: '跟随滚动' }
+	]
+	const anchorEmpty: UTSJSONObject[] = []
+
+	const bottomBarItems: UTSJSONObject[] = [
+		{ id: 'b-1', name: '首页' },
+		{ id: 'b-2', name: '会场' },
+		{ id: 'b-3', name: '购物车' },
+		{ id: 'b-4', name: '我的' }
+	]
+	const bottomBarEmpty: UTSJSONObject[] = []
+
+	const arcNoImage: UTSJSONObject[] = [{ id: 'a-n', image: '', name: '无图卡' }]
+
+	function followCardOf(h: UTSJSONObject): UTSJSONObject {
+		let price: number = 0
+		const rows = h.getArray('items')
+		if (rows != null && rows!.length > 0) {
+			const first: UTSJSONObject = rows![0] as UTSJSONObject
+			const p = first.getNumber('price')
+			if (p != null) { price = p! }
+		}
+		const id = h.getString('id')
+		const image = h.getString('image')
+		const title = h.getString('title')
+		const card: UTSJSONObject = {
+			id: id == null ? '' : id!,
+			image: image == null ? '' : image!,
+			name: title == null ? '' : title!,
+			price: price
+		}
+		return card
+	}
+
+	const followExtraCards: UTSJSONObject[] = [
+		{ id: 'fe-4', image: hallImage, name: '美食会场', price: 58 },
+		{ id: 'fe-5', image: hallImage, name: '美妆会场', price: 128 },
+		{ id: 'fe-6', image: hallImage, name: '母婴会场', price: 66 },
+		{ id: 'fe-7', image: hallImage, name: '运动户外', price: 199 },
+		{ id: 'fe-8', image: hallImage, name: '数码会场', price: 899 }
+	]
+
+	function buildFollowItems(): UTSJSONObject[] {
+		const out: UTSJSONObject[] = []
+		for (const h of hallDemo) { out.push(followCardOf(h)) }
+		for (const c of followExtraCards) { out.push(c) }
+		return out
+	}
+
+	function buildFollowTabs(): string[] {
+		const out: string[] = []
+		for (const it of buildFollowItems()) {
+			const n = it.getString('name')
+			out.push(n == null ? '' : n!)
+		}
+		return out
+	}
+
+	const followItems: UTSJSONObject[] = buildFollowItems()
+	const followTabs: string[] = buildFollowTabs()
+	const followEmpty: UTSJSONObject[] = []
+	const followTabsEmpty: string[] = []
+	const followDirtyTabsEmpty: string[] = []
+	const followDirtyTabsMissing: string[] = ['缺']
+	const followDirtyTabsType: string[] = ['脏']
+
+	// ---- mapping 数据：至少一件走嵌套点路径（Hall 的 ext.promoTitle） ----
+	const hallMappingItems: UTSJSONObject[] = [{
+		id: 'h-m',
+		image: hallImage,
+		ext: { promoTitle: '点路径会场', promoSub: 'title / subtitle 均走 ext.*' },
+		items: [{ id: 'g-m', image: hallImage, name: '嵌套商品', price: 66 }]
+	}]
+	const hallMapping: UTSJSONObject = { title: 'ext.promoTitle', subtitle: 'ext.promoSub' }
+
+	const floorMappingItems: UTSJSONObject[] = [{ id: 'f-m', label: '映射楼层', sub: 'label → name' }]
+	const floorMapping: UTSJSONObject = { name: 'label', desc: 'sub' }
+
+	const anchorMappingItems: UTSJSONObject[] = [{ id: 'promo-venue-hall', label: '映射锚点' }]
+	const anchorMapping: UTSJSONObject = { name: 'label' }
+
+	const bottomMappingItems: UTSJSONObject[] = [{ id: 'b-m', label: '映射入口' }]
+	const bottomMapping: UTSJSONObject = { name: 'label' }
+
+	const arcMappingItems: UTSJSONObject[] = [{ id: 'a-m', pictureUrl: hallImage, label: '映射轮播' }]
+	const arcMapping: UTSJSONObject = { name: 'label' }
+
+	const followMappingItems: UTSJSONObject[] = [{ id: 's-m', image: hallImage, label: '映射卡', pPrice: 88 }]
+	const followMappingTabs: string[] = ['映射卡']
+	const followMapping: UTSJSONObject = { name: 'label' }
+
+	// 不读 fieldMapping 的件（胶囊词）也传一份非空映射，证明开关不报错
+	const mappingDemo: UTSJSONObject = { name: 'ext.promoTitle' }
+
+	// position: static 只用于 slots / 边界同屏对照，不改组件源码
+	const staticPos: UTSJSONObject = { position: 'static' }
+
+	// ---- 页面状态 ----
+	const caseMode = ref('')
+	const visibleName = ref('')
+	const pageScrollTop = ref(0)
+	const jumpScrollTop = ref(0)
+	const intoView = ref('')
+	const anchorActive = ref(0)
+	const arcAngle = ref(0)
+
+	const anchorChangeCount = ref(0)
+	const hallClickCount = ref(0)
+	const floorClickCount = ref(0)
+	const floorChangeCount = ref(0)
+	const bottomClickCount = ref(0)
+	const backTopCount = ref(0)
+	const arcChangeCount = ref(0)
+	const arcClickCount = ref(0)
+	const followChangeCount = ref(0)
+	const followClickCount = ref(0)
+	const capsuleChangeCount = ref(0)
+	const capsuleActionCount = ref(0)
+	const lastLog = ref('—')
+
+	const isSlots = computed((): boolean => caseMode.value == 'slots')
+	const isDirtyEmpty = computed((): boolean => caseMode.value == 'dirty-empty')
+	const isDirtyMissing = computed((): boolean => caseMode.value == 'dirty-missing')
+	const isDirtyType = computed((): boolean => caseMode.value == 'dirty-type')
+	const isMapping = computed((): boolean => caseMode.value == 'mapping')
+
+	const unknownName = computed((): boolean => {
+		if (visibleName.value == '') { return false }
+		return KNOWN.indexOf(visibleName.value) < 0
+	})
+
+	function showOf(name: string): boolean {
+		if (unknownName.value) { return false }
+		return visibleName.value == '' || visibleName.value == name
+	}
+
+	const showAnchor = computed((): boolean => showOf('cu-promo-anchor-nav'))
+	const showHall = computed((): boolean => showOf('cu-promo-hall'))
+	const showCapsule = computed((): boolean => showOf('cu-promo-capsule-words'))
+	const showFloorTab = computed((): boolean => showOf('cu-promo-floor-tab'))
+	const showArc = computed((): boolean => showOf('cu-promo-arc-swiper'))
+	const showFollow = computed((): boolean => showOf('cu-promo-follow-swipe'))
+	const showBottom = computed((): boolean => showOf('cu-promo-bottom-bar'))
+
+	onLoad((q: UTSJSONObject): void => {
+		// mp-weixin 端 UTSJSONObject.getString 恒回 null（台账 226），统一走括号取值。
+		const c = q['case']
+		if (typeof c == 'string' && c != '') { caseMode.value = c as string }
+		const n = q['name']
+		if (typeof n == 'string' && n != '') { visibleName.value = n as string }
+	})
+
+	function onPageScroll(e: UniScrollEvent) {
+		pageScrollTop.value = e.detail.scrollTop
+	}
+
+	// scroll-top 是受控值：与上次下发值相同时不产生滚动指令 ⇒ 差 1px 制造变化量（同 pages/base/index.uvue）
+	function jumpToContentTop(top: number) {
+		let t: number = Math.round(top)
+		if (t < 0) { t = 0 }
+		if (Math.abs(t - jumpScrollTop.value) < 1) {
+			jumpScrollTop.value = t + 1
+			setTimeout(() => { jumpScrollTop.value = t }, 40)
+		} else {
+			jumpScrollTop.value = t
+		}
+	}
+
+	function jumpToAnchor(id: string) {
+		const origin = uni.getElementById('promo-venue-origin')
+		if (origin == null) { return }
+		const el = uni.getElementById(id)
+		if (el == null) { return }
+		const top: number = el.getBoundingClientRect().top - origin.getBoundingClientRect().top
+		jumpToContentTop(top)
+	}
+
+	function setArcAngle(n: number) {
+		arcAngle.value = n
+	}
+
+	function pushLog(name: string, payload: any): void {
+		lastLog.value = name + ' ' + JSON.stringify(payload)
+	}
+
+	// ---- 事件 ----
+	function onAnchorChange(payload: PromoChangePayload) {
+		anchorChangeCount.value = anchorChangeCount.value + 1
+		anchorActive.value = payload.index
+		pushLog('change', payload)
+		const idx: number = payload.index
+		if (idx < 0 || idx >= anchorItems.length) { return }
+		const idRaw = anchorItems[idx].getString('id')
+		if (idRaw == null || idRaw == '') { return }
+		const id: string = idRaw!
+		intoView.value = id
+		jumpToAnchor(id)
+	}
+
+	function onAnchorCaseChange(payload: PromoChangePayload) {
+		anchorChangeCount.value = anchorChangeCount.value + 1
+		pushLog('change', payload)
+	}
+
+	function onHallClick(payload: PromoClickPayload) {
+		hallClickCount.value = hallClickCount.value + 1
+		pushLog('click', payload)
+	}
+
+	function onHallCaseClick(payload: PromoClickPayload) {
+		hallClickCount.value = hallClickCount.value + 1
+		pushLog('click', payload)
+	}
+
+	function onFloorClick(payload: PromoClickPayload) {
+		floorClickCount.value = floorClickCount.value + 1
+		pushLog('click', payload)
+	}
+
+	function onFloorChange(payload: PromoChangePayload) {
+		floorChangeCount.value = floorChangeCount.value + 1
+		pushLog('change', payload)
+	}
+
+	function onFloorCaseClick(payload: PromoClickPayload) {
+		floorClickCount.value = floorClickCount.value + 1
+		pushLog('click', payload)
+	}
+
+	function onFloorCaseChange(payload: PromoChangePayload) {
+		floorChangeCount.value = floorChangeCount.value + 1
+		pushLog('change', payload)
+	}
+
+	function onArcChange(payload: PromoChangePayload) {
+		arcChangeCount.value = arcChangeCount.value + 1
+		pushLog('change', payload)
+	}
+
+	function onArcClick(payload: PromoClickPayload) {
+		arcClickCount.value = arcClickCount.value + 1
+		pushLog('click', payload)
+	}
+
+	function onArcCaseChange(payload: PromoChangePayload) {
+		arcChangeCount.value = arcChangeCount.value + 1
+		pushLog('change', payload)
+	}
+
+	function onArcCaseClick(payload: PromoClickPayload) {
+		arcClickCount.value = arcClickCount.value + 1
+		pushLog('click', payload)
+	}
+
+	function onFollowChange(payload: PromoChangePayload) {
+		followChangeCount.value = followChangeCount.value + 1
+		pushLog('change', payload)
+	}
+
+	function onFollowClick(payload: PromoClickPayload) {
+		followClickCount.value = followClickCount.value + 1
+		pushLog('click', payload)
+	}
+
+	function onFollowCaseChange(payload: PromoChangePayload) {
+		followChangeCount.value = followChangeCount.value + 1
+		pushLog('change', payload)
+	}
+
+	function onFollowCaseClick(payload: PromoClickPayload) {
+		followClickCount.value = followClickCount.value + 1
+		pushLog('click', payload)
+	}
+
+	function onCapsuleChange(payload: PromoChangePayload) {
+		capsuleChangeCount.value = capsuleChangeCount.value + 1
+		pushLog('change', payload)
+	}
+
+	function onCapsuleAction(payload: PromoActionPayload) {
+		capsuleActionCount.value = capsuleActionCount.value + 1
+		pushLog('action', payload)
+	}
+
+	function onBottomClick(payload: PromoClickPayload) {
+		bottomClickCount.value = bottomClickCount.value + 1
+		pushLog('click', payload)
+	}
+
+	function onBottomCaseClick(payload: PromoClickPayload) {
+		bottomClickCount.value = bottomClickCount.value + 1
+		pushLog('click', payload)
+	}
+
+	function onBackTop() {
+		backTopCount.value = backTopCount.value + 1
+		const empty: UTSJSONObject = {}
+		pushLog('backTop', empty)
+		intoView.value = ''
+		jumpToContentTop(0)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '@/pages/promo/theme/promo-token.scss';
+
+	.promo-venue-scroll {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.promo-venue {
+		flex-direction: column;
+		padding: 24rpx 30rpx 50rpx;
+	}
+
+	.promo-venue__origin {
+		width: 100%;
+		height: 0;
+	}
+
+	.promo-venue__mode {
+		padding: 12rpx 16rpx;
+		margin-bottom: 16rpx;
+		border-radius: 8rpx;
+		background-color: $promo-tag-light-bg;
+	}
+
+	.promo-venue__mode-t {
+		font-size: 24rpx;
+		color: $promo-price;
+	}
+
+	.promo-venue__head {
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.promo-venue__head-t {
+		flex: 1;
+		font-size: 36rpx;
+		font-weight: bold;
+		color: $promo-text-main;
+	}
+
+	.promo-venue__head-n {
+		font-size: 20rpx;
+		color: $cu-color-pink;
+		background-color: $cu-bg-pink-light;
+		padding: 4rpx 12rpx;
+		border-radius: 5000rpx;
+	}
+
+	.promo-venue__head-d {
+		margin-top: 8rpx;
+		font-size: 24rpx;
+		color: $promo-text-sub;
+	}
+
+	.promo-venue__log {
+		margin-top: 14rpx;
+		flex-direction: column;
+	}
+
+	.promo-venue__log-t {
+		font-size: 22rpx;
+		font-weight: bold;
+		color: $promo-text-main;
+	}
+
+	.promo-venue__log-l {
+		margin-top: 4rpx;
+		font-size: 20rpx;
+		color: $promo-text-sub;
+	}
+
+	.promo-venue__seg {
+		margin-top: 40rpx;
+		flex-direction: column;
+	}
+
+	.promo-venue__seg-h {
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.promo-venue__seg-ico {
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 52rpx;
+		height: 52rpx;
+		border-radius: 10rpx;
+		background-color: $cu-color-pink;
+	}
+
+	.promo-venue__seg-main {
+		flex: 1;
+		margin-left: 10rpx;
+		flex-direction: column;
+		align-items: flex-start;
+	}
+
+	.promo-venue__seg-cn {
+		font-size: 30rpx;
+		font-weight: bold;
+		color: $promo-text-main;
+	}
+
+	.promo-venue__seg-slug {
+		margin-top: 4rpx;
+		font-size: 20rpx;
+		color: $promo-text-sub;
+		background-color: $cu-bg-control;
+		padding: 2rpx 10rpx;
+		border-radius: 5000rpx;
+	}
+
+	.promo-venue__seg-n {
+		font-size: 20rpx;
+		color: $promo-text-sub;
+	}
+
+	.promo-venue__seg-card {
+		margin-top: 10rpx;
+		flex-direction: column;
+		border-radius: 20rpx;
+		background-color: $cu-bg-surface;
+		padding: 20rpx;
+	}
+
+	.promo-venue__seg-stage {
+		flex-direction: column;
+		border-radius: 10rpx;
+		background-color: $cu-bg-skeleton;
+		padding: 20rpx 20rpx 4rpx;
+	}
+
+	.promo-venue__seg-note {
+		margin-top: 14rpx;
+		font-size: 20rpx;
+		color: $promo-text-sub;
+		line-height: 1.5;
+	}
+
+	.promo-venue__sbody {
+		flex-direction: column;
+	}
+
+	.promo-venue__demo {
+		margin-bottom: 16rpx;
+	}
+
+	.promo-venue__sl {
+		margin-bottom: 8rpx;
+		font-size: 22rpx;
+		color: $promo-text-sub;
+	}
+
+	.promo-venue__note {
+		padding: 12rpx 16rpx;
+		margin-bottom: 8rpx;
+		font-size: 22rpx;
+		color: $promo-text-sub;
+		background-color: $promo-tag-light-bg;
+		border-radius: 8rpx;
+	}
+
+	.promo-venue__slot {
+		font-size: 24rpx;
+		color: $promo-price;
+	}
+
+	.promo-venue__btns {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-bottom: 16rpx;
+	}
+
+	.promo-venue__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: 16rpx;
+		padding: 10rpx 24rpx;
+		border-radius: 32rpx;
+		background-color: $promo-tag-light-bg;
+	}
+
+	.promo-venue__btn--hover {
+		opacity: 0.9;
+	}
+
+	.promo-venue__btn-t {
+		font-size: 24rpx;
+		color: $promo-price;
+	}
+
+	.promo-venue__bottomsafe {
+		width: 100%;
+		height: 120rpx;
+		flex-shrink: 0;
+	}
+
+	.promo-venue__safe {
+		width: 100%;
+		height: env(safe-area-inset-bottom);
+		flex-shrink: 0;
+	}
+</style>

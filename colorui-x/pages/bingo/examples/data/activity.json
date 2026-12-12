@@ -1,0 +1,100 @@
+{
+	"activity": {
+		"id": "act_001",
+		"title": "双十一幸运抽奖",
+		"type": "turntable",
+		"startAt": "2026-10-30T00:00:00+08:00",
+		"endAt": "2026-11-11T23:59:59+08:00",
+		"dailyLimit": 3,
+		"totalLimit": 10,
+		"prizes": [
+			{
+				"id": "p_cash_100",
+				"name": "现金红包 100 元",
+				"image": "",
+				"color": "#e54d42"
+			},
+			{
+				"id": "p_cash_50",
+				"name": "现金红包 50 元",
+				"image": "",
+				"color": "#f37b1d"
+			},
+			{
+				"id": "p_coupon",
+				"name": "满 200 减 50 券",
+				"image": "",
+				"color": "#fbbd08"
+			},
+			{
+				"id": "p_points_500",
+				"name": "积分 500",
+				"image": "",
+				"color": "#39b54a"
+			},
+			{
+				"id": "p_umbrella",
+				"name": "定制雨伞",
+				"image": "",
+				"color": "#1cbbb4"
+			},
+			{
+				"id": "p_mug",
+				"name": "品牌马克杯",
+				"image": "",
+				"color": "#0081ff"
+			},
+			{
+				"id": "p_notebook",
+				"name": "联名笔记本",
+				"image": "",
+				"color": "#6739b6"
+			},
+			{
+				"id": "p_canvas_bag",
+				"name": "帆布袋",
+				"image": "",
+				"color": "#9c26b0"
+			},
+			{
+				"id": "p_keychain",
+				"name": "金属钥匙扣",
+				"image": "",
+				"color": "#e03997"
+			},
+			{
+				"id": "p_free_shipping",
+				"name": "免邮券",
+				"image": "",
+				"color": "#a5673f"
+			},
+			{
+				"id": "p_thanks",
+				"name": "谢谢参与",
+				"image": "",
+				"color": "#8799a3"
+			},
+			{
+				"id": "p_mystery",
+				"name": "神秘礼包",
+				"image": "",
+				"color": "#cbb69d"
+			}
+		],
+		"rules": "每人每日 3 次、活动期间共 10 次；奖品以实际发放为准，积分 7 日内到账。"
+	},
+	"prizePool": [
+		{ "prizeId": "p_cash_100", "weight": 1, "stock": 5 },
+		{ "prizeId": "p_cash_50", "weight": 2, "stock": 20 },
+		{ "prizeId": "p_coupon", "weight": 4, "stock": 100 },
+		{ "prizeId": "p_points_500", "weight": 8, "stock": 500 },
+		{ "prizeId": "p_umbrella", "weight": 8, "stock": 80 },
+		{ "prizeId": "p_mug", "weight": 10, "stock": 60 },
+		{ "prizeId": "p_notebook", "weight": 10, "stock": 50 },
+		{ "prizeId": "p_canvas_bag", "weight": 10, "stock": 40 },
+		{ "prizeId": "p_keychain", "weight": 10, "stock": 30 },
+		{ "prizeId": "p_free_shipping", "weight": 12, "stock": 200 },
+		{ "prizeId": "p_thanks", "weight": 15, "stock": 999 },
+		{ "prizeId": "p_mystery", "weight": 10, "stock": 10 }
+	]
+}

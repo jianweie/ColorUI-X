@@ -1,0 +1,216 @@
+<template>
+	<scroll-view :class="'cu-code-demo ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">验证码倒计时</text>
+				<text class="demo__sub">获取验证码按钮加倒计时，点击后 N 秒不可点并显示剩余秒数</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-code</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-code-demo__row">
+						<cu-code :seconds="5" @change="onChange" @start="onStart" @end="onEnd"></cu-code>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">seconds 取 5 秒便于真机取证，默认倒计时形态。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">三态文案</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-code-demo__row">
+						<cu-code :seconds="8" startText="发送验证码" changeText="{s} 秒后重发" endText="重新发送"></cu-code>
+						<cu-code :seconds="8" startText="点击获取" changeText="还有X秒" endText="可以再点了"></cu-code>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="cu-code-demo__row">
+						<cu-code :seconds="8" changeText="剩余秒数 {s} 请等待"></cu-code>
+						<cu-code :seconds="8" changeText="倒计时中请稍候"></cu-code>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">startText、changeText、endText 三段文案的分界。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">重新发送</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-code-demo__row">
+						<cu-code :seconds="5" endText="重新发送" @change="onChange" @start="onStart" @end="onEnd"></cu-code>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">结束后再点一次即重新起表。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">后台续跑</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-code-demo__row">
+						<cu-code :seconds="40" :keepRunning="true" uniqueKey="demo-keep-on" startText="续跑档-点开始" @change="onKeepChange"></cu-code>
+						<cu-code :seconds="40" :keepRunning="false" uniqueKey="demo-keep-off" startText="不续跑档-点开始" @change="onKeepChange"></cu-code>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">keepRunning 控制卸载再挂载后是否接着跑。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">存储键</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-code-demo__row">
+						<cu-code :seconds="30" :keepRunning="true" uniqueKey="demo-u-a" startText="键A-点开始"></cu-code>
+						<cu-code :seconds="30" :keepRunning="true" uniqueKey="demo-u-b" startText="键B-点开始"></cu-code>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">uniqueKey 两档差异，验证同页多个倒计时的存储键隔离。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">零秒边界</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-code-demo__row">
+						<cu-code :seconds="0" startText="seconds=0 档"></cu-code>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">seconds 传 0 时的表现。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的验证码按钮：seconds 为数字、startText 与 changeText 与 endText 为字符串、keepRunning 与 uniqueKey 参与跨页续跑判定；change 在每次 tick 触发，finish 在归零时触发。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-code 演示页（波次 4 · T4-C）。路由登记与 pages/integrate/all.uvue 挂载由包收尾步做，本页只出样张。
+	// 版式照 pages/base/cu-tag.uvue：根 scroll-view + 绿底「演示效果」色带 + 组头色条（theme/demo-page.scss），类名一律本页前缀 cu-code-demo。
+	// 本页零 hex：底色/文字色全部取 $cu-* token；cu-code 本身没有色值 prop（参考实现 6 条契约里没有），故本页不需要传色。
+	// 布尔 prop 一律用绑定语法 + 声明名原样（:keepRunning="true"，编码基线 §3 第 4 条），customClass 不给样式（限制说明 第 25 条在 App 端读不到）。
+
+	const echo = ref('@change 未触发')
+	const keepEcho = ref('第 4 节：未操作')
+	const startCount = ref(0)
+	const endCount = ref(0)
+
+	// 组件 emit 的载荷类型按参考实现实现取字符串（u-code.vue:100 的 `$emit('change', text)`）；@start / @end 无载荷（:73、:86）⇒ 处理函数不带形参
+	function onChange(text: string) {
+		echo.value = '收到 @change，文案 = ' + text
+	}
+
+	function onStart() {
+		startCount.value = startCount.value + 1
+		echo.value = '收到 @start，倒计时开始（累计 ' + startCount.value.toString() + ' 次）'
+	}
+
+	function onEnd() {
+		endCount.value = endCount.value + 1
+		echo.value = '收到 @end，倒计时结束（累计 ' + endCount.value.toString() + ' 次）'
+	}
+
+	// 第 4 节两条件共用的回显位：挂载时各发一条 @change（未续跑 = startText，续跑 = 剩余秒数文案），
+	// 离开再重进后这条回显就是「有没有读回那条时间戳」的直接判据
+	function onKeepChange(text: string) {
+		keepEcho.value = '第 4 节最新 @change 文案 = ' + text
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-code-demo {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	/* 组件横排：App 端 flex 默认列向，必须显式 row（同 pages/base/cu-tag.uvue 的 .demo__row 口径） */
+	.cu-code-demo__row {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		flex-shrink: 0;
+		margin-top: $cu-space-xs;
+	}
+
+	.cu-code-demo__echo {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-main;
+		flex-shrink: 1;
+	}
+
+	.cu-code-demo__note {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+</style>

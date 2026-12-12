@@ -1,0 +1,216 @@
+<template>
+	<scroll-view class="shop-demo" direction="vertical">
+		<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">默认</text>
+			<view v-if="!dShow" class="shop-demo__btn" @tap="openD"><text class="shop-demo__btn-t">重新打开表单</text></view>
+			<view class="shop-demo__stage">
+				<cu-shop-review-form :show="dShow" :orderItem="dOrder" :score="dScore" :anonymous="dAnon"
+					@update:show="onDShow" @update:score="onDScore" @update:anonymous="onDAnon"
+					@submit="onSubmit" @upload="onUpload" @deleteImage="onDeleteImage" @change="onChange" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">空态（orderItem 为空对象）</text>
+			<view v-if="!eShow" class="shop-demo__btn" @tap="openE"><text class="shop-demo__btn-t">重新打开表单</text></view>
+			<view class="shop-demo__stage">
+				<cu-shop-review-form :show="eShow" :orderItem="eOrder" @update:show="onEShow"
+					@submit="onSubmit" @upload="onUpload" @deleteImage="onDeleteImage" @change="onChange" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">长文本（商品标题长文 + maxImages=2）</text>
+			<view v-if="!bShow" class="shop-demo__btn" @tap="openB"><text class="shop-demo__btn-t">重新打开表单</text></view>
+			<view class="shop-demo__stage">
+				<cu-shop-review-form :show="bShow" :orderItem="bOrder" :maxImages="2" :maxLength="200"
+					@update:show="onBShow" @submit="onSubmit" @upload="onUpload" @deleteImage="onDeleteImage"
+					@change="onChange" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">错误（score=0 / maxLength=8 / maxImages 可降到 0）</text>
+			<view class="shop-demo__row">
+				<view class="shop-demo__btn" @tap="setRScoreInvalid"><text class="shop-demo__btn-t">score=0（scoreInvalid）</text></view>
+				<view class="shop-demo__btn" @tap="setRLowScore"><text class="shop-demo__btn-t">score=1（低分必填）</text></view>
+			</view>
+			<view class="shop-demo__row">
+				<view class="shop-demo__btn" @tap="setRMaxImagesZero"><text class="shop-demo__btn-t">图片上限降为 0（imagesTooMany）</text></view>
+				<view class="shop-demo__btn" @tap="setRMaxImagesThree"><text class="shop-demo__btn-t">图片上限恢复 3</text></view>
+			</view>
+			<view v-if="!rShow" class="shop-demo__btn" @tap="openR"><text class="shop-demo__btn-t">重新打开表单</text></view>
+			<view class="shop-demo__stage">
+				<cu-shop-review-form :show="rShow" :orderItem="dOrder" :score="rScore" :maxLength="8"
+					:maxImages="rMaxImages" @update:show="onRShow" @update:score="onRScore"
+					@submit="onSubmit" @upload="onUpload" @deleteImage="onDeleteImage" @change="onChange" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">加载（submitting=true，提交禁用）</text>
+			<view v-if="!lShow" class="shop-demo__btn" @tap="openL"><text class="shop-demo__btn-t">重新打开表单</text></view>
+			<view class="shop-demo__stage">
+				<cu-shop-review-form :show="lShow" :orderItem="dOrder" :submitting="true"
+					@update:show="onLShow" @submit="onSubmit" @upload="onUpload" @deleteImage="onDeleteImage"
+					@change="onChange" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">暗黑</text>
+			<view class="cu-theme-dark">
+				<view v-if="!darkShow" class="shop-demo__btn" @tap="openDark"><text class="shop-demo__btn-t">重新打开表单</text></view>
+				<view class="shop-demo__stage">
+					<cu-shop-review-form :show="darkShow" :orderItem="dOrder" @update:show="onDarkShow"
+						@submit="onSubmit" @upload="onUpload" @deleteImage="onDeleteImage" @change="onChange" />
+				</view>
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">品牌色</text>
+			<view class="cu-brand-pink">
+				<view v-if="!brandShow" class="shop-demo__btn" @tap="openBrand"><text class="shop-demo__btn-t">重新打开表单</text></view>
+				<view class="shop-demo__stage">
+					<cu-shop-review-form :show="brandShow" :orderItem="dOrder" @update:show="onBrandShow"
+						@submit="onSubmit" @upload="onUpload" @deleteImage="onDeleteImage" @change="onChange" />
+				</view>
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// R3-2 演示页：review-form（默认 / 空态 / 长文本 / 错误 / 加载；错误档给出 5 个错误码的可达操作路径）。
+	// 数据只用 nested.uts 的 mockOrderItem()；长标题在页面内克隆后改写，不新增 mock 函数。
+	import CuShopReviewForm from '@/pages/shop/components/cu-shop-review-form/cu-shop-review-form.uvue'
+	import { mockOrderItem } from '@/common/shop/examples/mock/nested.uts'
+
+	function buildLongOrder(): UTSJSONObject {
+		const clone = JSON.parseObject(JSON.stringify(mockOrderItem()))!
+		clone.set('title', '有机山茶油 500ml 冷榨一级 家庭装 两瓶礼盒装 附赠分装瓶与量勺 2026 新榨')
+		clone.set('skuText', '墨绿礼盒 / 500ml × 2 / 赠分装瓶')
+		return clone
+	}
+
+	const dOrder = ref<UTSJSONObject>(mockOrderItem())
+	const eOrder = ref<UTSJSONObject>({})
+	const bOrder = ref<UTSJSONObject>(buildLongOrder())
+	const echoText = ref<string>('—')
+
+	const dShow = ref<boolean>(true)
+	const eShow = ref<boolean>(true)
+	const bShow = ref<boolean>(true)
+	const rShow = ref<boolean>(true)
+	const lShow = ref<boolean>(true)
+	const darkShow = ref<boolean>(true)
+	const brandShow = ref<boolean>(true)
+
+	const dScore = ref<number>(4)
+	const dAnon = ref<boolean>(false)
+	const rScore = ref<number>(0)
+	const rMaxImages = ref<number>(3)
+
+	function onSubmit(p: UTSJSONObject): void {
+		echoText.value = 'submit ' + JSON.stringify(p)
+	}
+
+	function onUpload(p: UTSJSONObject): void {
+		echoText.value = 'upload ' + JSON.stringify(p)
+	}
+
+	function onDeleteImage(p: UTSJSONObject): void {
+		echoText.value = 'deleteImage ' + JSON.stringify(p)
+	}
+
+	function onChange(p: UTSJSONObject): void {
+		echoText.value = 'change ' + JSON.stringify(p)
+	}
+
+	function onDShow(v: boolean): void { dShow.value = v; echoText.value = 'update:show ' + v.toString() }
+	function onEShow(v: boolean): void { eShow.value = v; echoText.value = 'update:show ' + v.toString() }
+	function onBShow(v: boolean): void { bShow.value = v; echoText.value = 'update:show ' + v.toString() }
+	function onRShow(v: boolean): void { rShow.value = v; echoText.value = 'update:show ' + v.toString() }
+	function onLShow(v: boolean): void { lShow.value = v; echoText.value = 'update:show ' + v.toString() }
+	function onDarkShow(v: boolean): void { darkShow.value = v; echoText.value = 'update:show ' + v.toString() }
+	function onBrandShow(v: boolean): void { brandShow.value = v; echoText.value = 'update:show ' + v.toString() }
+
+	function onDScore(v: number): void { dScore.value = v; echoText.value = 'update:score ' + v.toString() }
+	function onRScore(v: number): void { rScore.value = v; echoText.value = 'update:score ' + v.toString() }
+
+	function onDAnon(v: boolean): void { dAnon.value = v; echoText.value = 'update:anonymous ' + v.toString() }
+
+	function openD(): void { dShow.value = true }
+	function openE(): void { eShow.value = true }
+	function openB(): void { bShow.value = true }
+	function openR(): void { rShow.value = true }
+	function openL(): void { lShow.value = true }
+	function openDark(): void { darkShow.value = true }
+	function openBrand(): void { brandShow.value = true }
+
+	function setRScoreInvalid(): void { rScore.value = 0; echoText.value = '错误档 score=0' }
+	function setRLowScore(): void { rScore.value = 1; echoText.value = '错误档 score=1' }
+	function setRMaxImagesZero(): void { rMaxImages.value = 0; echoText.value = '错误档 maxImages=0（先上传图片再提交）' }
+	function setRMaxImagesThree(): void { rMaxImages.value = 3; echoText.value = '错误档 maxImages=3' }
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-demo {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__stage {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-xs;
+	}
+</style>

@@ -1,0 +1,335 @@
+<template>
+	<view class="cu-shop-invoice-title-list" :class="rootClass" :style="[customStyle]">
+		<view class="cu-shop-invoice-title-list__main" hover-class="cu-shop-invoice-title-list__main--hover"
+			@tap="onClick">
+			<view v-if="selectedEffective" class="cu-shop-invoice-title-list__check">
+				<text class="cu-shop-invoice-title-list__check-t">✓</text>
+			</view>
+			<view class="cu-shop-invoice-title-list__body">
+				<view class="cu-shop-invoice-title-list__head">
+					<view v-if="isDefaultEffective" class="cu-shop-invoice-title-list__default">
+						<text class="cu-shop-invoice-title-list__default-t">{{ defaultTag }}</text>
+					</view>
+					<text class="cu-shop-invoice-title-list__title">{{ titleText }}</text>
+					<view v-if="showStatus" class="cu-shop-invoice-title-list__status">
+						<text :class="statusClass">{{ statusText }}</text>
+					</view>
+				</view>
+				<view class="cu-shop-invoice-title-list__info">
+					<text class="cu-shop-invoice-title-list__info-label">{{ taxNoLabel }}</text>
+					<text class="cu-shop-invoice-title-list__info-value">{{ taxNoText }}</text>
+				</view>
+				<view class="cu-shop-invoice-title-list__info">
+					<text class="cu-shop-invoice-title-list__info-label">{{ addressLabel }}</text>
+					<text class="cu-shop-invoice-title-list__info-value">{{ addressText }}</text>
+				</view>
+				<view class="cu-shop-invoice-title-list__info">
+					<text class="cu-shop-invoice-title-list__info-label">{{ phoneLabel }}</text>
+					<text class="cu-shop-invoice-title-list__info-value">{{ phoneText }}</text>
+				</view>
+				<view class="cu-shop-invoice-title-list__info">
+					<text class="cu-shop-invoice-title-list__info-label">{{ bankNameLabel }}</text>
+					<text class="cu-shop-invoice-title-list__info-value">{{ bankNameText }}</text>
+				</view>
+				<view class="cu-shop-invoice-title-list__info">
+					<text class="cu-shop-invoice-title-list__info-label">{{ bankAccountLabel }}</text>
+					<text class="cu-shop-invoice-title-list__info-value">{{ bankAccountText }}</text>
+				</view>
+			</view>
+		</view>
+
+		<view v-if="hasOps" class="cu-shop-invoice-title-list__ops">
+			<view class="cu-shop-invoice-title-list__extra">
+				<slot name="extra"></slot>
+			</view>
+			<view v-if="isDeleteEffective" class="cu-shop-invoice-title-list__op">
+				<cu-button type="error" plain size="small" :text="deleteText" @click="onDeleteTap"></cu-button>
+			</view>
+			<view v-if="isEditEffective" class="cu-shop-invoice-title-list__op">
+				<cu-button type="primary" plain size="small" :text="editText" @click="onEditTap"></cu-button>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-invoice-title-list —— 发票抬头单条卡片（R10-1，参考 InvoiceTitleList）。
+	// 契约：7 条数据 props（data / type / status / selected / isDefault / isEdit / isDelete）+ 4 条 mixin；
+	//       事件 click{data} / delete{data} / edit{data}；插槽 extra。
+	// 换算：参考把 isSelected / type / status / isShowDefault / isEdit / isDelete 全塞在 data 里，本仓改为独立 prop
+	//       （实体 invoice-title 的 additionalProperties=false 装不下这些 UI 位），data 里同名字段仍作兜底；
+	//       扩展操作 ReactNode 改 extra 插槽；className / style 走 mixin；勾选用文字字符自绘，不引图标字体。
+	// 状态口径：实体枚举 pending / issued / rejected，对应审批中 / 已通过 / 已否决；仅专票显示状态标。
+	// 不请求接口、不持久化、不弹 toast。
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		data: { type: Object, default: (): UTSJSONObject => ({}) },
+		type: { type: String, default: '' },
+		status: { type: String, default: '' },
+		selected: { type: Boolean, default: false },
+		isDefault: { type: Boolean, default: false },
+		isEdit: { type: Boolean, default: true },
+		isDelete: { type: Boolean, default: true },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['click', 'delete', 'edit'])
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function fieldOf(key: string): string {
+		const raw = toObj(props.data).getString(key, '')
+		return raw != '' ? raw : '-'
+	}
+
+	const typeEffective = computed((): string => {
+		if (props.type != '') {
+			return props.type
+		}
+		return toObj(props.data).getString('type', 'normal')
+	})
+
+	const statusEffective = computed((): string => {
+		if (props.status != '') {
+			return props.status
+		}
+		return toObj(props.data).getString('status', 'issued')
+	})
+
+	const selectedEffective = computed((): boolean => props.selected || toObj(props.data).getBoolean('isSelected', false))
+
+	const isDefaultEffective = computed((): boolean => props.isDefault || toObj(props.data).getBoolean('isDefault', false))
+
+	const isEditEffective = computed((): boolean => props.isEdit && toObj(props.data).getBoolean('isEdit', true))
+
+	const isDeleteEffective = computed((): boolean => props.isDelete && toObj(props.data).getBoolean('isDelete', true))
+
+	const hasOps = computed((): boolean => isEditEffective.value || isDeleteEffective.value)
+
+	const showStatus = computed((): boolean => typeEffective.value == 'special')
+
+	const titleText = computed((): string => fieldOf('title'))
+
+	const taxNoText = computed((): string => fieldOf('taxNo'))
+
+	const addressText = computed((): string => fieldOf('companyAddress'))
+
+	const phoneText = computed((): string => fieldOf('companyPhone'))
+
+	const bankNameText = computed((): string => fieldOf('bankName'))
+
+	const bankAccountText = computed((): string => fieldOf('bankAccount'))
+
+	const defaultTag = computed((): string => cuShopT('shop.invoiceTitleList.defaultTag'))
+
+	const taxNoLabel = computed((): string => cuShopT('shop.invoiceTitleList.taxNoLabel'))
+
+	const addressLabel = computed((): string => cuShopT('shop.invoiceTitleList.addressLabel'))
+
+	const phoneLabel = computed((): string => cuShopT('shop.invoiceTitleList.phoneLabel'))
+
+	const bankNameLabel = computed((): string => cuShopT('shop.invoiceTitleList.bankNameLabel'))
+
+	const bankAccountLabel = computed((): string => cuShopT('shop.invoiceTitleList.bankAccountLabel'))
+
+	const deleteText = computed((): string => cuShopT('shop.invoiceTitleList.deleteText'))
+
+	const editText = computed((): string => cuShopT('shop.invoiceTitleList.editText'))
+
+	const statusText = computed((): string => {
+		if (statusEffective.value == 'pending') {
+			return cuShopT('shop.invoiceTitleList.statusPending')
+		}
+		if (statusEffective.value == 'rejected') {
+			return cuShopT('shop.invoiceTitleList.statusRejected')
+		}
+		return cuShopT('shop.invoiceTitleList.statusIssued')
+	})
+
+	const statusClass = computed((): string => {
+		let cls = 'cu-shop-invoice-title-list__status-t'
+		if (statusEffective.value == 'pending') {
+			cls += ' cu-shop-invoice-title-list__status-t--pending'
+		} else if (statusEffective.value == 'rejected') {
+			cls += ' cu-shop-invoice-title-list__status-t--rejected'
+		}
+		return cls
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-invoice-title-list'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function payloadOf(): UTSJSONObject {
+		const out: UTSJSONObject = { data: toObj(props.data) }
+		return out
+	}
+
+	function onClick(): void {
+		emit('click', payloadOf())
+	}
+
+	function onDeleteTap(): void {
+		emit('delete', payloadOf())
+	}
+
+	function onEditTap(): void {
+		emit('edit', payloadOf())
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-invoice-title-list {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-sm;
+		background-color: $shop-bg-surface;
+		border-radius: $shop-radius-md;
+	}
+
+	.cu-shop-invoice-title-list__main {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+	}
+
+	.cu-shop-invoice-title-list__main--hover {
+		opacity: 0.9;
+	}
+
+	.cu-shop-invoice-title-list__check {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 36rpx;
+		height: 36rpx;
+		margin-top: 6rpx;
+		margin-right: 14rpx;
+		border-radius: $shop-radius-circle;
+		background-color: $shop-color-primary;
+		flex-shrink: 0;
+	}
+
+	.cu-shop-invoice-title-list__check-t {
+		font-size: $shop-font-xs;
+		color: $shop-bg-surface;
+	}
+
+	.cu-shop-invoice-title-list__body {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+	}
+
+	.cu-shop-invoice-title-list__head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+	}
+
+	.cu-shop-invoice-title-list__default {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-right: $shop-space-xs;
+		padding: 2rpx 10rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-invoice-title-list__default-t {
+		font-size: $shop-font-xs;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-invoice-title-list__title {
+		font-size: $shop-font-md;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-invoice-title-list__status {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-left: $shop-space-xs;
+	}
+
+	.cu-shop-invoice-title-list__status-t {
+		font-size: $shop-font-sm;
+		color: $shop-color-success;
+	}
+
+	.cu-shop-invoice-title-list__status-t--pending {
+		color: $shop-color-warning;
+	}
+
+	.cu-shop-invoice-title-list__status-t--rejected {
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-invoice-title-list__info {
+		display: flex;
+		flex-direction: row;
+		margin-top: 8rpx;
+	}
+
+	.cu-shop-invoice-title-list__info-label {
+		width: 176rpx;
+		flex-shrink: 0;
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-invoice-title-list__info-value {
+		flex: 1;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+		line-height: $shop-line-base;
+	}
+
+	.cu-shop-invoice-title-list__ops {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: flex-end;
+		margin-top: $shop-space-sm;
+		padding-top: $shop-space-sm;
+		border-top-width: 1px;
+		border-top-style: solid;
+		border-top-color: $shop-border-light;
+	}
+
+	.cu-shop-invoice-title-list__extra {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex: 1;
+	}
+
+	.cu-shop-invoice-title-list__op {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-left: $shop-space-xs;
+	}
+</style>

@@ -1,0 +1,132 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass" direction="vertical" style="flex: 1">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 40 · C0 对照与 n+1 读数</text>
+				<cu-tag text="待补结论" type="warning" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：色块 slide 加页内读数</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：n+1 读数与分页同时可看</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/_shots/w2r/swiper-paging4.png · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<text class="probe__t">承 3 页：`&lt;view&gt;` 色块 slide 正常分页，`&lt;image&gt;` slide 四种宽度写法（绝对 rpx / 百分比宽 / 去 flex-shrink / 外套定高定宽 view）全部三张并排
+			⇒ 不是宽度写法的问题。本页把剩下两个变量各拆一刀：`mode` 取值（aspectFill 是 3 页里唯一没换过的）与「样式走 class 还是内联」。</text>
+
+		<text class="probe__h">C0 对照件：色块 slide（已知分页正常）</text>
+		<swiper class="probe__sw">
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<view class="probe__slide" :class="cls(n)"></view>
+			</swiper-item>
+		</swiper>
+
+		<text class="probe__h">X1 image 不写 mode（用组件默认值），class 给 700rpx × 160rpx</text>
+		<swiper class="probe__sw">
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<image class="probe__x1" :src="imgs[n]"></image>
+			</swiper-item>
+		</swiper>
+
+		<text class="probe__h">X2 image mode="scaleToFill"，其余同 X1</text>
+		<swiper class="probe__sw">
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<image class="probe__x1" :src="imgs[n]" mode="scaleToFill"></image>
+			</swiper-item>
+		</swiper>
+
+		<text class="probe__h">X3 image mode="widthFix"，class 只给 width 700rpx（不给高，让图片自定高）</text>
+		<swiper class="probe__sw">
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<image class="probe__x3" :src="imgs[n]" mode="widthFix"></image>
+			</swiper-item>
+		</swiper>
+
+		<text class="probe__h">X4 image 尺寸走内联 style（绕开 class 是否被应用这个疑问），mode="aspectFill"</text>
+		<swiper class="probe__sw">
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<image :src="imgs[n]" mode="aspectFill" style="width: 700rpx; height: 160rpx"></image>
+			</swiper-item>
+		</swiper>
+
+		<text class="probe__h">X5 slide 用 `&lt;text&gt;` 而不是 image/view（验证「是不是只有图片会坏」）</text>
+		<swiper class="probe__sw">
+			<swiper-item v-for="(i, n) in idxs" :key="n">
+				<text class="probe__slide" :class="cls(n)">第 {{ n + 1 }} 张</text>
+			</swiper-item>
+		</swiper>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// swiper 分页语义探针第四页：拆 mode 取值与样式载体两个变量
+	const idxs: number[] = [0, 1, 2]
+	const imgs: string[] = ['/static/logo.png', '/static/logo.png', '/static/logo.png']
+
+	function cls(n: number): string {
+		if (n == 0) { return ' probe__slide--a' }
+		if (n == 1) { return ' probe__slide--b' }
+		return ' probe__slide--c'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.probe__t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.probe__h {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-main;
+	}
+
+	.probe__sw {
+		height: 160rpx;
+	}
+
+	.probe__slide {
+		width: 100%;
+		height: 160rpx;
+	}
+
+	.probe__slide--a {
+		background-color: red;
+	}
+
+	.probe__slide--b {
+		background-color: green;
+	}
+
+	.probe__slide--c {
+		background-color: blue;
+	}
+
+	.probe__x1 {
+		width: 700rpx;
+		height: 160rpx;
+	}
+
+	.probe__x3 {
+		width: 700rpx;
+	}
+</style>

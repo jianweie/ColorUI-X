@@ -1,0 +1,304 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" scroll-y="true">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">空缺页</text>
+				<text class="demo__sub">图标加文案的空状态占位</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-empty</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-empty></cu-empty>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">mode=data，text 为空时取内置文案「数据为空」。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">模式</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="em-demo__modes">
+						<cu-empty mode="car"></cu-empty>
+						<cu-empty mode="page"></cu-empty>
+						<cu-empty mode="search"></cu-empty>
+						<cu-empty mode="address"></cu-empty>
+						<cu-empty mode="wifi"></cu-empty>
+						<cu-empty mode="order"></cu-empty>
+						<cu-empty mode="coupon"></cu-empty>
+						<cu-empty mode="favor"></cu-empty>
+						<cu-empty mode="permission"></cu-empty>
+						<cu-empty mode="history"></cu-empty>
+						<cu-empty mode="news"></cu-empty>
+						<cu-empty mode="message"></cu-empty>
+						<cu-empty mode="list"></cu-empty>
+						<cu-empty mode="data"></cu-empty>
+						<cu-empty mode="comment"></cu-empty>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">mode 全枚举，每一档自带对应文案。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">文案</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-empty mode="list" text="这里是一句长得需要换行的缺省提示文案，用于验证多行排版与宽度收束行为是否正常"></cu-empty>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">自定义文案与超长文本的折行。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">空值边界</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-empty mode="not-a-mode" text=""></cu-empty>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">text 传空串加未知 mode，应只剩图标、没有文案。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">图标</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-empty icon="cuIcon-album" text="用 icon 指定的图标名"></cu-empty>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">传白名单图标名，覆盖 mode 的默认映射。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">图片图标</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-empty icon="/static/logo.png" :width="120" :height="120" text="icon 走 image 分支"></cu-empty>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">含斜杠时走 image 分支，宽高生效。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">文字样式</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-empty mode="search" text="红字 40rpx" textColor="#e54d42" :textSize="20"></cu-empty>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">textColor 与 textSize 内联覆盖基线档。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">图标样式</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-empty mode="favor" text="图标尺寸 40" iconColor="#c0c4cc" :iconSize="40"></cu-empty>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">iconColor 声明未消费；iconSize 取 40。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">外边距</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-empty mode="coupon" text="带 marginTop" :marginTop="30"></cu-empty>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">marginTop 取 30，与上一块拉开距离。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+					<text class="demo__section__title cux-sec__t">隐藏</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-empty :show="false" mode="wifi" text="这条不应该出现"></cu-empty>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">show 为假时整块不渲染。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">11</text></view>
+					<text class="demo__section__title cux-sec__t">插槽</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-empty mode="message" text="消息列表为空">
+						<text class="em-demo__slot">插槽内的补充说明文字</text>
+						<view class="em-demo__btn"><text class="em-demo__btn-text">去发布</text></view>
+					</cu-empty>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">常挂容器；参考实现靠插槽判空，本仓禁用该写法。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">12</text></view>
+					<text class="demo__section__title cux-sec__t">自定义样式</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-empty mode="history" text="自定义类与样式" customClass="em-demo__custom" :customStyle="rootStyleDemo"></cu-empty>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customClass 与 customStyle 叠加生效。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">13</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的空状态：mode 为枚举、text 与 icon 为字符串、textColor 与 textSize 与 iconSize 为样式值、show 为布尔；无事件。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-empty demo 页（波次 2 · E3）：easycom autoscan 直接挂标签，不 import（派工简报 §3）
+	// 对象型 props 一律在脚本里定型成 UTSJSONObject，不在模板写内联字面量（先例 pages/debug/cell.uvue:148-149）
+	const rootStyleDemo: UTSJSONObject = { 'background-color': 'transparent' }
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.em-demo__note {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	/* 15 档 mode 排成可换行的行网格：本仓 flex-wrap 语法层可用（渲染未核实，同 cu-album 的口径） */
+	.em-demo__modes {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: flex-start;
+	}
+
+	.em-demo__slot {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+		flex-shrink: 1;
+	}
+
+	.em-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-xs $cu-space-base;
+		background-color: $cu-color-blue;
+		border-radius: $cu-radius-round;
+		flex-shrink: 0;
+	}
+
+	.em-demo__btn-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-color-white;
+		flex-shrink: 1;
+	}
+
+	.em-demo__custom {
+		background-color: $cu-bg-grey-light;
+	}
+</style>

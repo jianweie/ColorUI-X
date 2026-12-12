@@ -1,0 +1,133 @@
+<template>
+	<scroll-view class="shop-demo" direction="vertical">
+		<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">默认（2 图 + 1 视频，自动轮播）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-goods-gallery :media="dMedia" :current="dCurrent" @update:current="onCurrent"
+					@click="onClick" @preview="onPreview" @play="onPlay" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">空态</text>
+			<view class="shop-demo__stage">
+				<cu-shop-goods-gallery :media="eMedia" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">长文本（9 项媒体边界）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-goods-gallery :media="bMedia" :current="bCurrent" @update:current="onBCurrent"
+					@click="onClick" @preview="onPreview" @play="onPlay" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">错误（本件无 error prop，以空地址项代替）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-goods-gallery :media="rMedia" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">加载（本件无 loading prop，跳过）</text>
+			<text class="shop-demo__skip">本件无 loading prop，跳过加载档</text>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">暗黑</text>
+			<view class="cu-theme-dark shop-demo__stage">
+				<cu-shop-goods-gallery :media="dMedia" :current="dCurrent" @update:current="onCurrent"
+					@click="onClick" @preview="onPreview" @play="onPlay" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">品牌色</text>
+			<view class="cu-brand-pink shop-demo__stage">
+				<cu-shop-goods-gallery :media="dMedia" :current="dCurrent" @update:current="onCurrent"
+					@click="onClick" @preview="onPreview" @play="onPlay" />
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// R2-2 演示页：goods-gallery（主数据 mockGoodsMedia()；error 档无对应 mock，用空 url 的图片项代替）。
+	import CuShopGoodsGallery from '@/pages/shop/components/cu-shop-goods-gallery/cu-shop-goods-gallery.uvue'
+	import { mockGoodsMedia, mockGoodsMediaEmpty, mockGoodsMediaBoundary } from '@/common/shop/examples/mock/nested.uts'
+
+	const dMedia = ref(mockGoodsMedia())
+	const eMedia = ref(mockGoodsMediaEmpty())
+	const bMedia = ref(mockGoodsMediaBoundary())
+	const badItem: UTSJSONObject = { type: 'image', url: '', coverUrl: '', duration: 0 }
+	const rMedia = ref<Array<any>>([badItem])
+	const dCurrent = ref<number>(0)
+	const bCurrent = ref<number>(0)
+	const echoText = ref<string>('—')
+
+	function onCurrent(v: number): void {
+		dCurrent.value = v
+		echoText.value = 'update:current ' + v.toString()
+	}
+
+	function onBCurrent(v: number): void {
+		bCurrent.value = v
+		echoText.value = 'update:current ' + v.toString()
+	}
+
+	function onClick(p: UTSJSONObject): void {
+		echoText.value = 'click ' + JSON.stringify(p)
+	}
+
+	function onPreview(p: UTSJSONObject): void {
+		echoText.value = 'preview ' + JSON.stringify(p)
+	}
+
+	function onPlay(p: UTSJSONObject): void {
+		echoText.value = 'play ' + JSON.stringify(p)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-demo {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__skip {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__stage {
+		display: flex;
+		flex-direction: column;
+		height: 480px;
+	}
+</style>

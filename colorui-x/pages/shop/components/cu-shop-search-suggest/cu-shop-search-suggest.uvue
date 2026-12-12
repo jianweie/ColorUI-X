@@ -1,0 +1,452 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<view class="cu-shop-search-suggest__bar">
+			<view class="cu-shop-search-suggest__input-box">
+				<text class="cu-shop-search-suggest__search-glyph">⌕</text>
+				<input class="cu-shop-search-suggest__input" v-model="innerKeyword" type="text"
+					:placeholder="placeholderText" placeholder-class="cu-shop-search-suggest__input--placeholder"
+					confirm-type="search" @confirm="onConfirmKeyword" />
+				<view v-if="innerKeyword != ''" class="cu-shop-search-suggest__clear" @tap.stop="onClearInput">
+					<text class="cu-shop-search-suggest__clear-glyph">✕</text>
+				</view>
+			</view>
+			<view class="cu-shop-search-suggest__cancel" @tap="onCancel">
+				<text class="cu-shop-search-suggest__cancel-t">{{ cancelText }}</text>
+			</view>
+		</view>
+
+		<view class="cu-shop-search-suggest__body">
+			<view v-if="loading" class="cu-shop-search-suggest__state">
+				<text class="cu-shop-search-suggest__state-t">{{ loadingText }}</text>
+			</view>
+			<view v-else-if="hasKeyword" class="cu-shop-search-suggest__rows">
+				<view v-for="(item, index) in suggestItems" :key="index" class="cu-shop-search-suggest__row"
+					@tap="onSelectItem(item)">
+					<view class="cu-shop-search-suggest__row-main">
+						<text class="cu-shop-search-suggest__row-t">{{ preOf(itemText(item), itemHighlight(item)) }}</text>
+						<text v-if="hitOf(itemText(item), itemHighlight(item)) != ''"
+							class="cu-shop-search-suggest__row-t cu-shop-search-suggest__row-t--hit">{{ hitOf(itemText(item), itemHighlight(item)) }}</text>
+						<text class="cu-shop-search-suggest__row-t">{{ postOf(itemText(item), itemHighlight(item)) }}</text>
+					</view>
+				</view>
+				<view class="cu-shop-search-suggest__row cu-shop-search-suggest__row--search" @tap="onConfirmKeyword">
+					<view class="cu-shop-search-suggest__row-main">
+						<text class="cu-shop-search-suggest__row-t cu-shop-search-suggest__row-t--search">{{ searchForText }}</text>
+					</view>
+				</view>
+			</view>
+			<view v-else class="cu-shop-search-suggest__groups">
+				<view v-if="historyVisible" class="cu-shop-search-suggest__group">
+					<view class="cu-shop-search-suggest__group-head">
+						<text class="cu-shop-search-suggest__group-title">{{ historyTitleText }}</text>
+						<view class="cu-shop-search-suggest__group-clear" @tap.stop="onClearHistory">
+							<text class="cu-shop-search-suggest__group-clear-t">{{ clearHistoryText }}</text>
+						</view>
+					</view>
+					<view class="cu-shop-search-suggest__chips">
+						<view v-for="(item, index) in historyItems" :key="index" class="cu-shop-search-suggest__chip"
+							@tap="onSelectItem(item)">
+							<text class="cu-shop-search-suggest__chip-t">{{ itemText(item) }}</text>
+						</view>
+					</view>
+				</view>
+				<view v-if="hotVisible" class="cu-shop-search-suggest__group">
+					<view class="cu-shop-search-suggest__group-head">
+						<text class="cu-shop-search-suggest__group-title">{{ hotTitleText }}</text>
+					</view>
+					<view class="cu-shop-search-suggest__chips">
+						<view v-for="(item, index) in hotItems" :key="index" class="cu-shop-search-suggest__chip"
+							@tap="onSelectItem(item)">
+							<text class="cu-shop-search-suggest__chip-t">{{ itemText(item) }}</text>
+						</view>
+					</view>
+				</view>
+				<view v-if="showEmpty" class="cu-shop-search-suggest__state">
+					<slot name="empty">
+						<text class="cu-shop-search-suggest__state-t">{{ emptyText }}</text>
+					</slot>
+				</view>
+			</view>
+		</view>
+
+		<view class="cu-shop-search-suggest__footer">
+			<slot name="footer"></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-search-suggest —— 搜索联想（R2-2，自研，方案 §6.2）。
+	// 契约：6 props + 4 条 mixin；事件 update:keyword / select / clearHistory / cancel；插槽 empty / footer。
+	// 规则：输入为空显示历史 + 热搜，有输入只显示联想；高亮用「前段 / 命中段 / 后段」三段 <text>；
+	// 无联想时固定显示「搜索 “{keyword}”」行；防抖与请求由宿主负责，本件不请求、不持久化、不弹 toast。
+	// 数据形状取 types.uts 的 ShopSearchSuggestItem（id / text / type / highlight），type 取 history / hot / suggest。
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		keyword: { type: String, default: '' },
+		suggests: { type: Array, default: (): Array<any> => [] },
+		showHistory: { type: Boolean, default: true },
+		showHot: { type: Boolean, default: true },
+		maxHistory: { type: Number, default: 10 },
+		loading: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['update:keyword', 'select', 'clearHistory', 'cancel'])
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function itemText(value: any | null): string {
+		return toObj(value).getString('text', '')
+	}
+
+	function itemType(value: any | null): string {
+		return toObj(value).getString('type', '')
+	}
+
+	function itemHighlight(value: any | null): string {
+		return toObj(value).getString('highlight', '')
+	}
+
+	function hitIndex(text: string, highlight: string): number {
+		if (highlight == '') {
+			return -1
+		}
+		return text.indexOf(highlight)
+	}
+
+	function preOf(text: string, highlight: string): string {
+		const idx = hitIndex(text, highlight)
+		if (idx < 0) {
+			return text
+		}
+		return text.substring(0, idx)
+	}
+
+	function hitOf(text: string, highlight: string): string {
+		const idx = hitIndex(text, highlight)
+		if (idx < 0) {
+			return ''
+		}
+		return highlight
+	}
+
+	function postOf(text: string, highlight: string): string {
+		const idx = hitIndex(text, highlight)
+		if (idx < 0) {
+			return ''
+		}
+		return text.substring(idx + highlight.length)
+	}
+
+	// 同 cu-search:121-133 的值等门：外部值下行、内部值上行互不回抛。
+	const innerKeyword = ref(props.keyword)
+
+	watch((): string => props.keyword, (n: string) => {
+		if (n != innerKeyword.value) {
+			innerKeyword.value = n
+		}
+	})
+
+	watch((): string => innerKeyword.value, (n: string) => {
+		if (n == props.keyword) {
+			return
+		}
+		emit('update:keyword', n)
+	})
+
+	const hasKeyword = computed((): boolean => innerKeyword.value != '')
+
+	function collectByType(wanted: string, limit: number): Array<any> {
+		const out: Array<any> = []
+		for (let i = 0; i < props.suggests.length; i++) {
+			if (limit > 0 && out.length >= limit) {
+				break
+			}
+			const item = props.suggests[i]
+			// props.suggests 是 type: Array ⇒ 元素为 Any?；push 形参要非空，先收窄
+			if (item != null && itemType(item) == wanted) {
+				out.push(item)
+			}
+		}
+		return out
+	}
+
+	const suggestItems = computed((): Array<any> => collectByType('suggest', 0))
+	const historyItems = computed((): Array<any> => collectByType('history', props.maxHistory))
+	const hotItems = computed((): Array<any> => collectByType('hot', 0))
+	const historyVisible = computed((): boolean => props.showHistory && historyItems.value.length > 0)
+	const hotVisible = computed((): boolean => props.showHot && hotItems.value.length > 0)
+	const showEmpty = computed((): boolean => {
+		if (props.loading) {
+			return false
+		}
+		if (hasKeyword.value) {
+			return false
+		}
+		return !historyVisible.value && !hotVisible.value
+	})
+
+	const placeholderText = computed((): string => cuShopT('shop.searchSuggest.placeholder'))
+	const cancelText = computed((): string => cuShopT('shop.searchSuggest.cancel'))
+	const historyTitleText = computed((): string => cuShopT('shop.searchSuggest.historyTitle'))
+	const hotTitleText = computed((): string => cuShopT('shop.searchSuggest.hotTitle'))
+	const clearHistoryText = computed((): string => cuShopT('shop.searchSuggest.clearHistory'))
+	const loadingText = computed((): string => cuShopT('shop.searchSuggest.loading'))
+	const emptyText = computed((): string => cuShopT('shop.common.empty'))
+	const searchForText = computed((): string => cuShopTf('shop.searchSuggest.searchFor', 'n', innerKeyword.value))
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-search-suggest'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function onSelectItem(item: any | null): void {
+		const payload: UTSJSONObject = { keyword: itemText(item), type: itemType(item) }
+		emit('select', payload)
+	}
+
+	function onConfirmKeyword(): void {
+		if (innerKeyword.value == '') {
+			return
+		}
+		const payload: UTSJSONObject = { keyword: innerKeyword.value, type: 'suggest' }
+		emit('select', payload)
+	}
+
+	function onClearInput(): void {
+		innerKeyword.value = ''
+	}
+
+	function onClearHistory(): void {
+		emit('clearHistory')
+	}
+
+	function onCancel(): void {
+		emit('cancel')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-search-suggest {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-search-suggest__bar {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: $shop-space-sm;
+	}
+
+	.cu-shop-search-suggest__input-box {
+		display: flex;
+		flex-direction: row;
+		flex: 1;
+		align-items: center;
+		height: 68rpx;
+		padding-left: $shop-space-sm;
+		padding-right: $shop-space-sm;
+		background-color: $shop-bg-muted;
+		border-radius: $shop-radius-round;
+	}
+
+	.cu-shop-search-suggest__search-glyph {
+		margin-right: $shop-space-xs;
+		font-size: $shop-font-base;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-search-suggest__input {
+		flex: 1;
+		height: 68rpx;
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-search-suggest__input--placeholder {
+		font-size: $shop-font-base;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-search-suggest__clear {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 32rpx;
+		height: 32rpx;
+		border-radius: $shop-radius-circle;
+		background-color: $shop-text-placeholder;
+	}
+
+	.cu-shop-search-suggest__clear-glyph {
+		font-size: $shop-font-xs;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-search-suggest__cancel {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-left: $shop-space-sm;
+	}
+
+	.cu-shop-search-suggest__cancel-t {
+		font-size: $shop-font-base;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-search-suggest__body {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
+
+	.cu-shop-search-suggest__rows {
+		display: flex;
+		flex-direction: column;
+		padding-left: $shop-space-sm;
+		padding-right: $shop-space-sm;
+	}
+
+	.cu-shop-search-suggest__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+		border-bottom-width: 1px;
+		border-bottom-style: solid;
+		border-bottom-color: $shop-border-light;
+	}
+
+	.cu-shop-search-suggest__row--search {
+		border-bottom-width: 0;
+	}
+
+	.cu-shop-search-suggest__row-main {
+		display: flex;
+		flex-direction: row;
+		flex: 1;
+		align-items: center;
+		overflow: hidden;
+	}
+
+	.cu-shop-search-suggest__row-t {
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.cu-shop-search-suggest__row-t--hit {
+		font-weight: $shop-font-weight-bold;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-search-suggest__row-t--search {
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-search-suggest__groups {
+		display: flex;
+		flex-direction: column;
+		padding-left: $shop-space-sm;
+		padding-right: $shop-space-sm;
+	}
+
+	.cu-shop-search-suggest__group {
+		display: flex;
+		flex-direction: column;
+		padding-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-search-suggest__group-head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-search-suggest__group-title {
+		font-size: $shop-font-sm;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-search-suggest__group-clear-t {
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-search-suggest__chips {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+	}
+
+	.cu-shop-search-suggest__chip {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-right: $shop-space-xs;
+		margin-bottom: $shop-space-xs;
+		padding-left: $shop-space-sm;
+		padding-right: $shop-space-sm;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+		background-color: $shop-bg-muted;
+		border-radius: $shop-radius-round;
+	}
+
+	.cu-shop-search-suggest__chip-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.cu-shop-search-suggest__state {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-xl;
+		padding-bottom: $shop-space-xl;
+	}
+
+	.cu-shop-search-suggest__state-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-search-suggest__footer {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
+</style>

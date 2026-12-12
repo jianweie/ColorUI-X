@@ -1,0 +1,163 @@
+/* 档1 分组卡共享样式（12 个 bingo 详情页单一真源）。
+   来源：docs/04-测试与验收/效果图/2026-11-07-bingo大转盘详情页收纳三档/mock.html 的 .card/.grp/.rowline/.chips/.seg。
+   使用前页面须先 @import token.scss（本文件消费 $cu-* 变量）。 */
+
+/* 页底：浅色灰、深色随 --cu-bg-page；浅色下挂载类不铺底（theme.css 亮色不声明），
+   不铺则原生 page 露白、无描边的日志卡会融进白底。
+   padding-bottom 给备注卡兜出页底留白：App 端 scroll-view 末个子元素的 margin-bottom
+   不计入滚动高度（实测卡底贴屏底），留白只能挂容器盒模型上。 */
+.detail-bg {
+	background-color: var(--cu-bg-page, #f1f1f1);
+	padding-bottom: 40rpx;
+}
+
+.card {
+	margin: 20rpx 24rpx 0 24rpx;
+	padding: 24rpx;
+	display: flex;
+	flex-direction: column;
+	background-color: var(--cu-bingo-card, #ffffff);
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--cu-bingo-line, #dddddd);
+	border-radius: 28rpx;
+}
+
+.grp {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	margin-bottom: 16rpx;
+}
+
+.grp__dot {
+	width: 28rpx;
+	height: 28rpx;
+	border-radius: 8rpx;
+	background-color: var(--cu-bingo-accent, #e54d42);
+	margin-right: 14rpx;
+}
+
+.grp__t {
+	flex: 1;
+	font-size: 28rpx;
+	font-weight: bold;
+	color: $cu-text-main;
+}
+
+.grp__n {
+	font-size: 22rpx;
+	color: $cu-text-placeholder;
+}
+
+.btnrow {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+}
+
+.btnrow__main {
+	flex: 1;
+	margin-right: 16rpx;
+}
+
+/* 三按钮行里后两个按钮之间的间隔（App 端无 gap） */
+.btnrow__gap {
+	width: 16rpx;
+}
+
+.lbl {
+	margin: 16rpx 0 8rpx 0;
+	font-size: 22rpx;
+	color: $cu-text-placeholder;
+}
+
+/* App 端无 gap，换行间距靠逐项 margin */
+.chips {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+}
+
+.chips__i {
+	margin-right: 12rpx;
+	margin-bottom: 12rpx;
+	padding: 10rpx 20rpx;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	background-color: $cu-bg-control;
+	border-radius: 16rpx;
+}
+
+.chips__i--on {
+	background-color: var(--cu-bingo-accent, #e54d42);
+}
+
+.chips__i--hover {
+	opacity: 0.8;
+}
+
+.chips__t {
+	font-size: 20rpx;
+	color: $cu-text-placeholder;
+}
+
+.chips__t--on {
+	color: #ffffff;
+}
+
+.rowline {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	margin-top: 16rpx;
+}
+
+.rowline__lbl {
+	width: 128rpx;
+	flex-shrink: 0;
+	font-size: 22rpx;
+	color: $cu-text-placeholder;
+}
+
+.seg {
+	display: flex;
+	flex-direction: row;
+	background-color: $cu-bg-control;
+	border-radius: 16rpx;
+	overflow: hidden;
+}
+
+.seg--fill {
+	flex: 1;
+}
+
+.seg__i {
+	flex: 1;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	justify-content: center;
+	padding-top: 14rpx;
+	padding-bottom: 14rpx;
+	border-radius: 16rpx;
+}
+
+.seg__i--on {
+	background-color: var(--cu-bingo-accent, #e54d42);
+}
+
+.seg__i--hover {
+	opacity: 0.8;
+}
+
+.seg__t {
+	font-size: 20rpx;
+	color: $cu-text-placeholder;
+}
+
+.seg__t--on {
+	color: #ffffff;
+}

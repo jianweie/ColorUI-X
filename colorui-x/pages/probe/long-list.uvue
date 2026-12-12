@@ -1,0 +1,128 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 19 · 长列表与 scrolltolower</text>
+				<cu-tag text="已取证" type="success" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：1000 行滚动与触底计数</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：触底计数递增、滚动不卡死</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/T4-P0.md · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<text class="probe__title">探针④ 长列表：1000 行 scroll-view 的滚动流畅度与 @scrolltolower 可靠性</text>
+
+		<text class="probe__read">scrolltolower 触发次数 = {{ lowerCount }}</text>
+		<text class="probe__read">已渲染行数 = {{ renderedCount }}</text>
+
+		<scroll-view class="probe__inner" direction="vertical" @scrolltolower="onLower">
+			<text v-for="(item, i) in lines" :key="i" class="probe__row">{{ item }}</text>
+		</scroll-view>
+
+		<text class="probe__note">判据：在外层这一块里快速滚到底、全程无肉眼可辨卡顿，且「scrolltolower 触发次数」停在 1（不是 0，也不是 2 以上）⇒ 判「支持」；次数为 0 ⇒ 事件不回调；次数 ≥ 2 ⇒ 触发不可靠。后两种都会让 cu-calendar 的多月连续滚动改分页、cu-cascader 的多级列表改逐层压栈。滚到底时末行文案应为「第 1000 行（末）」、首行为「第 1 行（首）」，两行都在帧里出现即证真滚到底、真渲满 1000 行。</text>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// T4-P0 探针④（波次 4 可行性探针包）：1000 行 scroll-view 的滚动流畅度与 @scrolltolower 可靠性
+	// 真源：`docs/02-方案与决策/PRD-ColorUI-X-v1.1-表单进阶包F9.md` §3.1 表第 ④ 行；`docs/03-规则与台账/开发推进表-ColorUI-X-v1.0.md` §12.4 探针④ 行
+	// 本仓现状：`@scrolltolower` 在组件层有先例（uni_modules/colorui-x/components/cu-list/cu-list.uvue:2、cu-scroll-list.uvue:3），但那是组件转发 emits；本探针验的是原生 scroll-view 上该事件在 1000 行量级下回调几次
+	// 内层滚动方向只写 direction="vertical"（页面根滚动区的既有写法，见 pages/probe/class-fallthrough.uvue:2）；若真机判读发现内层根本滚不动，改用 scroll-y="true"（cu-list.uvue:2 的先例）重取一帧，属判读后的下一步，不在本页混着写
+	// 本页只验长列表滚动这一件事：行数由脚本循环生成、不手写 1000 个标签、不放任何装饰件，也不为「让它能跑」换 API
+
+	// number 转显示串：UTS 的 number 在 kotlin 侧可能是 Double，尾零会让「第 1 行」变「第 1.0 行」（本仓同类收口见 components/cu-avatar-group/cu-avatar-group.uvue:90）
+	function intText(v: number): string {
+		const s: string = v.toString()
+		if (s.length > 2 && s.substring(s.length - 2, s.length) == '.0') {
+			return s.substring(0, s.length - 2)
+		}
+		return s
+	}
+
+	// 1000 行文案在脚本里循环生成；首行与末行文案单独可辨，供截图确认「真的滚到了底、真的渲了 1000 行」
+	function buildLines(): string[] {
+		const out: string[] = []
+		for (let i = 0; i < 1000; i++) {
+			const no: number = i + 1
+			if (i == 0) {
+				out.push('第 ' + intText(no) + ' 行（首）')
+			} else if (i == 999) {
+				out.push('第 ' + intText(no) + ' 行（末）')
+			} else {
+				out.push('第 ' + intText(no) + ' 行')
+			}
+		}
+		return out
+	}
+
+	const lines = ref<string[]>(buildLines())
+	const renderedCount = ref<string>(intText(lines.value.length))
+	const lowerCount = ref(0)
+
+	function onLower() {
+		lowerCount.value = lowerCount.value + 1
+		console.log('probe-long-list scrolltolower 第 ' + lowerCount.value.toString() + ' 次触发，已渲染行数 ' + renderedCount.value)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		flex: 1;
+		background-color: $cu-bg-page;
+		padding-top: $cu-space-sm;
+		padding-bottom: $cu-space-xl;
+	}
+
+	.probe__title {
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+		margin: 0 24rpx 10rpx 24rpx;
+	}
+
+	/* 两行读数固定在外层流首：内层滚动时它们不被卷走（本屏总高约 1628rpx，故内层只给 900rpx，读数与判据文案都留在屏内） */
+	.probe__read {
+		font-size: $cu-font-size-md;
+		line-height: 44rpx;
+		color: $cu-text-main;
+		margin: 0 24rpx 0 24rpx;
+	}
+
+	.probe__inner {
+		height: 900rpx;
+		flex-shrink: 0;
+		margin: 20rpx 24rpx 0 24rpx;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+		background-color: $cu-bg-control;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $cu-border-base;
+		border-radius: $cu-radius-base;
+	}
+
+	.probe__row {
+		font-size: $cu-font-size-sm;
+		line-height: 44rpx;
+		color: $cu-text-main;
+		padding: 0 16rpx 0 16rpx;
+	}
+
+	.probe__note {
+		font-size: $cu-font-size-sm;
+		line-height: 36rpx;
+		color: $cu-text-placeholder;
+		margin: 20rpx 24rpx 0 24rpx;
+	}
+</style>

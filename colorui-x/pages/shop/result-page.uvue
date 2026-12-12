@@ -1,0 +1,97 @@
+<template>
+	<scroll-view class="shop-demo" direction="vertical">
+		<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">默认</text>
+			<cu-shop-result-page :status="'success'" :title="'支付成功'" :description="'订单已支付，商家将尽快发货'" :details="dDefault" :primaryText="'查看订单'" :secondaryText="'返回首页'" @primary="onPrimary" @secondary="onSecondary" @clickDetail="onClickDetail" @copy="onCopy" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">空态</text>
+			<cu-shop-result-page :status="'info'" :title="'暂无结果'" :description="'没有可展示的明细'" :details="dEmpty" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">长文本</text>
+			<cu-shop-result-page :status="'processing'" :title="'订单正在处理中，请稍后刷新查看最新进度'" :description="'这是一段用于验证换行与折行的较长副说明文字，处理完成后结果会自动同步到当前页面。'" :details="dBoundary" :primaryText="'刷新状态'" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">错误（本件无 error prop，以零值数据代替）</text>
+			<cu-shop-result-page :status="'fail'" :title="'处理失败'" :description="'请返回上一页重新发起操作'" :details="dError" :primaryText="'重新提交'" :secondaryText="'返回上一页'" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">加载（本件无 loading prop，跳过）</text>
+			<cu-shop-result-page :status="'success'" :title="'支付成功'" :description="'订单已支付，商家将尽快发货'" :details="dDefault" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">暗黑</text>
+			<view class="cu-theme-dark"><cu-shop-result-page :status="'success'" :title="'支付成功'" :description="'订单已支付，商家将尽快发货'" :details="dDefault" :primaryText="'查看订单'" /></view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">品牌色</text>
+			<view class="cu-brand-pink"><cu-shop-result-page :status="'success'" :title="'支付成功'" :description="'订单已支付，商家将尽快发货'" :details="dDefault" :primaryText="'查看订单'" /></view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// R1-1 演示页：result-page（主 prop details，数据来自 nested.uts）；错误档无 error prop，以零值明细代替。
+	import CuShopResultPage from '@/pages/shop/components/cu-shop-result-page/cu-shop-result-page.uvue'
+	import { mockResultDetails, mockResultDetailsEmpty, mockResultDetailsBoundary } from '@/common/shop/examples/mock/nested.uts'
+
+	const dDefault = ref(mockResultDetails())
+	const dEmpty = ref(mockResultDetailsEmpty())
+	const dBoundary = ref(mockResultDetailsBoundary())
+	const dError = ref(mockResultDetailsEmpty())
+	const echoText = ref<string>('—')
+
+	function onPrimary(): void {
+		echoText.value = 'primary'
+	}
+
+	function onSecondary(): void {
+		echoText.value = 'secondary'
+	}
+
+	function onClickDetail(p: UTSJSONObject): void {
+		echoText.value = 'clickDetail ' + JSON.stringify(p)
+	}
+
+	function onCopy(p: UTSJSONObject): void {
+		echoText.value = 'copy ' + JSON.stringify(p)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-demo {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+</style>

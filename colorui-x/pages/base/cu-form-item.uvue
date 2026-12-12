@@ -1,0 +1,318 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">表单项</text>
+				<text class="demo__sub">带标签与内容槽的表单行</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-form-item</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">标签</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-form-item label="姓名">
+						<cu-input placeholder="label=姓名" border="none"></cu-input>
+					</cu-form-item>
+					<view class="cux-sec__gap"></view>
+					<cu-form-item>
+						<cu-input placeholder="label 为空 ⇒ 左侧区整体不渲染（参考实现 v-if 同条件）" border="none"></cu-input>
+					</cu-form-item>
+					<view class="cux-sec__gap"></view>
+					<cu-form-item label="这是一段很长的提示文字用来观察固定宽度下的截断">
+						<cu-input placeholder="labelWidth 默认 90rpx（参考实现 form 默认 45px×2）" border="none"></cu-input>
+					</cu-form-item>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">label 有、空、超长三种。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">标签宽度</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-form-item label="宽度 160rpx" labelWidth="160rpx">
+						<cu-input placeholder="labelWidth=160rpx" border="none"></cu-input>
+					</cu-form-item>
+					<view class="cux-sec__gap"></view>
+					<cu-form-item label="宽度 40rpx" labelWidth="40rpx">
+						<cu-input placeholder="labelWidth=40rpx（窄到截断）" border="none"></cu-input>
+					</cu-form-item>
+					<view class="cux-sec__gap"></view>
+					<cu-form-item label="默认宽度">
+						<cu-input placeholder="labelWidth='' ⇒ 退到 90rpx" border="none"></cu-input>
+					</cu-form-item>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">labelWidth 须传已带单位的长度串。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">标签位置</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-form-item label="默认（''）" >
+						<cu-input placeholder="空串 ⇒ 取参考实现 form 默认 left" border="none"></cu-input>
+					</cu-form-item>
+					<view class="cux-sec__gap"></view>
+					<cu-form-item label="left" labelPosition="left">
+						<cu-input placeholder="labelPosition=left ⇒ 行向" border="none"></cu-input>
+					</cu-form-item>
+					<view class="cux-sec__gap"></view>
+					<cu-form-item label="top" labelPosition="top">
+						<cu-textarea placeholder="labelPosition=top ⇒ 整行转列向" border="none" :height="40"></cu-textarea>
+					</cu-form-item>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">labelPosition 取空串、left、top 三档。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">必填星号</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-form-item label="手机号" :required="true">
+						<cu-input placeholder="星号随流排在 label 之前（参考实现用绝对定位，本仓不做）" type="number" border="none"></cu-input>
+					</cu-form-item>
+					<view class="cux-sec__gap"></view>
+					<cu-form-item label="非必填" :required="false">
+						<cu-input placeholder="required=false ⇒ 无星号" border="none"></cu-input>
+					</cu-form-item>
+					<view class="cux-sec__gap"></view>
+					<cu-form-item :required="true">
+						<cu-input placeholder="只有 required 没有 label ⇒ 左侧区仍渲染（参考实现同条件）" border="none"></cu-input>
+					</cu-form-item>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">required 只显示星号，校验在 rules 里，本仓未接通。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">前后图标</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-form-item label="左图标" leftIcon="cuIcon-phone">
+						<cu-input placeholder="leftIcon=cuIcon-phone" border="none"></cu-input>
+					</cu-form-item>
+					<view class="cux-sec__gap"></view>
+					<cu-form-item label="右图标" rightIcon="cuIcon-right">
+						<cu-input placeholder="rightIcon=cuIcon-right" border="none"></cu-input>
+					</cu-form-item>
+					<view class="cux-sec__gap"></view>
+					<cu-form-item label="右插槽覆盖" rightIcon="cuIcon-right">
+						<template #right>
+							<text class="demo__slot">槽右</text>
+						</template>
+						<cu-input placeholder="插槽 name=right" border="none"></cu-input>
+					</cu-form-item>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">leftIcon 与 rightIcon；图标看不见属预期，字体资产未裁定。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">底边线</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-form-item label="默认不画线">
+						<cu-input placeholder="borderBottom=''" border="none"></cu-input>
+					</cu-form-item>
+					<view class="cux-sec__gap"></view>
+					<cu-form-item label="显式画线" borderBottom="true">
+						<cu-input placeholder="borderBottom=true（字符串形态，本仓收成 String）" border="none"></cu-input>
+					</cu-form-item>
+					<view class="cux-sec__gap"></view>
+					<cu-form-item label="再一条画线" borderBottom="true">
+						<cu-input placeholder="两条相邻行：分隔线色 $cu-border-light（main.css:2328）" border="none"></cu-input>
+					</cu-form-item>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">参考实现默认空串即假值、默认不画线，逐字保留。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">插槽</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-form-item>
+						<template #label>
+							<text class="demo__slot">槽 label</text>
+						</template>
+						<cu-input placeholder="默认插槽放输入域" border="none"></cu-input>
+					</cu-form-item>
+					<view class="cux-sec__gap"></view>
+					<cu-form-item label="error 插槽" borderBottom="true">
+						<cu-input placeholder="默认插槽" border="none"></cu-input>
+						<template #error>
+							<text class="demo__error">槽 error：自定义错误文案（参考实现此处带 :message 作用域参数，本仓因校验未接通暂不传参）</text>
+						</template>
+					</cu-form-item>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">label、默认、right、error 四个位。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">点击</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">@click 是唯一事件，无载荷。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">自定义样式</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-form-item label="customStyle" :customStyle="styleDemo">
+						<cu-input placeholder="根节点外边距 20rpx" border="none"></cu-input>
+					</cu-form-item>
+					<view class="cux-sec__gap"></view>
+					<cu-form-item label="customClass" customClass="demo__custom-item">
+						<cu-input placeholder="根追加类：底色换成页面灰" border="none"></cu-input>
+					</cu-form-item>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customStyle 与 customClass 叠加生效。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+					<text class="demo__section__title cux-sec__t">未消费项</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">已声明但未接线的条目。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">11</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的表单项：label 与 labelWidth 与 labelPosition 为字符串、required 为布尔、borderBottom 与 errorType 为字符串；click 为唯一事件。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-form-item demo（波次 2 C1 批）—— 覆盖 13 条 props 的取值档位、1 条 emit、4 个插槽
+	// 取证来源：components/cu-form-item/cu-form-item.uvue 模板 :2-32、props :37-66、computed :68-110
+	const echo = ref('尚未收到 @click')
+
+	function onClick() {
+		echo.value = '收到 @click（参考实现同事件无载荷，u-form-item.vue:151-153）'
+	}
+
+	const styleDemo: UTSJSONObject = { 'margin-top': '20rpx', 'margin-bottom': '20rpx' }
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.demo__note,
+	.demo__echo {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.demo__slot {
+		font-size: $cu-font-size-sm;
+		color: $cu-color-blue;
+	}
+
+	/* 错误插槽用例文字：颜色一律引 token（这里用与组件内置错误文案同一档的 $cu-color-red） */
+	.demo__error {
+		font-size: $cu-font-size-sm;
+		color: $cu-color-red;
+	}
+
+	.demo__custom-item {
+		background-color: $cu-bg-page;
+	}
+</style>

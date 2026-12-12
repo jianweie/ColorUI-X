@@ -1,0 +1,214 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">图片</text>
+				<text class="demo__sub">带形状、加载中与错误占位</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-image</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-image :src="logo"></cu-image>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">300×225 渲染 600×450rpx，mode=aspectFill、shape=square、radius=0。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">形状 / 圆角</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-image :src="logo" shape="circle"></cu-image>
+					<view class="cux-sec__gap"></view>
+					<cu-image :src="logo" :radius="10"></cu-image>
+					<view class="cux-sec__gap"></view>
+					<cu-image :src="logo" shape="circle" :radius="10" :width="160" :height="160"></cu-image>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">shape 与 radius 组合；radius 大于 0 时根节点挂裁切类。第三行 160×160 圆形，裁切若不生效则圆角退化为方图。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">填充模式</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-image :src="logo" mode="aspectFit" :width="160" :height="120"></cu-image>
+					<view class="cux-sec__gap"></view>
+					<cu-image :src="logo" mode="widthFix" :width="160"></cu-image>
+					<view class="cux-sec__gap"></view>
+					<cu-image :src="logo" mode="scaleToFill" :width="160" :height="120"></cu-image>
+					<view class="cux-sec__gap"></view>
+					<cu-image :src="logo" mode="not-a-mode" :width="160" :height="120"></cu-image>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">aspectFit / widthFix / scaleToFill / 未知档抽样；widthFix 档高度交回默认 225，本仓宽高都收数字，不能传百分比。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">加载失败</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-image src="" :width="160" :height="120"></cu-image>
+					<view class="cux-sec__gap"></view>
+					<cu-image src="" :showError="false" :width="160" :height="120"></cu-image>
+					<view class="cux-sec__gap"></view>
+					<cu-image src="/static/logo-missing.png" :width="160" :height="120"></cu-image>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">src 空串时错误遮罩随流显示，showError=false 时留白。第三行是路径写错但 src 非空，本仓不绑 @error，显示为空白块。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">错误占位</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-image src="" :width="200" :height="120" errorIcon="cuIcon-roundclosefill"></cu-image>
+					<view class="cux-sec__gap"></view>
+					<cu-image src="" :width="200" :height="120">
+						<template #error>
+							<text class="im-demo__slot">自定义错误占位文字</text>
+						</template>
+					</cu-image>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">errorIcon 与 error 插槽两种自定义错误内容的写法。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">未消费项</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-image :src="logo" :width="160" :height="120" :lazyLoad="false" :showMenuByLongpress="true" :showLoading="true" loadingIcon="cuIcon-loading" :fade="false" :duration="300" :webp="true" bgColor="#39b54a" @click="onEcho"></cu-image>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">lazyLoad/showMenuByLongpress/showLoading/loadingIcon/fade/duration/webp/bgColor 八项零消费，传与不传无差别。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">自定义样式</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-image :src="logo" :width="120" :height="120" customClass="im-demo__custom"></cu-image>
+					<view class="cux-sec__gap"></view>
+					<cu-image :src="logo" :customStyle="blockStyle" :width="120" :height="120"></cu-image>
+					<view class="cux-sec__gap"></view>
+					<cu-image :src="logo" :width="0" :height="0"></cu-image>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customClass 与 customStyle 叠加；宽高传 0 时根节点为 0×0，应完全不可见，不崩即为边界通过。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的图片；本仓不绑 @load 与 @error，只实现 src 为空即错误态，loading 遮罩与淡入不落地。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-image demo：16 条自声明 props + mixin 4 条；emits 3 条里只有 click 真派发（error/load 声明未触发）
+	const logo = '/static/logo.png'
+	const blockStyle: UTSJSONObject = { 'margin-top': '20rpx' }
+	const echo = ref('click 未触发')
+
+	function onEcho() {
+		echo.value = '收到 click（无载荷，同参考实现 u-image.vue:155）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.im-demo__note {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.im-demo__echo {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-color-blue;
+	}
+
+	/* 具名 slot 的兜底自定义内容：文字样式只能落 <text>（简报 §2 红线第 1 条） */
+	.im-demo__slot {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.im-demo__custom {
+		margin-left: $cu-space-xs;
+	}
+</style>

@@ -1,0 +1,59 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass" direction="vertical" style="flex: 1">
+		<text class="probe__t">台账 6 补证页（right 档第 3 变体）：在 bgColor 变体之上再给内容盒一个显式宽（`customStyle` 传 `width: 480rpx`），用来判「侧向档能不能靠使用者传宽救回来」。参考实现 u-popup 的 left/right 无宽度 prop，Web 端靠 `position:fixed` 三边定位的 shrink-to-fit 得到内容宽，App-uvue 无此语义 ⇒ 若本页量出宽 480rpx 的抽屉且贴右缘，则组件补一条默认宽即可修；若仍铺满或贴左缘，说明必须动组件的边距/对齐写法。</text>
+		<cu-popup :show="true" mode="right" bgColor="#eef6ff" :closeable="true" :customStyle="panelStyle">
+			<view class="lp__panel">
+				<text class="lp__title">right + 480rpx 宽</text>
+				<text class="lp__body">内容盒由 customStyle 给定 480rpx，看它贴哪一边。</text>
+			</view>
+		</cu-popup>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+		// 台账 6 探针页：layer-popup-right-w —— 与 layer-popup-right-bg 唯一差异是给 customStyle 传宽
+		const panelStyle: UTSJSONObject = { 'width': '480rpx' }
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.probe__t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.lp__panel {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-sm;
+	}
+
+	.lp__title {
+		font-size: $cu-font-size-lg;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.lp__body {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+</style>

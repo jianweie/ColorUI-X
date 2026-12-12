@@ -1,0 +1,14 @@
+<!-- cu-shop-points-row · 无业务数据，状态由宿主传入；复制到宿主页面即可 -->
+<script setup lang="uts">
+const availablePoints = ref(0)
+
+function onClickDetail() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-points-row :available-points="availablePoints" @click-detail="onClickDetail" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

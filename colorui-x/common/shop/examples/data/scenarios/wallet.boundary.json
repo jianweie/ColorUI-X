@@ -1,0 +1,8 @@
+{
+	"id": "wallet-9001-boundary",
+	"balanceFen": 999999999,
+	"frozenFen": 999999999,
+	"updatedAt": "2027-12-31T23:59:59+08:00",
+	"canWithdraw": true,
+	"withdrawTip": "余额仅可用于站内消费与售后退款原路退回，不支持提现、转让或开具发票；冻结金额在风控审核期间不可使用，审核通过后自动解冻，如有疑问请在提现记录中逐笔核对流水并联系在线客服。Balance can be spent in-shop and refunded only; withdrawal, transfer and invoicing are unavailable. 💰"
+}

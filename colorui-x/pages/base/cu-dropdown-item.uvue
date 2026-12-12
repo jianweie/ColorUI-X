@@ -1,0 +1,414 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" scroll-y="true">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">下拉菜单项</text>
+				<text class="demo__sub">下拉菜单的单条标题与展开面板，必须嵌在 cu-dropdown 里</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-dropdown-item</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">展开 / 回显</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">展开收起，选中值回显成标题文字。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">非法值</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-dropdown>
+						<cu-dropdown-item title="传了一个对不上的 value" :options="sortOptions" value="not-in-list"
+							:show="opened == 'c'" @click="openPane('c')" @close="closeAll"></cu-dropdown-item>
+					</cu-dropdown>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">value 不在选项里时显示 title，不高亮。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">选项形态</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">缺 label 与 value 为数字两种情况。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">禁用</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-dropdown>
+						<cu-dropdown-item title="禁用（点不开）" :options="sortOptions" :disabled="true"></cu-dropdown-item>
+					</cu-dropdown>
+					<view class="cux-sec__gap"></view>
+					<cu-dropdown>
+						<cu-dropdown-item title="禁用但被外部强制展开" :options="sortOptions" :disabled="true" :show="forceOpen"
+							@click="openPane('e')" @close="closeAll"></cu-dropdown-item>
+					</cu-dropdown>
+					<view class="cux-sec__gap"></view>
+					<view class="cud__switch" :hover-class="switchHover" @tap="toggleForce">
+						<text class="cud__switch__text">外部把 show 置为 true：当前 {{ forceOpen ? '开' : '关' }}</text>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">禁用项不响应点击。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">选中后收起</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">closeOnClickOverlay 两档，看选中后收不收面板。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">插槽</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">无 options 时用默认插槽当自定义面板。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">面板高度</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-dropdown>
+						<cu-dropdown-item title="height=auto（随内容）" :options="shortOptions" :show="opened == 'j'"
+							@click="openPane('j')" @close="closeAll"></cu-dropdown-item>
+						<cu-dropdown-item title="height=260rpx（可滚）" :options="longOptions" height="260rpx" :value="longValue"
+							:show="opened == 'k'" @click="openPane('k')" @close="closeAll" @change="onLong"></cu-dropdown-item>
+					</cu-dropdown>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">两档高度，内容超出时内部滚动。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">外观</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-dropdown>
+						<cu-dropdown-item title="选中变绿加粗" :options="sortOptions" :show="opened == 'l'" :titleSize="16"
+							:menuIconSize="16" activeStyle="color: green; font-weight: bold;" inactiveStyle="color: gray;"
+							borderRadius="20rpx" @click="openPane('l')" @close="closeAll"></cu-dropdown-item>
+						<cu-dropdown-item title="字符与圆角另配" :options="priceOptions" :show="opened == 'm'" borderRadius="0"
+							menuIcon="▼" @click="openPane('m')" @close="closeAll"></cu-dropdown-item>
+					</cu-dropdown>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">activeStyle、inactiveStyle、titleSize、menuIcon、borderRadius 五项。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">事件自查</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">逐条数各事件的触发次数。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+					<text class="demo__section__title cux-sec__t">反向档</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">closeOnClickMask 与 closeOnClickSelf 都为假时的行为。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">11</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的菜单项：value 与 options 决定回显、disabled 为布尔、closeOnClickOverlay 为布尔、titleSize 与 borderRadius 为样式值；change 在选中时触发。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-dropdown-item demo（波次 4 批次 T4-B，子件级逐 prop 对照页，覆盖 G-W-T 的 V-08 / V-09 / V-10）
+	// 取证：components/cu-dropdown-item/cu-dropdown-item.uvue:76-115（19 条 props）、:117（emits 三条）、:150-153（slot 静态优先级）
+	// Array prop 传 UTSJSONObject 字面量的先例：pages/base/cu-tabs.uvue:108-119；单状态实现互斥的先例：pages/base/cu-collapse.uvue:141-147
+	// 本页每张 cu-dropdown 只放一件 ⇒ 跨件互斥在这里退化成「整页一个 opened」，与前一页的三条并排同一套写法
+
+	const opened = ref('')
+	const forceOpen = ref(false)
+
+	const sortValue = ref('')
+	const priceValue = ref('')
+	const priceValue2 = ref('')
+	const longValue = ref('')
+	const lockedValue = ref('')
+
+	const echoState = ref('当前没有展开项')
+	const echoMissing = ref('尚未选择')
+	const echoOverlay = ref('尚未选择')
+	const echoSlot = ref('面板未打开')
+	const echoLog = ref('尚无事件')
+	const echoLocked = ref('尚未展开')
+
+	const switchHover = 'cud__switch--hover'
+
+	const sortOptions: UTSJSONObject[] = [
+		{ label: '综合推荐', value: 'recommend' },
+		{ label: '销量优先', value: 'sales' },
+		{ label: '上新优先', value: 'newest' }
+	]
+
+	const priceOptions: UTSJSONObject[] = [
+		{ label: '0 - 99', value: 'p0' },
+		{ label: '100 - 299', value: 'p100' },
+		{ label: '300 - 999', value: 'p300' },
+		{ label: '1000 以上', value: 'p1000' }
+	]
+
+	const missingLabelOptions: UTSJSONObject[] = [
+		{ label: '有 label 的第一行', value: 'withLabel' },
+		{ value: 'onlyValue' },
+		{ label: '', value: 'emptyLabel' }
+	]
+
+	const shortOptions: UTSJSONObject[] = [
+		{ label: '只有一行', value: 'one' }
+	]
+
+	const longOptions: UTSJSONObject[] = [
+		{ label: '第一档', value: 'l1' },
+		{ label: '第二档', value: 'l2' },
+		{ label: '第三档', value: 'l3' },
+		{ label: '第四档', value: 'l4' },
+		{ label: '第五档', value: 'l5' },
+		{ label: '第六档', value: 'l6' },
+		{ label: '第七档', value: 'l7' },
+		{ label: '第八档', value: 'l8' },
+		{ label: '第九档', value: 'l9' },
+		{ label: '第十档', value: 'l10' },
+		{ label: '第十一档', value: 'l11' },
+		{ label: '第十二档', value: 'l12' }
+	]
+
+	function openPane(k: string) {
+		opened.value = k
+		echoState.value = '已展开：' + k
+		echoLog.value = 'click ⇒ ' + k
+	}
+
+	function closeAll() {
+		opened.value = ''
+		echoState.value = '当前没有展开项'
+		echoLog.value = 'close'
+	}
+
+	function toggleForce() {
+		forceOpen.value = !forceOpen.value
+	}
+
+	function tapSlotOk() {
+		opened.value = ''
+		echoSlot.value = 'slot 内的按钮自己把面板收起了（组件不参与这条逻辑）'
+	}
+
+	function onSort(v: string) {
+		sortValue.value = v
+		echoState.value = 'change ⇒ ' + v
+	}
+
+	function onMissing(v: string) {
+		echoMissing.value = 'change ⇒ 「' + v + '」（后两行的 label 都缺，显示的是 value 串）'
+	}
+
+	function onPrice(v: string) {
+		priceValue.value = v
+		echoOverlay.value = '选完就收起：' + v
+	}
+
+	function onPrice2(v: string) {
+		priceValue2.value = v
+		echoOverlay.value = '选完不收起：' + v
+	}
+
+	function onLong(v: string) {
+		longValue.value = v
+		echoSlot.value = '可滚面板选中：' + v
+	}
+
+	function onChangeLog(v: string) {
+		echoLog.value = 'change ⇒ ' + v + '，随后 close'
+		opened.value = ''
+	}
+
+	function onLocked(v: string) {
+		lockedValue.value = v
+		echoLocked.value = 'change ⇒ ' + v + '（closeOnClickOverlay 默认开，随后 close）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.demo__echo {
+		margin-left: $cu-space-base;
+		margin-right: $cu-space-base;
+		margin-bottom: $cu-space-sm;
+		padding: $cu-space-sm;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+		background-color: $cu-bg-skeleton;
+		border-radius: $cu-radius-base;
+	}
+
+
+	.cud__switch {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-left: $cu-space-base;
+		margin-right: $cu-space-base;
+		margin-top: $cu-space-xs;
+		padding-top: $cu-space-sm;
+		padding-bottom: $cu-space-sm;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+		background-color: $cu-bg-skeleton;
+		border-radius: $cu-radius-base;
+	}
+
+	.cud__switch__text {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.cud__switch--hover {
+		background-color: $cu-bg-page;
+	}
+
+	/* slot 内容块 */
+	.cud__slot {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-base;
+	}
+
+	.cud__slot__title {
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.cud__slot__text {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		line-height: 40rpx;
+		color: $cu-text-placeholder;
+	}
+
+	.cud__slot__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $cu-space-sm;
+		padding-top: $cu-space-sm;
+		padding-bottom: $cu-space-sm;
+		background-color: $cu-bg-skeleton;
+		border-radius: $cu-radius-base;
+	}
+
+	.cud__slot__row-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+</style>

@@ -1,0 +1,232 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">复选组</text>
+				<text class="demo__sub">多选中管理与上限</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-checkbox-group</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">排列</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-checkbox-group placement="row">
+						<cu-checkbox label="横向 A" name="r-a"></cu-checkbox>
+						<cu-checkbox label="横向 B" name="r-b"></cu-checkbox>
+					</cu-checkbox-group>
+					<view class="cux-sec__gap"></view>
+					<cu-checkbox-group placement="column">
+						<cu-checkbox label="纵向 C" name="c-c"></cu-checkbox>
+						<cu-checkbox label="纵向 D" name="c-d"></cu-checkbox>
+					</cu-checkbox-group>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">placement 两档，是组唯一真正生效的视觉责任。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">参数下发</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-checkbox-group :value="visualPicked" shape="square" :size="18" activeColor="#0081ff" placement="column">
+						<cu-checkbox label="组 shape=square / size=18 下发 ⇒ 方形 36rpx" name="n-1"></cu-checkbox>
+						<cu-checkbox label="第 2 项由组 value 置为选中（底色取组的 activeColor）" name="n-2"></cu-checkbox>
+					</cu-checkbox-group>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">shape、size、activeColor 由组统一下发给子件。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">组级取值</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-checkbox-group :value="picked" placement="column" @change="onGroupChange">
+						<cu-checkbox label="第一项" name="g-1"></cu-checkbox>
+						<cu-checkbox label="第二项" name="g-2"></cu-checkbox>
+					</cu-checkbox-group>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">多选聚合由组完成，change 回全量数组。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">外部改值</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-checkbox-group :value="extPicked" placement="row">
+						<cu-checkbox label="受控项一" name="ext-1"></cu-checkbox>
+						<cu-checkbox label="受控项二" name="ext-2"></cu-checkbox>
+					</cu-checkbox-group>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">页级改写 value，子件选中态跟着变。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">边界</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-checkbox-group placement="row"></cu-checkbox-group>
+					<view class="cux-sec__gap"></view>
+					<cu-checkbox-group placement="row">
+						<cu-checkbox label="这是一段很长的复选框文案用来观察组内换行与挤压表现表现"></cu-checkbox>
+						<cu-checkbox label="短"></cu-checkbox>
+					</cu-checkbox-group>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">空组、超长文案、组内混排三种。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">自定义样式</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-checkbox-group :customStyle="styleDemo" placement="column">
+						<cu-checkbox label="customStyle 给外边距"></cu-checkbox>
+					</cu-checkbox-group>
+					<view class="cux-sec__gap"></view>
+					<cu-checkbox-group customClass="demo__custom-group" placement="column">
+						<cu-checkbox label="customClass 追加到根类末位"></cu-checkbox>
+					</cu-checkbox-group>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customStyle 与 customClass 叠加生效。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">未消费项</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">共 16 条声明但未接线的 prop。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的复选框组：value 为数组、placement 为 row 或 column、shape 与 size 下发给子件；change 回新的全量数组。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-checkbox-group demo（波次 2 C2 批）—— 覆盖 19 条 props 与组级 value/change 的受控闭环
+	// 取证来源：components/cu-checkbox-group/cu-checkbox-group.uvue 模板 :1-5、props :18-47、provide :122-132
+	const picked = ref<string[]>(['g-1'])
+	const extPicked = ref<string[]>([])
+	const visualPicked = ref<string[]>(['n-2'])
+
+	const pickedText = computed((): string => {
+		if (picked.value.length == 0) { return '（无）' }
+		return '[' + picked.value.join('，') + '] 共 ' + picked.value.length.toString() + ' 项'
+	})
+
+	const extText = computed((): string => {
+		if (extPicked.value.length == 0) { return '（无）' }
+		return '[' + extPicked.value.join('，') + ']'
+	})
+
+	// 组的 change 载荷是 string[]；逐元素转成 string 后回写页面状态
+	function onGroupChange(v: Array<any>) {
+		const next: string[] = []
+		for (let i: number = 0; i < v.length; i++) {
+			const item: any | null = v[i]
+			if (item != null) { next.push('' + item) }
+		}
+		picked.value = next
+	}
+
+	function selectAll() {
+		extPicked.value = ['ext-1', 'ext-2']
+	}
+
+	const styleDemo: UTSJSONObject = { 'margin-top': '20rpx', 'margin-bottom': '20rpx' }
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.demo__echo {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+
+	/* customClass 用例：给组根追加一圈品牌蓝描边 */
+	.demo__custom-group {
+		border-width: 1px;
+		border-style: solid;
+		border-color: $cu-color-blue;
+	}
+</style>

@@ -1,0 +1,301 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" scroll-y="true">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">数字滚动</text>
+				<text class="demo__sub">起止数值的递增动画</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-count-to</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-count-to :endVal="6666"></cu-count-to>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">startVal 0 到 endVal 0，duration 2000，autoplay 为真。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">倒计</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-count-to :startVal="200" :endVal="0"></cu-count-to>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">起点大于终点，走倒计分支。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">小数位</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-count-to :endVal="3141.59" :decimals="2"></cu-count-to>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">两位小数，分隔符用默认的点。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">小数分隔符</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-count-to :endVal="9.876" :decimals="3" decimal=","></cu-count-to>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">三位小数配自定义的逗号做小数分隔。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">千位分隔</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-count-to :endVal="123456789" separator=","></cu-count-to>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">千位分隔符取逗号。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">点作千分位</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-count-to :endVal="98765432" separator="."></cu-count-to>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">分隔符本身是点，且不出小数。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">线性</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-count-to :endVal="5000" :useEasing="false" :duration="800"></cu-count-to>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">关掉缓动走线性，时长 800 毫秒。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">零时长边界</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-count-to :endVal="777" :duration="0"></cu-count-to>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">duration 传 0，本仓加了除零保护，应直接落终值。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">不自动播放</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-count-to :startVal="12.5" :endVal="999" :autoplay="false" :decimals="1"></cu-count-to>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">autoplay 为假时停在起始值不动。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+					<text class="demo__section__title cux-sec__t">负数</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-count-to :endVal="-2500"></cu-count-to>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">终点取负值时的表现。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">11</text></view>
+					<text class="demo__section__title cux-sec__t">长整数</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-count-to :endVal="1234567890123" separator=","></cu-count-to>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">13 位数配千位分隔。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">12</text></view>
+					<text class="demo__section__title cux-sec__t">排版</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-count-to :endVal="42" color="#e54d42" :fontSize="40" :bold="true"></cu-count-to>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">颜色、字号、加粗三项；参考实现默认 22px，内联落 44rpx。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">13</text></view>
+					<text class="demo__section__title cux-sec__t">改值重启</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-count-to :endVal="target" separator="," :decimals="0" @end="onEnd"></cu-count-to>
+					<view class="cux-sec__gap"></view>
+					<view class="ct-demo__btnrow">
+						<view class="ct-demo__btn" @tap="onSetSmall"><text class="ct-demo__btn-text">置为 1990</text></view>
+						<view class="ct-demo__btn" @tap="onSetBig"><text class="ct-demo__btn-text">置为 90210</text></view>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">改终点值，观察是否按新值重跑。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">14</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的滚动数字：startVal 与 endVal 与 duration 为数字、decimals 为小数位数、decimal 与 separator 为分隔符串、useEasing 与 autoplay 为布尔；finish 在跑完时触发。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-count-to demo 页（波次 2 · E3）：easycom autoscan 直接挂标签，不 import（派工简报 §3）
+	const target = ref(1200)
+	const lastEnd = ref('未触发')
+
+	function onSetSmall() { target.value = 1990 }
+
+	function onSetBig() { target.value = 90210 }
+
+	function onEnd() { lastEnd.value = '已触发' }
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.ct-demo__note {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.ct-demo__btnrow {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $cu-space-sm;
+	}
+
+	.ct-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-sm;
+		padding: $cu-space-xs $cu-space-sm;
+		background-color: $cu-bg-blue-light;
+		border-radius: $cu-radius-round;
+		flex-shrink: 0;
+	}
+
+	.ct-demo__btn-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-color-blue;
+		flex-shrink: 1;
+	}
+</style>

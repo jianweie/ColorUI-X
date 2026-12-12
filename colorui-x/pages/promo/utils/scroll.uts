@@ -1,0 +1,19 @@
+// 锚点导航与滚动吸附共用的纯函数（R3-3 唯一写者；R3-6 只读，不得改动本文件）。
+// 不读全局、不调用 uni.*，便于 tests/promo-scroll.test.mjs 原样加载。
+
+// 把「当前滚动量 + 目标相对视口 top - 吸顶偏移」收敛成 pageScrollTo 的 scrollTop，负数归 0
+export function promoScrollTarget(curScrollTop: number, targetTop: number, stickyTop: number): number {
+	const offset: number = stickyTop < 0 ? 0 : stickyTop
+	const target: number = curScrollTop + targetTop - offset
+	return target > 0 ? target : 0
+}
+
+// 四舍五入取最近的滚动项下标：offset 为 scrollLeft/scrollTop，extent 为单项跨度（>0）
+export function promoNearestIndex(offset: number, extent: number, maxIndex: number): number {
+	if (extent <= 0) { return 0 }
+	if (maxIndex < 0) { return 0 }
+	const raw: number = Math.round(offset / extent)
+	if (raw < 0) { return 0 }
+	if (raw > maxIndex) { return maxIndex }
+	return raw > 0 ? raw : 0
+}

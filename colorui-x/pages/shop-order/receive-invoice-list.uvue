@@ -1,0 +1,225 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（3 位收票人）</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空列表</text></view>
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（长地址）</text></view>
+					<view class="shop-demo__btn" @tap="applyDelete"><text class="shop-demo__btn-t">开启删除</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applySlot"><text class="shop-demo__btn-t">edit 插槽</text></view>
+					<view class="shop-demo__btn" @tap="applyMinimal"><text class="shop-demo__btn-t">隐藏联系信息 / 扩展行 / 编辑</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">默认取 mockReceiveInvoices() 三位收票人（默认项 receiver-3001）；空档为 []；边界档取 mockReceiveInvoiceBoundary() 加普通一条。收票人字段既认实体的 phone / province+city+district+detail / ext，也认参考的 tel / addres / extends[]；扩展行优先 extends[]，为空时取单个 ext。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">点卡片头或信息区发选中：点已选中项取消选中且不发事件，点其他项发 selected { item, index }；点「编辑」发 edit { item, index }；开启删除后点「删除」发 delete { item, index }。自定义编辑入口用 edit 插槽替换默认「编辑」文案。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-receive-invoice-list :list="rows" :defaultValue="defaultValue" :enableDelete="enableDelete"
+						:showDefault="showDefault" :showEdit="showEdit" :showExtends="showExtends" :showAddress="showAddress"
+						@selected="onSelected" @edit="onEdit" @delete="onDelete">
+						<template #edit>
+							<text v-if="slotsOn" class="shop-demo__link">修改</text>
+						</template>
+					</cu-shop-receive-invoice-list>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R10-1 演示页：receive-invoice-list（默认 3 条 / 空 / 边界 / 开启删除 / edit 插槽 / 精简显示 / 暗黑 / 品牌色）。
+	import CuShopReceiveInvoiceList from '@/pages/shop-order/components/cu-shop-receive-invoice-list/cu-shop-receive-invoice-list.uvue'
+	import { mockReceiveInvoiceBoundary } from '@/common/shop/examples/mock/index.uts'
+	import { mockReceiveInvoices } from '@/common/shop/examples/mock/nested.uts'
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const rows = ref<Array<any>>(mockReceiveInvoices() as Array<any>)
+	const defaultValue = ref<string>('receiver-3001')
+	const enableDelete = ref<boolean>(false)
+	const showDefault = ref<boolean>(true)
+	const showEdit = ref<boolean>(true)
+	const showExtends = ref<boolean>(true)
+	const showAddress = ref<boolean>(true)
+	const slotsOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		rows.value = mockReceiveInvoices()
+		defaultValue.value = 'receiver-3001'
+		enableDelete.value = false
+		showDefault.value = true
+		showEdit.value = true
+		showExtends.value = true
+		showAddress.value = true
+		slotsOn.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认（3 位收票人）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		rows.value = []
+		defaultValue.value = ''
+		echoText.value = '档位：空列表'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		const boundaryRows: Array<any> = [mockReceiveInvoiceBoundary()]
+		boundaryRows.push(mockReceiveInvoices()[0])
+		rows.value = boundaryRows
+		defaultValue.value = ''
+		echoText.value = '档位：边界（长地址）'
+	}
+
+	function applyDelete(): void {
+		resetAll()
+		enableDelete.value = true
+		echoText.value = '档位：开启删除'
+	}
+
+	function applySlot(): void {
+		resetAll()
+		slotsOn.value = true
+		echoText.value = '档位：edit 插槽'
+	}
+
+	function applyMinimal(): void {
+		resetAll()
+		showAddress.value = false
+		showExtends.value = false
+		showEdit.value = false
+		echoText.value = '档位：隐藏联系信息 / 扩展行 / 编辑'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function nameOf(payload: UTSJSONObject): string {
+		const node = payload.getJSON('item')
+		return node == null ? '' : node.getString('name', '')
+	}
+
+	function onSelected(payload: UTSJSONObject): void {
+		echoText.value = 'selected（' + nameOf(payload) + '，index=' + payload.getNumber('index', 0).toString() + '）'
+	}
+
+	function onEdit(payload: UTSJSONObject): void {
+		echoText.value = 'edit（' + nameOf(payload) + '，index=' + payload.getNumber('index', 0).toString() + '）'
+	}
+
+	function onDelete(payload: UTSJSONObject): void {
+		echoText.value = 'delete（' + nameOf(payload) + '，index=' + payload.getNumber('index', 0).toString() + '）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__link {
+		font-size: $cu-font-size-sm;
+		color: $cu-color-blue;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

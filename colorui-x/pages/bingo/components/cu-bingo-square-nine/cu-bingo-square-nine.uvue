@@ -1,0 +1,474 @@
+<template>
+	<view class="cu-bingo-square-nine" :class="rootClass">
+		<view class="cu-bingo-square-nine__grid" :style="gridStyle">
+			<view
+				v-for="(slot, cardIndex) in homeSlots"
+				:key="cardIndex"
+				class="cu-bingo-square-nine__card"
+				:class="cardClass(cardIndex)"
+				:hover-class="cardHoverClass(cardIndex)"
+				:style="cardStyle(cardIndex)"
+				@tap="onCardTap(cardIndex)"
+			>
+				<view v-if="showFront(cardIndex)" class="cu-bingo-square-nine__face cu-bingo-square-nine__face--front">
+					<image
+						v-if="prizeImageAt(cardIndex) != ''"
+						class="cu-bingo-square-nine__prize-img"
+						:src="prizeImageAt(cardIndex)"
+						mode="aspectFit"
+					></image>
+					<view v-else-if="prizeAt(cardIndex) != null" class="cu-bingo-square-nine__dot" :style="dotStyle(cardIndex)"></view>
+					<text v-if="prizeNameAt(cardIndex) != ''" class="cu-bingo-square-nine__name">{{ prizeNameAt(cardIndex) }}</text>
+					<text v-else class="cu-bingo-square-nine__name cu-bingo-square-nine__name--empty">空</text>
+				</view>
+				<view v-else class="cu-bingo-square-nine__face cu-bingo-square-nine__face--back">
+					<image
+						v-if="cardImage != ''"
+						class="cu-bingo-square-nine__back-img"
+						:src="cardImage"
+						mode="aspectFill"
+					></image>
+					<text v-else class="cu-bingo-square-nine__question">?</text>
+				</view>
+			</view>
+
+			<view
+				class="cu-bingo-square-nine__center"
+				:hover-class="centerHoverClass"
+				:style="centerStyle"
+				@tap="onCenterTap"
+			>
+				<slot name="start">
+					<text class="cu-bingo-square-nine__center-t">开始</text>
+				</slot>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-bingo-square-nine —— 九宫格翻牌（R2-2，方案 §7.5）。
+	// 8 张卡固定对应 prize-list 同下标奖品；洗牌只换视觉位置，翻牌由用户点哪张决定，故本件没有 prize-index。
+	// 翻牌不做缩放：宽度收到 0 → 切换正反面 → 展开回原宽，由唯一 ticker 逐帧设置。
+	import { strOf } from '../../types.uts'
+	import { shuffleIndices } from '../../utils/random.uts'
+	import { easeInOutCubic } from '../../utils/ease.uts'
+	import type { BingoTicker } from '../../utils/ticker.uts'
+	import { startTicker } from '../../utils/ticker.uts'
+
+	const props = defineProps({
+		prizeList: { type: Array, default: (): UTSJSONObject[] => [] },
+		cardImage: { type: String, default: '' },
+		cardWidth: { type: String, default: '80px' },
+		cardHeight: { type: String, default: '80px' },
+		shuffleDuration: { type: Number, default: 1500 },
+		shuffleRounds: { type: Number, default: 2 },
+		flipDuration: { type: Number, default: 500 },
+		disabled: { type: Boolean, default: false }
+	})
+
+	const emit = defineEmits(['start', 'hit', 'end'])
+
+	const CARD_COUNT = 8
+	const GAP_PX = 12
+	const INITIAL_SLOTS: number[] = [0, 1, 2, 3, 4, 5, 6, 7]
+
+	const phase = ref<string>('idle')
+	const homeSlots = ref<number[]>(INITIAL_SLOTS.slice())
+	const chosenIndex = ref(-1)
+	const flipped = ref(false)
+	const shuffleProgress = ref(0)
+	const flipProgress = ref(0)
+
+	let ticker: BingoTicker | null = null
+	let roundTargets: number[] = []
+	let totalRounds = 1
+	let roundIndex = 0
+	let roundMs = 0
+	let roundStartedAt = 0
+	let flipMs = 500
+	let flipStartedAt = 0
+
+	// props.prizeList 元素静态类型是 Any?，直接当 UTSJSONObject 用会被 kotlin 拒（BLK-22，口径同 cu-bingo-marquee.uvue）
+	const prizes = computed((): UTSJSONObject[] => {
+		const out: UTSJSONObject[] = []
+		for (const it of props.prizeList) { out.push(it as UTSJSONObject) }
+		return out
+	})
+
+	function pxOf(value: string, fallback: number): number {
+		const n = parseFloat(value)
+		if (isNaN(n) || n <= 0) { return fallback }
+		return n
+	}
+
+	const cardW = computed((): number => pxOf(props.cardWidth, 80))
+	const cardH = computed((): number => pxOf(props.cardHeight, 80))
+
+	const rootClass = computed((): string => {
+		let c = 'cu-bingo-square-nine'
+		if (props.disabled) { c = c + ' cu-bingo-square-nine--disabled' }
+		return c
+	})
+
+	const gridStyle = computed((): string => {
+		const w = 3 * cardW.value + 2 * GAP_PX
+		const h = 3 * cardH.value + 2 * GAP_PX
+		return 'width:' + w + 'px;height:' + h + 'px;'
+	})
+
+	const centerStyle = computed((): string => {
+		const x = cardW.value + GAP_PX
+		const y = cardH.value + GAP_PX
+		return 'left:' + x + 'px;top:' + y + 'px;width:' + cardW.value + 'px;height:' + cardH.value + 'px;'
+	})
+
+	function acceptsCenterTap(): boolean {
+		if (props.disabled) { return false }
+		return phase.value == 'idle' || phase.value == 'result'
+	}
+
+	const centerHoverClass = computed((): string => {
+		if (!acceptsCenterTap()) { return '' }
+		return 'cu-bingo-square-nine__center--hover'
+	})
+
+	// 视觉槽位 0–7 对应 3×3 网格去掉中心格后的八个格：0,1,2,3,5,6,7,8
+	function cellOf(slot: number): number {
+		if (slot < 4) { return slot }
+		return slot + 1
+	}
+
+	function colOf(slot: number): number {
+		return cellOf(slot) % 3
+	}
+
+	function rowOf(slot: number): number {
+		return Math.floor(cellOf(slot) / 3)
+	}
+
+	function prizeAt(index: number): UTSJSONObject | null {
+		const list = prizes.value
+		if (index < 0 || index >= list.length) { return null }
+		return list[index]
+	}
+
+	function prizeNameAt(index: number): string {
+		const p = prizeAt(index)
+		if (p == null) { return '' }
+		return strOf(p, 'name')
+	}
+
+	function prizeImageAt(index: number): string {
+		const p = prizeAt(index)
+		if (p == null) { return '' }
+		return strOf(p, 'image')
+	}
+
+	function prizeColorAt(index: number): string {
+		const p = prizeAt(index)
+		if (p == null) { return '' }
+		return strOf(p, 'color')
+	}
+
+	function dotStyle(index: number): string {
+		const color = prizeColorAt(index)
+		if (color == '') { return '' }
+		return 'background-color:' + color + ';'
+	}
+
+	function showFront(index: number): boolean {
+		if (phase.value == 'result' && chosenIndex.value == index) { return true }
+		if (phase.value == 'flipping' && chosenIndex.value == index) { return flipped.value }
+		return false
+	}
+
+	function cardClass(index: number): string {
+		let c = 'cu-bingo-square-nine__card'
+		if (index >= prizes.value.length) { c = c + ' cu-bingo-square-nine__card--empty' }
+		if (phase.value == 'waiting') { c = c + ' cu-bingo-square-nine__card--pickable' }
+		if (chosenIndex.value == index && phase.value == 'flipping') { c = c + ' cu-bingo-square-nine__card--flipping' }
+		if (chosenIndex.value == index && phase.value == 'result') { c = c + ' cu-bingo-square-nine__card--done' }
+		return c
+	}
+
+	function cardHoverClass(index: number): string {
+		if (props.disabled) { return '' }
+		if (phase.value != 'waiting') { return '' }
+		return 'cu-bingo-square-nine__card--hover'
+	}
+
+	function cardStyle(index: number): string {
+		const w = cardW.value
+		const h = cardH.value
+		const stepX = w + GAP_PX
+		const stepY = h + GAP_PX
+		const slot = homeSlots.value[index]
+		let x = colOf(slot) * stepX
+		let y = rowOf(slot) * stepY
+		if (phase.value == 'shuffling' && index < roundTargets.length) {
+			const target = roundTargets[index]
+			const e = easeInOutCubic(shuffleProgress.value)
+			x = x + (colOf(target) - colOf(slot)) * stepX * e
+			y = y + (rowOf(target) - rowOf(slot)) * stepY * e
+		}
+		let factor = 1
+		if (phase.value == 'flipping' && chosenIndex.value == index) {
+			const t = flipProgress.value
+			if (t < 0.5) {
+				factor = 1 - 2 * t
+			} else {
+				factor = 2 * t - 1
+			}
+			if (factor < 0) { factor = 0 }
+		}
+		const cw = w * factor
+		x = x + (w - cw) / 2
+		return 'left:' + x + 'px;top:' + y + 'px;width:' + cw + 'px;height:' + h + 'px;'
+	}
+
+	function stopTick(): void {
+		const t = ticker
+		if (t == null) { return }
+		t.cancel()
+	}
+
+	function copySlots(src: number[]): number[] {
+		const out: number[] = []
+		for (let i = 0; i < src.length; i++) { out.push(src[i]) }
+		return out
+	}
+
+	function beginRound(): void {
+		roundTargets = shuffleIndices(CARD_COUNT)
+		shuffleProgress.value = 0
+		roundStartedAt = Date.now()
+		const t = ticker
+		if (t != null) { t.run() }
+	}
+
+	function finishShuffle(): void {
+		stopTick()
+		shuffleProgress.value = 0
+		phase.value = 'waiting'
+	}
+
+	function finishFlip(): void {
+		stopTick()
+		phase.value = 'result'
+		const target = chosenIndex.value
+		const payload: UTSJSONObject = { index: target, prize: prizeAt(target) }
+		emit('end', payload)
+	}
+
+	function tick(): void {
+		if (phase.value == 'shuffling') {
+			const elapsed = Date.now() - roundStartedAt
+			if (elapsed >= roundMs) {
+				homeSlots.value = copySlots(roundTargets)
+				shuffleProgress.value = 0
+				roundIndex = roundIndex + 1
+				if (roundIndex >= totalRounds) {
+					finishShuffle()
+				} else {
+					beginRound()
+				}
+				return
+			}
+			shuffleProgress.value = elapsed / roundMs
+			return
+		}
+		if (phase.value == 'flipping') {
+			const elapsed = Date.now() - flipStartedAt
+			if (flipMs <= 0 || elapsed >= flipMs) {
+				flipProgress.value = 1
+				flipped.value = true
+				finishFlip()
+				return
+			}
+			if (elapsed >= flipMs / 2) { flipped.value = true }
+			flipProgress.value = elapsed / flipMs
+		}
+	}
+
+	ticker = startTicker(tick, 16)
+
+	function start(): void {
+		if (props.disabled) { return }
+		if (phase.value == 'shuffling' || phase.value == 'flipping') { return }
+		stopTick()
+		chosenIndex.value = -1
+		flipped.value = false
+		flipProgress.value = 0
+		shuffleProgress.value = 0
+		const rounds = Math.floor(props.shuffleRounds)
+		totalRounds = rounds > 0 ? rounds : 1
+		const duration = props.shuffleDuration
+		roundMs = duration > 0 ? duration / totalRounds : 0
+		roundIndex = 0
+		phase.value = 'shuffling'
+		const startPayload: UTSJSONObject = { index: -1 }
+		emit('start', startPayload)
+		if (roundMs <= 0) {
+			homeSlots.value = shuffleIndices(CARD_COUNT)
+			phase.value = 'waiting'
+			return
+		}
+		beginRound()
+	}
+
+	function onCardTap(index: number): void {
+		if (props.disabled) { return }
+		if (phase.value != 'waiting') { return }
+		chosenIndex.value = index
+		flipped.value = false
+		flipProgress.value = 0
+		flipMs = props.flipDuration
+		flipStartedAt = Date.now()
+		phase.value = 'flipping'
+		const payload: UTSJSONObject = { index: index }
+		emit('hit', payload)
+		const t = ticker
+		if (t != null) { t.run() }
+	}
+
+	function onCenterTap(): void {
+		if (!acceptsCenterTap()) { return }
+		start()
+	}
+
+	function reset(): void {
+		stopTick()
+		phase.value = 'idle'
+		homeSlots.value = INITIAL_SLOTS.slice()
+		chosenIndex.value = -1
+		flipped.value = false
+		shuffleProgress.value = 0
+		flipProgress.value = 0
+		roundTargets = []
+	}
+
+	onUnmounted(() => {
+		stopTick()
+	})
+
+	defineExpose({ start, reset })
+</script>
+
+<style lang="scss" scoped>
+	@import '../../theme/bingo-token.scss';
+
+	.cu-bingo-square-nine {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.cu-bingo-square-nine--disabled {
+		opacity: 0.6;
+	}
+
+	.cu-bingo-square-nine__grid {
+		position: relative;
+		background-color: var(--cu-bingo-cream, #fef2ce);
+		border-radius: $cu-bingo-radius;
+	}
+
+	.cu-bingo-square-nine__card {
+		position: absolute;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		overflow: hidden;
+	}
+
+	.cu-bingo-square-nine__card--hover {
+		opacity: 0.85;
+	}
+
+	.cu-bingo-square-nine__face {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		height: 100%;
+		box-sizing: border-box;
+		border-radius: $cu-radius-md;
+		overflow: hidden;
+	}
+
+	.cu-bingo-square-nine__face--back {
+		background-color: var(--cu-bingo-gold, #fbbd08);
+		border-width: 2rpx;
+		border-style: solid;
+		border-color: var(--cu-bingo-accent-2, #f37b1d);
+	}
+
+	.cu-bingo-square-nine__face--front {
+		background-color: var(--cu-bingo-card, #ffffff);
+		border-width: 2rpx;
+		border-style: solid;
+		border-color: var(--cu-bingo-gold, #fbbd08);
+	}
+
+	.cu-bingo-square-nine__question {
+		font-size: 40rpx;
+		font-weight: bold;
+		color: var(--cu-bingo-ink, #333333);
+	}
+
+	.cu-bingo-square-nine__back-img {
+		width: 100%;
+		height: 100%;
+	}
+
+	.cu-bingo-square-nine__prize-img {
+		width: 52rpx;
+		height: 52rpx;
+	}
+
+	.cu-bingo-square-nine__dot {
+		width: 36rpx;
+		height: 36rpx;
+		border-radius: 18rpx;
+		background-color: var(--cu-bingo-gold, #fbbd08);
+	}
+
+	.cu-bingo-square-nine__name {
+		margin-top: 4rpx;
+		width: 100%;
+		text-align: center;
+		font-size: 20rpx;
+		color: var(--cu-bingo-ink, #333333);
+	}
+
+	.cu-bingo-square-nine__name--empty {
+		color: var(--cu-bingo-ink, #999999);
+	}
+
+	.cu-bingo-square-nine__center {
+		position: absolute;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		box-sizing: border-box;
+		background-color: var(--cu-bingo-accent, #e54d42);
+		border-width: 2rpx;
+		border-style: solid;
+		border-color: var(--cu-bingo-accent-2, #f37b1d);
+		border-radius: $cu-radius-md;
+	}
+
+	.cu-bingo-square-nine__center--hover {
+		opacity: 0.85;
+	}
+
+	.cu-bingo-square-nine__center-t {
+		font-size: 28rpx;
+		color: var(--cu-bingo-accent-ink, #fef2ce);
+	}
+</style>

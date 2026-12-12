@@ -1,0 +1,19 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/history.schema.json",
+	"title": "ShopHistory",
+	"type": "object",
+	"required": [
+		"id",
+		"groups",
+		"total",
+		"isEditing"
+	],
+	"additionalProperties": false,
+	"properties": {
+		"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+		"groups": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/ShopHistoryGroup" } },
+		"total": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"isEditing": { "type": "boolean" }
+	}
+}

@@ -1,0 +1,35 @@
+{
+	"goodsId": "goods-88001",
+	"questions": [
+		{
+			"id": "qa-1",
+			"question": "这个油适合高温炒菜吗？",
+			"answer": "适合，烟点约 220℃，煎炒烹炸都可以。",
+			"askerName": "山**客",
+			"answeredAt": "2026-10-30T09:00:00+08:00",
+			"status": "answered",
+			"helpfulCount": 18
+		},
+		{
+			"id": "qa-2",
+			"question": "保质期多久？开封后怎么保存？",
+			"answer": "保质期 18 个月，开封后建议 6 个月内用完，阴凉避光保存。",
+			"askerName": "茶**籽",
+			"answeredAt": "2026-10-30T10:30:00+08:00",
+			"status": "answered",
+			"helpfulCount": 9
+		},
+		{
+			"id": "qa-3",
+			"question": "可以开发票吗？",
+			"answer": "",
+			"askerName": "南**人",
+			"answeredAt": "",
+			"status": "pending",
+			"helpfulCount": 0
+		}
+	],
+	"total": 36,
+	"hasMore": true,
+	"canAsk": true
+}

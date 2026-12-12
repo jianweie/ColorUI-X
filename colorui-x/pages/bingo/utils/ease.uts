@@ -1,0 +1,28 @@
+// 缓动函数：输入先夹到 [0,1]，端点为 0 / 1。
+
+export function easeOutCubic(t: number): number {
+	let x = t
+	if (x < 0) {
+		x = 0
+	}
+	if (x > 1) {
+		x = 1
+	}
+	const p = 1 - x
+	return 1 - p * p * p
+}
+
+export function easeInOutCubic(t: number): number {
+	let x = t
+	if (x < 0) {
+		x = 0
+	}
+	if (x > 1) {
+		x = 1
+	}
+	if (x < 0.5) {
+		return 4 * x * x * x
+	}
+	const q = -2 * x + 2
+	return 1 - (q * q * q) / 2
+}

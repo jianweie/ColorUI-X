@@ -1,0 +1,412 @@
+<template>
+	<view class="cu-promo-follow-swipe" :class="rootClass" :style="customStyle">
+		<slot>
+			<scroll-view class="cu-promo-follow-swipe__tabs" :direction="safeDirection" :scroll-x="isHorizontal"
+				:scroll-y="!isHorizontal" :scroll-left="tabLeft" :scroll-top="tabTop">
+				<view class="cu-promo-follow-swipe__tabs-inner" :style="tabsInnerStyle">
+					<view v-for="(t, i) in tabTexts" :key="i" class="cu-promo-follow-swipe__tab"
+						:class="tabClass(i)" @tap="onTabTap(i)" hover-class="cu-promo-follow-swipe__tab--hover">
+						<text class="cu-promo-follow-swipe__tab-text">{{ t }}</text>
+					</view>
+				</view>
+			</scroll-view>
+			<scroll-view class="cu-promo-follow-swipe__content" :direction="safeDirection" :scroll-x="isHorizontal"
+				:scroll-y="!isHorizontal" :scroll-left="contentLeft" :scroll-top="contentTop"
+				@scroll="onContentScroll">
+				<view class="cu-promo-follow-swipe__content-inner" :style="contentInnerStyle">
+					<view v-for="(item, index) in listItems" :key="index" class="cu-promo-follow-swipe__card"
+						@tap="onCardTap(item, index)" hover-class="cu-promo-follow-swipe__card--hover">
+						<image v-if="imageOf(item) != ''" :src="imageOf(item)" mode="aspectFill"
+							class="cu-promo-follow-swipe__image"></image>
+						<view v-else class="cu-promo-follow-swipe__no-img"></view>
+						<text v-if="nameOf(item) != ''" class="cu-promo-follow-swipe__name">{{ nameOf(item) }}</text>
+						<view v-if="priceOf(item) > 0" class="cu-promo-price cu-promo-follow-swipe__price"
+							:class="priceClass()">
+							<text class="cu-promo-price__symbol">¥</text>
+							<text class="cu-promo-price__int">{{ priceText(item) }}</text>
+						</view>
+					</view>
+				</view>
+			</scroll-view>
+		</slot>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-promo-follow-swipe —— 标签条 + 内容条双向联动（R3-6）。
+	// 两向共用一套 DOM：横向标签在上、内容在下；纵向标签在左、内容在右。方向只切滚动轴与尺寸。
+	// 联动：内容条 @scroll 回读 offset → 最近的项 → 标签高亮 + 标签条受控定位；点标签 → 内容条受控定位。
+	// 卡面媒体用原生 <image>（cu-image 内联 width/height 会覆盖 class 尺寸，同 R3-1 floor-tab 与 R3-5 弧形轮的先例）。
+	import { promoField, promoText, promoNumber } from '../../utils/field.uts'
+	import { promoMoney } from '../../utils/price.uts'
+	import { promoNearestIndex } from '../../utils/scroll.uts'
+	import { cuWarn } from '@/uni_modules/colorui-x/utils/logger.uts'
+	import type { PromoChangePayload, PromoClickPayload } from '../../types.uts'
+
+	// 固定跨度：滚动定位按它换算，样式里的宽高与间距必须与本组常量同步。
+	// 横向：标签 160 宽 + 16 间距 = 176；卡 300 宽 + 16 间距 = 316。
+	const TAB_H_EXTENT = 176
+	const CARD_H_EXTENT = 316
+	// 纵向：标签 88 高 + 8 间距 = 96；卡 200 高 + 16 间距 = 216。
+	const TAB_V_EXTENT = 96
+	const CARD_V_EXTENT = 216
+
+	const props = defineProps({
+		items: { type: Array, default: (): UTSJSONObject[] => [] },
+		fieldMapping: { type: Object, default: (): UTSJSONObject => ({}) },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' },
+		tabs: { type: Array, default: (): string[] => [] },
+		direction: { type: String, default: 'horizontal' }
+	})
+
+	const emit = defineEmits(['change', 'click'])
+
+	const overrides = computed((): UTSJSONObject => props.fieldMapping as UTSJSONObject)
+
+	const listItems = computed((): UTSJSONObject[] => {
+		const out: UTSJSONObject[] = []
+		for (const it of props.items) {
+			out.push(it as UTSJSONObject)
+		}
+		return out
+	})
+
+	// v-for 遍历 type: Array 的 prop 元素是 Any?，先收口成字符串数组
+	const tabTexts = computed((): string[] => {
+		const out: string[] = []
+		for (const v of props.tabs) {
+			out.push(promoText(v, ''))
+		}
+		return out
+	})
+
+	const safeDirection = computed((): string => props.direction == 'vertical' ? 'vertical' : 'horizontal')
+
+	const isHorizontal = computed((): boolean => safeDirection.value == 'horizontal')
+
+	const count = computed((): number => {
+		const a: number = tabTexts.value.length
+		const b: number = listItems.value.length
+		return a < b ? a : b
+	})
+
+	const linkage = computed((): boolean => tabTexts.value.length == listItems.value.length)
+
+	// scroll-view 的 @scroll 回报值与 scroll-left / scroll-top 入参都是 px，而跨度常量按 rpx 写在样式里，
+	// 联动换算必须先把 rpx 折成 px（uni.rpx2px 先例 cu-slider.uvue:309）；取不到值时退回原值，退路不崩。
+	function pxExtent(rpx: number): number {
+		const px: number = uni.rpx2px(rpx)
+		if (isNaN(px)) { return rpx }
+		if (px - px != 0) { return rpx }
+		if (px <= 0) { return rpx }
+		return px
+	}
+
+	function tabExtent(): number {
+		return pxExtent(isHorizontal.value ? TAB_H_EXTENT : TAB_V_EXTENT)
+	}
+
+	function contentExtent(): number {
+		return pxExtent(isHorizontal.value ? CARD_H_EXTENT : CARD_V_EXTENT)
+	}
+
+	// 内容条末尾留 400rpx 空位：否则最后 1~2 项因总宽不足、scrollLeft/scrollTop 触顶
+	// 而落不到 i × 跨度（横向 375 需 370rpx、430 需 388rpx，纵向需 400rpx，取三者上界）。
+	const TAIL_RPX = 400
+
+	// H5 的 scroll-view 内容层是 column 方向的 flex 容器（flex-direction: inherit），子节点默认被拉满容器宽；
+	// 横向档必须显式给出整条内容宽（n × 跨度 + 尾占位）才会溢出可滚。纵向档宽由 flex 列自然撑满，只给高。
+	const tabsInnerStyle = computed((): string => {
+		if (!isHorizontal.value) { return '' }
+		return 'width:' + (tabTexts.value.length * TAB_H_EXTENT) + 'rpx;'
+	})
+
+	const contentInnerStyle = computed((): string => {
+		if (isHorizontal.value) {
+			return 'width:' + (listItems.value.length * CARD_H_EXTENT + TAIL_RPX) + 'rpx;'
+		}
+		return 'height:' + (listItems.value.length * CARD_V_EXTENT + TAIL_RPX) + 'rpx;'
+	})
+
+	function imageOf(item: UTSJSONObject): string {
+		return promoText(promoField(item, overrides.value, 'image', ['image', 'bImg', 'img']), '')
+	}
+
+	function nameOf(item: UTSJSONObject): string {
+		return promoText(promoField(item, overrides.value, 'name', ['name', 'title']), '')
+	}
+
+	function priceOf(item: UTSJSONObject): number {
+		return promoNumber(promoField(item, overrides.value, 'price', ['price', 'pPrice']), 0)
+	}
+
+	function priceText(item: UTSJSONObject): string {
+		return promoMoney(priceOf(item), -1, false)
+	}
+
+	// 纵向卡矮（200rpx 高），价格落 --small 档（字号写在子 text 上，descendant 覆盖在 App 端不作用于 text）
+	function priceClass(): string {
+		if (isHorizontal.value) { return '' }
+		return 'cu-promo-price--small'
+	}
+
+	function clampActive(n: number): number {
+		const maxIdx: number = count.value - 1
+		if (maxIdx < 0) { return 0 }
+		let v: number = Math.floor(n)
+		if (isNaN(v)) { v = 0 }
+		if (v < 0) { return 0 }
+		if (v > maxIdx) { return maxIdx }
+		return v
+	}
+
+	const activeIndex = ref(0)
+	const tabScroll = ref(0)
+	const contentScroll = ref(0)
+
+	const tabLeft = computed((): number => isHorizontal.value ? tabScroll.value : 0)
+	const tabTop = computed((): number => isHorizontal.value ? 0 : tabScroll.value)
+	const contentLeft = computed((): number => isHorizontal.value ? contentScroll.value : 0)
+	const contentTop = computed((): number => isHorizontal.value ? 0 : contentScroll.value)
+
+	watch((): string => safeDirection.value, () => {
+		tabScroll.value = 0
+		contentScroll.value = 0
+		activeIndex.value = 0
+	})
+
+	watch((): number => tabTexts.value.length, () => {
+		activeIndex.value = clampActive(activeIndex.value)
+	})
+
+	watch((): number => listItems.value.length, () => {
+		activeIndex.value = clampActive(activeIndex.value)
+	})
+
+	function onContentScroll(e: UniScrollEvent) {
+		const offset: number = isHorizontal.value ? e.detail.scrollLeft : e.detail.scrollTop
+		// 回写受控值：手滑后 ref 与真实位置对齐，否则再次点同一标签时受控值不变、scroll-view 不响应
+		contentScroll.value = offset
+		if (!linkage.value) { return }
+		const maxIdx: number = count.value - 1
+		if (maxIdx < 0) { return }
+		const idx: number = promoNearestIndex(offset, contentExtent(), maxIdx)
+		if (idx == activeIndex.value) { return }
+		activeIndex.value = idx
+		tabScroll.value = idx * tabExtent()
+		const value: string = idx < tabTexts.value.length ? tabTexts.value[idx] : ''
+		const payload: PromoChangePayload = { value: value, index: idx }
+		emit('change', payload)
+	}
+
+	function onTabTap(i: number) {
+		if (i < 0 || i >= tabTexts.value.length) { return }
+		activeIndex.value = i
+		if (!linkage.value) { return }
+		contentScroll.value = i * contentExtent()
+		const value: string = i < tabTexts.value.length ? tabTexts.value[i] : ''
+		const payload: PromoChangePayload = { value: value, index: i }
+		emit('change', payload)
+	}
+
+	function onCardTap(item: UTSJSONObject, index: number) {
+		const payload: PromoClickPayload = { item: item, index: index }
+		emit('click', payload)
+	}
+
+	function tabClass(i: number): string {
+		if (i == activeIndex.value) { return 'cu-promo-follow-swipe__tab--active' }
+		return ''
+	}
+
+	const rootClass = computed((): string => {
+		let c = 'cu-promo-follow-swipe--' + safeDirection.value
+		if (props.customClass != '') { c = c + ' ' + props.customClass }
+		return c
+	})
+
+	onMounted(() => {
+		const d: string = props.direction
+		if (d != 'horizontal' && d != 'vertical') {
+			cuWarn('[cu-promo-follow-swipe] 未知 direction: ' + d + '，已落 horizontal')
+		}
+		if (!linkage.value) {
+			cuWarn('[cu-promo-follow-swipe] tabs(' + tabTexts.value.length.toString() + ') 与 items(' +
+				listItems.value.length.toString() + ') 条数不等，不联动')
+		}
+	})
+</script>
+
+<style lang="scss" scoped>
+	@import '../../theme/promo-token.scss';
+	@import '../../theme/promo-price.scss';
+
+	.cu-promo-follow-swipe {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
+
+	.cu-promo-follow-swipe__tabs {
+		width: 100%;
+		height: 88rpx;
+		flex-shrink: 0;
+	}
+
+	.cu-promo-follow-swipe__tabs-inner {
+		display: flex;
+		flex-direction: row;
+		flex-shrink: 0;
+	}
+
+	.cu-promo-follow-swipe__tab {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 160rpx;
+		height: 88rpx;
+		margin-right: 16rpx;
+		flex-shrink: 0;
+		border-radius: 44rpx;
+		background-color: $promo-tag-light-bg;
+	}
+
+	.cu-promo-follow-swipe__tab--active {
+		background-color: $promo-price;
+	}
+
+	.cu-promo-follow-swipe__tab--hover {
+		opacity: 0.92;
+	}
+
+	.cu-promo-follow-swipe__tab-text {
+		font-size: 26rpx;
+		color: $promo-text-main;
+		overflow: hidden;
+	}
+
+	.cu-promo-follow-swipe__tab--active .cu-promo-follow-swipe__tab-text {
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-promo-follow-swipe__content {
+		width: 100%;
+		height: 252rpx;
+		margin-top: 12rpx;
+		flex-shrink: 0;
+	}
+
+	.cu-promo-follow-swipe__content-inner {
+		display: flex;
+		flex-direction: row;
+		flex-shrink: 0;
+	}
+
+	.cu-promo-follow-swipe__card {
+		display: flex;
+		flex-direction: column;
+		width: 300rpx;
+		height: 240rpx;
+		margin-right: 16rpx;
+		flex-shrink: 0;
+		overflow: hidden;
+		border-radius: $promo-radius;
+		background-color: $promo-card-bg;
+		border-left-width: 1rpx;
+		border-right-width: 1rpx;
+		border-top-width: 1rpx;
+		border-bottom-width: 1rpx;
+		border-style: solid;
+		border-color: $promo-border;
+	}
+
+	.cu-promo-follow-swipe__card--hover {
+		opacity: 0.92;
+	}
+
+	.cu-promo-follow-swipe__image {
+		width: 100%;
+		height: 120rpx;
+		flex-shrink: 0;
+	}
+
+	.cu-promo-follow-swipe__no-img {
+		width: 100%;
+		height: 120rpx;
+		flex-shrink: 0;
+		background-color: $promo-tag-light-bg;
+	}
+
+	.cu-promo-follow-swipe__name {
+		padding-left: 12rpx;
+		padding-right: 12rpx;
+		padding-top: 8rpx;
+		font-size: 26rpx;
+		color: $promo-text-main;
+		overflow: hidden;
+	}
+
+	.cu-promo-follow-swipe__price {
+		padding-left: 12rpx;
+		padding-right: 12rpx;
+		padding-bottom: 8rpx;
+	}
+
+	/* 纵向：根横排，左标签列 + 右内容列；两列同为 600rpx 高（本仓自定常量，卡高 200 见跨度常量） */
+	.cu-promo-follow-swipe--vertical {
+		flex-direction: row;
+		height: 600rpx;
+	}
+
+	.cu-promo-follow-swipe--vertical .cu-promo-follow-swipe__tabs {
+		width: 160rpx;
+		height: 600rpx;
+	}
+
+	.cu-promo-follow-swipe--vertical .cu-promo-follow-swipe__tabs-inner {
+		flex-direction: column;
+	}
+
+	.cu-promo-follow-swipe--vertical .cu-promo-follow-swipe__tab {
+		width: 160rpx;
+		height: 88rpx;
+		margin-right: 0;
+		margin-bottom: 8rpx;
+		border-radius: 12rpx;
+	}
+
+	.cu-promo-follow-swipe--vertical .cu-promo-follow-swipe__content {
+		flex: 1;
+		height: 600rpx;
+		margin-top: 0;
+		margin-left: 12rpx;
+	}
+
+	.cu-promo-follow-swipe--vertical .cu-promo-follow-swipe__content-inner {
+		flex-direction: column;
+	}
+
+	.cu-promo-follow-swipe--vertical .cu-promo-follow-swipe__card {
+		width: 100%;
+		height: 200rpx;
+		margin-right: 0;
+		margin-bottom: 16rpx;
+	}
+
+	.cu-promo-follow-swipe--vertical .cu-promo-follow-swipe__image {
+		height: 96rpx;
+	}
+
+	.cu-promo-follow-swipe--vertical .cu-promo-follow-swipe__no-img {
+		height: 96rpx;
+	}
+
+	.cu-promo-follow-swipe--vertical .cu-promo-follow-swipe__name {
+		padding-top: 6rpx;
+		font-size: 24rpx;
+	}
+</style>

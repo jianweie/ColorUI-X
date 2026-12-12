@@ -1,0 +1,13 @@
+{
+	"id": "receiver-3001",
+	"name": "刘**（怀化南山田舍科技有限公司财务部代收）",
+	"phone": "138****6688",
+	"province": "湖南省",
+	"city": "怀化市",
+	"district": "鹤城区",
+	"detail": "迎丰中路 88 号南山田舍大厦 18 楼 1801-1806 室财务部，进入大厅后在前台登记并联系 8016 分机，乘电梯至 18 楼出电梯右转走到尽头，门口贴有「财务部」标识，可代收增值税专用发票与纸质票据 📮 Finance Dept, 18F, No. 88 Yingfeng Middle Road",
+	"regionIds": ["430000", "431200", "431202", "431202001"],
+	"isDefault": false,
+	"ext": { "key": "email", "label": "邮箱（增值税电子专票接收）", "value": "finance-department@nanshantianshe.example.com" },
+	"email": "finance-department@nanshantianshe.example.com"
+}

@@ -1,0 +1,45 @@
+<!-- cu-shop-pickup-point · 样例数据已内联为片段内字面量，不依赖全量库示例数据；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref<Array<any>>(JSON.parseArray(`
+[
+	{
+		"id": "pickup-9001",
+		"name": "南山田舍怀化店",
+		"address": "迎丰中路 88 号",
+		"distance": 800,
+		"phone": "0745-0000000",
+		"workTime": "09:00–21:00",
+		"isSelected": true
+	},
+	{
+		"id": "pickup-9002",
+		"name": "南山田舍鹤城店",
+		"address": "鹤城区人民路 66 号",
+		"distance": 1200,
+		"phone": "0745-0000001",
+		"workTime": "08:30–22:00",
+		"isSelected": false
+	},
+	{
+		"id": "pickup-9003",
+		"name": "南山田舍中方店",
+		"address": "中方县生态城 12 栋",
+		"distance": 3500,
+		"phone": "0745-0000002",
+		"workTime": "10:00–20:00",
+		"isSelected": false
+	}
+]
+`)!)
+
+function onSelect() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-pickup-point :points="data" @select="onSelect" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

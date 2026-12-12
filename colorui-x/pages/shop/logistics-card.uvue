@@ -1,0 +1,256 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（派送中）</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空数据</text></view>
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（长承运商 / 长单号）</text></view>
+					<view class="shop-demo__btn" @tap="applyError"><text class="shop-demo__btn-t">错误（零值数据）</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyLoading"><text class="shop-demo__btn-t">加载中</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+					<view class="shop-demo__btn" @tap="applySlots"><text class="shop-demo__btn-t">extra + footer 插槽</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyNoAll"><text class="shop-demo__btn-t">隐藏查看全部</text></view>
+					<view class="shop-demo__btn" @tap="applyNoCopy"><text class="shop-demo__btn-t">单号不可复制</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">默认取 mockLogistics()；空 / 错误档取 mockLogisticsEmpty() / mockLogisticsError()（零值）；边界档取 mockLogisticsBoundary()。本件只读 props，不请求接口。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">点卡片主体发 click { logistics }；点单号发 copy { text }（不调 uni.setClipboardData）；点「联系承运商」发 call { phone }（不调 uni.makePhoneCall）；点「查看全部」发 clickAll { logistics }。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-logistics-card :logistics="logistics" :showAll="showAll" :copyable="copyable"
+						:loading="loading" @click="onClick" @clickAll="onClickAll" @copy="onCopy" @call="onCall">
+						<template #extra>
+							<view v-if="slotsOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">extra 插槽：预计今日 20:00 前送达</text>
+							</view>
+						</template>
+						<template #footer>
+							<view v-if="slotsOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">footer 插槽：承运商客服 95338</text>
+							</view>
+						</template>
+					</cu-shop-logistics-card>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R7-1 演示页：logistics-card（默认 / 空 / 边界 / 错误 / 加载 / 暗黑 / 品牌色 / 两个插槽 / 两个开关）。
+	import CuShopLogisticsCard from '@/pages/shop/components/cu-shop-logistics-card/cu-shop-logistics-card.uvue'
+	import { mockLogistics, mockLogisticsEmpty, mockLogisticsBoundary, mockLogisticsError } from '@/common/shop/examples/mock/index.uts'
+
+	const baseLogistics = mockLogistics()
+	const emptyLogistics = mockLogisticsEmpty()
+	const boundaryLogistics = mockLogisticsBoundary()
+	const errorLogistics = mockLogisticsError()
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const logistics = ref<UTSJSONObject>(baseLogistics)
+	const showAll = ref<boolean>(true)
+	const copyable = ref<boolean>(true)
+	const loading = ref<boolean>(false)
+	const slotsOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		logistics.value = baseLogistics
+		showAll.value = true
+		copyable.value = true
+		loading.value = false
+		slotsOn.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认（派送中）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		logistics.value = emptyLogistics
+		echoText.value = '档位：空数据（carrierName / trackingNo / latestText 均为空）'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		logistics.value = boundaryLogistics
+		echoText.value = '档位：边界（长承运商名 / 32 位单号 / 英文最新节点）'
+	}
+
+	function applyError(): void {
+		resetAll()
+		logistics.value = errorLogistics
+		echoText.value = '档位：错误（零值数据，本件无 error prop）'
+	}
+
+	function applyLoading(): void {
+		resetAll()
+		loading.value = true
+		echoText.value = '档位：加载中'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function applySlots(): void {
+		resetAll()
+		slotsOn.value = true
+		echoText.value = '档位：extra + footer 插槽'
+	}
+
+	function applyNoAll(): void {
+		resetAll()
+		showAll.value = false
+		echoText.value = '档位：showAll=false（不渲染查看全部）'
+	}
+
+	function applyNoCopy(): void {
+		resetAll()
+		copyable.value = false
+		echoText.value = '档位：copyable=false（点单号不重发 copy）'
+	}
+
+	function logisticsOf(payload: UTSJSONObject): UTSJSONObject {
+		const obj = payload.getJSON('logistics')
+		if (obj == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return obj
+	}
+
+	function onClick(payload: UTSJSONObject): void {
+		const obj = logisticsOf(payload)
+		echoText.value = 'click（' + obj.getString('carrierName', '') + ' · ' + obj.getString('trackingNo', '') + '）'
+	}
+
+	function onClickAll(payload: UTSJSONObject): void {
+		const obj = logisticsOf(payload)
+		echoText.value = 'clickAll（' + obj.getString('trackingNo', '') + '）'
+	}
+
+	function onCopy(payload: UTSJSONObject): void {
+		echoText.value = 'copy（' + payload.getString('text', '') + '）'
+	}
+
+	function onCall(payload: UTSJSONObject): void {
+		echoText.value = 'call（' + payload.getString('phone', '') + '）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

@@ -1,0 +1,1 @@
+<cu-promo-subsidy-coupon :platform-amount="10" :member-amount="5" :threshold="99" />

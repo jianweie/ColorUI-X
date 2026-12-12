@@ -1,0 +1,104 @@
+<template>
+	<view :class="rootClass">
+		<view v-if="props.placeholder" :class="placeholderClass"></view>
+		<view :class="barClass" :style="[customStyle]">
+			<view class="cu-shop-cart-bar__top">
+				<slot name="top"></slot>
+			</view>
+			<view class="cu-shop-cart-bar__row">
+				<slot></slot>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-cart-bar —— 购物车底栏（R4-1，参考 CartBar，`_ref_api.md#cu-shop-cart-bar`）。
+	// 契约：2 props + 4 条 mixin；无事件；插槽 top、默认（子件由宿主放进默认插槽，组件不 import 子件）。
+	// 强制差异：删除参考实现 hasCapsuleButtons 隐式开关（方案 §7.2 第 12 行）；top 由 ReactNode 改具名插槽；
+	//       position: fixed 贴底，组件不占文档流，placeholder=true 时在文档流补一段与主行等高的占位块；
+	//       安全区只补 env(safe-area-inset-bottom)；不请求接口、不持久化、不弹 toast。
+	const props = defineProps({
+		safeAreaInsetBottom: { type: Boolean, default: true },
+		placeholder: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-cart-bar'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	const barClass = computed((): string => {
+		let cls = 'cu-shop-cart-bar__bar'
+		if (props.safeAreaInsetBottom) {
+			cls += ' cu-shop-cart-bar__bar--safe'
+		}
+		return cls
+	})
+
+	const placeholderClass = computed((): string => {
+		let cls = 'cu-shop-cart-bar__placeholder'
+		if (props.safeAreaInsetBottom) {
+			cls += ' cu-shop-cart-bar__placeholder--safe'
+		}
+		return cls
+	})
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-cart-bar {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
+
+	.cu-shop-cart-bar__bar {
+		position: fixed;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		z-index: $shop-z-bar;
+		display: flex;
+		flex-direction: column;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-cart-bar__bar--safe {
+		padding-bottom: env(safe-area-inset-bottom);
+	}
+
+	.cu-shop-cart-bar__placeholder {
+		width: 100%;
+		height: 110rpx;
+	}
+
+	.cu-shop-cart-bar__placeholder--safe {
+		padding-bottom: env(safe-area-inset-bottom);
+	}
+
+	.cu-shop-cart-bar__top {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-cart-bar__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		min-height: 110rpx;
+		padding-left: $shop-space-sm;
+		padding-right: $shop-space-sm;
+		border-top-width: 1rpx;
+		border-top-style: solid;
+		border-top-color: $shop-border-light;
+	}
+</style>

@@ -1,0 +1,45 @@
+<template>
+	<view class="timer-probe">
+		<text class="timer-probe__t">子组件 timer-probe · tick = {{ tick }} · 活动 = {{ activeText }}</text>
+	</view>
+</template>
+
+<script setup lang="uts">
+	const emit = defineEmits(['change'])
+
+	const tick = ref(0)
+	const activeText = ref('否')
+	let timerId: number = 0
+
+	onMounted((): void => {
+		activeText.value = '是'
+		emit('change', 1, tick.value)
+		timerId = setInterval((): void => {
+			tick.value = tick.value + 1
+			emit('change', 0, tick.value)
+		}, 1000)
+	})
+
+	onUnmounted((): void => {
+		if (timerId != 0) {
+			clearInterval(timerId)
+			timerId = 0
+		}
+		activeText.value = '否'
+		emit('change', -1, tick.value)
+	})
+</script>
+
+<style lang="scss" scoped>
+	.timer-probe {
+		margin-top: 12rpx;
+		padding: 12rpx;
+		border-radius: 8rpx;
+		background-color: #ecf5ff;
+	}
+
+	.timer-probe__t {
+		font-size: 24rpx;
+		color: #409eff;
+	}
+</style>

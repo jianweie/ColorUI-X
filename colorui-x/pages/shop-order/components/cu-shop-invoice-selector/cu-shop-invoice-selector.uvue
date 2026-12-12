@@ -1,0 +1,654 @@
+<template>
+	<view class="cu-shop-invoice-selector" :class="rootClass" :style="[customStyle]">
+		<view class="cu-shop-invoice-selector__header"><slot name="header"></slot></view>
+
+		<view v-if="loading" class="cu-shop-invoice-selector__loading">
+			<cu-loading-icon :show="true" mode="circle" :text="loadingText"></cu-loading-icon>
+		</view>
+		<view v-else class="cu-shop-invoice-selector__body">
+			<view class="cu-shop-invoice-selector__sec">
+				<text class="cu-shop-invoice-selector__sec-title">{{ typeSectionLabel }}</text>
+				<view v-for="(code, index) in typeCodes" :key="index" class="cu-shop-invoice-selector__type-row">
+					<cu-radio :name="code" :checked="selType == code" @change="onTypePick(code)"></cu-radio>
+					<view class="cu-shop-invoice-selector__type-body" @tap="onTypePick(code)">
+						<text class="cu-shop-invoice-selector__type-label">{{ typeLabelOf(code) }}</text>
+						<text class="cu-shop-invoice-selector__type-desc">{{ typeDescOf(code) }}</text>
+					</view>
+				</view>
+			</view>
+
+			<view v-if="selType != 'none'" class="cu-shop-invoice-selector__sec">
+				<view class="cu-shop-invoice-selector__sec-head">
+					<text class="cu-shop-invoice-selector__sec-title">{{ titleSectionLabel }}</text>
+					<text class="cu-shop-invoice-selector__required">*</text>
+				</view>
+				<view v-for="(item, index) in titleRows" :key="index" class="cu-shop-invoice-selector__cell">
+					<cu-radio :name="idOf(item)" :checked="selTitleId == idOf(item)"
+						@change="onTitlePick(item, index)"></cu-radio>
+					<view class="cu-shop-invoice-selector__cell-body" @tap="onTitlePick(item, index)">
+						<view class="cu-shop-invoice-selector__cell-head">
+							<text class="cu-shop-invoice-selector__cell-title">{{ titleOf(item) }}</text>
+							<view v-if="isDefaultOf(item)" class="cu-shop-invoice-selector__default">
+								<text class="cu-shop-invoice-selector__default-t">{{ defaultTag }}</text>
+							</view>
+						</view>
+						<text class="cu-shop-invoice-selector__cell-meta">{{ titleMetaOf(item) }}</text>
+					</view>
+					<view class="cu-shop-invoice-selector__cell-op">
+						<cu-button type="primary" plain size="small" :text="editText" @click="onClickTitle(item, index)"></cu-button>
+					</view>
+				</view>
+				<text v-if="titleRows.length == 0" class="cu-shop-invoice-selector__hint">{{ titleEmptyText }}</text>
+			</view>
+
+			<view v-if="selType != 'none'" class="cu-shop-invoice-selector__sec">
+				<view class="cu-shop-invoice-selector__sec-head">
+					<text class="cu-shop-invoice-selector__sec-title">{{ receiveSectionLabel }}</text>
+				</view>
+				<view v-for="(item, index) in receiveRows" :key="index" class="cu-shop-invoice-selector__cell">
+					<cu-radio :name="idOf(item)" :checked="selReceiveId == idOf(item)"
+						@change="onReceivePick(item, index)"></cu-radio>
+					<view class="cu-shop-invoice-selector__cell-body" @tap="onReceivePick(item, index)">
+						<view class="cu-shop-invoice-selector__cell-head">
+							<text class="cu-shop-invoice-selector__cell-title">{{ receiveNameOf(item) }}</text>
+							<view v-if="isDefaultOf(item)" class="cu-shop-invoice-selector__default">
+								<text class="cu-shop-invoice-selector__default-t">{{ defaultTag }}</text>
+							</view>
+						</view>
+						<text class="cu-shop-invoice-selector__cell-meta">{{ receiveMetaOf(item) }}</text>
+					</view>
+					<view class="cu-shop-invoice-selector__cell-op">
+						<cu-button type="primary" plain size="small" :text="editText"
+							@click="onClickReceive(item, index)"></cu-button>
+					</view>
+				</view>
+				<text v-if="receiveRows.length == 0" class="cu-shop-invoice-selector__hint">{{ receiveEmptyText }}</text>
+			</view>
+
+			<view v-if="selType != 'none'" class="cu-shop-invoice-selector__sec">
+				<text class="cu-shop-invoice-selector__sec-title">{{ contentSectionLabel }}</text>
+				<view v-for="(code, index) in contentCodes" :key="index" class="cu-shop-invoice-selector__radio-row">
+					<cu-radio :name="code" :checked="selContent == code" @change="onContentPick(code)"></cu-radio>
+					<view class="cu-shop-invoice-selector__radio-body" @tap="onContentPick(code)">
+						<text class="cu-shop-invoice-selector__radio-label">{{ contentLabelOf(code) }}</text>
+					</view>
+				</view>
+			</view>
+
+			<view v-if="selType != 'none'" class="cu-shop-invoice-selector__sec">
+				<view class="cu-shop-invoice-selector__sec-head">
+					<text class="cu-shop-invoice-selector__sec-title">{{ emailLabel }}</text>
+					<text v-if="selType == 'normal'" class="cu-shop-invoice-selector__required">*</text>
+				</view>
+				<cu-input :value="selEmail" :placeholder="emailPlaceholder" border="surround"
+					@input="onEmailInput"></cu-input>
+			</view>
+
+			<view v-if="showErrors" class="cu-shop-invoice-selector__errors">
+				<text v-for="(code, index) in errors" :key="index"
+					class="cu-shop-invoice-selector__error-t">{{ errorLabelOf(code) }}</text>
+			</view>
+
+			<view class="cu-shop-invoice-selector__submit">
+				<cu-button type="primary" :text="submitText" @click="onSubmit"></cu-button>
+			</view>
+		</view>
+
+		<view class="cu-shop-invoice-selector__footer"><slot name="footer"></slot></view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-invoice-selector —— 开票信息选择（R10-2 自研）。
+	// 契约：5 条数据 props（value / titles / receives / contents / loading）+ 4 条 mixin；
+	//       事件 update:value / click-title{item,index} / click-receive{item,index} / submit{data,valid,errors}；
+	//       插槽 header / footer。
+	// 规则：none 隐藏抬头 / 收票人 / 开票内容 / 邮箱；special 必须企业抬头且专票五项资料齐全；
+	//       normal 邮箱必填；抬头与收票人只做选择，编辑位只 emit click-*，不内嵌编辑表单。
+	// 字段口径：value 按 ShopInvoiceSelection（type / content / titleId / receiveInvoiceId / email），
+	//           contents 里既认枚举值 detail / category，也认「商品明细」/「商品类别」标签，统一归一成枚举再输出。
+	// 不请求接口、不持久化、不弹 toast。
+	import CuRadio from '@/uni_modules/colorui-x/components/cu-radio/cu-radio.uvue'
+	import CuInput from '@/uni_modules/colorui-x/components/cu-input/cu-input.uvue'
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import CuLoadingIcon from '@/uni_modules/colorui-x/components/cu-loading-icon/cu-loading-icon.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		value: { type: Object, default: (): UTSJSONObject => ({ type: 'none', content: 'detail', titleId: '', receiveInvoiceId: '', email: '' }) },
+		titles: { type: Array, default: (): Array<any> => [] },
+		receives: { type: Array, default: (): Array<any> => [] },
+		contents: { type: Array, default: (): Array<any> => ['商品明细'] },
+		loading: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['update:value', 'click-title', 'click-receive', 'submit'])
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	const selType = ref<string>('none')
+
+	const selContent = ref<string>('detail')
+
+	const selTitleId = ref<string>('')
+
+	const selReceiveId = ref<string>('')
+
+	const selEmail = ref<string>('')
+
+	const errors = ref<Array<string>>([])
+
+	const attempted = ref<boolean>(false)
+
+	function applyValue(value: UTSJSONObject): void {
+		const type = value.getString('type', 'none')
+		selType.value = type == '' ? 'none' : type
+		const content = value.getString('content', 'detail')
+		selContent.value = content == '' ? 'detail' : content
+		selTitleId.value = value.getString('titleId', '')
+		selReceiveId.value = value.getString('receiveInvoiceId', '')
+		selEmail.value = value.getString('email', '')
+	}
+
+	applyValue(toObj(props.value))
+
+	watch((): string => {
+		const current = toObj(props.value)
+		return current.getString('type', '') + '|' + current.getString('content', '') + '|' + current.getString('titleId', '') + '|' + current.getString('receiveInvoiceId', '') + '|' + current.getString('email', '')
+	}, (_: string): void => {
+		applyValue(toObj(props.value))
+	})
+
+	const typeCodes: Array<string> = ['none', 'normal', 'special']
+
+	const titleRows = computed((): Array<any> => props.titles as Array<any>)
+
+	const receiveRows = computed((): Array<any> => props.receives as Array<any>)
+
+	function contentCodeOf(text: string): string {
+		if (text == 'detail' || text == 'category') {
+			return text
+		}
+		if (text == '商品明细') {
+			return 'detail'
+		}
+		if (text == '商品类别') {
+			return 'category'
+		}
+		return text
+	}
+
+	const contentCodes = computed((): Array<string> => {
+		const out: Array<string> = []
+		for (let i = 0; i < props.contents.length; i++) {
+			const text = props.contents[i] as string
+			if (text != '') {
+				out.push(contentCodeOf(text))
+			}
+		}
+		if (out.length == 0) {
+			out.push('detail')
+		}
+		return out
+	})
+
+	const showErrors = computed((): boolean => attempted.value && errors.value.length > 0)
+
+	function idOf(item: any | null): string {
+		return toObj(item).getString('id', '')
+	}
+
+	function titleOf(item: any | null): string {
+		return toObj(item).getString('title', '')
+	}
+
+	function titleTypeOf(item: any | null): string {
+		return toObj(item).getString('titleType', '')
+	}
+
+	function typeOf(item: any | null): string {
+		return toObj(item).getString('type', '')
+	}
+
+	function isDefaultOf(item: any | null): boolean {
+		return toObj(item).getBoolean('isDefault', false)
+	}
+
+	function receiveNameOf(item: any | null): string {
+		return toObj(item).getString('name', '')
+	}
+
+	function addressOf(item: any | null): string {
+		const node = toObj(item)
+		const joined = node.getString('province', '') + node.getString('city', '') + node.getString('district', '') + node.getString('detail', '')
+		if (joined != '') {
+			return joined
+		}
+		return node.getString('address', '')
+	}
+
+	function titleMetaOf(item: any | null): string {
+		const tt = titleTypeOf(item) == 'personal' ? cuShopT('shop.invoiceSelector.titlePersonal') : cuShopT('shop.invoiceSelector.titleCompany')
+		const t = typeOf(item) == 'special' ? cuShopT('shop.invoiceSelector.typeSpecial') : cuShopT('shop.invoiceSelector.typeNormal')
+		return tt + ' · ' + t
+	}
+
+	function receiveMetaOf(item: any | null): string {
+		const phone = toObj(item).getString('phone', '')
+		const address = addressOf(item)
+		let out = phone
+		if (address != '') {
+			out = out == '' ? address : out + ' · ' + address
+		}
+		return out
+	}
+
+	function typeLabelOf(code: string): string {
+		if (code == 'none') {
+			return cuShopT('shop.invoiceSelector.typeNone')
+		}
+		if (code == 'special') {
+			return cuShopT('shop.invoiceSelector.typeSpecial')
+		}
+		return cuShopT('shop.invoiceSelector.typeNormal')
+	}
+
+	function typeDescOf(code: string): string {
+		if (code == 'none') {
+			return cuShopT('shop.invoiceSelector.typeNoneDesc')
+		}
+		if (code == 'special') {
+			return cuShopT('shop.invoiceSelector.typeSpecialDesc')
+		}
+		return cuShopT('shop.invoiceSelector.typeNormalDesc')
+	}
+
+	function contentLabelOf(code: string): string {
+		if (code == 'category') {
+			return cuShopT('shop.invoiceSelector.contentCategory')
+		}
+		if (code == 'detail') {
+			return cuShopT('shop.invoiceSelector.contentDetail')
+		}
+		return code
+	}
+
+	function titleById(id: string): UTSJSONObject {
+		for (let i = 0; i < props.titles.length; i++) {
+			const item = toObj(props.titles[i])
+			if (item.getString('id', '') == id) {
+				return item
+			}
+		}
+		const empty: UTSJSONObject = {}
+		return empty
+	}
+
+	const selectedTitleType = computed((): string => titleById(selTitleId.value).getString('titleType', ''))
+
+	const selectedTaxNo = computed((): string => titleById(selTitleId.value).getString('taxNo', ''))
+
+	const selectedBankName = computed((): string => titleById(selTitleId.value).getString('bankName', ''))
+
+	const selectedBankAccount = computed((): string => titleById(selTitleId.value).getString('bankAccount', ''))
+
+	const selectedCompanyAddress = computed((): string => titleById(selTitleId.value).getString('companyAddress', ''))
+
+	const selectedCompanyPhone = computed((): string => titleById(selTitleId.value).getString('companyPhone', ''))
+
+	function buildValue(): UTSJSONObject {
+		const out: UTSJSONObject = {
+			type: selType.value,
+			content: selContent.value,
+			titleId: selTitleId.value,
+			receiveInvoiceId: selReceiveId.value,
+			email: selEmail.value
+		}
+		return out
+	}
+
+	function syncValue(): void {
+		emit('update:value', buildValue())
+	}
+
+	function onTypePick(code: string): void {
+		if (selType.value == code) {
+			return
+		}
+		selType.value = code
+		if (code == 'none') {
+			selTitleId.value = ''
+			selReceiveId.value = ''
+			selEmail.value = ''
+		}
+		errors.value = []
+		attempted.value = false
+		syncValue()
+	}
+
+	function onTitlePick(item: any | null, index: number): void {
+		selTitleId.value = idOf(item)
+		errors.value = []
+		syncValue()
+	}
+
+	function onReceivePick(item: any | null, index: number): void {
+		selReceiveId.value = idOf(item)
+		syncValue()
+	}
+
+	function onContentPick(code: string): void {
+		selContent.value = code
+		syncValue()
+	}
+
+	function onEmailInput(value: string): void {
+		selEmail.value = value
+		syncValue()
+	}
+
+	function onClickTitle(item: any | null, index: number): void {
+		const payload: UTSJSONObject = { item: toObj(item), index: index }
+		emit('click-title', payload)
+	}
+
+	function onClickReceive(item: any | null, index: number): void {
+		const payload: UTSJSONObject = { item: toObj(item), index: index }
+		emit('click-receive', payload)
+	}
+
+	function validate(): Array<string> {
+		const out: Array<string> = []
+		if (selType.value == 'none') {
+			return out
+		}
+		if (selTitleId.value == '') {
+			out.push('title')
+		} else if (selType.value == 'special') {
+			if (selectedTitleType.value != 'company') {
+				out.push('titleCompany')
+			} else {
+				if (selectedTaxNo.value == '') {
+					out.push('taxNo')
+				}
+				if (selectedBankName.value == '') {
+					out.push('bankName')
+				}
+				if (selectedBankAccount.value == '') {
+					out.push('bankAccount')
+				}
+				if (selectedCompanyAddress.value == '') {
+					out.push('companyAddress')
+				}
+				if (selectedCompanyPhone.value == '') {
+					out.push('companyPhone')
+				}
+			}
+		}
+		if (selType.value == 'normal' && selEmail.value.trim() == '') {
+			out.push('email')
+		}
+		return out
+	}
+
+	function errorLabelOf(code: string): string {
+		if (code == 'title') {
+			return cuShopT('shop.invoiceSelector.errTitle')
+		}
+		if (code == 'titleCompany') {
+			return cuShopT('shop.invoiceSelector.errCompany')
+		}
+		if (code == 'taxNo') {
+			return cuShopT('shop.invoiceSelector.errTaxNo')
+		}
+		if (code == 'bankName') {
+			return cuShopT('shop.invoiceSelector.errBankName')
+		}
+		if (code == 'bankAccount') {
+			return cuShopT('shop.invoiceSelector.errBankAccount')
+		}
+		if (code == 'companyAddress') {
+			return cuShopT('shop.invoiceSelector.errAddress')
+		}
+		if (code == 'companyPhone') {
+			return cuShopT('shop.invoiceSelector.errPhone')
+		}
+		return cuShopT('shop.invoiceSelector.errEmail')
+	}
+
+	function onSubmit(): void {
+		const out = validate()
+		errors.value = out
+		attempted.value = true
+		const payload: UTSJSONObject = {
+			data: buildValue(),
+			valid: out.length == 0,
+			errors: out
+		}
+		emit('submit', payload)
+	}
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-invoice-selector'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	const typeSectionLabel = computed((): string => cuShopT('shop.invoiceSelector.typeSectionLabel'))
+
+	const titleSectionLabel = computed((): string => cuShopT('shop.invoiceSelector.titleSectionLabel'))
+
+	const receiveSectionLabel = computed((): string => cuShopT('shop.invoiceSelector.receiveSectionLabel'))
+
+	const contentSectionLabel = computed((): string => cuShopT('shop.invoiceSelector.contentSectionLabel'))
+
+	const emailLabel = computed((): string => cuShopT('shop.invoiceSelector.emailLabel'))
+
+	const emailPlaceholder = computed((): string => cuShopT('shop.invoiceSelector.emailPlaceholder'))
+
+	const titleEmptyText = computed((): string => cuShopT('shop.invoiceSelector.titleEmpty'))
+
+	const receiveEmptyText = computed((): string => cuShopT('shop.invoiceSelector.receiveEmpty'))
+
+	const editText = computed((): string => cuShopT('shop.invoiceSelector.editText'))
+
+	const defaultTag = computed((): string => cuShopT('shop.invoiceSelector.defaultTag'))
+
+	const submitText = computed((): string => cuShopT('shop.invoiceSelector.submitText'))
+
+	const loadingText = computed((): string => cuShopT('shop.invoiceSelector.loadingText'))
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-invoice-selector {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-sm;
+		background-color: $shop-bg-surface;
+		border-radius: $shop-radius-md;
+	}
+
+	.cu-shop-invoice-selector__loading {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-xl;
+		padding-bottom: $shop-space-xl;
+	}
+
+	.cu-shop-invoice-selector__body {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-invoice-selector__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-invoice-selector__sec-head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-invoice-selector__sec-title {
+		font-size: $shop-font-md;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-invoice-selector__required {
+		margin-left: 4rpx;
+		font-size: $shop-font-sm;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-invoice-selector__type-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-invoice-selector__type-body {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $shop-space-xs;
+	}
+
+	.cu-shop-invoice-selector__type-label {
+		font-size: $shop-font-sm;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-invoice-selector__type-desc {
+		margin-top: 2rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-invoice-selector__cell {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+		border-bottom-style: solid;
+		border-bottom-width: 1rpx;
+		border-bottom-color: $shop-border-light;
+	}
+
+	.cu-shop-invoice-selector__cell-body {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $shop-space-xs;
+	}
+
+	.cu-shop-invoice-selector__cell-head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-invoice-selector__cell-title {
+		font-size: $shop-font-sm;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-invoice-selector__cell-meta {
+		margin-top: 2rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-invoice-selector__cell-op {
+		margin-left: $shop-space-xs;
+		flex-shrink: 0;
+	}
+
+	.cu-shop-invoice-selector__default {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-left: $shop-space-xs;
+		padding-top: 2rpx;
+		padding-bottom: 2rpx;
+		padding-left: 10rpx;
+		padding-right: 10rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-invoice-selector__default-t {
+		font-size: $shop-font-xs;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-invoice-selector__hint {
+		margin-top: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-invoice-selector__radio-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-invoice-selector__radio-body {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex: 1;
+		margin-left: $shop-space-xs;
+	}
+
+	.cu-shop-invoice-selector__radio-label {
+		font-size: $shop-font-sm;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-invoice-selector__errors {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+		padding: $shop-space-sm;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-invoice-selector__error-t {
+		font-size: $shop-font-sm;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-invoice-selector__submit {
+		display: flex;
+		flex-direction: row;
+		margin-top: $shop-space-sm;
+	}
+</style>

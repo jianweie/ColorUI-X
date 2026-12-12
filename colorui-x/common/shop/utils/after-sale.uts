@@ -1,0 +1,59 @@
+// 售后纯计算（R8-C，方案 §6.5 after-sale / refund-summary）：只读入参，不读 store、不调平台 API、不返回 UI 文案；金额单位一律分。
+
+// 优惠按商品在 goods + freight 中的占比向下取整到分，尾差记到运费行；总优惠封顶 goods + freight。
+export function allocateDiscount(goodsFen: number, freightFen: number, discountFen: number): UTSJSONObject {
+	const total = goodsFen + freightFen
+	let discount = discountFen
+	if (discount < 0) {
+		discount = 0
+	}
+	if (discount > total) {
+		discount = total
+	}
+	let goodsDiscount = 0
+	if (total > 0) {
+		goodsDiscount = Math.floor(discount * goodsFen / total)
+	}
+	const out: UTSJSONObject = {
+		goodsDiscountFen: goodsDiscount,
+		freightDiscountFen: discount - goodsDiscount
+	}
+	return out
+}
+
+export function refundableFen(goodsFen: number, freightFen: number, discountFen: number, refundedFen: number): number {
+	const value = goodsFen + freightFen - discountFen - refundedFen
+	if (value < 0) {
+		return 0
+	}
+	return value
+}
+
+export function isRefundConsistent(goodsFen: number, freightFen: number, discountFen: number, refundedFen: number, refundableFenValue: number): boolean {
+	return goodsFen + freightFen - discountFen - refundedFen == refundableFenValue
+}
+
+function isTrackingChar(ch: string): boolean {
+	if (ch >= '0' && ch <= '9') {
+		return true
+	}
+	if (ch >= 'a' && ch <= 'z') {
+		return true
+	}
+	if (ch >= 'A' && ch <= 'Z') {
+		return true
+	}
+	return ch == '-'
+}
+
+export function isValidTrackingNo(trackingNo: string): boolean {
+	if (trackingNo.length < 6) {
+		return false
+	}
+	for (let i = 0; i < trackingNo.length; i++) {
+		if (!isTrackingChar(trackingNo.charAt(i))) {
+			return false
+		}
+	}
+	return true
+}

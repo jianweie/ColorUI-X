@@ -1,0 +1,11 @@
+{
+	"id": "receipt-9001",
+	"orderId": "",
+	"receiverName": "",
+	"receiverPhone": "",
+	"addressText": "",
+	"estimatedAt": "",
+	"status": "",
+	"isConfirmable": false,
+	"confirmedAt": ""
+}

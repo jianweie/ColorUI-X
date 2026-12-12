@@ -1,0 +1,408 @@
+<template>
+	<view class="cu-shop-invoice-title-edit" :class="rootClass" :style="[customStyle]">
+		<view class="cu-shop-invoice-title-edit__section">
+			<view v-if="props.invoiceType == 'normal'" class="cu-shop-invoice-title-edit__field">
+				<text class="cu-shop-invoice-title-edit__label">{{ titleTypeLabel }}</text>
+				<view class="cu-shop-invoice-title-edit__control cu-shop-invoice-title-edit__control--row">
+					<view class="cu-shop-invoice-title-edit__radio"
+						hover-class="cu-shop-invoice-title-edit__radio--hover" @tap="onTitleTypeTap('personal')">
+						<cu-radio :checked="titleTypeValue == 'personal'" name="personal"></cu-radio>
+						<text class="cu-shop-invoice-title-edit__radio-t">{{ personalText }}</text>
+					</view>
+					<view class="cu-shop-invoice-title-edit__radio"
+						hover-class="cu-shop-invoice-title-edit__radio--hover" @tap="onTitleTypeTap('company')">
+						<cu-radio :checked="titleTypeValue == 'company'" name="company"></cu-radio>
+						<text class="cu-shop-invoice-title-edit__radio-t">{{ companyText }}</text>
+					</view>
+				</view>
+			</view>
+
+			<view class="cu-shop-invoice-title-edit__field">
+				<text class="cu-shop-invoice-title-edit__label">{{ titleLabel }}</text>
+				<view class="cu-shop-invoice-title-edit__control">
+					<cu-input :value="titleValue" :placeholder="titlePlaceholder" border="none"
+						@input="onTitleInput"></cu-input>
+				</view>
+			</view>
+			<view v-if="titleError != ''" class="cu-shop-invoice-title-edit__error">
+				<text class="cu-shop-invoice-title-edit__error-t">{{ titleError }}</text>
+			</view>
+
+			<view class="cu-shop-invoice-title-edit__field">
+				<text class="cu-shop-invoice-title-edit__label">{{ taxNoLabel }}</text>
+				<view class="cu-shop-invoice-title-edit__control">
+					<cu-input :value="taxNoValue" :placeholder="taxNoPlaceholder"
+						:disabled="props.invoiceType == 'special'" border="none" @input="onTaxNoInput"></cu-input>
+				</view>
+			</view>
+			<view v-if="taxNoError != ''" class="cu-shop-invoice-title-edit__error">
+				<text class="cu-shop-invoice-title-edit__error-t">{{ taxNoError }}</text>
+			</view>
+
+			<view class="cu-shop-invoice-title-edit__field">
+				<text class="cu-shop-invoice-title-edit__label">{{ addressLabel }}</text>
+				<view class="cu-shop-invoice-title-edit__control">
+					<cu-input :value="addressValue" :placeholder="addressPlaceholder" border="none"
+						@input="onAddressInput"></cu-input>
+				</view>
+			</view>
+			<view v-if="addressError != ''" class="cu-shop-invoice-title-edit__error">
+				<text class="cu-shop-invoice-title-edit__error-t">{{ addressError }}</text>
+			</view>
+
+			<view class="cu-shop-invoice-title-edit__field">
+				<text class="cu-shop-invoice-title-edit__label">{{ phoneLabel }}</text>
+				<view class="cu-shop-invoice-title-edit__control">
+					<cu-input :value="phoneValue" :placeholder="phonePlaceholder" border="none"
+						@input="onPhoneInput"></cu-input>
+				</view>
+			</view>
+			<view v-if="phoneError != ''" class="cu-shop-invoice-title-edit__error">
+				<text class="cu-shop-invoice-title-edit__error-t">{{ phoneError }}</text>
+			</view>
+
+			<view class="cu-shop-invoice-title-edit__field">
+				<text class="cu-shop-invoice-title-edit__label">{{ bankNameLabel }}</text>
+				<view class="cu-shop-invoice-title-edit__control">
+					<cu-input :value="bankNameValue" :placeholder="bankNamePlaceholder" border="none"
+						@input="onBankNameInput"></cu-input>
+				</view>
+			</view>
+			<view v-if="bankNameError != ''" class="cu-shop-invoice-title-edit__error">
+				<text class="cu-shop-invoice-title-edit__error-t">{{ bankNameError }}</text>
+			</view>
+
+			<view class="cu-shop-invoice-title-edit__field">
+				<text class="cu-shop-invoice-title-edit__label">{{ bankAccountLabel }}</text>
+				<view class="cu-shop-invoice-title-edit__control">
+					<cu-input :value="bankAccountValue" :placeholder="bankAccountPlaceholder" border="none"
+						@input="onBankAccountInput"></cu-input>
+				</view>
+			</view>
+			<view v-if="bankAccountError != ''" class="cu-shop-invoice-title-edit__error">
+				<text class="cu-shop-invoice-title-edit__error-t">{{ bankAccountError }}</text>
+			</view>
+
+			<slot name="bottom"></slot>
+		</view>
+
+		<view class="cu-shop-invoice-title-edit__footer">
+			<cu-button :type="buttonType" :size="buttonSize" :disabled="buttonDisabled" :text="submitText"
+				@click="onSubmit"></cu-button>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-invoice-title-edit —— 发票抬头编辑（R10-1，参考 InvoiceTitleEdit）。
+	// 契约：7 条数据 props（invoiceType / data / submitButtonText / titleType / buttonType / buttonSize / buttonDisabled）+ 4 条 mixin；
+	//       事件 input{field,value} / submit{valid,data,errors}；插槽 bottom。
+	// 换算：参考的 bottom ReactNode 改插槽；buttonProps 拆为 buttonType / buttonSize / buttonDisabled 三条扁平 prop；
+	//       onSubmit / onInput 改事件；titleType 从 data.titleType 提为受控 prop；data 保留 titleType/title/taxNo/companyAddress/companyPhone/bankName/bankAccount。
+	// 校验照参考：抬头必填；专票另需注册地址 / 注册电话 / 开户行 / 银行账户；普票企业另需税号（专票税号只读、不校验）。
+	// 不请求接口、不持久化、不弹 toast。
+	import CuInput from '@/uni_modules/colorui-x/components/cu-input/cu-input.uvue'
+	import CuRadio from '@/uni_modules/colorui-x/components/cu-radio/cu-radio.uvue'
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		invoiceType: { type: String, default: 'special' },
+		data: { type: Object, default: (): UTSJSONObject => ({}) },
+		submitButtonText: { type: String, default: '' },
+		titleType: { type: String, default: '' },
+		buttonType: { type: String, default: 'primary' },
+		buttonSize: { type: String, default: 'normal' },
+		buttonDisabled: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['input', 'submit'])
+
+	const titleTypeValue = ref<string>('personal')
+	const titleValue = ref<string>('')
+	const taxNoValue = ref<string>('')
+	const addressValue = ref<string>('')
+	const phoneValue = ref<string>('')
+	const bankNameValue = ref<string>('')
+	const bankAccountValue = ref<string>('')
+	const titleError = ref<string>('')
+	const taxNoError = ref<string>('')
+	const addressError = ref<string>('')
+	const phoneError = ref<string>('')
+	const bankNameError = ref<string>('')
+	const bankAccountError = ref<string>('')
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function applyTitleType(form: UTSJSONObject): void {
+		if (props.titleType != '') {
+			titleTypeValue.value = props.titleType
+			return
+		}
+		const fromData = form.getString('titleType', '')
+		titleTypeValue.value = fromData != '' ? fromData : 'personal'
+	}
+
+	function clearErrors(): void {
+		titleError.value = ''
+		taxNoError.value = ''
+		addressError.value = ''
+		phoneError.value = ''
+		bankNameError.value = ''
+		bankAccountError.value = ''
+	}
+
+	function applyData(): void {
+		const form = toObj(props.data)
+		titleValue.value = form.getString('title', '')
+		taxNoValue.value = form.getString('taxNo', '')
+		addressValue.value = form.getString('companyAddress', '')
+		phoneValue.value = form.getString('companyPhone', '')
+		bankNameValue.value = form.getString('bankName', '')
+		bankAccountValue.value = form.getString('bankAccount', '')
+		applyTitleType(form)
+		clearErrors()
+	}
+
+	applyData()
+
+	watch((): string => JSON.stringify(props.data), (): void => {
+		applyData()
+	})
+
+	watch((): string => props.titleType, (): void => {
+		applyTitleType(toObj(props.data))
+	})
+
+	const titleTypeLabel = computed((): string => cuShopT('shop.invoiceTitleEdit.titleTypeLabel'))
+	const personalText = computed((): string => cuShopT('shop.invoiceTitleEdit.typePersonal'))
+	const companyText = computed((): string => cuShopT('shop.invoiceTitleEdit.typeCompany'))
+	const titleLabel = computed((): string => cuShopT('shop.invoiceTitleEdit.titleLabel'))
+	const titlePlaceholder = computed((): string => cuShopT('shop.invoiceTitleEdit.titlePlaceholder'))
+	const taxNoLabel = computed((): string => cuShopT('shop.invoiceTitleEdit.taxNoLabel'))
+	const taxNoPlaceholder = computed((): string => cuShopT('shop.invoiceTitleEdit.taxNoPlaceholder'))
+	const addressLabel = computed((): string => cuShopT('shop.invoiceTitleEdit.addressLabel'))
+	const addressPlaceholder = computed((): string => cuShopT('shop.invoiceTitleEdit.addressPlaceholder'))
+	const phoneLabel = computed((): string => cuShopT('shop.invoiceTitleEdit.phoneLabel'))
+	const phonePlaceholder = computed((): string => cuShopT('shop.invoiceTitleEdit.phonePlaceholder'))
+	const bankNameLabel = computed((): string => cuShopT('shop.invoiceTitleEdit.bankNameLabel'))
+	const bankNamePlaceholder = computed((): string => cuShopT('shop.invoiceTitleEdit.bankNamePlaceholder'))
+	const bankAccountLabel = computed((): string => cuShopT('shop.invoiceTitleEdit.bankAccountLabel'))
+	const bankAccountPlaceholder = computed((): string => cuShopT('shop.invoiceTitleEdit.bankAccountPlaceholder'))
+	const submitText = computed((): string => props.submitButtonText != '' ? props.submitButtonText : cuShopT('shop.invoiceTitleEdit.submitText'))
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-invoice-title-edit'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function emitInput(field: string, value: string): void {
+		const payload: UTSJSONObject = { field: field, value: value }
+		emit('input', payload)
+	}
+
+	function onTitleTypeTap(next: string): void {
+		if (titleTypeValue.value == next) {
+			return
+		}
+		titleTypeValue.value = next
+		taxNoError.value = ''
+		emitInput('titleType', next)
+	}
+
+	function onTitleInput(value: string): void {
+		titleValue.value = value
+		titleError.value = ''
+		emitInput('title', value)
+	}
+
+	function onTaxNoInput(value: string): void {
+		taxNoValue.value = value
+		taxNoError.value = ''
+		emitInput('taxNo', value)
+	}
+
+	function onAddressInput(value: string): void {
+		addressValue.value = value
+		addressError.value = ''
+		emitInput('companyAddress', value)
+	}
+
+	function onPhoneInput(value: string): void {
+		phoneValue.value = value
+		phoneError.value = ''
+		emitInput('companyPhone', value)
+	}
+
+	function onBankNameInput(value: string): void {
+		bankNameValue.value = value
+		bankNameError.value = ''
+		emitInput('bankName', value)
+	}
+
+	function onBankAccountInput(value: string): void {
+		bankAccountValue.value = value
+		bankAccountError.value = ''
+		emitInput('bankAccount', value)
+	}
+
+	function hasCode(errors: Array<string>, code: string): boolean {
+		for (let i = 0; i < errors.length; i++) {
+			if (errors[i] == code) {
+				return true
+			}
+		}
+		return false
+	}
+
+	function validate(): Array<string> {
+		const errors: Array<string> = []
+		if (titleValue.value == '') {
+			errors.push('title')
+		}
+		if (props.invoiceType == 'special') {
+			if (addressValue.value == '') {
+				errors.push('companyAddress')
+			}
+			if (phoneValue.value == '') {
+				errors.push('companyPhone')
+			}
+			if (bankNameValue.value == '') {
+				errors.push('bankName')
+			}
+			if (bankAccountValue.value == '') {
+				errors.push('bankAccount')
+			}
+		} else if (titleTypeValue.value == 'company' && taxNoValue.value == '') {
+			errors.push('taxNo')
+		}
+		titleError.value = hasCode(errors, 'title') ? cuShopT('shop.invoiceTitleEdit.errTitle') : ''
+		taxNoError.value = hasCode(errors, 'taxNo') ? cuShopT('shop.invoiceTitleEdit.errTaxNo') : ''
+		addressError.value = hasCode(errors, 'companyAddress') ? cuShopT('shop.invoiceTitleEdit.errAddress') : ''
+		phoneError.value = hasCode(errors, 'companyPhone') ? cuShopT('shop.invoiceTitleEdit.errPhone') : ''
+		bankNameError.value = hasCode(errors, 'bankName') ? cuShopT('shop.invoiceTitleEdit.errBankName') : ''
+		bankAccountError.value = hasCode(errors, 'bankAccount') ? cuShopT('shop.invoiceTitleEdit.errBankAccount') : ''
+		return errors
+	}
+
+	function buildData(): UTSJSONObject {
+		const out: UTSJSONObject = {
+			type: props.invoiceType,
+			titleType: titleTypeValue.value,
+			title: titleValue.value,
+			taxNo: taxNoValue.value,
+			companyAddress: addressValue.value,
+			companyPhone: phoneValue.value,
+			bankName: bankNameValue.value,
+			bankAccount: bankAccountValue.value
+		}
+		return out
+	}
+
+	function onSubmit(): void {
+		const errors = validate()
+		const payload: UTSJSONObject = {
+			valid: errors.length == 0,
+			data: buildData(),
+			errors: errors
+		}
+		emit('submit', payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-invoice-title-edit {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-sm;
+		background-color: $shop-bg-page;
+	}
+
+	.cu-shop-invoice-title-edit__section {
+		display: flex;
+		flex-direction: column;
+		padding-left: $shop-space-base;
+		padding-right: $shop-space-base;
+		background-color: $shop-bg-surface;
+		border-radius: $shop-radius-md;
+	}
+
+	.cu-shop-invoice-title-edit__field {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		min-height: 96rpx;
+		border-bottom-width: 1px;
+		border-bottom-style: solid;
+		border-bottom-color: $shop-border-light;
+	}
+
+	.cu-shop-invoice-title-edit__label {
+		width: 176rpx;
+		flex-shrink: 0;
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-invoice-title-edit__control {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		min-height: 60rpx;
+		justify-content: center;
+	}
+
+	.cu-shop-invoice-title-edit__control--row {
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-invoice-title-edit__radio {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-right: $shop-space-lg;
+	}
+
+	.cu-shop-invoice-title-edit__radio--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-invoice-title-edit__radio-t {
+		margin-left: 8rpx;
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-invoice-title-edit__error {
+		display: flex;
+		flex-direction: row;
+		padding-top: 8rpx;
+		padding-bottom: 8rpx;
+	}
+
+	.cu-shop-invoice-title-edit__error-t {
+		font-size: $shop-font-sm;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-invoice-title-edit__footer {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-lg;
+	}
+</style>

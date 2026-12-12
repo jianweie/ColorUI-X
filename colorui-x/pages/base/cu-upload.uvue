@@ -1,0 +1,462 @@
+<template>
+	<scroll-view :class="'cu-upload-demo ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">图片上传</text>
+				<text class="demo__sub">图片选择、预览、删除与上传状态展示的九宫格组件</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-upload</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-upload-demo__row">
+						<cu-upload :fileList="tileA" name="demo-A" :multiple="true" uploadText="上传"
+							@afterRead="onAfterReadA" @delete="onDeleteA" @clickPreview="onClickPreviewA" @oversize="onOversizeA"></cu-upload>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">加号格加两张预置缩略图，开启多选后可一次选多张。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">满额</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-upload-demo__row">
+						<cu-upload :fileList="tileB" name="demo-B" :maxCount="3" :multiple="true" @afterRead="onAfterReadB" @delete="onDeleteB" @oversize="onOversizeB"></cu-upload>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">张数达到上限时不应再出现加号格。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">文件状态</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-upload-demo__row">
+						<cu-upload :fileList="tileC" name="demo-C" :deletable="true" @retry="onRetryC" @delete="onDeleteC"></cu-upload>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">等待、上传中带进度、成功、失败带错误信息四种并列，另附点重试。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">大小上限</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-upload-demo__row">
+						<cu-upload :fileList="tileD" name="demo-D" :multiple="true" :maxSize="1024" uploadText="1KB 上限"
+							@afterRead="onAfterReadD" @oversize="onOversizeD"></cu-upload>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">故意把上限设成 1KB，观察超限提示。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">前置校验</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-upload-demo__row">
+						<cu-upload :fileList="tileE" name="demo-E" :multiple="true" :useBeforeRead="true" uploadText="先过 beforeRead"
+							@beforeRead="onBeforeReadE" @afterRead="onAfterReadE" @delete="onDeleteE"></cu-upload>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">函数型 prop 不执行，改由前置读取事件承载。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">外观</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-upload-demo__row">
+						<cu-upload :fileList="tileF" name="demo-F" :width="60" uploadIcon="＋" uploadIconColor="red" imageMode="aspectFit" uploadText="小格"
+							@afterRead="onAfterReadF"></cu-upload>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">格子宽、加号字符、图标色、图片缩放模式四项。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">禁用 / 关闭预览</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-upload-demo__row">
+						<cu-upload :fileList="tileG" name="demo-G" :disabled="true" uploadText="禁用档"></cu-upload>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">禁用后不可选；关掉预览则点缩略图不放大。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">参数类型回归</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-upload-demo__row">
+						<cu-upload :fileList="tileI" name="demo-I" :capture="badCapture" :sizeType="badSizeType" @afterRead="onAfterReadI"></cu-upload>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">非字符串的截图与尺寸类型：预期不崩、只告警，合法项照常透传。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">视频</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-upload-demo__row">
+						<cu-upload :fileList="tileJ" name="demo-J" accept="video" camera="front" :compressed="false" :maxDuration="15" uploadText="录视频"
+							@afterRead="onAfterReadJ" @delete="onDeleteJ"></cu-upload>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">接受类型、相机、压缩、最长时长四项，附高度与关闭全图预览。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现 v2.0.38 的图片上传（24 条 props + 编码基线 §3 第 5 条强制 mixin 4 条 = 28 条；emits 6 条 delete / oversize / beforeRead / afterRead / retry / clickPreview；0 个 slot）。本件只管「选图 + 状态呈现 + 删除与重试的索引回传」，真实上传由本页（宿主）在 @afterRead 里做并把结果回写给受控数组 fileList —— 组件不内置上传实现（PRD §3.11 规则 7）。选图走 uni.chooseImage（探针⑤已真机判「支持」，docs/04-测试与验收/实测记录/T4-P0.md §6）。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-upload 演示页（波次 4 · T4-C · PRD §3.11 / §6.3 的 C-06 ~ C-11 各一档）。
+	// 路由登记与 pages/integrate/all.uvue 挂载由包收尾步做，本页只出样张（同 pages/base/cu-code.uvue 的交接口径）。
+	// 版式照 pages/base/cu-code.uvue：根 scroll-view + 绿底「演示效果」色带 + 组头色条（theme/demo-page.scss），类名一律本页前缀 cu-upload-demo。
+	// 本页零 hex：底色/文字色全取 $cu-* token；第 6 档的 uploadIconColor 用 CSS 关键字而不是十六进制（组件侧禁 hex 门与本页一致）。
+	// 受控口径：fileList 是宿主的数据 ⇒ 本页每个 @afterRead / @delete / @retry 都重建一个新数组再整体赋值（不用数组原地 push/splice，反应式与可变性都更稳）。
+	// 布尔 prop 一律绑定语法 + 声明名原样（:multiple="true" / :previewImage="false"，编码基线 §3 第 4 条），事件名按 emits 原文 camelCase 绑。
+
+	const logo = '/static/logo.png'
+
+	// 数字转串收口：UTS 的 number 在 Kotlin 侧是 Double，60.0.toString() 带尾零（同组件侧 numText，cu-upload.uvue 的 numText 注）
+	function numText(v: number): string {
+		const s: string = v.toString()
+		if (s.length > 2 && s.substring(s.length - 2, s.length) == '.0') { return s.substring(0, s.length - 2) }
+		return s
+	}
+
+	// 造一个 fileList 元素（规则 1 的四键形态 { url, status, message, progress }，缺键按异常表回落）
+	function makeItem(url: string, status: string): UTSJSONObject {
+		const one: UTSJSONObject = { url: url, status: status }
+		return one
+	}
+
+	function makeItemProgress(url: string, progress: number): UTSJSONObject {
+		const one: UTSJSONObject = { url: url, status: 'uploading', progress: progress }
+		return one
+	}
+
+	function makeItemFailed(url: string, message: string): UTSJSONObject {
+		const one: UTSJSONObject = { url: url, status: 'failed', message: message }
+		return one
+	}
+
+	// 事件载荷取数字键：UTSJSONObject.getNumber 取不到返回 null（同组件侧 numOf 口径）
+	function numOf(p: UTSJSONObject, key: string): number {
+		const v: number | null = p.getNumber(key)
+		if (v == null) { return -1 }
+		return v
+	}
+
+	function strOf(p: UTSJSONObject, key: string): string {
+		const v: string | null = p.getString(key)
+		if (v == null) { return '' }
+		return v
+	}
+
+	// 载荷 file 键是文件对象数组（规则 7 的承载位）⇒ 取项数与逐项地址
+	function fileCount(p: UTSJSONObject): number {
+		const arr = p.getArray('file')
+		if (arr == null) { return 0 }
+		return arr.length
+	}
+
+	function fileUrlAt(raw: any | null): string {
+		if (raw == null) { return '' }
+		const obj: UTSJSONObject = raw as UTSJSONObject
+		return strOf(obj, 'url')
+	}
+
+	// 追加：新数组 = 原数组各项 + 载荷里每个文件转成的 pending 项（超出 max 就停，规则 3/5 的宿主侧兜底）
+	function withAppended(src: Array<any>, p: UTSJSONObject, max: number): Array<any> {
+		const out: Array<any> = []
+		for (let i = 0; i < src.length; i++) { out.push(src[i]) }
+		const arr = p.getArray('file')
+		if (arr == null) { return out }
+		for (let i = 0; i < arr.length; i++) {
+			if (out.length >= max) { break }
+			const u = fileUrlAt(arr[i])
+			out.push(makeItem(u, 'pending'))
+		}
+		return out
+	}
+
+	// 移除：受控口径下由宿主回写（组件只发 @delete 带 index，规则 8）
+	function withoutIndex(src: Array<any>, idx: number): Array<any> {
+		const out: Array<any> = []
+		for (let i = 0; i < src.length; i++) {
+			if (i != idx) { out.push(src[i]) }
+		}
+		return out
+	}
+
+	// 重试：宿主把该项改回 uploading + 0%（真实进度属宿主的事，本件不自增，规则 7）
+	function markUploading(src: Array<any>, idx: number): Array<any> {
+		const out: Array<any> = []
+		for (let i = 0; i < src.length; i++) {
+			if (i == idx) { out.push(makeItemProgress(logo, 0)) } else { out.push(src[i]) }
+		}
+		return out
+	}
+
+	// 载荷一句话：name + index（C-09 / C-11 的判据就靠这两个键）
+	function detailText(p: UTSJSONObject): string {
+		return 'name=' + strOf(p, 'name') + ' index=' + numText(numOf(p, 'index'))
+	}
+
+	const tileA = ref<Array<any>>([makeItem(logo, 'success'), makeItem(logo, 'success')] as Array<any>)
+	const tileB = ref<Array<any>>([makeItem(logo, 'success'), makeItem(logo, 'success'), makeItem(logo, 'success')] as Array<any>)
+	const tileC = ref<Array<any>>([
+		makeItem(logo, 'pending'),
+		makeItemProgress(logo, 60),
+		makeItem(logo, 'success'),
+		makeItemFailed(logo, '网络异常')
+	])
+	const tileD = ref<Array<any>>([])
+	const tileE = ref<Array<any>>([])
+	const tileF = ref<Array<any>>([makeItem(logo, 'success')] as Array<any>)
+	const tileG = ref<Array<any>>([makeItem(logo, 'success'), makeItem(logo, 'success')] as Array<any>)
+	const tileH = ref<Array<any>>([makeItem(logo, 'success')] as Array<any>)
+
+	// 第 8 节：故意传混合类型数组，验证组件侧逐项判类型而不是硬转（P2-11 回归）
+	const badCapture: Array<any> = [1, 'camera']
+	const badSizeType: Array<any> = [1, 'original']
+	const tileI = ref<Array<any>>([])
+	const tileJ = ref<Array<any>>([])
+	const tileK = ref<Array<any>>([makeItem(logo, 'success')] as Array<any>)
+
+	const echoA = ref('第 1 节：未触发任何事件')
+	const echoB = ref('第 2 节：未触发任何事件')
+	const echoC = ref('第 3 节：未触发 @retry')
+	const echoD = ref('第 4 节：未触发 @oversize')
+	const echoE = ref('第 5 节：未触发 @beforeRead')
+	const echoH = ref('第 7 节：未触发 @clickPreview')
+	const echoI = ref('第 8 节：未触发任何事件')
+	const echoJ = ref('第 9 节左档：未触发任何事件')
+	const echoK = ref('第 9 节右档：未触发 @clickPreview')
+
+	function onAfterReadA(p: UTSJSONObject) {
+		tileA.value = withAppended(tileA.value, p, 52)
+		echoA.value = '收到 @afterRead ' + detailText(p) + ' 新增 ' + numText(fileCount(p)) + ' 项，当前共 ' + numText(tileA.value.length) + ' 项'
+	}
+
+	function onAfterReadI(p: UTSJSONObject) {
+		tileI.value = withAppended(tileI.value, p, 52)
+		echoI.value = '收到 @afterRead ' + detailText(p) + ' ⇒ 非法项已忽略，未崩'
+	}
+
+	function onDeleteA(p: UTSJSONObject) {
+		tileA.value = withoutIndex(tileA.value, numOf(p, 'index'))
+		echoA.value = '收到 @delete ' + detailText(p) + '（该格已从受控数组移除）'
+	}
+
+	// 预览这一路组件自己调 uni.previewImage，本页只听 @clickPreview
+	function onClickPreviewA(p: UTSJSONObject) {
+		echoA.value = '收到 @clickPreview ' + detailText(p) + ' ⇒ 同时应已拉起全屏预览'
+	}
+
+	function onOversizeA(p: UTSJSONObject) {
+		echoA.value = '收到 @oversize ' + detailText(p) + ' 超限 ' + numText(fileCount(p)) + ' 项'
+	}
+
+	function onAfterReadB(p: UTSJSONObject) {
+		tileB.value = withAppended(tileB.value, p, 3)
+		echoB.value = '收到 @afterRead ' + detailText(p) + '，当前 ' + numText(tileB.value.length) + '/3 项'
+	}
+
+	function onDeleteB(p: UTSJSONObject) {
+		tileB.value = withoutIndex(tileB.value, numOf(p, 'index'))
+		echoB.value = '收到 @delete ' + detailText(p) + ' ⇒ 现余 ' + numText(tileB.value.length) + ' 项，加号格应立刻重新出现（C-11）'
+	}
+
+	function onOversizeB(p: UTSJSONObject) {
+		echoB.value = '收到 @oversize ' + detailText(p) + '（满额后仍尝试选图 ⇒ 截断/丢弃 ' + numText(fileCount(p)) + ' 项）'
+	}
+
+	function onRetryC(p: UTSJSONObject) {
+		const idx = numOf(p, 'index')
+		tileC.value = markUploading(tileC.value, idx)
+		echoC.value = '收到 @retry ' + detailText(p) + ' ⇒ 第 ' + numText(idx) + ' 格已回写为 uploading 0%'
+	}
+
+	function onDeleteC(p: UTSJSONObject) {
+		tileC.value = withoutIndex(tileC.value, numOf(p, 'index'))
+		echoC.value = '收到 @delete ' + detailText(p)
+	}
+
+	// 第 4 档：maxSize=1024 ⇒ 合规项才会走到 @afterRead（本档预期一次都不进来）
+	function onAfterReadD(p: UTSJSONObject) {
+		tileD.value = withAppended(tileD.value, p, 52)
+		echoD.value = '收到 @afterRead ' + detailText(p) + '（有项未超限，共 ' + numText(fileCount(p)) + ' 项入库）'
+	}
+
+	function onOversizeD(p: UTSJSONObject) {
+		echoD.value = '收到 @oversize ' + detailText(p) + ' 超限 ' + numText(fileCount(p)) + ' 项 ⇒ 未加入 fileList，屏上应同时弹 toast'
+	}
+
+	function onBeforeReadE(p: UTSJSONObject) {
+		echoE.value = '收到 @beforeRead ' + detailText(p) + ' 文件 ' + numText(fileCount(p)) + ' 项（函数型 prop 不执行 ⇒ 本件视为直接通过）'
+	}
+
+	function onAfterReadE(p: UTSJSONObject) {
+		tileE.value = withAppended(tileE.value, p, 52)
+		echoE.value = '随后收到 @afterRead ' + detailText(p) + ' 新增 ' + numText(fileCount(p)) + ' 项'
+	}
+
+	function onDeleteE(p: UTSJSONObject) {
+		tileE.value = withoutIndex(tileE.value, numOf(p, 'index'))
+		echoE.value = '收到 @delete ' + detailText(p)
+	}
+
+	function onAfterReadF(p: UTSJSONObject) {
+		tileF.value = withAppended(tileF.value, p, 52)
+	}
+
+	function onClickPreviewH(p: UTSJSONObject) {
+		echoH.value = '收到 @clickPreview ' + detailText(p) + '（previewImage=false ⇒ 不应当拉起预览）'
+	}
+
+	function onAfterReadJ(p: UTSJSONObject) {
+		tileJ.value = withAppended(tileJ.value, p, 52)
+		echoJ.value = '收到 @afterRead ' + detailText(p) + ' 新增 ' + numText(fileCount(p)) + ' 项（视频占位格）'
+	}
+
+	function onDeleteJ(p: UTSJSONObject) {
+		tileJ.value = withoutIndex(tileJ.value, numOf(p, 'index'))
+		echoJ.value = '收到 @delete ' + detailText(p)
+	}
+
+	function onAfterReadK(p: UTSJSONObject) {
+		tileK.value = withAppended(tileK.value, p, 52)
+		echoK.value = '收到 @afterRead ' + detailText(p) + '，当前共 ' + numText(tileK.value.length) + ' 项'
+	}
+
+	function onClickPreviewK(p: UTSJSONObject) {
+		echoK.value = '收到 @clickPreview ' + detailText(p) + ' ⇒ 全屏预览应被 previewFullImage=false 拦下'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-upload-demo {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	/* 组件横排：App 端 flex 默认列向，必须显式 row（同 pages/base/cu-code.uvue 的 __row 口径） */
+	.cu-upload-demo__row {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		flex-shrink: 0;
+		margin-top: $cu-space-xs;
+	}
+
+	.cu-upload-demo__echo {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-main;
+		flex-shrink: 1;
+	}
+
+	.cu-upload-demo__note {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+</style>

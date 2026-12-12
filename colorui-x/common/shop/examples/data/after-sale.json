@@ -1,0 +1,83 @@
+{
+	"id": "after-5001",
+	"afterSaleNo": "AS202610300001",
+	"orderId": "1927364500123456789",
+	"orderItemIds": ["1927364500123456790", "1927364500123456791"],
+	"type": "return-refund",
+	"status": "returning",
+	"reasonCode": "quality",
+	"description": "外包装破损，瓶身有裂纹，申请退货退款",
+	"evidenceUrls": [
+		"https://picsum.photos/seed/evidence-5001/600/800",
+		"https://picsum.photos/seed/evidence-5002/600/800"
+	],
+	"refundFen": 26000,
+	"contactPhone": "138****6688",
+	"items": [
+		{
+			"orderItemId": "1927364500123456790",
+			"goodsId": "goods-88001",
+			"title": "有机山茶油 500ml",
+			"imageUrl": "https://picsum.photos/seed/goods-88001/200/200",
+			"skuText": "墨绿 / 500ml",
+			"priceFen": 12800,
+			"quantity": 1,
+			"refundFen": 12800
+		},
+		{
+			"orderItemId": "1927364500123456791",
+			"goodsId": "goods-88002",
+			"title": "高山云雾绿茶礼盒 250g",
+			"imageUrl": "https://picsum.photos/seed/goods-88002/200/200",
+			"skuText": "礼盒装 / 250g",
+			"priceFen": 6800,
+			"quantity": 2,
+			"refundFen": 13600
+		}
+	],
+	"amounts": {
+		"goodsFen": 26400,
+		"freightFen": 800,
+		"discountFen": 1200,
+		"refundedFen": 0,
+		"refundableFen": 26000,
+		"actualFen": 0
+	},
+	"steps": [
+		{
+			"code": "pending",
+			"title": "待审核",
+			"text": "商家将在 48 小时内处理",
+			"createdAt": "2026-10-30T09:00:00+08:00"
+		},
+		{
+			"code": "approved",
+			"title": "待寄回",
+			"text": "审核通过，请填写退货物流",
+			"createdAt": "2026-10-30T11:00:00+08:00"
+		},
+		{
+			"code": "returning",
+			"title": "退货中",
+			"text": "顺丰速运 SF1234567890123 已寄出",
+			"createdAt": "2026-10-30T15:30:00+08:00"
+		}
+	],
+	"returnLogistics": {
+		"id": "return-5001",
+		"afterSaleId": "after-5001",
+		"carrier": {
+			"code": "SF",
+			"name": "顺丰速运",
+			"phone": "95338",
+			"logoUrl": ""
+		},
+		"trackingNo": "SF1234567890123",
+		"shippedAt": "2026-10-30T15:30:00+08:00",
+		"evidenceUrls": ["https://picsum.photos/seed/evidence-5003/600/800"],
+		"status": "submitted",
+		"submittedAt": "2026-10-30T15:35:00+08:00"
+	},
+	"createdAt": "2026-10-30T09:00:00+08:00",
+	"updatedAt": "2026-10-30T15:35:00+08:00"
+}

@@ -1,0 +1,232 @@
+{
+	"openapi": "3.1.0",
+	"info": {
+		"title": "ColorUI Shop X Mock API",
+		"version": "0.2.0"
+	},
+	"servers": [
+		{ "url": "http://127.0.0.1:8787" }
+	],
+	"paths": {
+		"/goods/{id}/sku": {
+			"get": {
+				"operationId": "getGoodsSku",
+				"summary": "商品 SKU 矩阵",
+				"x-used-by": ["sku"],
+				"parameters": [
+					{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+				],
+				"responses": {
+					"200": {
+						"description": "SKU",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/sku.schema.json" }
+							}
+						}
+					},
+					"404": {
+						"description": "商品不存在",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/categories": {
+			"get": {
+				"operationId": "listCategories",
+				"summary": "商品分类树",
+				"x-used-by": ["category"],
+				"responses": {
+					"200": {
+						"description": "分类数组",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/category.schema.json" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/filters": {
+			"get": {
+				"operationId": "listFilters",
+				"summary": "筛选组",
+				"x-used-by": ["goods-filter"],
+				"responses": {
+					"200": {
+						"description": "筛选组数组",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/filter.schema.json" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/search/history": {
+			"get": {
+				"operationId": "getSearchHistory",
+				"summary": "搜索历史与热搜",
+				"x-used-by": ["search-history"],
+				"responses": {
+					"200": {
+						"description": "搜索数据",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/search.schema.json" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/goods/{id}/media": {
+			"get": {
+				"operationId": "listGoodsMedia",
+				"summary": "商品图集与视频",
+				"x-used-by": ["goods-gallery"],
+				"parameters": [
+					{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+				],
+				"responses": {
+					"200": {
+						"description": "媒体数组",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": { "$ref": "../schema/common.schema.json#/$defs/ShopGoodsMedia" }
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "商品不存在",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/goods/{id}/promotions": {
+			"get": {
+				"operationId": "listGoodsPromotions",
+				"summary": "商品优惠活动",
+				"x-used-by": ["promotion-bar"],
+				"parameters": [
+					{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+				],
+				"responses": {
+					"200": {
+						"description": "活动数组",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": { "$ref": "../schema/common.schema.json#/$defs/ShopPromotion" }
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "商品不存在",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/shops/{id}": {
+			"get": {
+				"operationId": "getShop",
+				"summary": "店铺详情",
+				"x-used-by": ["shop-card"],
+				"parameters": [
+					{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+				],
+				"responses": {
+					"200": {
+						"description": "店铺",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/shop.schema.json" }
+							}
+						}
+					},
+					"404": {
+						"description": "店铺不存在",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/search/suggest": {
+			"get": {
+				"operationId": "listSearchSuggest",
+				"summary": "搜索联想",
+				"x-used-by": ["search-suggest"],
+				"parameters": [
+					{ "name": "keyword", "in": "query", "required": true, "schema": { "type": "string" } }
+				],
+				"responses": {
+					"200": {
+						"description": "联想数组",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/search-suggest.schema.json" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/goods/sort-options": {
+			"get": {
+				"operationId": "listGoodsSortOptions",
+				"summary": "商品排序选项",
+				"x-used-by": ["sort-bar"],
+				"responses": {
+					"200": {
+						"description": "排序数组",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": { "$ref": "../schema/common.schema.json#/$defs/ShopSortOption" }
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	},
+	"components": {
+		"schemas": {
+			"ErrorEnvelope": { "$ref": "../schema/common.schema.json#/$defs/ErrorEnvelope" },
+			"ShopSku": { "$ref": "../schema/sku.schema.json" },
+			"ShopCategoryList": { "$ref": "../schema/category.schema.json" },
+			"ShopFilterGroupList": { "$ref": "../schema/filter.schema.json" },
+			"ShopSearchData": { "$ref": "../schema/search.schema.json" },
+			"ShopSearchSuggestItemList": { "$ref": "../schema/search-suggest.schema.json" },
+			"ShopShopDetail": { "$ref": "../schema/shop.schema.json" }
+		}
+	}
+}

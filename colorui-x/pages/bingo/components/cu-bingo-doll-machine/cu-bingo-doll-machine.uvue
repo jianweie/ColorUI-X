@@ -1,0 +1,510 @@
+<template>
+	<view class="cu-bingo-doll-machine" :style="rootStyle">
+		<view class="cu-bingo-doll-machine__rail"></view>
+
+		<view
+			v-for="index in cellIndices"
+			:key="index"
+			class="cu-bingo-doll-machine__prize"
+			:style="prizeBoxStyle(index)"
+		>
+			<image
+				v-if="index < prizes.length && prizeImageAt(index) != ''"
+				class="cu-bingo-doll-machine__prize-img"
+				:style="prizeImgStyle"
+				:src="prizeImageAt(index)"
+				mode="aspectFit"
+			></image>
+			<view
+				v-else-if="index < prizes.length"
+				class="cu-bingo-doll-machine__prize-dot"
+				:style="prizeDotStyleAt(index)"
+			></view>
+			<text
+				v-if="index < prizes.length && prizeNameAt(index) != ''"
+				class="cu-bingo-doll-machine__prize-name"
+				:style="prizeNameStyle"
+			>{{ prizeNameAt(index) }}</text>
+		</view>
+
+		<view class="cu-bingo-doll-machine__chute" :style="chuteStyle">
+			<view class="cu-bingo-doll-machine__chute-hole"></view>
+		</view>
+
+		<view class="cu-bingo-doll-machine__claw" :style="clawStyle">
+			<image v-if="clawSrc != ''" class="cu-bingo-doll-machine__claw-img" :src="clawSrc" mode="aspectFit"></image>
+			<view v-else class="cu-bingo-doll-machine__claw-css">
+				<view class="cu-bingo-doll-machine__claw-rod"></view>
+				<view class="cu-bingo-doll-machine__claw-bar"></view>
+				<view class="cu-bingo-doll-machine__claw-arm cu-bingo-doll-machine__claw-arm--left" :class="armClass"></view>
+				<view class="cu-bingo-doll-machine__claw-arm cu-bingo-doll-machine__claw-arm--right" :class="armClass"></view>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-bingo-doll-machine —— 娃娃机（R3-4，方案 §7.11）。
+	// 2D 正视布局，不做透视；全部位置由 props 常量算出（4 列 × 2 行、列宽 = machineWidth / 4），不测 DOM。
+	// 阶段机 move → drop → grab → lift → release：前四段各有时长，release 瞬时完成并立即发 end，
+	// 因此「5 阶段总时长 = 四段时长之和」。动画只写原始值 ref（App 端模板重绘口径）。
+	import { strOf } from '../../types.uts'
+	import { randomInt } from '../../utils/random.uts'
+	import { easeInOutCubic } from '../../utils/ease.uts'
+	import type { BingoTicker } from '../../utils/ticker.uts'
+	import { startTicker } from '../../utils/ticker.uts'
+
+	const props = defineProps({
+		prizeList: { type: Array, default: (): UTSJSONObject[] => [] },
+		prizeIndex: { type: Number, default: -1 },
+		machineWidth: { type: String, default: '300px' },
+		machineHeight: { type: String, default: '360px' },
+		clawImage: { type: String, default: '' },
+		clawActiveImage: { type: String, default: '' },
+		prizeSize: { type: String, default: '40px' },
+		moveDuration: { type: Number, default: 1200 },
+		dropDuration: { type: Number, default: 900 },
+		grabDuration: { type: Number, default: 600 },
+		liftDuration: { type: Number, default: 1200 },
+		chutePosition: { type: String, default: 'right' },
+		disabled: { type: Boolean, default: false }
+	})
+
+	const emit = defineEmits(['start', 'end'])
+
+	const CLAW_W = 48
+	const CLAW_H = 56
+	const RAIL_TOP = 8
+	const RAIL_H = 16
+	const CHUTE_H = 56
+	const GRID_ROWS = 2
+	const GRID_COLS = 4
+	const CELL_COUNT = GRID_COLS * GRID_ROWS
+
+	const phase = ref<string>('idle')
+	const target = ref(-1)
+	const clawX = ref(0)
+	const clawY = ref(RAIL_TOP)
+	const grabbed = ref(false)
+	const fallRatio = ref(0)
+	const prizeOpacity = ref(1)
+	const releasedIndex = ref(-1)
+
+	const cellIndices: number[] = [0, 1, 2, 3, 4, 5, 6, 7]
+
+	let ticker: BingoTicker | null = null
+	let phaseStartAt = 0
+	let fromX = 0
+	let toX = 0
+	let fromY = 0
+	let toY = 0
+	let fallFromTop = 0
+	let fallToTop = 0
+
+	// props.prizeList 元素静态类型是 Any?，按 UTSJSONObject 显式收窄（BLK-22 口径）
+	const prizes = computed((): UTSJSONObject[] => {
+		const out: UTSJSONObject[] = []
+		for (const it of props.prizeList) { out.push(it as UTSJSONObject) }
+		return out
+	})
+
+	function pxOf(value: string, fallback: number): number {
+		const n = parseFloat(value)
+		if (isNaN(n) || n <= 0) { return fallback }
+		return n
+	}
+
+	const machineW = computed((): number => pxOf(props.machineWidth, 300))
+	const machineH = computed((): number => pxOf(props.machineHeight, 360))
+	const prizePx = computed((): number => pxOf(props.prizeSize, 40))
+	const cellW = computed((): number => machineW.value / GRID_COLS)
+	const chuteW = computed((): number => cellW.value)
+	const gridTop = computed((): number => RAIL_TOP + CLAW_H + 32)
+	const gridBottom = computed((): number => machineH.value - CHUTE_H - 8)
+	const rowH = computed((): number => (gridBottom.value - gridTop.value) / GRID_ROWS)
+	const cellBoxH = computed((): number => prizePx.value + 20)
+	const restX = computed((): number => cellW.value / 2 - CLAW_W / 2)
+
+	const moveDur = computed((): number => Math.max(0, Math.floor(props.moveDuration)))
+	const dropDur = computed((): number => Math.max(0, Math.floor(props.dropDuration)))
+	const grabDur = computed((): number => Math.max(0, Math.floor(props.grabDuration)))
+	const liftDur = computed((): number => Math.max(0, Math.floor(props.liftDuration)))
+
+	function prizeAt(index: number): UTSJSONObject | null {
+		const list = prizes.value
+		if (index < 0 || index >= list.length) { return null }
+		return list[index]
+	}
+
+	function prizeNameAt(index: number): string {
+		const p = prizeAt(index)
+		if (p == null) { return '' }
+		return strOf(p, 'name')
+	}
+
+	function prizeImageAt(index: number): string {
+		const p = prizeAt(index)
+		if (p == null) { return '' }
+		return strOf(p, 'image')
+	}
+
+	function prizeColorAt(index: number): string {
+		const p = prizeAt(index)
+		if (p == null) { return '' }
+		const c = strOf(p, 'color')
+		if (c == '') { return '#fbbd08' }
+		return c
+	}
+
+	function cellCenterX(index: number): number {
+		const col = index % GRID_COLS
+		return cellW.value * col + cellW.value / 2
+	}
+
+	function cellCenterY(index: number): number {
+		const row = Math.floor(index / GRID_COLS)
+		return gridTop.value + rowH.value * row + rowH.value / 2
+	}
+
+	function dropYFor(index: number): number {
+		return cellCenterY(index) + 6 - CLAW_H
+	}
+
+	function fallTargetTop(): number {
+		return machineH.value - CHUTE_H / 2 - prizePx.value / 2
+	}
+
+	function chuteLeft(): number {
+		if (props.chutePosition == 'left') { return 0 }
+		return machineW.value - chuteW.value
+	}
+
+	function chuteCenterX(): number {
+		return chuteLeft() + chuteW.value / 2
+	}
+
+	const rootStyle = computed((): string => {
+		return 'width:' + machineW.value + 'px;height:' + machineH.value + 'px;'
+	})
+
+	const prizeImgStyle = computed((): string => {
+		return 'width:' + prizePx.value + 'px;height:' + prizePx.value + 'px;'
+	})
+
+	const prizeNameStyle = computed((): string => {
+		return 'width:' + (cellW.value - 8) + 'px;font-size:10px;'
+	})
+
+	function prizeDotStyleAt(index: number): string {
+		const d = prizePx.value * 0.62
+		return 'width:' + d + 'px;height:' + d + 'px;border-radius:' + (d / 2) + 'px;background-color:' + prizeColorAt(index) + ';'
+	}
+
+	function prizeBoxStyle(index: number): string {
+		let left = cellW.value * (index % GRID_COLS)
+		let top = cellCenterY(index) - cellBoxH.value / 2
+		let opacity = 1
+		if (index == releasedIndex.value) {
+			// 已释放：停在出货口内并压过底板（chute z-index 1，奖品静态 1 且在 DOM 前）
+			left = chuteCenterX() - cellW.value / 2
+			top = fallTargetTop()
+			return 'left:' + left + 'px;top:' + top + 'px;width:' + cellW.value + 'px;height:' + cellBoxH.value + 'px;opacity:1;z-index:6;'
+		}
+		if (grabbed.value && index == target.value) {
+			left = clawX.value + CLAW_W / 2 - cellW.value / 2
+			top = clawY.value + CLAW_H - prizePx.value - 6
+			if (fallRatio.value > 0) {
+				top = fallFromTop + (fallToTop - fallFromTop) * fallRatio.value
+			}
+			opacity = prizeOpacity.value
+		}
+		return 'left:' + left + 'px;top:' + top + 'px;width:' + cellW.value + 'px;height:' + cellBoxH.value + 'px;opacity:' + opacity + ';'
+	}
+
+	const clawStyle = computed((): string => {
+		return 'left:' + clawX.value + 'px;top:' + clawY.value + 'px;width:' + CLAW_W + 'px;height:' + CLAW_H + 'px;'
+	})
+
+	const armClass = computed((): string => {
+		if (grabbed.value) { return 'cu-bingo-doll-machine__claw-arm--closed' }
+		return ''
+	})
+
+	const clawSrc = computed((): string => {
+		if (!grabbed.value) { return props.clawImage }
+		if (props.clawActiveImage != '') { return props.clawActiveImage }
+		return props.clawImage
+	})
+
+	const chuteStyle = computed((): string => {
+		return 'left:' + chuteLeft() + 'px;top:' + (machineH.value - CHUTE_H) + 'px;width:' + chuteW.value + 'px;height:' + CHUTE_H + 'px;'
+	})
+
+	function stopTick(): void {
+		const t = ticker
+		if (t == null) { return }
+		t.cancel()
+	}
+
+	function runTick(): void {
+		const t = ticker
+		if (t == null) { return }
+		t.run()
+	}
+
+	function progress(duration: number): number {
+		if (duration <= 0) { return 1 }
+		return (Date.now() - phaseStartAt) / duration
+	}
+
+	function beginPhase(name: string): void {
+		phase.value = name
+		phaseStartAt = Date.now()
+		runTick()
+	}
+
+	function releasePrize(): void {
+		stopTick()
+		grabbed.value = false
+		prizeOpacity.value = 1
+		fallRatio.value = 0
+		releasedIndex.value = target.value
+		clawX.value = restX.value
+		clawY.value = RAIL_TOP
+		phase.value = 'done'
+		const payload: UTSJSONObject = { index: target.value, prize: prizeAt(target.value) }
+		emit('end', payload)
+	}
+
+	function tick(): void {
+		const current = phase.value
+		if (current == 'move') {
+			const p = easeInOutCubic(progress(moveDur.value))
+			clawX.value = fromX + (toX - fromX) * p
+			if (p >= 1) {
+				clawX.value = toX
+				fromY = RAIL_TOP
+				toY = dropYFor(target.value)
+				beginPhase('drop')
+			}
+			return
+		}
+		if (current == 'drop') {
+			const p = easeInOutCubic(progress(dropDur.value))
+			clawY.value = fromY + (toY - fromY) * p
+			if (p >= 1) {
+				clawY.value = toY
+				grabbed.value = true
+				beginPhase('grab')
+			}
+			return
+		}
+		if (current == 'grab') {
+			const p = progress(grabDur.value)
+			if (p >= 1) {
+				fromX = clawX.value
+				toX = chuteCenterX() - CLAW_W / 2
+				fromY = clawY.value
+				beginPhase('lift')
+			}
+			return
+		}
+		if (current != 'lift') { return }
+		const p = progress(liftDur.value)
+		let riseP = p / 0.55
+		if (riseP > 1) { riseP = 1 }
+		clawY.value = fromY + (RAIL_TOP - fromY) * easeInOutCubic(riseP)
+		let runP = (p - 0.25) / 0.6
+		if (runP < 0) { runP = 0 }
+		if (runP > 1) { runP = 1 }
+		clawX.value = fromX + (toX - fromX) * easeInOutCubic(runP)
+		if (p >= 0.85) {
+			if (fallRatio.value == 0) {
+				fallFromTop = clawY.value + CLAW_H - prizePx.value - 6
+				fallToTop = fallTargetTop()
+			}
+			let f = (p - 0.85) / 0.15
+			if (f > 1) { f = 1 }
+			fallRatio.value = f
+		}
+		if (p >= 1) { releasePrize() }
+	}
+
+	ticker = startTicker(tick, 16)
+
+	function start(index: number = -1): boolean {
+		if (props.disabled) { return false }
+		if (phase.value != 'idle' && phase.value != 'done') { return false }
+		const n = prizes.value.length
+		if (n == 0) { return false }
+		let t = Math.floor(index)
+		if (t < 0 || t >= n) { t = randomInt(0, n - 1) }
+		stopTick()
+		target.value = t
+		releasedIndex.value = -1
+		grabbed.value = false
+		fallRatio.value = 0
+		prizeOpacity.value = 1
+		clawX.value = restX.value
+		clawY.value = RAIL_TOP
+		fromX = clawX.value
+		toX = cellCenterX(t) - CLAW_W / 2
+		phase.value = 'move'
+		phaseStartAt = Date.now()
+		const payload: UTSJSONObject = { index: t }
+		emit('start', payload)
+		runTick()
+		return true
+	}
+
+	function reset(): void {
+		stopTick()
+		phase.value = 'idle'
+		target.value = -1
+		releasedIndex.value = -1
+		grabbed.value = false
+		fallRatio.value = 0
+		prizeOpacity.value = 1
+		clawX.value = restX.value
+		clawY.value = RAIL_TOP
+	}
+
+	onUnmounted(() => {
+		stopTick()
+	})
+
+	// 首帧即归位：不调用时 clawX 初值 0 与 reset() 后的 restX 不一致
+	reset()
+
+	defineExpose({ start, reset })
+</script>
+
+<style lang="scss" scoped>
+	@import '../../theme/bingo-token.scss';
+
+	.cu-bingo-doll-machine {
+		position: relative;
+		overflow: hidden;
+		box-sizing: border-box;
+		background-color: var(--cu-bingo-cream, #fef2ce);
+		border-radius: $cu-bingo-radius;
+	}
+
+	.cu-bingo-doll-machine__rail {
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: 100%;
+		height: 16px;
+		background-color: var(--cu-bingo-gold-2, #f37b1d);
+		opacity: 0.55;
+	}
+
+	.cu-bingo-doll-machine__prize {
+		position: absolute;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: flex-start;
+		z-index: 1;
+	}
+
+	.cu-bingo-doll-machine__prize-img {
+		flex-shrink: 0;
+	}
+
+	.cu-bingo-doll-machine__prize-dot {
+		flex-shrink: 0;
+		background-color: var(--cu-bingo-gold, #fbbd08);
+	}
+
+	.cu-bingo-doll-machine__prize-name {
+		margin-top: 2px;
+		text-align: center;
+		color: var(--cu-bingo-ink, #333333);
+	}
+
+	.cu-bingo-doll-machine__chute {
+		position: absolute;
+		box-sizing: border-box;
+		background-color: var(--cu-bingo-gold-2, #f37b1d);
+		border-top-left-radius: 10px;
+		border-top-right-radius: 10px;
+		display: flex;
+		flex-direction: row;
+		align-items: flex-end;
+		justify-content: center;
+		z-index: 1;
+	}
+
+	.cu-bingo-doll-machine__chute-hole {
+		width: 72%;
+		height: 62%;
+		background-color: var(--cu-bingo-ink, #5a3a00);
+		border-top-left-radius: 8px;
+		border-top-right-radius: 8px;
+	}
+
+	.cu-bingo-doll-machine__claw {
+		position: absolute;
+		z-index: 3;
+	}
+
+	.cu-bingo-doll-machine__claw-img {
+		width: 100%;
+		height: 100%;
+	}
+
+	.cu-bingo-doll-machine__claw-css {
+		position: relative;
+		width: 100%;
+		height: 100%;
+	}
+
+	.cu-bingo-doll-machine__claw-rod {
+		position: absolute;
+		left: 21px;
+		top: 0;
+		width: 6px;
+		height: 30px;
+		border-radius: 3px;
+		background-color: #8a8a8a;
+	}
+
+	.cu-bingo-doll-machine__claw-bar {
+		position: absolute;
+		left: 8px;
+		top: 26px;
+		width: 32px;
+		height: 6px;
+		border-radius: 3px;
+		background-color: #8a8a8a;
+	}
+
+	.cu-bingo-doll-machine__claw-arm {
+		position: absolute;
+		top: 28px;
+		width: 6px;
+		height: 26px;
+		border-radius: 3px;
+		background-color: #8a8a8a;
+	}
+
+	.cu-bingo-doll-machine__claw-arm--left {
+		left: 6px;
+		transform: rotate(-16deg);
+	}
+
+	.cu-bingo-doll-machine__claw-arm--right {
+		left: 36px;
+		transform: rotate(16deg);
+	}
+
+	.cu-bingo-doll-machine__claw-arm--closed.cu-bingo-doll-machine__claw-arm--left {
+		transform: rotate(14deg);
+	}
+
+	.cu-bingo-doll-machine__claw-arm--closed.cu-bingo-doll-machine__claw-arm--right {
+		transform: rotate(-14deg);
+	}
+</style>

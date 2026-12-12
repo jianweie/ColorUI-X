@@ -1,0 +1,177 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" scroll-y="true">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">标签栏项</text>
+				<text class="demo__sub">底部栏的单个 tab</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-tabbar-item</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">激活态</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__bar">
+						<cu-tabbar-item name="on" icon="cuIcon-home" text="激活项" parentValue="on"></cu-tabbar-item>
+						<cu-tabbar-item name="off" icon="cuIcon-question" text="未激活项" parentValue="on"></cu-tabbar-item>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">name 与父级当前值相等即激活。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">颜色通道</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__bar">
+						<cu-tabbar-item name="x" icon="cuIcon-location" text="默认色项" parentValue="x"></cu-tabbar-item>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">页面禁写十六进制色值，故本格不传色，只说明通道。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">边界</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__bar">
+						<cu-tabbar-item name="i" icon="cuIcon-phone" text="" parentValue="i"></cu-tabbar-item>
+						<cu-tabbar-item name="j" icon="" text="仅文字" parentValue="j"></cu-tabbar-item>
+						<cu-tabbar-item name="k" icon="cuIcon-home" text="超长超长超长的底部栏文案" parentValue="k"></cu-tabbar-item>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">只有图标、无图标（留空槽位）、超长文案三种。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">角标</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__bar">
+						<cu-tabbar-item name="d" icon="cuIcon-home" text="dot/badge 项" :dot="true" badge="99" badgeStyle="top: 4px;right: 4px;" parentValue="d"></cu-tabbar-item>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">dot、badge、badgeStyle 声明未消费、不渲染，仅验不报错。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">点击</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__bar">
+						<cu-tabbar-item name="tap" icon="cuIcon-question" text="点我" parentValue="none" @click="onTapItem"></cu-tabbar-item>
+						<cu-tabbar-item name="" icon="cuIcon-location" text="无名点我" parentValue="none" @click="onTapItem"></cu-tabbar-item>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">载荷是 name 原值；name 为空时载荷为空串。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">颜色</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__bar">
+						<cu-tabbar-item name="on" icon="cuIcon-home" text="激活=红" activeColor="red" inactiveColor="gray" parentValue="on"></cu-tabbar-item>
+						<cu-tabbar-item name="off" icon="cuIcon-question" text="未激活=灰" activeColor="red" inactiveColor="gray" parentValue="on"></cu-tabbar-item>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">activeColor 与 inactiveColor 用具名色，避开十六进制闸门。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">脱离 cu-tabbar 单独使用时，parentValue/activeColor/inactiveColor 三条契约 prop 由页面自备；本组用 row 容器模拟条容器。图标位走 cu-icon 档 C，B5 未裁 ⇒ 无字形属预期，详见限制 17/17-a。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-tabbar-item demo 页（T2-D3，波次 2）——覆盖激活判定 / 色下发双通道 / 空值边界 / 槽位缺省 / 事件载荷
+	const last = ref('（尚未点击）')
+
+	function onTapItem(name: string) {
+		last.value = name == '' ? '（空 name）' : name
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	/* 模拟条容器：行向 flex（cu-tabbar__item-wrapper 同构，页面侧自备） */
+	.demo__bar {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		width: 100%;
+		background-color: $cu-bg-page;
+	}
+
+</style>

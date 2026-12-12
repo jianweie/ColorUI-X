@@ -1,0 +1,31 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/pay.schema.json",
+	"title": "ShopPay",
+	"type": "object",
+	"required": [
+		"id",
+		"orderId",
+		"amountFen",
+		"status",
+		"methods",
+		"selectedMethod",
+		"balanceFen",
+		"isAgreementChecked",
+		"paidAt",
+		"transactionNo"
+	],
+	"additionalProperties": false,
+	"properties": {
+		"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+		"orderId": { "type": "string", "maxLength": 64 },
+		"amountFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"status": { "type": "string", "enum": ["pending", "paying", "success", "failed", "closed"] },
+		"methods": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/ShopPayMethod" } },
+		"selectedMethod": { "type": "string", "maxLength": 20 },
+		"balanceFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"isAgreementChecked": { "type": "boolean" },
+		"paidAt": { "type": "string" },
+		"transactionNo": { "type": "string", "maxLength": 64 }
+	}
+}

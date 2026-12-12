@@ -1,0 +1,1 @@
+<cu-promo-bottom-bar :active="0" :scroll-top="scrollTop" :items="items" />

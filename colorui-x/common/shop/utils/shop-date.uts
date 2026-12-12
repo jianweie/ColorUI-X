@@ -1,0 +1,65 @@
+// 时间工具（R0-3，方案 §6.10 / §7 行 691）：相对时间、倒计时、时段格式化的唯一入口。
+// 只依赖 colorui-x/utils/date.uts 的 formatDate；绝对时间词条返回 key + 毫秒值，由调用方用 cuShopTf 拼。
+// 不写 new Date（只在 formatDate 内部使用），不做时区换算。
+
+import { formatDate } from '@/uni_modules/colorui-x/utils/date.uts'
+
+export type CuRelativeTime = {
+	key: string
+	value: number
+}
+
+function pad2(n: number): string {
+	return n < 10 ? '0' + n.toString() : n.toString()
+}
+
+// diff < 0（未来时间）按 justNow 处理。
+export function relativeTime(ms: number, nowMs: number): CuRelativeTime {
+	const diff = nowMs - ms
+	if (diff < 60000) {
+		return { key: 'shop.time.justNow', value: 0 }
+	}
+	if (diff < 3600000) {
+		return { key: 'shop.time.minuteAgo', value: Math.floor(diff / 60000) }
+	}
+	if (diff < 86400000) {
+		return { key: 'shop.time.hourAgo', value: Math.floor(diff / 3600000) }
+	}
+	if (diff < 2592000000) {
+		return { key: 'shop.time.dayAgo', value: Math.floor(diff / 86400000) }
+	}
+	return { key: 'shop.time.absoluteDate', value: ms }
+}
+
+export function formatCountdown(ms: number): string {
+	if (ms <= 0) {
+		return '00:00:00'
+	}
+	const totalSec = Math.floor(ms / 1000)
+	const h = Math.floor(totalSec / 3600)
+	const m = Math.floor((totalSec % 3600) / 60)
+	const s = totalSec % 60
+	const hText = h < 100 ? pad2(h) : h.toString()
+	return hText + ':' + pad2(m) + ':' + pad2(s)
+}
+
+export function formatTimeRange(startMs: number, endMs: number): string {
+	return formatDate(startMs, 'HH:mm') + '-' + formatDate(endMs, 'HH:mm')
+}
+
+// 「预计送达」等短日期标签：只取 ISO 串的月日，不做时区换算与日期加减。
+// withYear=false 返回「10月30日」；withYear=true 返回 ISO 前 10 位（英文 locale 用）。
+export function formatMonthDay(iso: string, withYear: boolean = false): string {
+	if (iso.length < 10) {
+		return ''
+	}
+	if (withYear) {
+		return iso.substring(0, 10)
+	}
+	const month = parseInt(iso.substring(5, 7))
+	const day = parseInt(iso.substring(8, 10))
+	if (isNaN(month) || isNaN(day)) {
+		return ''
+	}
+	return month.toString() + '月' + day.toString() + '日'
+}

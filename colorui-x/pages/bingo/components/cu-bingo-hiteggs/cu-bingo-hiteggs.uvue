@@ -1,0 +1,365 @@
+<template>
+	<view class="cu-bingo-hiteggs" :class="rootClass">
+		<view
+			v-for="index in eggIndices"
+			:key="index"
+			class="cu-bingo-hiteggs__cell"
+			:class="cellClass(index)"
+			:style="cellStyle"
+			:hover-class="hoverClassOf(index)"
+			@tap="onEggTap(index)"
+		>
+			<view class="cu-bingo-hiteggs__egg" :style="eggStyle">
+				<image
+					v-if="intactImage != '' && !isBroken(index)"
+					class="cu-bingo-hiteggs__img"
+					:src="intactImage"
+					mode="aspectFit"
+				></image>
+				<image
+					v-else-if="brokenImage != '' && isBroken(index)"
+					class="cu-bingo-hiteggs__img"
+					:src="brokenImage"
+					mode="aspectFit"
+				></image>
+				<view v-else class="cu-bingo-hiteggs__shape">
+					<view class="cu-bingo-hiteggs__shine"></view>
+					<view v-if="isBroken(index)" class="cu-bingo-hiteggs__crack">
+						<view class="cu-bingo-hiteggs__crack-line cu-bingo-hiteggs__crack-line--1"></view>
+						<view class="cu-bingo-hiteggs__crack-line cu-bingo-hiteggs__crack-line--2"></view>
+						<view class="cu-bingo-hiteggs__crack-line cu-bingo-hiteggs__crack-line--3"></view>
+					</view>
+				</view>
+
+				<view v-if="hammerImage != '' && isActive(index)" class="cu-bingo-hiteggs__hammer-wrap" :style="hammerStyle">
+					<image class="cu-bingo-hiteggs__hammer" :src="hammerImage" mode="aspectFit"></image>
+				</view>
+			</view>
+
+			<text v-if="isBroken(index) && prizeLabelAt(index) != ''" class="cu-bingo-hiteggs__prize">{{ prizeLabelAt(index) }}</text>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-bingo-hiteggs —— 砸金蛋（R1-3，方案 §7.1）。
+	// 状态机 idle → running → result 与唯一 ticker 的骨架照方案 §7.0；时间基准用 Date.now()。
+	// 奖品列表按 BingoPrize 四字段读，prop 用 Array 接（BLK-22），不向宿主暴露类型。
+	import { strOf } from '../../types.uts'
+	import type { BingoTicker } from '../../utils/ticker.uts'
+	import { startTicker } from '../../utils/ticker.uts'
+	import { randomInt } from '../../utils/random.uts'
+
+	const props = defineProps({
+		prizeList: { type: Array, default: (): UTSJSONObject[] => [] },
+		prizeIndex: { type: Number, default: -1 },
+		columns: { type: Number, default: 3 },
+		eggWidth: { type: String, default: '80px' },
+		eggHeight: { type: String, default: '80px' },
+		intactImage: { type: String, default: '' },
+		brokenImage: { type: String, default: '' },
+		hammerImage: { type: String, default: '' },
+		duration: { type: Number, default: 600 },
+		disabled: { type: Boolean, default: false }
+	})
+
+	const emit = defineEmits(['hit', 'start', 'end'])
+
+	const phase = ref<string>('idle')
+	const activeIndex = ref(-1)
+	const broken = ref<boolean[]>([])
+	const prizeLabels = ref<string[]>([])
+	const hammerAngle = ref(-20)
+	const startedAt = ref(0)
+
+	// props.prizeList 元素静态类型是 Any?，直接当 UTSJSONObject 用会被 kotlin 拒（BLK-22，口径同 cu-action-sheet.uvue:77-85）
+	const prizes = computed((): UTSJSONObject[] => {
+		const out: UTSJSONObject[] = []
+		for (const it of props.prizeList) { out.push(it as UTSJSONObject) }
+		return out
+	})
+	const eggCount = computed((): number => {
+		const n = prizes.value.length
+		if (n < 1) { return 1 }
+		if (n > 12) { return 12 }
+		return n
+	})
+	const eggIndices = computed((): number[] => {
+		const out: number[] = []
+		for (let i = 0; i < eggCount.value; i++) { out.push(i) }
+		return out
+	})
+	const cols = computed((): number => {
+		const c = Math.floor(props.columns)
+		if (c < 1) { return 3 }
+		return c
+	})
+	const rootClass = computed((): string => {
+		let c = 'cu-bingo-hiteggs'
+		if (props.disabled) { c = c + ' cu-bingo-hiteggs--disabled' }
+		return c
+	})
+	const eggStyle = computed((): string => {
+		return 'width:' + props.eggWidth + ';height:' + props.eggHeight + ';'
+	})
+	// 每行枚数由 width 百分比锁定；间距靠单元格余量，不用 margin-right（否则 100% + margin 会溢出换行）
+	const cellStyle = computed((): string => {
+		return 'width:' + (100 / cols.value) + '%;'
+	})
+	const hammerStyle = computed((): string => {
+		return 'transform:rotate(' + hammerAngle.value + 'deg);'
+	})
+
+	function isBroken(index: number): boolean {
+		if (index < 0 || index >= broken.value.length) { return false }
+		return broken.value[index]
+	}
+
+	function isActive(index: number): boolean {
+		return phase.value == 'running' && activeIndex.value == index
+	}
+
+	function cellClass(index: number): string {
+		let c = 'cu-bingo-hiteggs__cell'
+		if (isBroken(index)) { c = c + ' cu-bingo-hiteggs__cell--broken' }
+		return c
+	}
+
+	function hoverClassOf(index: number): string {
+		if (props.disabled || isBroken(index)) { return '' }
+		return 'cu-bingo-hiteggs__cell--hover'
+	}
+
+	function prizeAt(index: number): UTSJSONObject | null {
+		const list = prizes.value
+		if (index < 0 || index >= list.length) { return null }
+		return list[index]
+	}
+
+	function prizeForEgg(eggIndex: number): UTSJSONObject | null {
+		let winIndex = eggIndex
+		if (props.prizeIndex >= 0 && props.prizeIndex < prizes.value.length) {
+			winIndex = props.prizeIndex
+		}
+		return prizeAt(winIndex)
+	}
+
+	function prizeLabelAt(index: number): string {
+		if (index < 0 || index >= prizeLabels.value.length) { return '' }
+		return prizeLabels.value[index]
+	}
+
+	function ensureSlots(): void {
+		while (broken.value.length < eggCount.value) { broken.value.push(false) }
+		while (prizeLabels.value.length < eggCount.value) { prizeLabels.value.push('') }
+	}
+
+	function markBroken(index: number): void {
+		ensureSlots()
+		if (isBroken(index)) { return }
+		broken.value[index] = true
+		const p = prizeForEgg(index)
+		prizeLabels.value[index] = p == null ? '' : strOf(p, 'name')
+	}
+
+	let ticker: BingoTicker | null = null
+
+	function stopTick(): void {
+		const t = ticker
+		if (t == null) { return }
+		t.cancel()
+	}
+
+	function tick(): void {
+		if (phase.value != 'running') { return }
+		const elapsed = Date.now() - startedAt.value
+		const total = props.duration > 0 ? props.duration : 1
+		const progress = elapsed / total
+		// 锤子来回 3 次：三角波，角度 -20° → 20°
+		const cycle = (progress * 3) % 1
+		const tri = cycle < 0.5 ? cycle * 2 : 2 - cycle * 2
+		hammerAngle.value = -20 + 40 * tri
+		if (progress >= 0.7) { markBroken(activeIndex.value) }
+		if (elapsed < total) { return }
+		const target = activeIndex.value
+		markBroken(target)
+		stopTick()
+		phase.value = 'result'
+		const payload: UTSJSONObject = { index: target, prize: prizeForEgg(target) }
+		emit('end', payload)
+	}
+
+	ticker = startTicker(tick, 16)
+
+	// 必须返回 boolean：App 端带参 void 暴露方法会被编译成 `callKotlinFunction(...) as Unit`，反射返回 null 抛 NPE
+	function start(index: number = -1): boolean {
+		if (props.disabled) { return false }
+		if (phase.value == 'running') { return false }
+		const count = eggCount.value
+		let target = index
+		if (target < 0 || target >= count) {
+			const from = randomInt(0, count - 1)
+			target = from
+			for (let i = 0; i < count; i++) {
+				const j = (from + i) % count
+				if (!isBroken(j)) { target = j; break }
+			}
+		}
+		if (isBroken(target)) { return false }
+		ensureSlots()
+		activeIndex.value = target
+		hammerAngle.value = -20
+		startedAt.value = Date.now()
+		phase.value = 'running'
+		const payload: UTSJSONObject = { index: target }
+		emit('start', payload)
+		const t = ticker
+		if (t != null) { t.run() }
+		return true
+	}
+
+	function onEggTap(index: number): void {
+		if (props.disabled) { return }
+		if (phase.value == 'running') { return }
+		if (isBroken(index)) { return }
+		const payload: UTSJSONObject = { index: index }
+		emit('hit', payload)
+		start(index)
+	}
+
+	function reset(): void {
+		stopTick()
+		phase.value = 'idle'
+		activeIndex.value = -1
+		broken.value = []
+		prizeLabels.value = []
+		hammerAngle.value = -20
+	}
+
+	onUnmounted(() => {
+		stopTick()
+	})
+
+	defineExpose({ start, reset })
+</script>
+
+<style lang="scss" scoped>
+	@import '../../theme/bingo-token.scss';
+
+	.cu-bingo-hiteggs {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		justify-content: center;
+		/* H5 下若留给 flex 项按 max-content 定宽，cell 的 33.33% 会按 6 蛋并排的宽度解析并居中溢出 */
+		width: 100%;
+		box-sizing: border-box;
+		/* uni-view 默认 overflow:hidden，会把挂在蛋盒外的锤子裁成半截 */
+		overflow: visible;
+	}
+
+	.cu-bingo-hiteggs--disabled {
+		opacity: 0.6;
+	}
+
+	.cu-bingo-hiteggs__cell {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		margin-bottom: $cu-bingo-gap;
+		overflow: visible;
+	}
+
+	.cu-bingo-hiteggs__cell--hover {
+		opacity: 0.8;
+	}
+
+	.cu-bingo-hiteggs__egg {
+		position: relative;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		overflow: visible;
+	}
+
+	.cu-bingo-hiteggs__img {
+		width: 100%;
+		height: 100%;
+	}
+
+	/* 无图兜底：纯色蛋形 + 顶部高光；不用渐变 / 内联背景图 */
+	.cu-bingo-hiteggs__shape {
+		position: relative;
+		width: 100%;
+		height: 100%;
+		background-color: var(--cu-bingo-gold, #fbbd08);
+		border-radius: 50% 50% 46% 46%;
+		border-width: 2px;
+		border-style: solid;
+		border-color: var(--cu-bingo-gold-2, #f37b1d);
+		overflow: hidden;
+	}
+
+	.cu-bingo-hiteggs__shine {
+		position: absolute;
+		left: 22%;
+		top: 14%;
+		width: 26%;
+		height: 20%;
+		border-radius: 50%;
+		background-color: var(--cu-color-white, #ffffff);
+		opacity: 0.45;
+	}
+
+	.cu-bingo-hiteggs__crack {
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: 100%;
+		height: 100%;
+	}
+
+	.cu-bingo-hiteggs__crack-line {
+		position: absolute;
+		width: 2px;
+		height: 72%;
+		top: 14%;
+		left: 50%;
+		background-color: var(--cu-bingo-accent-2, #f37b1d);
+	}
+
+	.cu-bingo-hiteggs__crack-line--1 {
+		transform: rotate(18deg);
+	}
+
+	.cu-bingo-hiteggs__crack-line--2 {
+		transform: rotate(-16deg);
+	}
+
+	.cu-bingo-hiteggs__crack-line--3 {
+		transform: rotate(4deg);
+	}
+
+	.cu-bingo-hiteggs__hammer-wrap {
+		position: absolute;
+		right: -10px;
+		top: -14px;
+		width: 40%;
+		height: 40%;
+	}
+
+	.cu-bingo-hiteggs__hammer {
+		width: 100%;
+		height: 100%;
+	}
+
+	.cu-bingo-hiteggs__prize {
+		margin-top: 8rpx;
+		max-width: 180rpx;
+		text-align: center;
+		font-size: $cu-bingo-font-label;
+		color: var(--cu-bingo-ink, #333333);
+	}
+</style>

@@ -1,0 +1,302 @@
+{
+	"openapi": "3.1.0",
+	"info": {
+		"title": "ColorUI Shop X Mock API",
+		"version": "0.5.0"
+	},
+	"servers": [
+		{ "url": "http://127.0.0.1:8787" }
+	],
+	"paths": {
+		"/orders": {
+			"get": {
+				"operationId": "listOrders",
+				"summary": "订单列表",
+				"x-used-by": ["order-card"],
+				"parameters": [
+					{ "name": "status", "in": "query", "required": false, "schema": { "type": "string", "enum": ["pending-payment", "pending-shipment", "pending-receipt", "completed", "closed", "after-sale"] } }
+				],
+				"responses": {
+					"200": {
+						"description": "订单列表",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": ["items", "page", "pageSize", "total", "hasMore"],
+									"properties": {
+										"items": { "type": "array", "items": { "$ref": "../schema/order.schema.json" } },
+										"page": { "type": "integer" },
+										"pageSize": { "type": "integer" },
+										"total": { "type": "integer" },
+										"hasMore": { "type": "boolean" }
+									}
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"operationId": "createOrder",
+				"summary": "创建订单",
+				"x-used-by": ["settle-bar", "pay-method-picker", "agreement-check", "invoice-selector", "order-goods-preview"],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/ShopOrderCreate" }
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "订单",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/order.schema.json" }
+							}
+						}
+					},
+					"400": {
+						"description": "未同意协议（AGREEMENT_NOT_ACCEPTED）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					},
+					"409": {
+						"description": "库存不足 / 优惠券不可用 / 地址超区（STOCK_NOT_ENOUGH / COUPON_NOT_APPLICABLE / ADDRESS_OUT_OF_RANGE）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/orders/{id}": {
+			"get": {
+				"operationId": "getOrder",
+				"summary": "订单详情",
+				"x-used-by": ["order-card", "order-detail-header"],
+				"parameters": [
+					{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+				],
+				"responses": {
+					"200": {
+						"description": "订单",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/order.schema.json" }
+							}
+						}
+					},
+					"404": {
+						"description": "订单不存在（NOT_FOUND）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/orders/{id}/cancel": {
+			"post": {
+				"operationId": "cancelOrder",
+				"summary": "取消订单",
+				"x-used-by": ["order-cancel-panel"],
+				"parameters": [
+					{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/ShopOrderCancel" }
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "订单",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/order.schema.json" }
+							}
+						}
+					},
+					"409": {
+						"description": "订单状态已变化（ORDER_STATUS_CHANGED）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/orders/{id}/remark": {
+			"post": {
+				"operationId": "remarkOrder",
+				"summary": "修改订单备注",
+				"x-used-by": ["order-remark"],
+				"parameters": [
+					{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/ShopOrderRemark" }
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "订单",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/order.schema.json" }
+							}
+						}
+					},
+					"409": {
+						"description": "订单状态已变化（ORDER_STATUS_CHANGED）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/orders/{id}/confirm-receipt": {
+			"post": {
+				"operationId": "confirmOrderReceipt",
+				"summary": "确认收货",
+				"x-used-by": ["order-card", "receipt-card"],
+				"parameters": [
+					{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+				],
+				"responses": {
+					"200": {
+						"description": "订单",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/order.schema.json" }
+							}
+						}
+					},
+					"409": {
+						"description": "订单状态已变化（ORDER_STATUS_CHANGED）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/orders/{id}/progress": {
+			"get": {
+				"operationId": "getOrderProgress",
+				"summary": "订单进度",
+				"x-used-by": ["order-progress", "order-detail-header"],
+				"parameters": [
+					{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+				],
+				"responses": {
+					"200": {
+						"description": "订单进度",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ShopOrderProgress" }
+							}
+						}
+					},
+					"404": {
+						"description": "订单不存在（NOT_FOUND）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		}
+	},
+	"components": {
+		"schemas": {
+			"ErrorEnvelope": { "$ref": "../schema/common.schema.json#/$defs/ErrorEnvelope" },
+			"ShopOrder": { "$ref": "../schema/order.schema.json" },
+			"ShopOrderProgress": { "$ref": "../schema/common.schema.json#/$defs/ShopOrderProgress" },
+			"ShopInvoiceSelection": {
+				"type": "object",
+				"required": ["type", "content", "titleId", "receiveInvoiceId", "email"],
+				"additionalProperties": false,
+				"properties": {
+					"type": { "type": "string", "enum": ["none", "normal", "special"] },
+					"content": { "type": "string", "enum": ["detail", "category"] },
+					"titleId": { "type": "string", "maxLength": 64 },
+					"receiveInvoiceId": { "type": "string", "maxLength": 64 },
+					"email": { "type": "string", "maxLength": 120 }
+				}
+			},
+			"ShopOrderCancel": {
+				"type": "object",
+				"required": ["reasonCode", "reasonText"],
+				"additionalProperties": false,
+				"properties": {
+					"reasonCode": { "type": "string", "maxLength": 40 },
+					"reasonText": { "type": "string", "maxLength": 200 }
+				}
+			},
+			"ShopOrderRemark": {
+				"type": "object",
+				"required": ["remark"],
+				"additionalProperties": false,
+				"properties": {
+					"remark": { "type": "string", "maxLength": 500 }
+				}
+			},
+			"ShopOrderCreate": {
+				"type": "object",
+				"required": ["items", "addressId", "deliveryType", "deliveryDateId", "deliverySlotId", "couponId", "points", "invoice", "remark", "agreementAccepted"],
+				"additionalProperties": false,
+				"properties": {
+					"items": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"required": ["goodsId", "skuId", "quantity"],
+							"additionalProperties": false,
+							"properties": {
+								"goodsId": { "type": "string", "minLength": 1, "maxLength": 64 },
+								"skuId": { "type": "string", "maxLength": 64 },
+								"quantity": { "type": "number", "minimum": 1, "multipleOf": 1 }
+							}
+						}
+					},
+					"addressId": { "type": "string", "minLength": 1, "maxLength": 64 },
+					"deliveryType": { "type": "string", "enum": ["express", "pickup", "local-delivery"] },
+					"deliveryDateId": { "type": "string", "maxLength": 64 },
+					"deliverySlotId": { "type": "string", "maxLength": 64 },
+					"couponId": { "type": "string", "maxLength": 64 },
+					"points": { "type": "number", "minimum": 0, "multipleOf": 1 },
+					"invoice": { "$ref": "#/components/schemas/ShopInvoiceSelection" },
+					"remark": { "type": "string", "maxLength": 500 },
+					"agreementAccepted": { "type": "boolean" }
+				}
+			}
+		}
+	}
+}

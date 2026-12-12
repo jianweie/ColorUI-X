@@ -1,0 +1,134 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]" hover-class="cu-shop-cart-bar-icon--hover"
+		@tap="onTap">
+		<view class="cu-shop-cart-bar-icon__ico">
+			<image v-if="imageIcon && props.icon != ''" class="cu-shop-cart-bar-icon__img" :src="props.icon"
+				mode="aspectFit"></image>
+			<text v-else-if="props.icon != ''" class="cu-shop-cart-bar-icon__glyph">{{ props.icon }}</text>
+			<view v-if="badgeText != ''" class="cu-shop-cart-bar-icon__badge">
+				<text class="cu-shop-cart-bar-icon__badge-t">{{ badgeText }}</text>
+			</view>
+		</view>
+		<text v-if="props.text != ''" class="cu-shop-cart-bar-icon__text">{{ props.text }}</text>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-cart-bar-icon —— 购物车底栏图标（R4-1，参考 CartBarIcon，`_ref_api.md#cu-shop-cart-bar-icon`）。
+	// 契约：保留 text + 4 条 mixin；参考实现 iconProps / badgeProps 映射为 icon（字符或图片 URL）、badge、badgeMax 三个扁平 prop；
+	//       onClick 改 @click 事件；无插槽。角标 0 不显示，超过 badgeMax 显示「badgeMax+」。
+	// 不请求接口、不持久化、不弹 toast。
+	const props = defineProps({
+		text: { type: String, default: '' },
+		icon: { type: String, default: '' },
+		badge: { type: Number, default: 0 },
+		badgeMax: { type: Number, default: 99 },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['click'])
+
+	const imageIcon = computed((): boolean => {
+		const v = props.icon
+		if (v == '') {
+			return false
+		}
+		if (v.startsWith('http://') || v.startsWith('https://') || v.startsWith('/') || v.startsWith('data:')) {
+			return true
+		}
+		return false
+	})
+
+	const badgeText = computed((): string => {
+		if (props.badge <= 0) {
+			return ''
+		}
+		let top = props.badgeMax
+		if (top <= 0) {
+			top = 99
+		}
+		if (props.badge > top) {
+			return top.toString() + '+'
+		}
+		return props.badge.toString()
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-cart-bar-icon'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function onTap(): void {
+		emit('click')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-cart-bar-icon {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		padding-left: $shop-space-xs;
+		padding-right: $shop-space-xs;
+	}
+
+	.cu-shop-cart-bar-icon--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-cart-bar-icon__ico {
+		position: relative;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 48rpx;
+		height: 48rpx;
+	}
+
+	.cu-shop-cart-bar-icon__img {
+		width: 44rpx;
+		height: 44rpx;
+	}
+
+	.cu-shop-cart-bar-icon__glyph {
+		font-size: $shop-font-xl;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-cart-bar-icon__badge {
+		position: absolute;
+		top: -10rpx;
+		right: -16rpx;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		min-width: 28rpx;
+		height: 28rpx;
+		padding-left: 6rpx;
+		padding-right: 6rpx;
+		border-radius: $shop-radius-round;
+		background-color: $shop-color-danger;
+	}
+
+	.cu-shop-cart-bar-icon__badge-t {
+		font-size: 18rpx;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-cart-bar-icon__text {
+		margin-top: 4rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+</style>

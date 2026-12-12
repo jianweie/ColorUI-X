@@ -1,0 +1,29 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/receipt.schema.json",
+	"title": "ShopReceipt",
+	"type": "object",
+	"required": [
+		"id",
+		"orderId",
+		"receiverName",
+		"receiverPhone",
+		"addressText",
+		"estimatedAt",
+		"status",
+		"isConfirmable",
+		"confirmedAt"
+	],
+	"additionalProperties": false,
+	"properties": {
+		"id": { "type": "string", "maxLength": 64 },
+		"orderId": { "type": "string", "maxLength": 64 },
+		"receiverName": { "type": "string", "maxLength": 60 },
+		"receiverPhone": { "type": "string", "maxLength": 30 },
+		"addressText": { "type": "string", "maxLength": 300 },
+		"estimatedAt": { "type": "string" },
+		"status": { "type": "string", "enum": ["pending", "signed"] },
+		"isConfirmable": { "type": "boolean" },
+		"confirmedAt": { "type": "string" }
+	}
+}

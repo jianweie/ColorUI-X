@@ -1,0 +1,575 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<view :class="headClass">
+			<image v-if="avatarUrl != ''" :class="avatarClass" :src="avatarUrl" mode="aspectFill"></image>
+			<view v-else :class="avatarEmptyClass">
+				<text class="cu-shop-comment__avatar-t">{{ avatarInitial }}</text>
+			</view>
+			<view class="cu-shop-comment__head-main">
+				<view class="cu-shop-comment__name-row">
+					<text class="cu-shop-comment__name">{{ userName }}</text>
+					<text v-if="!isComplex" class="cu-shop-comment__stars">{{ starText }}</text>
+					<view class="cu-shop-comment__labels">
+						<slot name="labels"></slot>
+					</view>
+				</view>
+				<view v-if="isComplex" class="cu-shop-comment__meta">
+					<text class="cu-shop-comment__stars">{{ starText }}</text>
+					<text v-if="createdText != ''" class="cu-shop-comment__time">{{ createdText }}</text>
+				</view>
+				<text v-if="isComplex && skuText != ''" class="cu-shop-comment__sku">{{ skuText }}</text>
+			</view>
+		</view>
+		<view v-if="isComplex" class="cu-shop-comment__divider"></view>
+		<text v-if="content != ''" class="cu-shop-comment__content" :style="contentStyle">{{ content }}</text>
+		<view v-if="images.length > 0 && isMultiRows" class="cu-shop-comment__grid">
+			<view v-for="(item, index) in images" :key="index" class="cu-shop-comment__cell"
+				hover-class="cu-shop-comment__cell--hover" @tap="onImageTap(item, index)">
+				<image class="cu-shop-comment__img" :src="imageUrlOf(item)" mode="aspectFill"
+					:lazy-load="true"></image>
+			</view>
+		</view>
+		<scroll-view v-else-if="images.length > 0" class="cu-shop-comment__scroll" scroll-x="true"
+			:show-scrollbar="false">
+			<view class="cu-shop-comment__scroll-inner">
+				<view v-for="(item, index) in images" :key="index"
+					class="cu-shop-comment__cell cu-shop-comment__cell--row"
+					hover-class="cu-shop-comment__cell--hover" @tap="onImageTap(item, index)">
+					<image class="cu-shop-comment__img" :src="imageUrlOf(item)" mode="aspectFill"
+						:lazy-load="true"></image>
+				</view>
+			</view>
+		</scroll-view>
+		<view v-if="videos.length > 0" class="cu-shop-comment__videos">
+			<view v-for="(item, index) in videos" :key="index" class="cu-shop-comment__video"
+				hover-class="cu-shop-comment__video--hover" @tap="onVideoTap(index)">
+				<text class="cu-shop-comment__video-glyph">▶</text>
+				<text class="cu-shop-comment__video-t">{{ videoText }}</text>
+			</view>
+		</view>
+		<view v-if="hasFollow" class="cu-shop-comment__follow">
+			<view class="cu-shop-comment__follow-head">
+				<text class="cu-shop-comment__follow-label">{{ followLabel }}</text>
+			</view>
+			<text v-if="appendContent != ''" class="cu-shop-comment__follow-text">{{ appendContent }}</text>
+			<view v-if="appendImages.length > 0" class="cu-shop-comment__follow-grid">
+				<view v-for="(item, index) in appendImages" :key="index"
+					class="cu-shop-comment__cell cu-shop-comment__cell--append">
+					<image class="cu-shop-comment__img" :src="imageUrlOf(item)" mode="aspectFill"
+						:lazy-load="true"></image>
+				</view>
+			</view>
+		</view>
+		<view v-if="replyText != ''" class="cu-shop-comment__reply">
+			<text class="cu-shop-comment__reply-label">{{ replyLabel }}</text>
+			<text class="cu-shop-comment__reply-text">{{ replyText }}</text>
+			<view class="cu-shop-comment__reply-slot">
+				<slot name="shopReply"></slot>
+			</view>
+		</view>
+		<view v-if="operation.length > 0" class="cu-shop-comment__divider"></view>
+		<view v-if="operation.length > 0" class="cu-shop-comment__ops">
+			<view v-for="(item, index) in operation" :key="index" class="cu-shop-comment__op"
+				hover-class="cu-shop-comment__op--hover" @tap="onOperate(item)">
+				<text class="cu-shop-comment__op-t">{{ operateLabel(item) }}</text>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-comment —— 评论（R3-1，参考 Comment，`_ref_api.md#cu-shop-comment`）。
+	// 契约：8 props + 4 条 mixin；事件 clickOperate（type 字符串）、click（info）、clickImages { type, index, value }、
+	// clickVideo { index }；插槽 labels（原 commentLabels）、shopReply（原 commentShopReply）。
+	// 强制差异：videos 为 string[]（字典 ShopComment），无封面字段 → 视频位用深色块 + 播放字符，不内嵌播放器；
+	// ellipsis（string|number）改为 lines: number；事件名转 camelCase；不引图标字体、不请求、不持久化、不弹 toast。
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		type: { type: String, default: 'default' },
+		imagesRows: { type: String, default: 'one' },
+		lines: { type: Number, default: 2 },
+		videos: { type: Array, default: (): Array<any> => [] },
+		images: { type: Array, default: (): Array<any> => [] },
+		info: { type: Object, default: (): UTSJSONObject => ({}) },
+		follow: { type: Object, default: (): UTSJSONObject => ({}) },
+		operation: { type: Array, default: (): Array<any> => ['reply', 'like', 'more'] },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['clickOperate', 'click', 'clickImages', 'clickVideo'])
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function formatIso(value: string): string {
+		if (value.length < 16) {
+			return value
+		}
+		return value.substring(0, 10) + ' ' + value.substring(11, 16)
+	}
+
+	function imageUrlOf(value: any | null): string {
+		if (value == null) {
+			return ''
+		}
+		if (typeof value == 'string') {
+			return value as string
+		}
+		return toObj(value).getString('url', '')
+	}
+
+	function stringListOf(key: string, source: UTSJSONObject): Array<any> {
+		const out: Array<any> = []
+		const list = source.getArray(key)
+		if (list == null) {
+			return out
+		}
+		for (let i = 0; i < list.length; i++) {
+			const item = list[i]
+			// getArray 的元素是 CapturedType(*)，push 形参要非空，先收窄
+			if (item != null) {
+				out.push(item)
+			}
+		}
+		return out
+	}
+
+	const isComplex = computed((): boolean => props.type == 'complex')
+
+	const isMultiRows = computed((): boolean => props.imagesRows == 'multi')
+
+	const userName = computed((): string => toObj(props.info).getString('userName', ''))
+
+	const avatarUrl = computed((): string => toObj(props.info).getString('avatar', ''))
+
+	const avatarInitial = computed((): string => {
+		const name = userName.value
+		if (name == '') {
+			return ''
+		}
+		return name.substring(0, 1)
+	})
+
+	const starText = computed((): string => {
+		const raw = toObj(props.info).getNumber('score', 0)
+		let filled = Math.floor(raw + 0.5)
+		if (filled < 0) {
+			filled = 0
+		}
+		if (filled > 5) {
+			filled = 5
+		}
+		let out = ''
+		for (let i = 0; i < 5; i++) {
+			out += i < filled ? '★' : '☆'
+		}
+		return out
+	})
+
+	const createdText = computed((): string => formatIso(toObj(props.info).getString('createdAt', '')))
+
+	const skuText = computed((): string => toObj(props.info).getString('skuText', ''))
+
+	const content = computed((): string => toObj(props.info).getString('content', ''))
+
+	const contentStyle = computed((): string => {
+		if (props.lines <= 0) {
+			return ''
+		}
+		return 'max-height: ' + (props.lines * 40).toString() + 'rpx;'
+	})
+
+	const images = computed((): Array<any> => props.images as Array<any>)
+
+	const videos = computed((): Array<any> => props.videos as Array<any>)
+
+	const appendContent = computed((): string => toObj(props.follow).getString('appendContent', ''))
+
+	const appendImages = computed((): Array<any> => stringListOf('appendImages', toObj(props.follow)))
+
+	const hasFollow = computed((): boolean => appendContent.value != '' || appendImages.value.length > 0)
+
+	const replyText = computed((): string => toObj(props.info).getString('reply', ''))
+
+	const operation = computed((): Array<any> => props.operation as Array<any>)
+
+	const videoText = computed((): string => cuShopT('shop.comment.video'))
+
+	const followLabel = computed((): string => cuShopT('shop.comment.follow'))
+
+	const replyLabel = computed((): string => cuShopT('shop.comment.shopReply'))
+
+	const headClass = computed((): string => {
+		if (isComplex.value) {
+			return 'cu-shop-comment__head cu-shop-comment__head--complex'
+		}
+		return 'cu-shop-comment__head'
+	})
+
+	const avatarClass = computed((): string => {
+		if (isComplex.value) {
+			return 'cu-shop-comment__avatar cu-shop-comment__avatar--complex'
+		}
+		return 'cu-shop-comment__avatar'
+	})
+
+	const avatarEmptyClass = computed((): string => {
+		if (isComplex.value) {
+			return 'cu-shop-comment__avatar-empty cu-shop-comment__avatar-empty--complex'
+		}
+		return 'cu-shop-comment__avatar-empty'
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-comment'
+		if (isComplex.value) {
+			cls += ' cu-shop-comment--complex'
+		}
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function operateTypeOf(value: any | null): string {
+		if (value == null) {
+			return ''
+		}
+		return value as string
+	}
+
+	function operateLabel(value: any | null): string {
+		const type = operateTypeOf(value)
+		if (type == 'reply') {
+			return cuShopT('shop.comment.reply')
+		}
+		if (type == 'like') {
+			const count = toObj(props.info).getNumber('likeCount', 0)
+			const base = cuShopT('shop.comment.like')
+			if (count > 0) {
+				return base + ' ' + count.toString()
+			}
+			return base
+		}
+		if (type == 'more') {
+			return cuShopT('shop.comment.more')
+		}
+		return type
+	}
+
+	function onImageTap(value: any | null, index: number): void {
+		const payload: UTSJSONObject = { type: 'image', index: index, value: imageUrlOf(value) }
+		emit('clickImages', payload)
+	}
+
+	function onVideoTap(index: number): void {
+		const payload: UTSJSONObject = { index: index }
+		emit('clickVideo', payload)
+	}
+
+	function onOperate(value: any | null): void {
+		emit('clickOperate', operateTypeOf(value))
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-comment {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		padding: $shop-space-sm;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-comment__head {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+	}
+
+	.cu-shop-comment__head--complex {
+		padding-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-comment__divider {
+		width: 100%;
+		height: 1rpx;
+		margin-top: $shop-space-sm;
+		background-color: $shop-border-light;
+	}
+
+	.cu-shop-comment__avatar {
+		width: 64rpx;
+		height: 64rpx;
+		border-radius: $shop-radius-circle;
+	}
+
+	.cu-shop-comment__avatar--complex {
+		width: 80rpx;
+		height: 80rpx;
+	}
+
+	.cu-shop-comment__avatar-empty {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 64rpx;
+		height: 64rpx;
+		border-radius: $shop-radius-circle;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-comment__avatar-empty--complex {
+		width: 80rpx;
+		height: 80rpx;
+	}
+
+	.cu-shop-comment__avatar-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-comment__head-main {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $shop-space-xs;
+	}
+
+	.cu-shop-comment__name-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-comment__name {
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-comment__labels {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-left: $shop-space-xs;
+	}
+
+	.cu-shop-comment__stars {
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-sm;
+		color: $shop-color-warning;
+	}
+
+	.cu-shop-comment__meta {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: 6rpx;
+	}
+
+	.cu-shop-comment__time {
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-comment__sku {
+		margin-top: 6rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-comment__content {
+		margin-top: $shop-space-sm;
+		font-size: $shop-font-base;
+		line-height: $shop-line-base;
+		color: $shop-text-main;
+		overflow: hidden;
+	}
+
+	.cu-shop-comment__grid {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-comment__scroll {
+		display: flex;
+		flex-direction: row;
+		width: 100%;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-comment__scroll-inner {
+		display: flex;
+		flex-direction: row;
+	}
+
+	.cu-shop-comment__cell {
+		position: relative;
+		width: 216rpx;
+		height: 216rpx;
+		margin-right: 12rpx;
+		margin-bottom: 12rpx;
+		border-radius: $shop-radius-base;
+		overflow: hidden;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-comment__cell--row {
+		width: 160rpx;
+		height: 160rpx;
+	}
+
+	.cu-shop-comment__cell--append {
+		width: 150rpx;
+		height: 150rpx;
+		margin-right: $shop-space-xs;
+		margin-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-comment__cell--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-comment__img {
+		width: 100%;
+		height: 100%;
+	}
+
+	.cu-shop-comment__videos {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-comment__video {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		width: 216rpx;
+		height: 216rpx;
+		margin-right: 12rpx;
+		margin-bottom: 12rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-text-main;
+	}
+
+	.cu-shop-comment__video--hover {
+		opacity: 0.85;
+	}
+
+	.cu-shop-comment__video-glyph {
+		font-size: $shop-font-xl;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-comment__video-t {
+		margin-top: 6rpx;
+		font-size: $shop-font-xs;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-comment__follow {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+		padding: 16rpx;
+		border-radius: $shop-radius-md;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-comment__follow-head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-comment__follow-label {
+		font-size: $shop-font-sm;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-comment__follow-text {
+		margin-top: 8rpx;
+		font-size: $shop-font-sm;
+		line-height: $shop-line-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-comment__follow-grid {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-comment__reply {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+		padding: 16rpx;
+		border-radius: $shop-radius-md;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-comment__reply-label {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-comment__reply-text {
+		margin-top: 6rpx;
+		font-size: $shop-font-sm;
+		line-height: $shop-line-base;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-comment__reply-slot {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-comment__ops {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: flex-end;
+		margin-top: $shop-space-xs;
+		padding-top: $shop-space-xs;
+	}
+
+	.cu-shop-comment__op {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-left: $shop-space-base;
+		padding-top: 6rpx;
+		padding-bottom: 6rpx;
+	}
+
+	.cu-shop-comment__op--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-comment__op-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+</style>

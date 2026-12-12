@@ -1,0 +1,22 @@
+// Shop 全局配置（R0-2，方案 §6.10 第 2 条）：只存货币符号、日期格式、默认占位图，不存业务数据、不持久化。
+// 组件 cu-shop-config-provider 初始化与 props 变化时写这里；其他组件读 ref。
+
+import { ref } from 'vue'
+
+const DEFAULT_CURRENCY_SYMBOL = '¥'
+const DEFAULT_DATE_FORMAT = 'YYYY-MM-DD HH:mm'
+const DEFAULT_IMAGE = ''
+
+export const shopCurrencySymbol = ref<string>(DEFAULT_CURRENCY_SYMBOL)
+export const shopDateFormat = ref<string>(DEFAULT_DATE_FORMAT)
+export const shopDefaultImage = ref<string>(DEFAULT_IMAGE)
+
+export function applyShopConfig(currencySymbol: string, dateFormat: string, defaultImage: string): void {
+	shopCurrencySymbol.value = currencySymbol
+	shopDateFormat.value = dateFormat
+	shopDefaultImage.value = defaultImage
+}
+
+export function resetShopConfig(): void {
+	applyShopConfig(DEFAULT_CURRENCY_SYMBOL, DEFAULT_DATE_FORMAT, DEFAULT_IMAGE)
+}

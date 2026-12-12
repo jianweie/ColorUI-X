@@ -1,0 +1,40 @@
+{
+	"id": "pay-9001",
+	"orderId": "1927364500123456789",
+	"amountFen": 28000,
+	"status": "pending",
+	"methods": [
+		{
+			"code": "wechat",
+			"name": "微信支付",
+			"iconUrl": "https://picsum.photos/seed/pay-wechat/80/80",
+			"balanceFen": 0,
+			"isDisabled": false,
+			"disabledReason": "",
+			"isRecommended": true
+		},
+		{
+			"code": "alipay",
+			"name": "支付宝",
+			"iconUrl": "https://picsum.photos/seed/pay-alipay/80/80",
+			"balanceFen": 0,
+			"isDisabled": false,
+			"disabledReason": "",
+			"isRecommended": false
+		},
+		{
+			"code": "balance",
+			"name": "余额支付",
+			"iconUrl": "https://picsum.photos/seed/pay-balance/80/80",
+			"balanceFen": 5000,
+			"isDisabled": true,
+			"disabledReason": "余额不足，还差 ¥230.00",
+			"isRecommended": false
+		}
+	],
+	"selectedMethod": "wechat",
+	"balanceFen": 5000,
+	"isAgreementChecked": false,
+	"paidAt": "",
+	"transactionNo": ""
+}

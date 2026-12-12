@@ -1,0 +1,236 @@
+<template>
+	<scroll-view :class="'dbg ' + themeClass" direction="vertical">
+		<view class="dbg__head">
+			<text class="dbg__head__title">cu-cell / cu-cell-group</text>
+			<text class="dbg__head__desc">参考实现 v2.0 的单元格与其分组容器。本页逐条走 22 条 props 的真实消费情况：消费项看效果，只声明不消费项标注原因。图标列（icon / rightIcon）走 cu-icon 档 C，无字形属预期。</text>
+		</view>
+
+		<view class="dbg__section">
+			<text class="dbg__section__title">1. 文本三件套（title / label / value）</text>
+			<cu-cell-group>
+				<cu-cell title="只有 title"></cu-cell>
+				<cu-cell title="title + value" value="右侧值"></cu-cell>
+				<cu-cell title="title + label + value" label="label 副标题在 title 下方" value="右侧值"></cu-cell>
+				<cu-cell title="value 较长" value="右侧值较长时的表现"></cu-cell>
+				<cu-cell title="value 极端长（负向对照）" value="这里是很长的一段右侧文本用来观察 value 区的换行与对齐表现"></cu-cell>
+			</cu-cell-group>
+			<text class="dbg__note">最后一条实测：value 区文字的固有宽度接近整行宽度时，同级的标题区会被挤到极窄、标题逐字换行、整行被撑高（截图 docs/04-测试与验收/实测记录/_shots/run-debug-cell-01.png 第 1 节第 4 条）。参考实现 u-cell 的 value 区既无 max-width 也无 ellipsis，Web 端同结构同结果，属参考实现行为照搬而非本仓缺陷，故不改组件；此处留作负向对照。已按「flex-shrink 初值」假设改过一版组件样式，重截图（_shots/run-debug-cell-02.png）证明标题区并未被救回——问题不在收缩许可，而在 value 固有宽度本身，已回滚。</text>
+		</view>
+
+		<view class="dbg__section">
+			<text class="dbg__section__title">2. icon（左侧，v-if="icon != ''"）</text>
+			<cu-cell-group>
+				<cu-cell icon="cuIcon-homefill" title="左图标 cuIcon-homefill"></cu-cell>
+				<cu-cell icon="cuIcon-phone" title="左图标 cuIcon-phone" value="138****8888"></cu-cell>
+			</cu-cell-group>
+		</view>
+
+		<view class="dbg__section">
+			<text class="dbg__section__title">3. isLink 与 rightIcon / arrowDirection</text>
+			<cu-cell-group>
+				<cu-cell title="isLink=true（默认右图标 cuIcon-right）" :isLink="true"></cu-cell>
+				<cu-cell title="rightIcon 换成本仓合法名" :isLink="true" rightIcon="cuIcon-rounddown"></cu-cell>
+				<cu-cell title="arrowDirection=up" :isLink="true" arrowDirection="up"></cu-cell>
+				<cu-cell title="arrowDirection=down" :isLink="true" arrowDirection="down"></cu-cell>
+				<cu-cell title="arrowDirection=left（参考实现无样式）" :isLink="true" arrowDirection="left"></cu-cell>
+				<cu-cell title="isLink=false 时 rightIcon 不渲染" rightIcon="cuIcon-warnfill"></cu-cell>
+			</cu-cell-group>
+		</view>
+
+		<view class="dbg__section">
+			<text class="dbg__section__title">4. center / disabled / border / size</text>
+			<cu-cell-group>
+				<cu-cell title="center=false（默认，上下撑满）" label="带 label 时顶部对齐" value="值"></cu-cell>
+				<cu-cell title="center=true" label="带 label 时垂直居中" value="值" :center="true"></cu-cell>
+				<cu-cell title="disabled=true" label="不 emit、不跳转，三段文字变灰" value="值" :disabled="true"></cu-cell>
+				<cu-cell title="border=false（无下分割线）" :border="false"></cu-cell>
+				<cu-cell title="size 默认" value="值"></cu-cell>
+				<cu-cell title="size=large（唯一生效值）" value="值" size="large"></cu-cell>
+				<cu-cell title="size=small（非 large 等同默认）" value="值" size="small"></cu-cell>
+			</cu-cell-group>
+		</view>
+
+		<view class="dbg__section">
+			<text class="dbg__section__title">5. 只声明不消费（照参考实现行为保留）</text>
+			<cu-cell-group>
+				<cu-cell title="required=true ⇒ 不出现星号" :required="true" value="参考实现声明但模板零消费"></cu-cell>
+				<cu-cell title="clickable=true ⇒ 与不传无差别" :clickable="true" value="@tap 无条件绑在根节点"></cu-cell>
+				<cu-cell title="iconStyle / rightIconStyle 不消费" :isLink="true" :iconStyle="styleDemo" :rightIconStyle="styleDemo" value="cu-icon 契约无对应入口"></cu-cell>
+				<cu-cell title="stop=true 不绑 .stop" :stop="true" value="蒸汽模式事件类型未实测"></cu-cell>
+				<cu-cell title="titleStyle 是唯一消费的对象 prop" :titleStyle="styleDemo" value="左侧内边距 40px"></cu-cell>
+			</cu-cell-group>
+		</view>
+
+		<view class="dbg__section">
+			<text class="dbg__section__title">6. @click 载荷（唯一键 name）</text>
+			<text class="dbg__echo">{{ echo }}</text>
+			<cu-cell-group>
+				<cu-cell title="点击回传 name" name="evt-cell-1" :clickable="true" @click="onClick"></cu-cell>
+				<cu-cell title="不传 name ⇒ 载荷空串" @click="onClick"></cu-cell>
+				<cu-cell title="disabled 后不再触发" name="evt-cell-disabled" :disabled="true" @click="onClick"></cu-cell>
+			</cu-cell-group>
+		</view>
+
+		<view class="dbg__section">
+			<text class="dbg__section__title">7. url 与 linkType（显式四分支）</text>
+			<cu-cell-group>
+				<cu-cell title="navigateTo → cu-icon 页" :isLink="true" url="/pages/debug/icon"></cu-cell>
+				<cu-cell title="redirectTo → cu-tag 页（本页被替换）" :isLink="true" url="/pages/debug/tag" linkType="redirectTo"></cu-cell>
+				<cu-cell title="非法 linkType（四分支外，不跳转）" :isLink="true" url="/pages/debug/button" linkType="pushWindow"></cu-cell>
+			</cu-cell-group>
+			<text class="dbg__note">switchTab 与 reLaunch 两个分支未在本页验证：pages.json 无 tabBar 配置，switchTab 需要 tabBar 页。</text>
+		</view>
+
+		<view class="dbg__section">
+			<text class="dbg__section__title">8. customStyle / customClass</text>
+			<cu-cell-group>
+				<cu-cell title="customStyle 直接落到根节点" :customStyle="styleDemo"></cu-cell>
+				<cu-cell title="customClass 作为根节点唯一动态类" customClass="dbg__custom-cell"></cu-cell>
+			</cu-cell-group>
+		</view>
+
+		<view class="dbg__section">
+			<text class="dbg__section__title">9. 五个具名 slot（无默认 slot）</text>
+			<cu-cell-group>
+				<cu-cell>
+					<template #icon>
+						<text class="dbg__slot-text">槽 icon</text>
+					</template>
+					<template #title>
+						<text class="dbg__slot-text">槽 title（覆盖 title prop）</text>
+					</template>
+					<template #label>
+						<text class="dbg__slot-text">槽 label</text>
+					</template>
+					<template #value>
+						<text class="dbg__slot-text">槽 value</text>
+					</template>
+					<template #right-icon>
+						<text class="dbg__slot-text">槽 right-icon</text>
+					</template>
+				</cu-cell>
+			</cu-cell-group>
+		</view>
+
+		<view class="dbg__section">
+			<text class="dbg__section__title">10. cu-cell-group</text>
+			<cu-cell-group title="title prop 分组标题">
+				<cu-cell title="组内单元格 1"></cu-cell>
+				<cu-cell title="组内单元格 2"></cu-cell>
+			</cu-cell-group>
+			<cu-cell-group :border="false" title="border=false（顶部细线消失）">
+				<cu-cell title="组内单元格"></cu-cell>
+			</cu-cell-group>
+			<cu-cell-group>
+				<template #title>
+					<text class="dbg__slot-text">只传 title slot、不传 title prop</text>
+				</template>
+				<cu-cell title="参考实现 quirk：此条可见，但上面的 slot 标题不渲染"></cu-cell>
+			</cu-cell-group>
+			<cu-cell-group title="url / linkType 在本组件零消费" url="/pages/debug/button" linkType="navigateTo">
+				<cu-cell title="点分组容器不跳转"></cu-cell>
+			</cu-cell-group>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-cell / cu-cell-group 变体矩阵调试页（运行期实测阶段）
+	// 取证来源：components/cu-cell/cu-cell.uvue:3-32（模板消费点）、:41-65（22 条 props）、:71-136（computed 与 openPage/onClick）；
+	// components/cu-cell-group/cu-cell-group.uvue:2-13（模板）、:18-27（6 条 props）
+
+	const echo = ref('尚未收到 @click')
+
+	function onClick(p: UTSJSONObject) {
+		echo.value = '收到 @click，payload.name =「' + p.getString('name') + '」'
+	}
+
+	// 对象型 props 需要一个真实 UTSJSONObject，不能在模板里写内联字面量（编译口径未实测，先在脚本里定型）
+	const styleDemo: UTSJSONObject = { 'padding-left': '40px', 'background-color': '#f5f5f5' }
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.dbg {
+		flex: 1;
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+	.dbg__head {
+		padding-top: $cu-space-lg;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+		padding-bottom: $cu-space-base;
+	}
+
+	.dbg__head__title {
+		font-size: $cu-font-size-xl;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.dbg__head__desc {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		line-height: 40rpx;
+		color: $cu-text-placeholder;
+	}
+
+	.dbg__section {
+		margin-top: $cu-space-base;
+		margin-left: $cu-space-base;
+		margin-right: $cu-space-base;
+		padding-top: $cu-space-sm;
+		background-color: $cu-bg-surface;
+		border-radius: $cu-radius-base;
+	}
+
+	.dbg__section__title {
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+		padding-bottom: $cu-space-sm;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.dbg__echo {
+		margin-left: $cu-space-base;
+		margin-right: $cu-space-base;
+		margin-bottom: $cu-space-sm;
+		padding: $cu-space-sm;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+		background-color: $cu-bg-skeleton;
+		border-radius: $cu-radius-base;
+	}
+
+	.dbg__note {
+		padding-top: $cu-space-sm;
+		padding-bottom: $cu-space-sm;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+		font-size: $cu-font-size-xs;
+		line-height: 36rpx;
+		color: $cu-text-placeholder;
+	}
+
+	.dbg__slot-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-color-red;
+	}
+
+	.dbg__custom-cell {
+		background-color: $cu-bg-skeleton;
+	}
+</style>

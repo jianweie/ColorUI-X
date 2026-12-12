@@ -1,0 +1,120 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 17 · 原生 picker-view 滚轮</text>
+				<cu-tag text="已取证" type="success" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：滚轮 change 回传下标与次数</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：change 回传下标与次数</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/T4-P0.md · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<text class="probe__title">探针①：原生 picker-view（决定 cu-picker 走原生滚轮还是自绘滚轮）</text>
+
+		<text class="probe__read">@change 最后一次回传的下标：{{ changeRead }}</text>
+		<text class="probe__read">回调触发次数：{{ changeCount }}</text>
+
+		<picker-view class="probe__picker" :value="pickerValue" indicator-style="height: 88rpx;" @change="onPickerChange">
+			<picker-view-column>
+				<text class="probe__opt">甲</text>
+				<text class="probe__opt">乙</text>
+				<text class="probe__opt">丙</text>
+				<text class="probe__opt">丁</text>
+				<text class="probe__opt">戊</text>
+				<text class="probe__opt">己</text>
+			</picker-view-column>
+			<picker-view-column>
+				<text class="probe__opt">一</text>
+				<text class="probe__opt">二</text>
+				<text class="probe__opt">三</text>
+				<text class="probe__opt">四</text>
+				<text class="probe__opt">五</text>
+				<text class="probe__opt">六</text>
+			</picker-view-column>
+			<picker-view-column>
+				<text class="probe__opt">春</text>
+				<text class="probe__opt">夏</text>
+				<text class="probe__opt">秋</text>
+				<text class="probe__opt">冬</text>
+				<text class="probe__opt">梅</text>
+				<text class="probe__opt">竹</text>
+			</picker-view-column>
+		</picker-view>
+
+		<text class="probe__note">判据：用手指滚动上面这块滚轮，页面顶部两行读数（最后一次回传的下标 / 回调触发次数）随之变化、且下标与手指停定的行一致 ⇒ App-Android 支持原生 picker-view + picker-view-column + @change，cu-picker 可走原生滚轮（indicator-style 是否生效看选中带高度是否等于 88rpx）；滚了这两行纹丝不动或整块滚轮根本不渲染 ⇒ 判不支持，cu-picker 改自绘滚轮（工时翻倍）。本页只验 picker-view 一条能力，不放其它组件。</text>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// 波次 4 探针包 T4-P0 探针①：原生 <picker-view> + <picker-view-column> 在 App-Android 的渲染/滚动/@change/indicator-style 四件事
+	// 真源：docs/02-方案与决策/PRD-ColorUI-X-v1.1-表单进阶包F9.md §3.1 表第①行；docs/03-规则与台账/开发推进表-ColorUI-X-v1.0.md §12.4 五张页表第①行
+	// 判据载体：changeRead（三列下标拼成的字符串）与 changeCount（回调次数）两行读数，真机截图看这两动不动
+	const pickerValue = ref<number[]>([0, 1, 0])
+	const changeRead = ref('尚未回调')
+	const changeCount = ref(0)
+
+	// 事件形参按 SDK 声明收口：types/vue/PickerViewChangeEvent.d.ts（detail.value: number[]），
+	// 写成 any 会在 kotlin 侧报「找不到名称 detail」（轮 77 实测）
+	function onPickerChange(e: PickerViewChangeEvent) {
+		changeCount.value = changeCount.value + 1
+		const v = e.detail.value
+		if (v.length < 3) {
+			changeRead.value = '回调下标个数=' + v.length.toString() + '（少于三列）'
+			return
+		}
+		changeRead.value = '下标 ' + v[0].toString() + ' / ' + v[1].toString() + ' / ' + v[2].toString()
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		flex: 1;
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+	.probe__title {
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+		margin: 20rpx 24rpx 10rpx 24rpx;
+	}
+
+	.probe__read {
+		font-size: $cu-font-size-md;
+		color: $cu-color-blue;
+		margin: 6rpx 24rpx 0 24rpx;
+	}
+
+	.probe__picker {
+		height: 440rpx;
+		margin: 20rpx 24rpx 0 24rpx;
+		background-color: $cu-bg-control;
+	}
+
+	.probe__opt {
+		height: 88rpx;
+		line-height: 88rpx;
+		text-align: center;
+		font-size: $cu-font-size-md;
+		color: $cu-text-main;
+	}
+
+	.probe__note {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+		margin: 20rpx 24rpx 0 24rpx;
+	}
+</style>

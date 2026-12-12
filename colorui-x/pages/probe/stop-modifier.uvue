@@ -1,0 +1,102 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 05 · 事件冒泡与 .stop</text>
+				<cu-tag text="已取证" type="success" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：四格内层有无修饰符对照</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：无修饰符两层计数同增，有 .stop 只增内层</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/真机实测-调试台.md · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<text class="probe__title">1. 基线：内层不写修饰符（预期两条文案都被改写，证明会冒泡）</text>
+		<view class="probe__outer" @tap="onOuter1">
+			<view class="probe__inner" @tap="onInner1">
+				<text class="probe__t">点这块（内层无修饰符）</text>
+			</view>
+		</view>
+		<text class="probe__note">外层：{{ out1 }}　内层：{{ in1 }}</text>
+
+		<text class="probe__title">2. 内层写 @tap.stop（预期只改写内层，外层保持「未触发」）</text>
+		<view class="probe__outer" @tap="onOuter2">
+			<view class="probe__inner" @tap.stop="onInner2">
+				<text class="probe__t">点这块（内层 .stop）</text>
+			</view>
+		</view>
+		<text class="probe__note">外层：{{ out2 }}　内层：{{ in2 }}</text>
+
+		<text class="probe__note">判读：第 1 节两条都变、第 2 节只有内层变 ⇒ `.stop` 在 App 端生效，组件可用它做「点我但不点父级」。两节表现相同（外层都变）⇒ `.stop` 被静默忽略，这比编译报错更危险：模板写了等于没写。cu-cell 的 `stop` prop（cu-cell.uvue:61）语义与本探针无关，那是参考实现 JS 层的开关。</text>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	const out1 = ref('未触发')
+	const in1 = ref('未触发')
+	const out2 = ref('未触发')
+	const in2 = ref('未触发')
+
+	function onOuter1() {
+		out1.value = '外层收到'
+	}
+
+	function onInner1() {
+		in1.value = '内层收到'
+	}
+
+	function onOuter2() {
+		out2.value = '外层收到'
+	}
+
+	function onInner2() {
+		in2.value = '内层收到'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		flex: 1;
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+	.probe__title {
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+		margin: 20rpx 24rpx 10rpx 24rpx;
+	}
+
+	.probe__note {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+		margin: 10rpx 24rpx 0 24rpx;
+	}
+
+	.probe__outer {
+		margin: 10rpx 24rpx 0 24rpx;
+		padding: 30rpx;
+		background-color: $cu-color-grey;
+	}
+
+	.probe__inner {
+		padding: 30rpx;
+		background-color: $cu-color-blue;
+	}
+
+	.probe__t {
+		font-size: $cu-font-size-sm;
+		color: $cu-color-white;
+	}
+</style>

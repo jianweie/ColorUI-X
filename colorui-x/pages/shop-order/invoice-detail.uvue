@@ -1,0 +1,282 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（已开）</text></view>
+					<view class="shop-demo__btn" @tap="applyPending"><text class="shop-demo__btn-t">待开</text></view>
+					<view class="shop-demo__btn" @tap="applyRejected"><text class="shop-demo__btn-t">驳回（边界）</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空</text></view>
+					<view class="shop-demo__btn" @tap="applyError"><text class="shop-demo__btn-t">错误零值</text></view>
+					<view class="shop-demo__btn" @tap="applyLoading"><text class="shop-demo__btn-t">加载中</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyNoActions"><text class="shop-demo__btn-t">隐藏操作</text></view>
+					<view class="shop-demo__btn" @tap="applySlot"><text class="shop-demo__btn-t">header / footer 插槽</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">默认取 mockInvoice()（普票 / 已开 / 金额 280.00）；待开档清空发票号码、代码与开票时间；驳回档在 mockInvoice() 上改专票 + 长抬头 + 金额 999999.99 + 驳回原因（值同 `scenarios/invoice.boundary`）；空档清空全部字段；错误零值档只留 id、其余清空。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">发票号码 / 发票代码 / 订单号每 4 位从右分组显示；点「复制」只发 copy { text: 原文, field }；点「重发到邮箱」发 resend { email }；点「下载发票」发 download { url }。组件不写剪贴板、不调下载 API、不请求接口。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-invoice-detail :invoice="invoice" :showActions="showActions" :loading="loading"
+						@resend="onResend" @download="onDownload" @copy="onCopy">
+						<template #header>
+							<view v-if="slotsOn" class="shop-demo__slot">
+								<text class="shop-demo__slot-t">header 插槽：发票抬头提示</text>
+							</view>
+						</template>
+						<template #footer>
+							<view v-if="slotsOn" class="shop-demo__slot">
+								<text class="shop-demo__slot-t">footer 插槽：如需换开请联系客服</text>
+							</view>
+						</template>
+					</cu-shop-invoice-detail>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R10-2 演示页：invoice-detail（默认已开 / 待开 / 驳回边界 / 空 / 错误零值 / 加载中 / 隐藏操作 / 插槽 / 暗黑 / 品牌色）。
+	import CuShopInvoiceDetail from '@/pages/shop-order/components/cu-shop-invoice-detail/cu-shop-invoice-detail.uvue'
+	import { mockInvoice } from '@/common/shop/examples/mock/index.uts'
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const invoice = ref<UTSJSONObject>(mockInvoice())
+	const showActions = ref<boolean>(true)
+	const loading = ref<boolean>(false)
+	const slotsOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		invoice.value = mockInvoice()
+		showActions.value = true
+		loading.value = false
+		slotsOn.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认（已开）'
+	}
+
+	function applyPending(): void {
+		resetAll()
+		const item = mockInvoice()
+		item.set('status', 'pending')
+		item.set('invoiceNo', '')
+		item.set('invoiceCode', '')
+		item.set('issuedAt', '')
+		invoice.value = item
+		echoText.value = '档位：待开'
+	}
+
+	// 边界 / 空 / 错误零值三档取页内构造（值同 `data/scenarios/invoice.*.json`）：
+	// H5 与微信的 UTSJSONObject 把 `scenarios/invoice.boundary` 按点号拆段，扁平 key 取不到（台账 219）。
+	function applyRejected(): void {
+		resetAll()
+		const item = mockInvoice()
+		item.set('type', 'special')
+		item.set('titleType', 'company')
+		item.set('title', '怀化南山田舍科技有限公司怀化国际陆港经济开发区农产品精深加工分公司（增值税专用发票抬头）🌾')
+		item.set('amountFen', 99999999)
+		item.set('invoiceNo', '')
+		item.set('invoiceCode', '')
+		item.set('status', 'rejected')
+		item.set('email', 'finance-department@nanshantianshe.example.com')
+		item.set('issuedAt', '')
+		item.set('rejectReason', '企业抬头与税号不一致，请核对营业执照名称后重新提交；如为分支机构开票，请在抬头中注明分公司全称并上传授权书 📄')
+		item.set('downloadUrl', '')
+		invoice.value = item
+		echoText.value = '档位：驳回（边界）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		const item = mockInvoice()
+		item.set('id', '')
+		item.set('orderId', '')
+		item.set('type', '')
+		item.set('titleType', '')
+		item.set('title', '')
+		item.set('taxNo', '')
+		item.set('amountFen', 0)
+		item.set('invoiceNo', '')
+		item.set('invoiceCode', '')
+		item.set('status', '')
+		item.set('email', '')
+		item.set('issuedAt', '')
+		item.set('rejectReason', '')
+		item.set('downloadUrl', '')
+		invoice.value = item
+		echoText.value = '档位：空'
+	}
+
+	function applyError(): void {
+		resetAll()
+		const item = mockInvoice()
+		item.set('orderId', '')
+		item.set('type', '')
+		item.set('titleType', '')
+		item.set('title', '')
+		item.set('taxNo', '')
+		item.set('amountFen', 0)
+		item.set('invoiceNo', '')
+		item.set('invoiceCode', '')
+		item.set('status', '')
+		item.set('email', '')
+		item.set('issuedAt', '')
+		item.set('rejectReason', '')
+		item.set('downloadUrl', '')
+		invoice.value = item
+		echoText.value = '档位：错误零值'
+	}
+
+	function applyLoading(): void {
+		resetAll()
+		loading.value = true
+		echoText.value = '档位：加载中'
+	}
+
+	function applyNoActions(): void {
+		resetAll()
+		showActions.value = false
+		echoText.value = '档位：隐藏操作'
+	}
+
+	function applySlot(): void {
+		resetAll()
+		slotsOn.value = true
+		echoText.value = '档位：header / footer 插槽'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function onResend(payload: UTSJSONObject): void {
+		echoText.value = 'resend（' + payload.getString('email', '') + '）'
+	}
+
+	function onDownload(payload: UTSJSONObject): void {
+		echoText.value = 'download（' + payload.getString('url', '') + '）'
+	}
+
+	function onCopy(payload: UTSJSONObject): void {
+		echoText.value = 'copy（' + payload.getString('field', '') + ' · ' + payload.getString('text', '') + '）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__slot {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__slot-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

@@ -1,0 +1,585 @@
+<template>
+	<scroll-view :class="'shop-scene ' + themeClass" scroll-y direction="vertical">
+		<view class="shop-scene__head">
+			<text class="shop-scene__title">发票与账户板块</text>
+			<text class="shop-scene__sub">抬头编辑 / 列表 → 收票地址 / 收票人 → 开票信息选择 → 发票详情 → 账户头部 / 会员卡 / 积分 / 卡券 / 收藏 / 足迹 / 钱包：一页看完发票与账户的十三件组合。</text>
+			<view class="shop-scene__switch">
+				<text class="shop-scene__switch-k">切换数据</text>
+				<view v-for="(t, ti) in modeLabels" :key="ti" :class="modeClass(ti)" @tap="pickMode(ti)">
+					<text :class="modeTextClass(ti)">{{ t }}</text>
+				</view>
+			</view>
+			<view class="shop-scene__switch">
+				<text class="shop-scene__switch-k">外观</text>
+				<view v-for="(t, ti) in themeLabels" :key="ti" :class="themeBtnClass(ti)" @tap="pickTheme(ti)">
+					<text :class="themeTextClass(ti)">{{ t }}</text>
+				</view>
+			</view>
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">发票抬头编辑</text>
+			<cu-shop-invoice-title-edit :data="titleData" :invoiceType="titleInvoiceType" :titleType="titleKind" @input="onTitleInput" @submit="onTitleSubmit" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">发票抬头列表</text>
+			<cu-shop-invoice-title-list :data="titleData" :type="titleInvoiceType" :status="titleStatus" :isDefault="titleIsDefault" @click="onTitleRowClick" @delete="onTitleRowDelete" @edit="onTitleRowEdit" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">收票地址编辑</text>
+			<!-- regionData（省市区树）无 mock 取数函数（见台账 230），走组件默认；data 是页内表单态，同理不绑。 -->
+			<cu-shop-receive-invoice-edit :invoiceInfo="receiverData" :regionIds="receiverRegionIds" @change="onReceiverChange" @addressChange="onReceiverAddress" @addressClose="onReceiverAddressClose" @save="onReceiverSave" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">收票人列表</text>
+			<cu-shop-receive-invoice-list :list="receiverRows" @edit="onReceiverRowEdit" @selected="onReceiverRowSelected" @delete="onReceiverRowDelete" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">开票信息选择</text>
+			<text class="shop-scene__note">按推进表算弹层件（开票时拉起），本件无 show 属性，页内用 v-if + 按钮控制显隐，不默认展开。</text>
+			<view class="shop-scene__btn" @tap="showSelector = !showSelector">
+				<text class="shop-scene__btn-t">{{ showSelector ? '收起开票信息选择' : '展开开票信息选择' }}</text>
+			</view>
+			<!-- contents（开票内容选项）无 mock 取数函数（见台账 230），走组件默认 -->
+			<cu-shop-invoice-selector v-if="showSelector" :value="selectionValue" :titles="titleRows" :receives="receiverListRows" @click-title="onSelectorTitle" @click-receive="onSelectorReceive" @submit="onSelectorSubmit" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">发票详情</text>
+			<cu-shop-invoice-detail :invoice="invoiceData" @resend="onInvoiceResend" @download="onInvoiceDownload" @copy="onInvoiceCopy" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">账户头部</text>
+			<!-- 登录态无 mock 字段，场景页固定「已登录」档 -->
+			<cu-shop-user-header :user="userData" :loggedIn="true" :orderEntries="userEntries" @click-login="onUserLogin" @click-avatar="onUserAvatar" @click-order="onUserOrder" @click-member="onUserMember" @click-setting="onUserSetting" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">会员卡</text>
+			<cu-shop-member-card :member="memberData" @click-benefit="onMemberBenefit" @click-upgrade="onMemberUpgrade" @click-renew="onMemberRenew" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">积分中心</text>
+			<!-- records（积分明细行）无 mock 取数函数（见台账 230），走组件默认空数组 -->
+			<cu-shop-points-center :balance="pointsBalance" :expiring="pointsExpiring" :expiringAt="pointsExpiringAt" :hasMore="pointsHasMore" @change-type="onPointsType" @click-record="onPointsRecord" @load-more="onPointsLoadMore" @retry="onPointsRetry" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">卡券包</text>
+			<!-- counts（各状态数量）无 mock 取数源（user-coupon 实体不带计数），走组件默认 -->
+			<cu-shop-coupon-wallet :coupons="couponRows" @change-status="onWalletStatus" @use="onWalletUse" @click="onWalletClick" @load-more="onWalletLoadMore" @retry="onWalletRetry" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">收藏夹</text>
+			<cu-shop-favorites :items="favoriteItems" @change-type="onFavType" @cancel="onFavCancel" @batch-cancel="onFavBatchCancel" @click="onFavClick" @load-more="onFavLoadMore" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">浏览足迹</text>
+			<cu-shop-history :groups="historyGroups" @clear="onHistoryClear" @delete="onHistoryDelete" @click="onHistoryClick" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">钱包余额卡</text>
+			<cu-shop-wallet-card :balanceFen="walletBalance" :frozenFen="walletFrozen" @recharge="onWalletRecharge" @click-detail="onWalletDetail" />
+		</view>
+
+		<view class="shop-scene__echo">
+			<text class="shop-scene__echo-t">{{ echoText }}</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import CuShopInvoiceTitleEdit from '@/pages/shop-order/components/cu-shop-invoice-title-edit/cu-shop-invoice-title-edit.uvue'
+	import CuShopInvoiceTitleList from '@/pages/shop-order/components/cu-shop-invoice-title-list/cu-shop-invoice-title-list.uvue'
+	import CuShopReceiveInvoiceEdit from '@/pages/shop-order/components/cu-shop-receive-invoice-edit/cu-shop-receive-invoice-edit.uvue'
+	import CuShopReceiveInvoiceList from '@/pages/shop-order/components/cu-shop-receive-invoice-list/cu-shop-receive-invoice-list.uvue'
+	import CuShopInvoiceSelector from '@/pages/shop-order/components/cu-shop-invoice-selector/cu-shop-invoice-selector.uvue'
+	import CuShopInvoiceDetail from '@/pages/shop-order/components/cu-shop-invoice-detail/cu-shop-invoice-detail.uvue'
+	import CuShopUserHeader from '@/pages/shop-order/components/cu-shop-user-header/cu-shop-user-header.uvue'
+	import CuShopMemberCard from '@/pages/shop-order/components/cu-shop-member-card/cu-shop-member-card.uvue'
+	import CuShopPointsCenter from '@/pages/shop-order/components/cu-shop-points-center/cu-shop-points-center.uvue'
+	import CuShopCouponWallet from '@/pages/shop-order/components/cu-shop-coupon-wallet/cu-shop-coupon-wallet.uvue'
+	import CuShopFavorites from '@/pages/shop-order/components/cu-shop-favorites/cu-shop-favorites.uvue'
+	import CuShopHistory from '@/pages/shop-order/components/cu-shop-history/cu-shop-history.uvue'
+	import CuShopWalletCard from '@/pages/shop-order/components/cu-shop-wallet-card/cu-shop-wallet-card.uvue'
+	// R12-1 场景页：发票与账户板块十三件组合（invoice-title-edit / invoice-title-list / receive-invoice-edit /
+	// receive-invoice-list / invoice-selector / invoice-detail / user-header / member-card / points-center /
+	// coupon-wallet / favorites / history / wallet-card）。
+	// 组件标签走 easycom，不 import 兄弟组件；数据只取 examples/mock 的现成函数，页内不构造业务数据。
+	import { mockInvoiceTitle, mockInvoiceTitleEmpty, mockInvoiceTitleError, mockReceiveInvoice, mockReceiveInvoiceEmpty, mockReceiveInvoiceList, mockReceiveInvoiceError, mockInvoice, mockInvoiceEmpty, mockInvoiceError, mockUser, mockUserEmpty, mockUserError, mockMember, mockMemberEmpty, mockMemberError, mockPoints, mockPointsEmpty, mockPointsError, mockUserCouponList, mockUserCouponError, mockFavorite, mockFavoriteEmpty, mockFavoriteError, mockHistory, mockHistoryEmpty, mockHistoryError, mockWallet, mockWalletEmpty, mockWalletError } from '@/common/shop/examples/mock/index.uts'
+	import { mockInvoiceTitles, mockInvoiceTitlesEmpty, mockInvoiceTitlesError, mockReceiveInvoices, mockReceiveInvoicesEmpty, mockReceiveInvoicesError, mockInvoiceSelection, mockInvoiceSelectionEmpty, mockInvoiceSelectionError } from '@/common/shop/examples/mock/nested.uts'
+	import { cuThemeRootClass, cuThemeMode, setThemeMode, applyThemeNavigationBar } from '../../../uni_modules/colorui-x/store/theme.uts'
+
+	// 三档外观的顺序是契约（与 store/theme.uts 的 cuThemeModeList 一致）
+	const themeLabels: string[] = ['浅色', '深色', '跟随系统']
+	const themeKeys: string[] = ['light', 'dark', 'auto']
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	const modeLabels: string[] = ['正常', '空', '异常']
+	const mode = ref<number>(0)
+	const showSelector = ref<boolean>(false)
+	const echoText = ref<string>('—')
+
+	const titleData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockInvoiceTitleEmpty() }
+		if (mode.value == 2) { return mockInvoiceTitleError() }
+		return mockInvoiceTitle()
+	})
+	const titleInvoiceType = computed((): string => titleData.value.getString('type', ''))
+	const titleKind = computed((): string => titleData.value.getString('titleType', ''))
+	const titleStatus = computed((): string => titleData.value.getString('status', ''))
+	const titleIsDefault = computed((): boolean => titleData.value.getBoolean('isDefault', false))
+	const titleRows = computed((): Array<any> => {
+		if (mode.value == 1) { return mockInvoiceTitlesEmpty() }
+		if (mode.value == 2) { return mockInvoiceTitlesError() }
+		const out: Array<any> = []
+		const raw = mockInvoiceTitles()
+		for (let i = 0; i < raw.length; i++) {
+			out.push(raw[i] as any)
+		}
+		return out
+	})
+
+	const receiverData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockReceiveInvoiceEmpty() }
+		if (mode.value == 2) { return mockReceiveInvoiceError() }
+		return mockReceiveInvoice()
+	})
+	const receiverRegionIds = computed((): Array<any> => {
+		const out: Array<any> = []
+		const raw = receiverData.value.getArray('regionIds')
+		if (raw == null) { return out }
+		for (let i = 0; i < raw.length; i++) {
+			out.push(raw[i] as any)
+		}
+		return out
+	})
+	const receiverRows = computed((): Array<any> => {
+		if (mode.value == 1) { return [] as Array<any> }
+		if (mode.value == 2) { return [mockReceiveInvoiceError()] }
+		return mockReceiveInvoiceList(3)
+	})
+	const receiverListRows = computed((): Array<any> => {
+		if (mode.value == 1) { return mockReceiveInvoicesEmpty() }
+		if (mode.value == 2) { return mockReceiveInvoicesError() }
+		const out: Array<any> = []
+		const raw = mockReceiveInvoices()
+		for (let i = 0; i < raw.length; i++) {
+			out.push(raw[i] as any)
+		}
+		return out
+	})
+	const selectionValue = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockInvoiceSelectionEmpty() }
+		if (mode.value == 2) { return mockInvoiceSelectionError() }
+		return mockInvoiceSelection()
+	})
+
+	const invoiceData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockInvoiceEmpty() }
+		if (mode.value == 2) { return mockInvoiceError() }
+		return mockInvoice()
+	})
+
+	const userData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockUserEmpty() }
+		if (mode.value == 2) { return mockUserError() }
+		return mockUser()
+	})
+	const userEntries = computed((): Array<any> => {
+		const out: Array<any> = []
+		const raw = userData.value.getArray('entries')
+		if (raw == null) { return out }
+		for (let i = 0; i < raw.length; i++) {
+			out.push(raw[i] as any)
+		}
+		return out
+	})
+
+	const memberData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockMemberEmpty() }
+		if (mode.value == 2) { return mockMemberError() }
+		return mockMember()
+	})
+
+	const pointsData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockPointsEmpty() }
+		if (mode.value == 2) { return mockPointsError() }
+		return mockPoints()
+	})
+	const pointsBalance = computed((): number => pointsData.value.getNumber('available', 0))
+	const pointsExpiring = computed((): number => pointsData.value.getNumber('expiring', 0))
+	const pointsExpiringAt = computed((): string => pointsData.value.getString('expiringAt', ''))
+	const pointsHasMore = computed((): boolean => pointsData.value.getBoolean('hasMore', false))
+
+	const couponRows = computed((): Array<any> => {
+		if (mode.value == 1) { return [] as Array<any> }
+		if (mode.value == 2) { return [mockUserCouponError()] }
+		return mockUserCouponList(6)
+	})
+
+	const favoriteData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockFavoriteEmpty() }
+		if (mode.value == 2) { return mockFavoriteError() }
+		return mockFavorite()
+	})
+	const favoriteItems = computed((): Array<any> => {
+		const out: Array<any> = []
+		const raw = favoriteData.value.getArray('items')
+		if (raw == null) { return out }
+		for (let i = 0; i < raw.length; i++) {
+			out.push(raw[i] as any)
+		}
+		return out
+	})
+
+	const historyData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockHistoryEmpty() }
+		if (mode.value == 2) { return mockHistoryError() }
+		return mockHistory()
+	})
+	const historyGroups = computed((): Array<any> => {
+		const out: Array<any> = []
+		const raw = historyData.value.getArray('groups')
+		if (raw == null) { return out }
+		for (let i = 0; i < raw.length; i++) {
+			out.push(raw[i] as any)
+		}
+		return out
+	})
+
+	const walletData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockWalletEmpty() }
+		if (mode.value == 2) { return mockWalletError() }
+		return mockWallet()
+	})
+	const walletBalance = computed((): number => walletData.value.getNumber('balanceFen', 0))
+	const walletFrozen = computed((): number => walletData.value.getNumber('frozenFen', 0))
+
+	function pickMode(i: number) {
+		mode.value = i
+		showSelector.value = false
+		echoText.value = '数据档位 = ' + modeLabels[i]
+	}
+
+	function modeClass(i: number): string {
+		return mode.value == i ? 'shop-scene__btn shop-scene__btn--on' : 'shop-scene__btn'
+	}
+
+	function modeTextClass(i: number): string {
+		return mode.value == i ? 'shop-scene__btn-t shop-scene__btn-t--on' : 'shop-scene__btn-t'
+	}
+
+	function themeIndex(): number {
+		const k = cuThemeMode.value
+		for (let i = 0; i < themeKeys.length; i++) {
+			if (themeKeys[i] == k) { return i }
+		}
+		return 2
+	}
+
+	function pickTheme(i: number) {
+		setThemeMode(themeKeys[i])
+		applyThemeNavigationBar()
+		echoText.value = '外观 = ' + themeLabels[i]
+	}
+
+	function themeBtnClass(i: number): string {
+		return themeIndex() == i ? 'shop-scene__btn shop-scene__btn--on' : 'shop-scene__btn'
+	}
+
+	function themeTextClass(i: number): string {
+		return themeIndex() == i ? 'shop-scene__btn-t shop-scene__btn-t--on' : 'shop-scene__btn-t'
+	}
+
+	function onTitleInput(payload: UTSJSONObject) {
+		echoText.value = 'invoice-title-edit.input ' + JSON.stringify(payload)
+	}
+
+	function onTitleSubmit(payload: UTSJSONObject) {
+		echoText.value = 'invoice-title-edit.submit ' + JSON.stringify(payload)
+	}
+
+	function onTitleRowClick(payload: UTSJSONObject) {
+		echoText.value = 'invoice-title-list.click ' + JSON.stringify(payload)
+	}
+
+	function onTitleRowDelete(payload: UTSJSONObject) {
+		echoText.value = 'invoice-title-list.delete ' + JSON.stringify(payload)
+	}
+
+	function onTitleRowEdit(payload: UTSJSONObject) {
+		echoText.value = 'invoice-title-list.edit ' + JSON.stringify(payload)
+	}
+
+	function onReceiverChange(payload: UTSJSONObject) {
+		echoText.value = 'receive-invoice-edit.change ' + JSON.stringify(payload)
+	}
+
+	function onReceiverAddress(payload: UTSJSONObject) {
+		echoText.value = 'receive-invoice-edit.addressChange ' + JSON.stringify(payload)
+	}
+
+	function onReceiverAddressClose() {
+		echoText.value = 'receive-invoice-edit.addressClose'
+	}
+
+	function onReceiverSave(payload: UTSJSONObject) {
+		echoText.value = 'receive-invoice-edit.save ' + JSON.stringify(payload)
+	}
+
+	function onReceiverRowEdit(payload: UTSJSONObject) {
+		echoText.value = 'receive-invoice-list.edit ' + JSON.stringify(payload)
+	}
+
+	function onReceiverRowSelected(payload: UTSJSONObject) {
+		echoText.value = 'receive-invoice-list.selected ' + JSON.stringify(payload)
+	}
+
+	function onReceiverRowDelete(payload: UTSJSONObject) {
+		echoText.value = 'receive-invoice-list.delete ' + JSON.stringify(payload)
+	}
+
+	function onSelectorTitle(payload: UTSJSONObject) {
+		echoText.value = 'invoice-selector.click-title ' + JSON.stringify(payload)
+	}
+
+	function onSelectorReceive(payload: UTSJSONObject) {
+		echoText.value = 'invoice-selector.click-receive ' + JSON.stringify(payload)
+	}
+
+	function onSelectorSubmit(payload: UTSJSONObject) {
+		showSelector.value = false
+		echoText.value = 'invoice-selector.submit ' + JSON.stringify(payload)
+	}
+
+	function onInvoiceResend(payload: UTSJSONObject) {
+		echoText.value = 'invoice-detail.resend ' + JSON.stringify(payload)
+	}
+
+	function onInvoiceDownload(payload: UTSJSONObject) {
+		echoText.value = 'invoice-detail.download ' + JSON.stringify(payload)
+	}
+
+	function onInvoiceCopy(payload: UTSJSONObject) {
+		echoText.value = 'invoice-detail.copy ' + JSON.stringify(payload)
+	}
+
+	function onUserLogin() {
+		echoText.value = 'user-header.click-login'
+	}
+
+	function onUserAvatar() {
+		echoText.value = 'user-header.click-avatar'
+	}
+
+	function onUserOrder(payload: UTSJSONObject) {
+		echoText.value = 'user-header.click-order ' + JSON.stringify(payload)
+	}
+
+	function onUserMember() {
+		echoText.value = 'user-header.click-member'
+	}
+
+	function onUserSetting() {
+		echoText.value = 'user-header.click-setting'
+	}
+
+	function onMemberBenefit(payload: UTSJSONObject) {
+		echoText.value = 'member-card.click-benefit ' + JSON.stringify(payload)
+	}
+
+	function onMemberUpgrade() {
+		echoText.value = 'member-card.click-upgrade'
+	}
+
+	function onMemberRenew() {
+		echoText.value = 'member-card.click-renew'
+	}
+
+	function onPointsType(payload: UTSJSONObject) {
+		echoText.value = 'points-center.change-type ' + JSON.stringify(payload)
+	}
+
+	function onPointsRecord(payload: UTSJSONObject) {
+		echoText.value = 'points-center.click-record ' + JSON.stringify(payload)
+	}
+
+	function onPointsLoadMore() {
+		echoText.value = 'points-center.load-more'
+	}
+
+	function onPointsRetry() {
+		echoText.value = 'points-center.retry'
+	}
+
+	function onWalletStatus(payload: UTSJSONObject) {
+		echoText.value = 'coupon-wallet.change-status ' + JSON.stringify(payload)
+	}
+
+	function onWalletUse(payload: UTSJSONObject) {
+		echoText.value = 'coupon-wallet.use ' + JSON.stringify(payload)
+	}
+
+	function onWalletClick(payload: UTSJSONObject) {
+		echoText.value = 'coupon-wallet.click ' + JSON.stringify(payload)
+	}
+
+	function onWalletLoadMore() {
+		echoText.value = 'coupon-wallet.load-more'
+	}
+
+	function onWalletRetry() {
+		echoText.value = 'coupon-wallet.retry'
+	}
+
+	function onFavType(payload: UTSJSONObject) {
+		echoText.value = 'favorites.change-type ' + JSON.stringify(payload)
+	}
+
+	function onFavCancel(payload: UTSJSONObject) {
+		echoText.value = 'favorites.cancel ' + JSON.stringify(payload)
+	}
+
+	function onFavBatchCancel(payload: UTSJSONObject) {
+		echoText.value = 'favorites.batch-cancel ' + JSON.stringify(payload)
+	}
+
+	function onFavClick(payload: UTSJSONObject) {
+		echoText.value = 'favorites.click ' + JSON.stringify(payload)
+	}
+
+	function onFavLoadMore() {
+		echoText.value = 'favorites.load-more'
+	}
+
+	function onHistoryClear() {
+		echoText.value = 'history.clear'
+	}
+
+	function onHistoryDelete(payload: UTSJSONObject) {
+		echoText.value = 'history.delete ' + JSON.stringify(payload)
+	}
+
+	function onHistoryClick(payload: UTSJSONObject) {
+		echoText.value = 'history.click ' + JSON.stringify(payload)
+	}
+
+	function onWalletRecharge() {
+		echoText.value = 'wallet-card.recharge'
+	}
+
+	function onWalletDetail() {
+		echoText.value = 'wallet-card.click-detail'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-scene {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-scene__head {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-base;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-scene__title {
+		font-size: $cu-font-size-xl;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__sub {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-scene__switch {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+		margin-top: $cu-space-sm;
+	}
+
+	.shop-scene__switch-k {
+		margin-right: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: $cu-space-xs $cu-space-sm;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-scene__btn--on {
+		background-color: $cu-color-blue;
+	}
+
+	.shop-scene__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__btn-t--on {
+		color: $cu-color-white;
+	}
+
+	.shop-scene__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-scene__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__note {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-scene__echo {
+		display: flex;
+		flex-direction: row;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-skeleton;
+	}
+
+	.shop-scene__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+</style>

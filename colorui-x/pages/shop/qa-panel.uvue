@@ -1,0 +1,198 @@
+<template>
+	<scroll-view class="shop-demo" direction="vertical">
+		<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">默认（3 条，hasMore / canAsk 由数据读出）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-qa-panel :questions="dQuestions" :hasMore="dHasMore" :showAsk="dCanAsk"
+					@expand="onExpand" @ask="onAsk" @loadMore="onLoadMore" @useful="onUseful" @retry="onRetry" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">边界（长问题长答案 / helpfulCount=9999）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-qa-panel :questions="bQuestions" :hasMore="bHasMore" :showAsk="bCanAsk"
+					@expand="onExpand" @ask="onAsk" @loadMore="onLoadMore" @useful="onUseful" @retry="onRetry" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">空态（questions 为空 / canAsk=false）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-qa-panel :questions="eQuestions" :hasMore="eHasMore" :showAsk="eCanAsk"
+					@expand="onExpand" @ask="onAsk" @loadMore="onLoadMore" @useful="onUseful" @retry="onRetry" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">错误（mockQaError：空列表，空态可点「重试」）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-qa-panel :questions="rQuestions" :hasMore="rHasMore" :showAsk="rCanAsk"
+					@expand="onExpand" @ask="onAsk" @loadMore="onLoadMore" @useful="onUseful" @retry="onRetry" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">加载骨架（loading=true + 空列表）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-qa-panel :questions="eQuestions" :loading="true"
+					@expand="onExpand" @ask="onAsk" @loadMore="onLoadMore" @useful="onUseful" @retry="onRetry" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">加载更多中（有列表 + loading=true，底部按钮变「加载中」且点击被拦）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-qa-panel :questions="dQuestions" :hasMore="true" :loading="true"
+					@expand="onExpand" @ask="onAsk" @loadMore="onLoadMore" @useful="onUseful" @retry="onRetry" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">无更多（hasMore=false，隐藏「查看更多」）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-qa-panel :questions="dQuestions" :hasMore="false" :showAsk="true"
+					@expand="onExpand" @ask="onAsk" @loadMore="onLoadMore" @useful="onUseful" @retry="onRetry" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">隐藏提问（showAsk=false）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-qa-panel :questions="dQuestions" :showAsk="false"
+					@expand="onExpand" @ask="onAsk" @loadMore="onLoadMore" @useful="onUseful" @retry="onRetry" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">暗黑</text>
+			<view class="cu-theme-dark">
+				<view class="shop-demo__stage">
+					<cu-shop-qa-panel :questions="dQuestions" :hasMore="dHasMore" :showAsk="dCanAsk"
+						@expand="onExpand" @ask="onAsk" @loadMore="onLoadMore" @useful="onUseful" @retry="onRetry" />
+				</view>
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">品牌色</text>
+			<view class="cu-brand-pink">
+				<view class="shop-demo__stage">
+					<cu-shop-qa-panel :questions="dQuestions" :hasMore="dHasMore" :showAsk="dCanAsk"
+						@expand="onExpand" @ask="onAsk" @loadMore="onLoadMore" @useful="onUseful" @retry="onRetry" />
+				</view>
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// R3-2 演示页：qa-panel（默认 / 边界 / 空态 / 错误 / 加载骨架 / 加载更多中 / 无更多 / 隐藏提问 / 暗黑 / 品牌）。
+	// 数据只用 index.uts 的 mockQa*()；questions/hasMore/canAsk 全部从返回对象读出，不硬编码。
+	import CuShopQaPanel from '@/pages/shop/components/cu-shop-qa-panel/cu-shop-qa-panel.uvue'
+	import { mockQa, mockQaEmpty, mockQaBoundary, mockQaError } from '@/common/shop/examples/mock/index.uts'
+
+	function questionsOf(source: UTSJSONObject): Array<any> {
+		const list = source.getArray('questions')
+		if (list == null) {
+			return [] as Array<any>
+		}
+		return list as Array<any>
+	}
+
+	function hasMoreOf(source: UTSJSONObject): boolean {
+		return source.getBoolean('hasMore', false)
+	}
+
+	function canAskOf(source: UTSJSONObject): boolean {
+		return source.getBoolean('canAsk', false)
+	}
+
+	const qaDefault = mockQa()
+	const qaBoundary = mockQaBoundary()
+	const qaEmpty = mockQaEmpty()
+	const qaError = mockQaError()
+
+	const dQuestions = ref<Array<any>>(questionsOf(qaDefault) as Array<any>)
+	const dHasMore = ref<boolean>(hasMoreOf(qaDefault))
+	const dCanAsk = ref<boolean>(canAskOf(qaDefault))
+	const bQuestions = ref<Array<any>>(questionsOf(qaBoundary) as Array<any>)
+	const bHasMore = ref<boolean>(hasMoreOf(qaBoundary))
+	const bCanAsk = ref<boolean>(canAskOf(qaBoundary))
+	const eQuestions = ref<Array<any>>(questionsOf(qaEmpty) as Array<any>)
+	const eHasMore = ref<boolean>(hasMoreOf(qaEmpty))
+	const eCanAsk = ref<boolean>(canAskOf(qaEmpty))
+	const rQuestions = ref<Array<any>>(questionsOf(qaError) as Array<any>)
+	const rHasMore = ref<boolean>(hasMoreOf(qaError))
+	const rCanAsk = ref<boolean>(canAskOf(qaError))
+
+	const echoText = ref<string>('—')
+
+	function idOf(payload: UTSJSONObject): string {
+		const question = payload.getJSON('question')
+		if (question == null) {
+			return ''
+		}
+		return question.getString('id', '')
+	}
+
+	function onExpand(payload: UTSJSONObject): void {
+		const expanded = payload.getBoolean('expanded', false)
+		echoText.value = 'expand ' + idOf(payload) + ' expanded=' + expanded.toString()
+	}
+
+	function onUseful(payload: UTSJSONObject): void {
+		const question = payload.getJSON('question')
+		let count = 0
+		if (question != null) {
+			count = question.getNumber('helpfulCount', 0)
+		}
+		echoText.value = 'useful ' + idOf(payload) + ' helpfulCount=' + count.toString()
+	}
+
+	function onAsk(): void {
+		echoText.value = 'ask'
+	}
+
+	function onLoadMore(): void {
+		echoText.value = 'loadMore'
+	}
+
+	function onRetry(): void {
+		echoText.value = 'retry'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-demo {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__stage {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-xs;
+	}
+</style>

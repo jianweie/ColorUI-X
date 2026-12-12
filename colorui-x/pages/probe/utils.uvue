@@ -1,0 +1,323 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass" style="flex: 1" direction="vertical">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 47 · 对外工具库 G1–G8</text>
+				<cu-tag text="新增" type="primary" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：工具库 v0.3 八项语言/API 能力一次取证</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：每卡读数带 OK/FAIL，G7 在 Android 上须为 android</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/U1-工具库探针.md · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+
+		<text class="probe__h">G1 函数作参数 / 作返回值 / 闭包存活 / 对象挂方法</text>
+		<text class="probe__r">① 作参数：{{ g1a }}</text>
+		<text class="probe__r">② 作返回值：{{ g1b }}</text>
+		<text class="probe__r">③ 闭包跨 setTimeout：{{ g1c }}</text>
+		<text class="probe__r">④ 对象字面量挂方法：{{ g1d }}</text>
+
+		<text class="probe__h">G2 类型别名 type Fn = () =&gt; void</text>
+		<text class="probe__r">{{ g2 }}</text>
+
+		<text class="probe__h">G3 泛型函数 function f&lt;T&gt;(x: T): T</text>
+		<text class="probe__r">{{ g3 }}</text>
+
+		<text class="probe__h">G4 JSON.stringify / parseObject 往返 + 可空联合返回</text>
+		<text class="probe__r">{{ g4 }}</text>
+		<view class="probe__btn" @tap="g4RunBad">
+			<text class="probe__btn__t">点此测非法 JSON 串（会打一条解析告警）</text>
+		</view>
+		<text class="probe__r">{{ g4b }}</text>
+		<text class="probe__r">{{ g4c }}</text>
+
+		<text class="probe__h">G5 encodeURIComponent / decodeURIComponent + keys 枚举</text>
+		<text class="probe__r">{{ g5 }}</text>
+		<text class="probe__r">{{ g5b }}</text>
+
+		<text class="probe__h">G6 uni.getSystemInfoSync 平台字段</text>
+		<text class="probe__r">{{ g6 }}</text>
+
+		<text class="probe__h">G7 #ifdef 落在 .uts 文件</text>
+		<text class="probe__r">{{ g7 }}</text>
+
+		<text class="probe__h">G8 RegExp 字面量 / test / replace('$1')</text>
+		<text class="probe__r">{{ g8 }}</text>
+		<text class="probe__r">{{ g8b }}</text>
+
+		<text class="probe__h">G9 附 · 函数声明默认参数（工具库签名依赖）</text>
+		<text class="probe__r">{{ g9 }}</text>
+		<text class="probe__r">{{ g9b }}</text>
+
+		<text class="probe__note">判读：每行读数都以 OK / FAIL 开头；任何一项 FAIL 或编译失败都按方案 §5 的回退形态落地，不按「JS 都这样」推断。本页只做探针，不引任何工具库源码。</text>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	import { probePlatformName } from './probe-env.uts'
+
+	// 探针页只验证语言能力，不依赖工具库与组件；读数同时打 console.log，方便 logcat 取第二路证据。
+	const g1a = ref('未执行')
+	const g1b = ref('未执行')
+	const g1c = ref('等待 300ms…')
+	const g1d = ref('未执行')
+	const g2 = ref('未执行')
+	const g3 = ref('未执行')
+	const g4 = ref('未执行')
+	const g4b = ref('未执行')
+	const g4c = ref('未执行')
+	const g5 = ref('未执行')
+	const g5b = ref('未执行')
+	const g6 = ref('未执行')
+	const g7 = ref('未执行')
+	const g8 = ref('未执行')
+	const g8b = ref('未执行')
+	const g9 = ref('未执行')
+	const g9b = ref('未执行')
+
+	// —— G1：函数类型作为参数 ——
+	function g1CallTwice(fn: () => string): string {
+		return fn() + fn()
+	}
+
+	// —— G1：函数类型作为返回值（闭包就地捕获局部变量）——
+	function g1MakeCounter(): () => number {
+		let n = 0
+		return (): number => {
+			n = n + 1
+			return n
+		}
+	}
+
+	// —— G1：对象字面量挂函数，形状即 CuTimer 的 run/cancel ——
+	type ProbeTimer = {
+		run: () => void
+		count: () => number
+	}
+
+	function g1MakeTimer(): ProbeTimer {
+		let n = 0
+		return {
+			run: (): void => {
+				n = n + 1
+			},
+			count: (): number => {
+				return n
+			}
+		}
+	}
+
+	// —— G2：类型别名（UTS 文档称支持，本仓零先例）——
+	type ProbeFn = () => void
+	let g2Hits = 0
+
+	// —— G3：泛型函数（本仓零先例）——
+	function g3Identity<T>(x: T): T {
+		return x
+	}
+
+	// —— G4：可空联合返回 ——
+	function g4Maybe(ok: boolean): UTSJSONObject | null {
+		if (ok) {
+			return { tag: 'yes' } as UTSJSONObject
+		}
+		return null
+	}
+
+	// —— G9：函数声明默认参数（函数表达式不支持默认参数，导出函数用声明形态）——
+	function g9Add(a: number, b: number = 7): number {
+		return a + b
+	}
+
+	// —— G4 负向对照：非法串按需触发 ——
+	// 不放在页面加载路径上：Android 端 JSON 解析失败虽返回 null，但仍会向控制台打一条 JsonSyntaxException，
+	// 会让后续编译闸把运行时告警计成「非 CSS error」。点按钮才复现，读数与告警一起进记录。
+	function g4RunBad(): void {
+		const g4Bad = JSON.parseObject('{bad')
+		g4b.value = (g4Bad == null ? 'OK' : 'FAIL') + '（非法串 parseObject ' + (g4Bad == null ? '返回 null' : '未返回 null') + '）'
+		console.log('probe-u1 G4b ' + g4b.value)
+	}
+
+	// G1 ①：作参数
+	const g1aVal = g1CallTwice((): string => {
+		return 'ok'
+	})
+	g1a.value = (g1aVal == 'okok' ? 'OK' : 'FAIL') + '（返回值=' + g1aVal + '）'
+	console.log('probe-u1 G1a ' + g1a.value)
+
+	// G1 ②：作返回值，两次调用应得 1、2
+	const g1counter = g1MakeCounter()
+	const g1c1 = g1counter()
+	const g1c2 = g1counter()
+	g1b.value = (g1c1 == 1 && g1c2 == 2 ? 'OK' : 'FAIL') + '（两次=' + g1c1.toString() + ',' + g1c2.toString() + '）'
+	console.log('probe-u1 G1b ' + g1b.value)
+
+	// G1 ④：对象挂方法
+	const g1timer = g1MakeTimer()
+	g1timer.run()
+	g1timer.run()
+	const g1n = g1timer.count()
+	g1d.value = (g1n == 2 ? 'OK' : 'FAIL') + '（run 两次后 count=' + g1n.toString() + '）'
+	console.log('probe-u1 G1d ' + g1d.value)
+
+	// G1 ③：闭包捕获外部变量并在异步回调后仍可写回
+	let g1Hits = 0
+	const g1OnTimer = (): void => {
+		g1Hits = g1Hits + 1
+		g1c.value = 'OK（setTimeout 后 hits=' + g1Hits.toString() + '）'
+		console.log('probe-u1 G1c ' + g1c.value)
+	}
+	setTimeout(g1OnTimer, 300)
+
+	// G2：类型别名作变量类型并调用
+	const g2fn: ProbeFn = (): void => {
+		g2Hits = g2Hits + 1
+	}
+	g2fn()
+	g2.value = (g2Hits == 1 ? 'OK' : 'FAIL') + '（调用后 hits=' + g2Hits.toString() + '）'
+	console.log('probe-u1 G2 ' + g2.value)
+
+	// G3：泛型实参用 number / string 各一次
+	const g3n = g3Identity<number>(7)
+	const g3s = g3Identity<string>('ut')
+	g3.value = (g3n == 7 && g3s == 'ut' ? 'OK' : 'FAIL') + '（number=' + g3n.toString() + '，string=' + g3s + '）'
+	console.log('probe-u1 G3 ' + g3.value)
+
+	// G4：对象 → JSON 串 → parseObject → 逐字段读回
+	const g4Obj: UTSJSONObject = { name: 'Tom', age: 30, ok: true }
+	const g4Json = JSON.stringify(g4Obj)
+	const g4Back = JSON.parseObject(g4Json)
+	if (g4Back == null) {
+		g4.value = 'FAIL（parseObject 返回 null，串=' + g4Json + '）'
+	} else {
+		const g4Bo = g4Back!
+		const g4Name = g4Bo.getString('name', '')
+		const g4Age = g4Bo.getNumber('age', 0)
+		const g4Ok = g4Bo.getBoolean('ok', false)
+		const g4Pass = g4Name == 'Tom' && g4Age == 30 && g4Ok
+		g4.value = (g4Pass ? 'OK' : 'FAIL') + '（' + g4Json + ' → name=' + g4Name + ' age=' + g4Age.toString() + ' ok=' + g4Ok.toString() + '）'
+	}
+	console.log('probe-u1 G4a ' + g4.value)
+
+	// G4 附：非法串走 g4RunBad 按需触发（轮 146 已取证：返回 null，伴随一条 JsonSyntaxException 控制台告警）
+	g4b.value = '未触发（点上方按钮复现）'
+
+	// G4 附：可空联合返回 + 存储缺失键的返回形态（storage 模块依赖）
+	const g4m = g4Maybe(true)
+	const g4mn = g4Maybe(false)
+	const g4mTag = g4m == null ? 'null' : g4m!.getString('tag', '')
+	const g4Missing = uni.getStorageSync('__cu_probe_u1_missing__')
+	const g4MissingText = g4Missing == null ? 'null' : '非null(' + g4Missing.toString() + ')'
+	g4c.value = (g4mTag == 'yes' && g4mn == null ? 'OK' : 'FAIL') + '（联合返回=' + g4mTag + '，抽 missing 键=' + g4MissingText + '）'
+	console.log('probe-u1 G4c ' + g4c.value)
+
+	// G5：中文 + & + = 往返（实测：encode/decode 返回可空 String?，必须判空后再用）
+	const g5Raw = '中文 &=值'
+	const g5EncN = encodeURIComponent(g5Raw)
+	const g5Enc = g5EncN == null ? '' : g5EncN!
+	const g5DecN = decodeURIComponent(g5Enc)
+	const g5Dec = g5DecN == null ? '' : g5DecN!
+	g5.value = (g5Dec == g5Raw ? 'OK' : 'FAIL') + '（enc=' + g5Enc + '，dec=' + g5Dec + '）'
+	console.log('probe-u1 G5a ' + g5.value)
+
+	// G5 附：UTSJSONObject.keys 枚举与 any 值转串（buildUrl 依赖）
+	const g5Params: UTSJSONObject = { a: '1', b: '中文 &=' }
+	const g5Keys = UTSJSONObject.keys(g5Params)
+	let g5Join = ''
+	for (let i = 0; i < g5Keys.length; i++) {
+		if (i > 0) {
+			g5Join = g5Join + ','
+		}
+		g5Join = g5Join + g5Keys[i]
+	}
+	const g5First = g5Params[g5Keys[0]]
+	const g5FirstText = g5First == null ? 'null' : g5First.toString()
+	g5b.value = (g5Keys.length == 2 ? 'OK' : 'FAIL') + '（keys=' + g5Join + '，首值=' + g5FirstText + '）'
+	console.log('probe-u1 G5b ' + g5b.value)
+
+	// G6：系统信息平台字段
+	const g6Info = uni.getSystemInfoSync()
+	const g6Plat: string = g6Info.uniPlatform
+	const g6Os: string = g6Info.osName
+	const g6Dev: string = g6Info.deviceType
+	g6.value = 'uniPlatform=' + g6Plat + ' / osName=' + g6Os + ' / deviceType=' + g6Dev
+	console.log('probe-u1 G6 ' + g6.value)
+
+	// G7：.uts 文件里的条件编译（按 G6 的 osName 定期望值；Web 端「已预处理」与「未预处理」同值，只能靠 Android 区分）
+	const g7Plat = probePlatformName()
+	const g7Expect = g6Os == 'android' ? 'android' : (g6Os == 'ios' ? 'ios' : 'web')
+	const g7Pass = g7Plat == g7Expect
+	g7.value = (g7Pass ? 'OK' : 'FAIL') + '（platform=' + g7Plat + '，期望=' + g7Expect + '）'
+	console.log('probe-u1 G7 ' + g7.value)
+
+	// G8：RegExp 字面量、test、分组替换与全局替换
+	const g8Re = /^\d+$/
+	const g8T1 = g8Re.test('123')
+	const g8T2 = g8Re.test('12a')
+	const g8ReDate = /(\d+)-(\d+)-(\d+)/
+	const g8Swap = '2026-10-28'.replace(g8ReDate, '$3/$2/$1')
+	g8.value = (g8T1 && !g8T2 ? 'OK' : 'FAIL') + '（test 123=' + g8T1.toString() + ' test 12a=' + g8T2.toString() + '）'
+	g8b.value = (g8Swap == '28/10/2026' ? 'OK' : 'FAIL') + '（replace $1$2$3=' + g8Swap + '）'
+	console.log('probe-u1 G8a ' + g8.value)
+	console.log('probe-u1 G8b ' + g8b.value)
+
+	// G9：默认参数省略与显式各一次
+	const g9D1 = g9Add(1)
+	const g9D2 = g9Add(1, 2)
+	g9.value = (g9D1 == 8 ? 'OK' : 'FAIL') + '（省略 b 得 ' + g9D1.toString() + '，默认 7）'
+	g9b.value = (g9D2 == 3 ? 'OK' : 'FAIL') + '（显式 b=2 得 ' + g9D2.toString() + '）'
+	console.log('probe-u1 G9a ' + g9.value)
+	console.log('probe-u1 G9b ' + g9b.value)
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+	.probe__h {
+		margin: 24rpx 24rpx 8rpx 24rpx;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.probe__r {
+		margin: 4rpx 24rpx 0 24rpx;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.probe__btn {
+		margin: 10rpx 24rpx 0 24rpx;
+		padding-top: $cu-space-sm;
+		padding-bottom: $cu-space-sm;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+		background-color: $cu-color-blue;
+	}
+
+	.probe__btn__t {
+		font-size: $cu-font-size-sm;
+		color: $cu-color-white;
+	}
+
+	.probe__note {
+		margin: 24rpx 24rpx 0 24rpx;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+</style>

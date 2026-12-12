@@ -1,0 +1,266 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">索引项</text>
+				<text class="demo__sub">索引列表的单个分组</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-index-item</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">最小形态</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-index-item>
+						<cu-index-anchor text="A"></cu-index-anchor>
+						<view class="demo__row"><text class="demo__row-text">安海</text></view>
+						<view class="demo__row"><text class="demo__row-text">安庆</text></view>
+					</cu-index-item>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">槽内一条锚点加两行条目；本件零样式，观感完全由槽内内容决定。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">槽内行数</text>
+					<text class="cux-sec__n">5 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__mark"><text class="demo__mark-text">上边界</text></view>
+					<view class="cux-sec__gap"></view>
+					<cu-index-item></cu-index-item>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__mark"><text class="demo__mark-text">空槽与下边界之间不应有额外间距</text></view>
+					<view class="cux-sec__gap"></view>
+					<cu-index-item>
+						<view class="demo__row"><text class="demo__row-text">只有一个条目</text></view>
+					</cu-index-item>
+					<view class="cux-sec__gap"></view>
+					<cu-index-item>
+						<cu-index-anchor text="B"></cu-index-anchor>
+						<view class="demo__row"><text class="demo__row-text">北京</text></view>
+						<view class="demo__row"><text class="demo__row-text">保定</text></view>
+						<view class="demo__row"><text class="demo__row-text">北海</text></view>
+					</cu-index-item>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">空槽、单行、多行三种；空槽应产出零高度节点，不留缝隙。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">连续排列</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-index-item>
+						<cu-index-anchor text="C"></cu-index-anchor>
+						<view class="demo__row"><text class="demo__row-text">成都</text></view>
+					</cu-index-item>
+					<view class="cux-sec__gap"></view>
+					<cu-index-item>
+						<cu-index-anchor text="D"></cu-index-anchor>
+						<view class="demo__row"><text class="demo__row-text">大连</text></view>
+					</cu-index-item>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">本件零内外距，两组之间应无空隙。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">嵌套</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-index-item>
+						<cu-index-anchor text="超"></cu-index-anchor>
+						<view class="demo__body">
+							<text class="demo__body-text">这是一段放进索引项默认槽里的超长文案，超长文案继续重复以触发换行，用来确认 cu-index-item 只做一层无样式容器、不改变内容的盒模型与换行行为；本仓在根上显式写了 flex-shrink:0（红线 3，App 端初值本为 0，显式写出不改变观感）。</text>
+						</view>
+					</cu-index-item>
+					<view class="cux-sec__gap"></view>
+					<cu-index-item>
+						<cu-index-item>
+							<view class="demo__row"><text class="demo__row-text">item 套 item（参考实现未禁止，本仓同样无保护）</text></view>
+						</cu-index-item>
+					</cu-index-item>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">item 内再套一层 flex 列，观察显式 flex-shrink 为 0 是否影响子树换行。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">组合用法</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__listbox">
+						<cu-index-list>
+							<cu-index-item>
+								<cu-index-anchor text="E"></cu-index-anchor>
+								<view class="demo__row"><text class="demo__row-text">-E-1</text></view>
+								<view class="demo__row"><text class="demo__row-text">-E-2</text></view>
+							</cu-index-item>
+							<cu-index-item>
+								<cu-index-anchor text="F"></cu-index-anchor>
+								<view class="demo__row"><text class="demo__row-text">-F-1</text></view>
+							</cu-index-item>
+						</cu-index-list>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">家族三件套的正式用法；字母条与点字母跳转见 cu-index-list 页。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">自定义样式</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-index-item :customStyle="blockStyle">
+						<view class="demo__row"><text class="demo__row-text">上下外距由 customStyle 给</text></view>
+					</cu-index-item>
+					<view class="cux-sec__gap"></view>
+					<cu-index-item customClass="demo__custom-item">
+						<view class="demo__row"><text class="demo__row-text">底色由页面侧覆写类给</text></view>
+					</cu-index-item>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customStyle 与 customClass 叠加；样式隔离语义未实测，看不出作用不算缺陷。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">本件是索引列表三件套的中间层：契约只有四条 mixin prop（customStyle / customClass / url / linkType，参考实现 u-index-item/props.js 的 props 块是空对象 → 自声明 0 条），零事件、一个默认槽；它与 cu-index-list / cu-index-anchor 之间零 JS 通信（无 props 下发、无 emit、无 provide/inject），组合形态即本页第 1 节。url / linkType 属四条 mixin 契约位、参考实现本件零消费，故不出对照格</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-index-item demo：本件零事件 → script 段只有页面侧样式对象
+	// customStyle 传对象：同 pages/base/cu-input.uvue:169 的先例（键名按 CSS 原样拼进内联）
+	const blockStyle: UTSJSONObject = { 'margin-top': '20rpx', 'margin-bottom': '20rpx' }
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+
+	/* 条目行：本件零样式，行高与描边全由页面侧内容自己给（对照 ColorUI .cu-list.menu>.cu-item 的 0 30upx 内距与底发丝线） */
+	.demo__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		height: 88rpx;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+		flex-shrink: 0;
+		border-style: solid;
+		border-top-width: 0px;
+		border-right-width: 0px;
+		border-left-width: 0px;
+		border-bottom-width: 1px;
+		border-color: $cu-border-base;
+	}
+
+	.demo__row-text {
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+		flex-shrink: 0;
+	}
+
+	.demo__body {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-base;
+		flex-shrink: 0;
+	}
+
+	.demo__body-text {
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+	}
+
+	.demo__mark {
+		display: flex;
+		flex-direction: row;
+		background-color: $cu-bg-grey-light;
+		padding: $cu-space-xs;
+		flex-shrink: 0;
+	}
+
+	.demo__mark-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	/* 家族组合格：给内层 scroll-view 一个有界高度 */
+	.demo__listbox {
+		display: flex;
+		flex-direction: column;
+		height: 600rpx;
+		flex-shrink: 0;
+		background-color: $cu-bg-surface;
+	}
+
+	/* 传给 customClass 的覆写类：与组件同特异性，靠使用者侧写在后覆盖 */
+	.demo__custom-item {
+		background-color: $cu-bg-grey-light;
+	}
+</style>

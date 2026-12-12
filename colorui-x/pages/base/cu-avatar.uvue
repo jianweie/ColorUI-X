@@ -1,0 +1,234 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">头像</text>
+				<text class="demo__sub">图片或文字头像，可加角标</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-avatar</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="av-demo__row">
+						<cu-avatar :src="logo"></cu-avatar>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">不传任何 prop 时的形态：尺寸 40（渲染 80rpx）、圆形、图片铺满容器。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">形状 / 尺寸</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="av-demo__row">
+						<cu-avatar :src="logo" :size="24"></cu-avatar>
+						<cu-avatar :src="logo" :size="48"></cu-avatar>
+						<cu-avatar :src="logo" :size="64"></cu-avatar>
+						<cu-avatar :src="logo" shape="square" :size="48"></cu-avatar>
+						<cu-avatar :src="logo" shape="square" :size="64"></cu-avatar>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">size 传 px 契约值、运行时 ×2：24/48/64 得 48/96/128rpx，正是 ColorUI 的 sm/lg/xl 三档；shape 两档圆形与方形。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">文字</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="av-demo__row">
+						<cu-avatar text="A"></cu-avatar>
+						<cu-avatar text="张三" :size="48"></cu-avatar>
+						<cu-avatar text="超长文字用来观察是否溢出容器"></cu-avatar>
+						<cu-avatar text="B" bgColor="#0081ff" color="#fbbd08" :fontSize="12"></cu-avatar>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">无图片时用 text 顶位；底色只在此档与图标档下发，超长文字用来观察是否溢出容器。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">图标</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="av-demo__row">
+						<cu-avatar icon="cuIcon-my"></cu-avatar>
+						<cu-avatar icon="cuIcon-pic" :size="48" :fontSize="24"></cu-avatar>
+						<cu-avatar icon="cuIcon-favorfill" bgColor="#e03997" :size="64"></cu-avatar>
+						<cu-avatar icon="notInWhitelistIcon"></cu-avatar>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">icon 档须用 cu-icon 白名单全名；最后一行传非法图标名，图标渲染为空并告警，底色仍按此档下发。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">填充模式</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="av-demo__row">
+						<cu-avatar :src="logo" mode="aspectFit" :size="48"></cu-avatar>
+						<cu-avatar :src="logo" mode="widthFix" :size="48"></cu-avatar>
+						<cu-avatar src="" defaultUrl="/static/logo.png"></cu-avatar>
+						<cu-avatar src=""></cu-avatar>
+						<cu-avatar src="/static/logo-missing.png"></cu-avatar>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">mode 抽样与图片路径边界：src 空、给了默认图、两者皆空。第四行两者皆空时不留内置剪影，是尺寸仍在、内容为空的块。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">插槽</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="av-demo__row">
+						<cu-avatar :size="48">
+							<text class="av-demo__slot">SLOT</text>
+						</cu-avatar>
+						<cu-avatar :src="logo" name="level-a" @click="onEcho"></cu-avatar>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">默认插槽的内容会顶掉图片、文字、图标三档兜底，优先级 icon 高于 text 高于 image；附 name 与 click 回显。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">自定义样式</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="av-demo__row">
+						<cu-avatar :src="logo" :mpAvatar="true" :randomBgColor="true" colorIndex="3"></cu-avatar>
+						<cu-avatar text="C" customClass="av-demo__custom"></cu-avatar>
+						<cu-avatar text="D" :customStyle="blockStyle"></cu-avatar>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">mpAvatar / randomBgColor / colorIndex 三项不消费，画面不应有任何差别；customClass 与 customStyle 叠加生效。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现 v2.0.38 的头像：三档内容按 v-else-if 链取第一个非空的，优先级 icon 高于 text 高于 image；randomBgColor 用 20 条写死色数组，打穿零 hex 门禁，不实现。ColorUI 侧基线 = .cu-avatar 族。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-avatar demo：14 条自声明 props + mixin 4 条；emits 1 条 click（载荷 UTSJSONObject{name}，见报告）
+	const logo = '/static/logo.png'
+	const blockStyle: UTSJSONObject = { 'margin-left': '20rpx' }
+	const echo = ref('click 未触发')
+
+	function levelName(): string {
+		return 'level-a'
+	}
+
+	// uts→Kotlin 局部函数必须先声明后使用（实测 `error: 找不到名称"levelName"`），故 levelName 在本函数之前
+	function onEcho() {
+		echo.value = '收到 click，name = ' + levelName()
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.av-demo__note {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.av-demo__echo {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-color-blue;
+	}
+
+	.av-demo__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+	}
+
+	.av-demo__slot {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-main;
+	}
+
+	.av-demo__custom {
+		margin-left: $cu-space-xs;
+	}
+</style>

@@ -1,0 +1,495 @@
+<template>
+	<view :class="rootClass" :style="[props.customStyle]">
+		<view v-if="props.loading" class="cu-shop-after-sale-record__skeleton">
+			<view class="cu-shop-after-sale-record__sk-line cu-shop-after-sale-record__sk-line--lg"></view>
+			<view class="cu-shop-after-sale-record__sk-row">
+				<view class="cu-shop-after-sale-record__sk-img"></view>
+				<view class="cu-shop-after-sale-record__sk-col">
+					<view class="cu-shop-after-sale-record__sk-line"></view>
+					<view class="cu-shop-after-sale-record__sk-line cu-shop-after-sale-record__sk-line--short"></view>
+				</view>
+			</view>
+			<view class="cu-shop-after-sale-record__sk-line"></view>
+		</view>
+		<view v-else class="cu-shop-after-sale-record__body" @tap="onCardTap">
+			<view class="cu-shop-after-sale-record__header">
+				<view class="cu-shop-after-sale-record__no-wrap">
+					<text class="cu-shop-after-sale-record__no-label">{{ noLabel }}</text>
+					<text class="cu-shop-after-sale-record__no">{{ noText }}</text>
+				</view>
+				<cu-tag :type="statusTagType" size="mini" :text="statusText"></cu-tag>
+			</view>
+
+			<view v-if="props.showGoods && items.length > 0" class="cu-shop-after-sale-record__goods">
+				<image v-if="firstImage != ''" class="cu-shop-after-sale-record__img" :src="firstImage"
+					mode="aspectFill"></image>
+				<view v-else class="cu-shop-after-sale-record__img-empty">
+					<text class="cu-shop-after-sale-record__img-empty-t">·</text>
+				</view>
+				<view class="cu-shop-after-sale-record__goods-info">
+					<text class="cu-shop-after-sale-record__goods-title">{{ firstTitle }}</text>
+					<text v-if="firstSku != ''" class="cu-shop-after-sale-record__goods-sku">{{ firstSku }}</text>
+				</view>
+				<text class="cu-shop-after-sale-record__goods-count">{{ countText }}</text>
+			</view>
+			<view v-else-if="props.showGoods" class="cu-shop-after-sale-record__goods-empty">
+				<text class="cu-shop-after-sale-record__goods-empty-t">{{ emptyText }}</text>
+			</view>
+
+			<view class="cu-shop-after-sale-record__meta">
+				<text class="cu-shop-after-sale-record__meta-left">{{ metaText }}</text>
+				<text v-if="refundFen > 0" class="cu-shop-after-sale-record__refund">{{ refundText }}</text>
+			</view>
+
+			<view class="cu-shop-after-sale-record__footer">
+				<slot name="footer">
+					<view v-if="actionKeys.length > 0" class="cu-shop-after-sale-record__actions">
+						<view v-for="(key, index) in actionKeys" :key="index"
+							class="cu-shop-after-sale-record__action" @tap.stop="onNoop">
+							<cu-button :type="key == 'view' ? 'primary' : 'info'" :plain="key != 'view'" size="small"
+								:text="actionLabelOf(key)" @click="onActionTap(key)"></cu-button>
+						</view>
+					</view>
+				</slot>
+			</view>
+
+			<view class="cu-shop-after-sale-record__extra"><slot name="extra"></slot></view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-after-sale-record —— 售后单记录行（R8-1，方案 §6.5）。
+	// 契约：3 条数据 props + 4 条 mixin；事件 click{record} / click-action{action,record}；插槽 footer / extra。
+	// 商品行最多 1 条 + 「共 N 件」；时间 YYYY-MM-DD；状态色按 after-sale.status 映射。
+	// 可用动作由状态推导（pending→撤销、approved→填物流、查看恒在）；不请求接口、不持久化、不弹轻提示。
+	import CuTag from '@/uni_modules/colorui-x/components/cu-tag/cu-tag.uvue'
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+
+	const props = defineProps({
+		record: { type: Object, default: (): UTSJSONObject => ({}) },
+		showGoods: { type: Boolean, default: true },
+		loading: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['click', 'click-action'])
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function moneyOf(fen: number): string {
+		return formatFen(fen, true, shopCurrencySymbol.value)
+	}
+
+	function statusTagTypeOf(status: string): string {
+		if (status == 'pending' || status == 'refunding') {
+			return 'warning'
+		}
+		if (status == 'approved' || status == 'returning') {
+			return 'primary'
+		}
+		if (status == 'completed') {
+			return 'success'
+		}
+		if (status == 'rejected') {
+			return 'error'
+		}
+		return 'info'
+	}
+
+	function statusLabelOf(status: string): string {
+		if (status == 'pending') {
+			return cuShopT('shop.afterSaleRecord.statusPending')
+		}
+		if (status == 'approved') {
+			return cuShopT('shop.afterSaleRecord.statusApproved')
+		}
+		if (status == 'returning') {
+			return cuShopT('shop.afterSaleRecord.statusReturning')
+		}
+		if (status == 'refunding') {
+			return cuShopT('shop.afterSaleRecord.statusRefunding')
+		}
+		if (status == 'completed') {
+			return cuShopT('shop.afterSaleRecord.statusCompleted')
+		}
+		if (status == 'rejected') {
+			return cuShopT('shop.afterSaleRecord.statusRejected')
+		}
+		if (status == 'closed') {
+			return cuShopT('shop.afterSaleRecord.statusClosed')
+		}
+		return cuShopT('shop.afterSaleRecord.statusUnknown')
+	}
+
+	function typeLabelOf(type: string): string {
+		if (type == 'refund-only') {
+			return cuShopT('shop.afterSaleRecord.typeRefundOnly')
+		}
+		if (type == 'return-refund') {
+			return cuShopT('shop.afterSaleRecord.typeReturnRefund')
+		}
+		if (type == 'exchange') {
+			return cuShopT('shop.afterSaleRecord.typeExchange')
+		}
+		if (type == 'reship') {
+			return cuShopT('shop.afterSaleRecord.typeReship')
+		}
+		return cuShopT('shop.afterSaleRecord.typeOther')
+	}
+
+	function actionLabelOf(key: string): string {
+		if (key == 'cancel') {
+			return cuShopT('shop.afterSaleRecord.actionCancel')
+		}
+		if (key == 'logistics') {
+			return cuShopT('shop.afterSaleRecord.actionLogistics')
+		}
+		return cuShopT('shop.afterSaleRecord.actionView')
+	}
+
+	const recordObj = computed((): UTSJSONObject => toObj(props.record))
+
+	const status = computed((): string => recordObj.value.getString('status', ''))
+
+	const statusText = computed((): string => statusLabelOf(status.value))
+
+	const statusTagType = computed((): string => statusTagTypeOf(status.value))
+
+	const typeText = computed((): string => typeLabelOf(recordObj.value.getString('type', '')))
+
+	const noLabel = computed((): string => cuShopT('shop.afterSaleRecord.noLabel'))
+
+	const noText = computed((): string => {
+		const no = recordObj.value.getString('afterSaleNo', '')
+		if (no != '') {
+			return no
+		}
+		return recordObj.value.getString('id', '')
+	})
+
+	const items = computed((): Array<any> => {
+		const arr = recordObj.value.getArray('items')
+		if (arr == null) {
+			const empty: Array<any> = []
+			return empty
+		}
+return arr as Array<any>
+r
+	})
+
+	const firstImage = computed((): string => {
+		if (items.value.length == 0) {
+			return ''
+		}
+		return toObj(items.value[0]).getString('imageUrl', '')
+	})
+
+	const firstTitle = computed((): string => {
+		if (items.value.length == 0) {
+			return ''
+		}
+		return toObj(items.value[0]).getString('title', '')
+	})
+
+	const firstSku = computed((): string => {
+		if (items.value.length == 0) {
+			return ''
+		}
+		return toObj(items.value[0]).getString('skuText', '')
+	})
+
+	const totalQty = computed((): number => {
+		let sum = 0
+		for (let i = 0; i < items.value.length; i++) {
+			sum += toObj(items.value[i]).getNumber('quantity', 1)
+		}
+		return sum
+	})
+
+	const countText = computed((): string => {
+		let n = totalQty.value
+		if (n <= 0) {
+			n = items.value.length
+		}
+		return cuShopTf('shop.afterSaleRecord.count', 'n', n.toString())
+	})
+
+	const emptyText = computed((): string => cuShopT('shop.afterSaleRecord.empty'))
+
+	const dateText = computed((): string => {
+		const created = recordObj.value.getString('createdAt', '')
+		if (created.length < 10) {
+			return created
+		}
+		return created.substring(0, 10)
+	})
+
+	const metaText = computed((): string => {
+		const applied = cuShopTf('shop.afterSaleRecord.appliedAt', 'date', dateText.value)
+		return typeText.value + ' · ' + applied
+	})
+
+	const refundFen = computed((): number => {
+		const direct = recordObj.value.getNumber('refundFen', 0)
+		if (direct > 0) {
+			return direct
+		}
+		const amounts = recordObj.value.getJSON('amounts')
+		return amounts == null ? 0 : amounts.getNumber('refundFen', 0)
+	})
+
+	const refundText = computed((): string => {
+		return cuShopT('shop.afterSaleRecord.refund') + ' ' + moneyOf(refundFen.value)
+	})
+
+	// 元素全是字面量字符串 ⇒ 用 Array<string>，模板循环变量才是 string；
+	// 写成 Array<any> 会让模板里 key 推断为 Any?，传给 string 形参直接编不过。
+	const actionKeys = computed((): Array<string> => {
+		const out: Array<string> = []
+		if (status.value == 'pending') {
+			out.push('cancel')
+		}
+		if (status.value == 'approved') {
+			out.push('logistics')
+		}
+		out.push('view')
+		return out
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-after-sale-record'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function onCardTap(): void {
+		if (props.loading) {
+			return
+		}
+		const payload: UTSJSONObject = { record: recordObj.value }
+		emit('click', payload)
+	}
+
+	function onActionTap(key: string): void {
+		const payload: UTSJSONObject = { action: key, record: recordObj.value }
+		emit('click-action', payload)
+	}
+
+	function onNoop(): void {
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-after-sale-record {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-after-sale-record__body {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-after-sale-record__header {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.cu-shop-after-sale-record__no-wrap {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex: 1;
+	}
+
+	.cu-shop-after-sale-record__no-label {
+		margin-right: 10rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-after-sale-record__no {
+		font-size: $shop-font-sm;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-after-sale-record__goods {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-top: $shop-space-sm;
+	}
+
+	.cu-shop-after-sale-record__img {
+		width: 120rpx;
+		height: 120rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-after-sale-record__img-empty {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 120rpx;
+		height: 120rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-after-sale-record__img-empty-t {
+		font-size: $shop-font-lg;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-after-sale-record__goods-info {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $shop-space-sm;
+	}
+
+	.cu-shop-after-sale-record__goods-title {
+		font-size: $shop-font-base;
+		line-height: $shop-line-base;
+		color: $shop-text-main;
+		max-height: 80rpx;
+		overflow: hidden;
+	}
+
+	.cu-shop-after-sale-record__goods-sku {
+		margin-top: 8rpx;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-after-sale-record__goods-count {
+		margin-left: $shop-space-sm;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-after-sale-record__goods-empty {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+	}
+
+	.cu-shop-after-sale-record__goods-empty-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-after-sale-record__meta {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: $shop-space-sm;
+		padding-top: $shop-space-sm;
+		border-top-width: 1rpx;
+		border-top-style: solid;
+		border-top-color: $shop-border-light;
+	}
+
+	.cu-shop-after-sale-record__meta-left {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-after-sale-record__refund {
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-after-sale-record__footer {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-after-sale-record__actions {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		padding-top: $shop-space-xs;
+	}
+
+	.cu-shop-after-sale-record__action {
+		margin-left: $shop-space-sm;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-after-sale-record__extra {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-after-sale-record__skeleton {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-after-sale-record__sk-row {
+		display: flex;
+		flex-direction: row;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+	}
+
+	.cu-shop-after-sale-record__sk-img {
+		width: 120rpx;
+		height: 120rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-after-sale-record__sk-col {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $shop-space-sm;
+	}
+
+	.cu-shop-after-sale-record__sk-line {
+		height: 28rpx;
+		margin-bottom: 14rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-after-sale-record__sk-line--lg {
+		width: 60%;
+	}
+
+	.cu-shop-after-sale-record__sk-line--short {
+		width: 40%;
+	}
+</style>

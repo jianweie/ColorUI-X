@@ -1,0 +1,24 @@
+@import '../../../uni_modules/colorui-x/theme/token.scss';
+
+$promo-price: var(--cu-color-red, #e54d42);
+$promo-price-line: var(--cu-text-placeholder, #888888);
+$promo-card-bg: var(--cu-bg-surface, #ffffff);
+$promo-border: var(--cu-border-light, #eeeeee);
+$promo-text-main: var(--cu-text-main, #333333);
+$promo-text-sub: var(--cu-text-placeholder, #888888);
+$promo-radius: 16rpx;
+$promo-gap: 20rpx;
+$promo-name-size: 28rpx;
+$promo-desc-size: 24rpx;
+$promo-name-lines: 2;
+$promo-tag-red: var(--cu-color-red, #e54d42);
+$promo-tag-orange: var(--cu-color-orange, #f37b1d);
+$promo-tag-gold: #e08a3e;
+$promo-tag-gray: var(--cu-color-grey, #8799a3);
+/* R1-2 补：6 档标签皮肤需要 pink 与浅色底两枚 token，原 token 表未含（只在 promo-token 写色，方案 §4.4） */
+$promo-tag-pink: var(--cu-color-pink, #e03997);
+$promo-tag-light-bg: var(--cu-bg-skeleton, #f5f5f5);
+$promo-tag-text-light: var(--cu-color-white, #ffffff);
+$promo-badge-gold: #e08a3e;
+$promo-badge-silver: #8c8c8c;
+$promo-badge-bronze: #a5673f;

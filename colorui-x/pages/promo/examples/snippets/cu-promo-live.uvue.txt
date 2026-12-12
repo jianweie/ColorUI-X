@@ -1,0 +1,1 @@
+<cu-promo-live :col="2" :items="items" />

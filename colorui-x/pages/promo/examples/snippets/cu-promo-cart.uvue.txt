@@ -1,0 +1,1 @@
+<cu-promo-cart :count="3" :total="1288.5" type="bar" />

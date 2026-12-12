@@ -1,0 +1,412 @@
+<template>
+	<scroll-view :class="'shop-scene ' + themeClass" scroll-y direction="vertical">
+		<view class="shop-scene__head">
+			<text class="shop-scene__title">商品详情</text>
+			<text class="shop-scene__sub">图集 → 价格 → 促销 → 服务承诺 → 评价汇总 → 问答 → 参数 → 底部操作条：详情页八件的完整版面。</text>
+			<view class="shop-scene__switch">
+				<text class="shop-scene__switch-k">切换数据</text>
+				<view v-for="(t, ti) in modeLabels" :key="ti" :class="modeClass(ti)" @tap="pickMode(ti)">
+					<text :class="modeTextClass(ti)">{{ t }}</text>
+				</view>
+			</view>
+			<view class="shop-scene__switch">
+				<text class="shop-scene__switch-k">外观</text>
+				<view v-for="(t, ti) in themeLabels" :key="ti" :class="themeBtnClass(ti)" @tap="pickTheme(ti)">
+					<text :class="themeTextClass(ti)">{{ t }}</text>
+				</view>
+			</view>
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">商品图集</text>
+			<!-- 异常档无 mockGoodsMediaError()：回落 Empty() -->
+			<cu-shop-goods-gallery :media="mediaList" @click="onGalleryClick" @preview="onGalleryPreview" @play="onGalleryPlay" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">价格区块</text>
+			<!-- 分期方案 mock 只有单档（mockInstallment 无 Empty/Error）：切换数据对本件无变化；会员价无 mock 字段，留默认 0（见台账 230） -->
+			<cu-shop-price-block :priceFen="priceFen" :originPriceFen="originPriceFen" :installment="installment" @click="onPriceClick" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">促销条</text>
+			<cu-shop-promotion-bar :promotions="promotions" @click="onPromoClick" @expand="onPromoExpand" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">服务承诺</text>
+			<!-- 异常档无 mockServicePromisesError()：回落 Empty() -->
+			<cu-shop-service-promise :promises="promiseList" @click="onPromiseClick" @more="onPromiseMore" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">评价汇总</text>
+			<!-- summary 的 score/total 取 goods.rating / goods.commentCount，latest 取 review 实体；好评率无 mock 字段，走组件默认（见台账 230） -->
+			<cu-shop-review-summary :summary="reviewSummary" :tags="reviewTags" @clickTag="onSummaryTag" @clickAll="onSummaryAll" @clickReview="onSummaryReview" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">问答面板</text>
+			<cu-shop-qa-panel :questions="qaQuestions" :hasMore="qaHasMore" :showAsk="qaCanAsk" @expand="onQaExpand" @useful="onQaUseful" @ask="onQaAsk" @loadMore="onQaLoadMore" @retry="onQaRetry" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">规格参数</text>
+			<!-- 异常档无 mockParamGroupsError()：回落 Empty() -->
+			<cu-shop-goods-params :groups="paramGroups" @expand="onParamsExpand" @copy="onParamsCopy" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">底部操作条</text>
+			<!-- mockGoodsActions() 无 Empty/Error 档位：切换数据对本件无变化 -->
+			<cu-shop-detail-action-bar :cartCount="actionCartCount" :favorited="actionFavorited" :showService="actionShowService" :disabled="actionDisabled" @clickService="onActionService" @clickShop="onActionShop" @clickFavorite="onActionFavorite" @clickCart="onActionCart" @clickPrimary="onActionPrimary" @clickSecondary="onActionSecondary" />
+		</view>
+
+		<view class="shop-scene__echo">
+			<text class="shop-scene__echo-t">{{ echoText }}</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import CuShopGoodsGallery from '@/pages/shop/components/cu-shop-goods-gallery/cu-shop-goods-gallery.uvue'
+	import CuShopPriceBlock from '@/pages/shop/components/cu-shop-price-block/cu-shop-price-block.uvue'
+	import CuShopPromotionBar from '@/pages/shop/components/cu-shop-promotion-bar/cu-shop-promotion-bar.uvue'
+	import CuShopServicePromise from '@/pages/shop/components/cu-shop-service-promise/cu-shop-service-promise.uvue'
+	import CuShopReviewSummary from '@/pages/shop/components/cu-shop-review-summary/cu-shop-review-summary.uvue'
+	import CuShopQaPanel from '@/pages/shop/components/cu-shop-qa-panel/cu-shop-qa-panel.uvue'
+	import CuShopGoodsParams from '@/pages/shop/components/cu-shop-goods-params/cu-shop-goods-params.uvue'
+	import CuShopDetailActionBar from '@/pages/shop/components/cu-shop-detail-action-bar/cu-shop-detail-action-bar.uvue'
+	// R12-1 场景页：商品详情八件组合（goods-gallery / price-block / promotion-bar / service-promise / review-summary / qa-panel / goods-params / detail-action-bar）。
+	// 组件标签走 easycom，不 import 兄弟组件；数据只取 examples/mock 的现成函数，页内不构造业务数据。
+	import { mockGoods, mockGoodsEmpty, mockGoodsError, mockReview, mockReviewEmpty, mockReviewError, mockQa, mockQaEmpty, mockQaError } from '@/common/shop/examples/mock/index.uts'
+	import { mockGoodsMedia, mockGoodsMediaEmpty, mockServicePromises, mockServicePromisesEmpty, mockParamGroups, mockParamGroupsEmpty, mockInstallment, mockGoodsActions } from '@/common/shop/examples/mock/nested.uts'
+
+	import { cuThemeRootClass, cuThemeMode, setThemeMode, applyThemeNavigationBar } from '../../../uni_modules/colorui-x/store/theme.uts'
+
+	// 三档外观的顺序是契约（与 store/theme.uts 的 cuThemeModeList 一致）
+	const themeLabels: string[] = ['浅色', '深色', '跟随系统']
+	const themeKeys: string[] = ['light', 'dark', 'auto']
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	const modeLabels: string[] = ['正常', '空', '异常']
+	const mode = ref<number>(0)
+	const echoText = ref<string>('—')
+
+	const goodsData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockGoodsEmpty() }
+		if (mode.value == 2) { return mockGoodsError() }
+		return mockGoods()
+	})
+
+	const mediaList = computed((): Array<any> => {
+		// 异常档无 mockGoodsMediaError()：回落 Empty()
+		if (mode.value == 1 || mode.value == 2) { return mockGoodsMediaEmpty() }
+		return mockGoodsMedia()
+	})
+
+	const priceFen = computed((): number => goodsData.value.getNumber('priceFen', 0))
+	const originPriceFen = computed((): number => goodsData.value.getNumber('originPriceFen', 0))
+	const installment = computed((): UTSJSONObject => mockInstallment())
+
+	const promotions = computed((): Array<any> => {
+		const out: Array<any> = []
+		const raw = goodsData.value.getArray('promotions')
+		if (raw == null) { return out }
+		for (let i = 0; i < raw.length; i++) {
+			out.push(raw[i] as any)
+		}
+		return out
+	})
+
+	const promiseList = computed((): Array<any> => {
+		// 异常档无 mockServicePromisesError()：回落 Empty()
+		if (mode.value == 1 || mode.value == 2) { return mockServicePromisesEmpty() }
+		return mockServicePromises()
+	})
+
+	const reviewData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockReviewEmpty() }
+		if (mode.value == 2) { return mockReviewError() }
+		return mockReview()
+	})
+	const reviewSummary = computed((): UTSJSONObject => {
+		const out: UTSJSONObject = {
+			score: goodsData.value.getNumber('rating', 0),
+			total: goodsData.value.getNumber('commentCount', 0),
+			latest: reviewData.value
+		}
+		return out
+	})
+	const reviewTags = computed((): Array<any> => {
+		const out: Array<any> = []
+		const raw = reviewData.value.getArray('tags')
+		if (raw == null) { return out }
+		for (let i = 0; i < raw.length; i++) {
+			out.push(raw[i] as any)
+		}
+		return out
+	})
+
+	const qaData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockQaEmpty() }
+		if (mode.value == 2) { return mockQaError() }
+		return mockQa()
+	})
+	const qaQuestions = computed((): Array<any> => {
+		const out: Array<any> = []
+		const raw = qaData.value.getArray('questions')
+		if (raw == null) { return out }
+		for (let i = 0; i < raw.length; i++) {
+			out.push(raw[i] as any)
+		}
+		return out
+	})
+	const qaHasMore = computed((): boolean => qaData.value.getBoolean('hasMore', false))
+	const qaCanAsk = computed((): boolean => qaData.value.getBoolean('canAsk', false))
+
+	const paramGroups = computed((): Array<any> => {
+		// 异常档无 mockParamGroupsError()：回落 Empty()
+		if (mode.value == 1 || mode.value == 2) { return mockParamGroupsEmpty() }
+		return mockParamGroups()
+	})
+
+	const actionData = computed((): UTSJSONObject => mockGoodsActions())
+	const actionCartCount = computed((): number => actionData.value.getNumber('cartCount', 0))
+	const actionFavorited = computed((): boolean => actionData.value.getBoolean('isFavorited', false))
+	const actionShowService = computed((): boolean => actionData.value.getBoolean('isServiceEnabled', true))
+	const actionDisabled = computed((): boolean => !actionData.value.getBoolean('isBuyEnabled', true))
+
+	function pickMode(i: number) {
+		mode.value = i
+		echoText.value = '数据档位 = ' + modeLabels[i]
+	}
+
+	function modeClass(i: number): string {
+		return mode.value == i ? 'shop-scene__btn shop-scene__btn--on' : 'shop-scene__btn'
+	}
+
+	function modeTextClass(i: number): string {
+		return mode.value == i ? 'shop-scene__btn-t shop-scene__btn-t--on' : 'shop-scene__btn-t'
+	}
+	function themeIndex(): number {
+		const k = cuThemeMode.value
+		for (let i = 0; i < themeKeys.length; i++) {
+			if (themeKeys[i] == k) { return i }
+		}
+		return 2
+	}
+
+	function pickTheme(i: number) {
+		setThemeMode(themeKeys[i])
+		applyThemeNavigationBar()
+		echoText.value = '外观 = ' + themeLabels[i]
+	}
+
+	function themeBtnClass(i: number): string {
+		return themeIndex() == i ? 'shop-scene__btn shop-scene__btn--on' : 'shop-scene__btn'
+	}
+
+	function themeTextClass(i: number): string {
+		return themeIndex() == i ? 'shop-scene__btn-t shop-scene__btn-t--on' : 'shop-scene__btn-t'
+	}
+
+
+	function onGalleryClick(payload: UTSJSONObject) {
+		echoText.value = 'goods-gallery.click ' + JSON.stringify(payload)
+	}
+
+	function onGalleryPreview(payload: UTSJSONObject) {
+		echoText.value = 'goods-gallery.preview ' + JSON.stringify(payload)
+	}
+
+	function onGalleryPlay(payload: UTSJSONObject) {
+		echoText.value = 'goods-gallery.play ' + JSON.stringify(payload)
+	}
+
+	function onPriceClick(payload: UTSJSONObject) {
+		echoText.value = 'price-block.click ' + JSON.stringify(payload)
+	}
+
+	function onPromoClick(payload: UTSJSONObject) {
+		echoText.value = 'promotion-bar.click ' + JSON.stringify(payload)
+	}
+
+	function onPromoExpand() {
+		echoText.value = 'promotion-bar.expand'
+	}
+
+	function onPromiseClick(payload: UTSJSONObject) {
+		echoText.value = 'service-promise.click ' + JSON.stringify(payload)
+	}
+
+	function onPromiseMore() {
+		echoText.value = 'service-promise.more'
+	}
+
+	function onSummaryTag(payload: UTSJSONObject) {
+		echoText.value = 'review-summary.clickTag ' + JSON.stringify(payload)
+	}
+
+	function onSummaryAll() {
+		echoText.value = 'review-summary.clickAll'
+	}
+
+	function onSummaryReview(payload: UTSJSONObject) {
+		echoText.value = 'review-summary.clickReview ' + JSON.stringify(payload)
+	}
+
+	function onQaExpand(payload: UTSJSONObject) {
+		echoText.value = 'qa-panel.expand ' + JSON.stringify(payload)
+	}
+
+	function onQaUseful(payload: UTSJSONObject) {
+		echoText.value = 'qa-panel.useful ' + JSON.stringify(payload)
+	}
+
+	function onQaAsk() {
+		echoText.value = 'qa-panel.ask'
+	}
+
+	function onQaLoadMore() {
+		echoText.value = 'qa-panel.loadMore'
+	}
+
+	function onQaRetry() {
+		echoText.value = 'qa-panel.retry'
+	}
+
+	function onParamsExpand(payload: UTSJSONObject) {
+		echoText.value = 'goods-params.expand ' + JSON.stringify(payload)
+	}
+
+	function onParamsCopy(payload: UTSJSONObject) {
+		echoText.value = 'goods-params.copy ' + JSON.stringify(payload)
+	}
+
+	function onActionService() {
+		echoText.value = 'detail-action-bar.clickService'
+	}
+
+	function onActionShop() {
+		echoText.value = 'detail-action-bar.clickShop'
+	}
+
+	function onActionFavorite() {
+		echoText.value = 'detail-action-bar.clickFavorite'
+	}
+
+	function onActionCart() {
+		echoText.value = 'detail-action-bar.clickCart'
+	}
+
+	function onActionPrimary() {
+		echoText.value = 'detail-action-bar.clickPrimary'
+	}
+
+	function onActionSecondary() {
+		echoText.value = 'detail-action-bar.clickSecondary'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-scene {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-scene__head {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-base;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-scene__title {
+		font-size: $cu-font-size-xl;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__sub {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-scene__switch {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+		margin-top: $cu-space-sm;
+	}
+
+	.shop-scene__switch-k {
+		margin-right: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: $cu-space-xs $cu-space-sm;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-scene__btn--on {
+		background-color: $cu-color-blue;
+	}
+
+	.shop-scene__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__btn-t--on {
+		color: $cu-color-white;
+	}
+
+	.shop-scene__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-scene__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__note {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-scene__echo {
+		display: flex;
+		flex-direction: row;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-skeleton;
+	}
+
+	.shop-scene__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+</style>

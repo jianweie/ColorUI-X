@@ -1,0 +1,137 @@
+<template>
+	<scroll-view class="shop-demo" direction="vertical">
+		<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">默认（type=default，imagesRows=one）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-comment :type="'default'" :imagesRows="'one'" :lines="2" :videos="dVideos"
+					:images="dImages" :info="dComment" :follow="dComment" @clickOperate="onOperate"
+					@click="onClick" @clickImages="onImages" @clickVideo="onVideo" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">空态</text>
+			<view class="shop-demo__stage">
+				<cu-shop-comment :info="eComment" :follow="eComment" :images="eImages"
+					:videos="eVideos" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">长文本（type=complex，imagesRows=multi，边界数据）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-comment :type="'complex'" :imagesRows="'multi'" :lines="3" :videos="bVideos"
+					:images="bImages" :info="bComment" :follow="bComment" @clickOperate="onOperate"
+					@click="onClick" @clickImages="onImages" @clickVideo="onVideo" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">错误（本件无 error prop，以零值数据代替）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-comment :info="rComment" :follow="rComment" :images="rImages"
+					:videos="rVideos" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">加载（本件无 loading prop，跳过）</text>
+			<text class="shop-demo__skip">本件无 loading prop，跳过加载档</text>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">暗黑</text>
+			<view class="cu-theme-dark shop-demo__stage">
+				<cu-shop-comment :type="'default'" :imagesRows="'one'" :lines="2" :videos="dVideos"
+					:images="dImages" :info="dComment" :follow="dComment" @clickOperate="onOperate"
+					@click="onClick" @clickImages="onImages" @clickVideo="onVideo" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">品牌色</text>
+			<view class="cu-brand-pink shop-demo__stage">
+				<cu-shop-comment :type="'complex'" :imagesRows="'multi'" :lines="3" :videos="dVideos"
+					:images="dImages" :info="dComment" :follow="dComment" @clickOperate="onOperate"
+					@click="onClick" @clickImages="onImages" @clickVideo="onVideo" />
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// R3-1 演示页：comment（数据 mockComment*；follow 直接传同一评论对象，取 appendContent / appendImages）。
+	import CuShopComment from '@/pages/shop/components/cu-shop-comment/cu-shop-comment.uvue'
+	import { mockComment, mockCommentEmpty, mockCommentBoundary, mockCommentError } from '@/common/shop/examples/mock/index.uts'
+
+	const echoText = ref<string>('—')
+	const dComment = ref<UTSJSONObject>(mockComment())
+	const dImages = ref<Array<any>>(mockComment().getArray('images')! as Array<any>)
+	const dVideos = ref<Array<any>>(mockComment().getArray('videos')! as Array<any>)
+	const eComment = ref<UTSJSONObject>(mockCommentEmpty())
+	const eImages = ref<Array<any>>(mockCommentEmpty().getArray('images')! as Array<any>)
+	const eVideos = ref<Array<any>>(mockCommentEmpty().getArray('videos')! as Array<any>)
+	const bComment = ref<UTSJSONObject>(mockCommentBoundary())
+	const bImages = ref<Array<any>>(mockCommentBoundary().getArray('images')! as Array<any>)
+	const bVideos = ref<Array<any>>(mockCommentBoundary().getArray('videos')! as Array<any>)
+	const rComment = ref<UTSJSONObject>(mockCommentError())
+	const rImages = ref<Array<any>>(mockCommentError().getArray('images')! as Array<any>)
+	const rVideos = ref<Array<any>>(mockCommentError().getArray('videos')! as Array<any>)
+
+	function onOperate(v: string): void {
+		echoText.value = 'clickOperate ' + v
+	}
+
+	function onClick(p: UTSJSONObject): void {
+		echoText.value = 'click ' + JSON.stringify(p)
+	}
+
+	function onImages(p: UTSJSONObject): void {
+		echoText.value = 'clickImages ' + JSON.stringify(p)
+	}
+
+	function onVideo(p: UTSJSONObject): void {
+		echoText.value = 'clickVideo ' + JSON.stringify(p)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-demo {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__skip {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__stage {
+		display: flex;
+		flex-direction: column;
+	}
+</style>

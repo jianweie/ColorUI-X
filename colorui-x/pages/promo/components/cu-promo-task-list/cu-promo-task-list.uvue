@@ -1,0 +1,229 @@
+<template>
+	<view class="cu-promo-task" :class="rootClass" :style="customStyle">
+		<slot>
+			<view v-for="(item, index) in listItems" :key="index" class="cu-promo-task__row"
+				@tap="onRowTap(item, index)" hover-class="cu-promo-task__row--hover">
+				<slot name="item">
+					<view class="cu-promo-task__body">
+						<view class="cu-promo-task__title-row">
+							<text v-if="nameOf(item) != ''" class="cu-promo-task__name">{{ nameOf(item) }}</text>
+							<text v-if="timesTextOf(item) != ''" class="cu-promo-task__times">{{ timesTextOf(item) }}</text>
+						</view>
+						<text v-if="descOf(item) != ''" class="cu-promo-task__desc">{{ descOf(item) }}</text>
+					</view>
+					<view class="cu-promo-task__action">
+						<slot name="action">
+							<view class="cu-promo-task__button" :class="buttonClassOf(item)"
+								@tap.stop="onButtonTap(item, index)">
+								<text class="cu-promo-task__button-text">{{ buttonLabelOf(item) }}</text>
+							</view>
+						</slot>
+					</view>
+				</slot>
+			</view>
+		</slot>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { promoField, promoText, promoNumber } from '../../utils/field.uts'
+	import { promoClip } from '../../utils/clip.uts'
+	import { cuWarn } from '@/uni_modules/colorui-x/utils/logger.uts'
+	import type { PromoClickPayload, PromoActionPayload } from '../../types.uts'
+
+	const props = defineProps({
+		items: { type: Array, default: (): UTSJSONObject[] => [] },
+		fieldMapping: { type: Object, default: (): UTSJSONObject => ({}) },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' },
+		buttonSize: { type: String, default: 'normal' }
+	})
+
+	const emit = defineEmits(['click', 'action'])
+
+	const listItems = computed((): UTSJSONObject[] => {
+		const out: UTSJSONObject[] = []
+		for (const it of props.items) { out.push(it as UTSJSONObject) }
+		return out
+	})
+
+	const overrides = computed((): UTSJSONObject => props.fieldMapping as UTSJSONObject)
+
+	const safeButtonSize = computed((): string => {
+		const s: string = props.buttonSize
+		if (s == 'normal' || s == 'small') { return s }
+		cuWarn('[cu-promo-task-list] 未知 buttonSize: ' + s + '，已落 normal')
+		return 'normal'
+	})
+
+	const rootClass = computed((): string => {
+		let c = ''
+		if (safeButtonSize.value == 'small') { c = 'cu-promo-task--small' }
+		if (props.customClass != '') { c = c == '' ? props.customClass : c + ' ' + props.customClass }
+		return c
+	})
+
+	function nameOf(item: UTSJSONObject): string {
+		return promoText(promoField(item, overrides.value, 'name', ['name', 'title']), '')
+	}
+
+	function descOf(item: UTSJSONObject): string {
+		return promoClip(promoText(promoField(item, overrides.value, 'desc', ['desc', 'subtitle']), ''), 28)
+	}
+
+	function timesOf(item: UTSJSONObject): number {
+		const n: number = promoNumber(promoField(item, overrides.value, 'times', ['times']), 0)
+		return n < 0 ? 0 : n
+	}
+
+	function maxTimesOf(item: UTSJSONObject): number {
+		return promoNumber(promoField(item, overrides.value, 'maxTimes', ['maxTimes']), 0)
+	}
+
+	function actionTextOf(item: UTSJSONObject): string {
+		return promoText(promoField(item, overrides.value, 'actionText', ['actionText', 'buttonText']), '')
+	}
+
+	function timesTextOf(item: UTSJSONObject): string {
+		const max: number = maxTimesOf(item)
+		if (max <= 0) { return '' }
+		return '（' + timesOf(item).toString() + '/' + max.toString() + '）'
+	}
+
+	function statusOf(item: UTSJSONObject): string {
+		const s: string = promoText(promoField(item, overrides.value, 'status', ['status']), '')
+		if (s == 'todo' || s == 'doing' || s == 'done') { return s }
+		const max: number = maxTimesOf(item)
+		if (max > 0 && timesOf(item) >= max) { return 'done' }
+		return 'todo'
+	}
+
+	function buttonLabelOf(item: UTSJSONObject): string {
+		const s: string = statusOf(item)
+		if (s == 'done') { return '已完成' }
+		const t: string = actionTextOf(item)
+		if (t != '') { return t }
+		return s == 'doing' ? '继续' : '去完成'
+	}
+
+	function buttonClassOf(item: UTSJSONObject): string {
+		const s: string = statusOf(item)
+		if (s == 'done') { return 'cu-promo-task__button--done' }
+		if (s == 'doing') { return 'cu-promo-task__button--doing' }
+		return ''
+	}
+
+	function onRowTap(item: UTSJSONObject, index: number) {
+		const payload: PromoClickPayload = { item: item, index: index }
+		emit('click', payload)
+	}
+
+	function onButtonTap(item: UTSJSONObject, index: number) {
+		if (statusOf(item) == 'done') { return }
+		const payload: PromoActionPayload = { type: 'task', item: item, index: index }
+		emit('action', payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../theme/promo-token.scss';
+
+	.cu-promo-task {
+		width: 100%;
+	}
+
+	.cu-promo-task__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: 20rpx 0;
+		border-bottom: 1rpx solid $promo-border;
+	}
+
+	.cu-promo-task__row--hover {
+		opacity: 0.8;
+	}
+
+	.cu-promo-task__body {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+	}
+
+	.cu-promo-task__title-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-promo-task__name {
+		font-size: $promo-name-size;
+		color: $promo-text-main;
+	}
+
+	.cu-promo-task__times {
+		margin-left: 8rpx;
+		font-size: $promo-name-size;
+		color: $promo-text-sub;
+	}
+
+	.cu-promo-task__desc {
+		margin-top: 6rpx;
+		font-size: $promo-desc-size;
+		color: $promo-text-sub;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	.cu-promo-task__action {
+		display: flex;
+		flex-direction: row;
+		justify-content: flex-end;
+		width: 160rpx;
+	}
+
+	.cu-promo-task__button {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 140rpx;
+		height: 56rpx;
+		border-radius: 28rpx;
+		background-color: $promo-tag-red;
+	}
+
+	.cu-promo-task__button-text {
+		font-size: 24rpx;
+		color: $promo-tag-text-light;
+	}
+
+	.cu-promo-task__button--done {
+		background-color: transparent;
+		border: 1rpx solid $promo-border;
+	}
+
+	.cu-promo-task__button--done .cu-promo-task__button-text {
+		color: $promo-text-sub;
+	}
+
+	.cu-promo-task__button--doing {
+		background-color: transparent;
+		border: 1rpx solid $promo-tag-red;
+	}
+
+	.cu-promo-task__button--doing .cu-promo-task__button-text {
+		color: $promo-tag-red;
+	}
+
+	.cu-promo-task--small .cu-promo-task__button {
+		height: 44rpx;
+	}
+
+	.cu-promo-task--small .cu-promo-task__button-text {
+		font-size: 22rpx;
+	}
+</style>

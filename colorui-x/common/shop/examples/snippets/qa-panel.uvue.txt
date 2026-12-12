@@ -1,0 +1,45 @@
+<!-- cu-shop-qa-panel · 样例数据已内联为片段内字面量，不依赖全量库示例数据；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref<Array<any>>(JSON.parseArray(`
+[
+	{
+		"id": "qa-1",
+		"question": "这个油适合高温炒菜吗？",
+		"answer": "适合，烟点约 220℃，煎炒烹炸都可以。",
+		"askerName": "山**客",
+		"answeredAt": "2026-10-30T09:00:00+08:00",
+		"status": "answered",
+		"helpfulCount": 18
+	},
+	{
+		"id": "qa-2",
+		"question": "保质期多久？开封后怎么保存？",
+		"answer": "保质期 18 个月，开封后建议 6 个月内用完，阴凉避光保存。",
+		"askerName": "茶**籽",
+		"answeredAt": "2026-10-30T10:30:00+08:00",
+		"status": "answered",
+		"helpfulCount": 9
+	},
+	{
+		"id": "qa-3",
+		"question": "可以开发票吗？",
+		"answer": "",
+		"askerName": "南**人",
+		"answeredAt": "",
+		"status": "pending",
+		"helpfulCount": 0
+	}
+]
+`)!)
+
+function onExpand() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-qa-panel :questions="data" @expand="onExpand" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

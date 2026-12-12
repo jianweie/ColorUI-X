@@ -1,0 +1,20 @@
+// U1-G7 探针载体：验证 `#ifdef` 条件编译能否落在 `.uts` 文件里。
+// 本仓既有先例只在 `.uvue`（cu-parse.uvue:54、:319-322），`.uts` 侧零先例，故单独成文件由 pages/probe/utils.uvue 导入。
+// 判据：Android 真机显示 `platform=android` ⇒ 预处理生效；显示 `platform=web` ⇒ 预处理未生效（三条赋值全部执行，最后一条覆盖）。
+let probePlat = 'unknown'
+
+// #ifdef APP-ANDROID
+probePlat = 'android'
+// #endif
+
+// #ifdef APP-IOS
+probePlat = 'ios'
+// #endif
+
+// #ifdef WEB
+probePlat = 'web'
+// #endif
+
+export function probePlatformName(): string {
+	return probePlat
+}

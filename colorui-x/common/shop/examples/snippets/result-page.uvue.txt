@@ -1,0 +1,30 @@
+<!-- cu-shop-result-page · 样例数据已内联为片段内字面量，不依赖全量库示例数据；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref<Array<any>>(JSON.parseArray(`
+[
+	{
+		"label": "订单号",
+		"value": "SO2026102800012345"
+	},
+	{
+		"label": "支付方式",
+		"value": "微信支付"
+	},
+	{
+		"label": "收货人",
+		"value": "刘先生 138****6688"
+	}
+]
+`)!)
+
+function onPrimary() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-result-page :details="data" @primary="onPrimary" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

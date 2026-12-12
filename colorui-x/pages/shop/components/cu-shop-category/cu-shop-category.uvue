@@ -1,0 +1,481 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<scroll-view class="cu-shop-category__left" scroll-y="true" :scroll-into-view="leftIntoView"
+			:scroll-top="leftScrollTop" :scroll-with-animation="true" :show-scrollbar="false">
+			<view v-for="(item, index) in firstLevel" :key="index" :id="leftIdOf(item)" :class="leftItemClass(item)"
+				@tap="onFirst(item, index)">
+				<text :class="leftTextClass(item)">{{ nameOf(item) }}</text>
+			</view>
+		</scroll-view>
+		<view class="cu-shop-category__right-wrap">
+			<scroll-view v-if="showSecondLevelQuickNav && secondLevel.length > 0" class="cu-shop-category__quick"
+				scroll-x="true" :show-scrollbar="false">
+				<view v-for="(sec, sIndex) in secondLevel" :key="sIndex" :class="quickItemClass(sIndex)"
+					@tap="onQuickNav(sec, sIndex)">
+					<text :class="quickTextClass(sIndex)">{{ nameOf(sec) }}</text>
+				</view>
+			</scroll-view>
+			<scroll-view class="cu-shop-category__right" scroll-y="true" :scroll-into-view="rightIntoView"
+				:scroll-with-animation="true" :show-scrollbar="false">
+				<view v-if="secondLevel.length == 0" class="cu-shop-category__empty">
+					<text class="cu-shop-category__empty-t">{{ emptyText }}</text>
+				</view>
+				<view v-for="(sec, sIndex) in secondLevel" :key="sIndex" :id="rightSectionId(sIndex)"
+					class="cu-shop-category__section">
+					<image v-if="resolvedSrc(idOf(sec), imageUrlOf(sec)) != ''" class="cu-shop-category__banner"
+						:src="resolvedSrc(idOf(sec), imageUrlOf(sec))" mode="aspectFill" :lazy-load="isLazy"
+						@error="markFailed(idOf(sec))"></image>
+					<view class="cu-shop-category__sec-head">
+						<text class="cu-shop-category__sec-title">{{ nameOf(sec) }}</text>
+					</view>
+					<view class="cu-shop-category__grid">
+						<view v-for="(third, tIndex) in thirdLevelOf(sec)" :key="tIndex" class="cu-shop-category__cell"
+							@tap="onThird(third, tIndex)">
+							<image v-if="showSkuImg && resolvedSrc(idOf(third), imageUrlOf(third)) != ''"
+								class="cu-shop-category__cell-img" :src="resolvedSrc(idOf(third), imageUrlOf(third))"
+								mode="aspectFill" :lazy-load="isLazy" @error="markFailed(idOf(third))"></image>
+							<text class="cu-shop-category__cell-t">{{ nameOf(third) }}</text>
+						</view>
+					</view>
+				</view>
+				<view v-if="showPullUp" class="cu-shop-category__pull">
+					<slot name="pull-up">
+						<text class="cu-shop-category__pull-t">{{ pullUpText }}</text>
+					</slot>
+				</view>
+			</scroll-view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-category —— 商品分类（R2-1，参考 Category，`_ref_api.md#cu-shop-category`）。
+	// 强制差异：左栏不吸顶，固定左栏 + 右栏独立 scroll-view；backImg 用 <image>；
+	// 左栏选中项优先 scroll-into-view（App 端该属性不滚，限制 32）→ 另用 scroll-top 数值兜底；
+	// pullUpText 的 ReactNode 改具名插槽 pull-up，默认文案走词条。
+	// 数据入参为 ShopCategory 实体（id / name / iconUrl / imageUrl / level / parentId / sort / goodsCount）。
+	// 只 emit，不请求接口、不持久化。
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		showSkuImg: { type: Boolean, default: true },
+		category: { type: Array, default: (): Array<any> => [] },
+		showSecondLevelQuickNav: { type: Boolean, default: false },
+		isLeftAutoSlide: { type: Boolean, default: true },
+		isLazy: { type: Boolean, default: true },
+		loadingImg: { type: String, default: '' },
+		errorImg: { type: String, default: '' },
+		showPullUp: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['change', 'panelNavClick', 'panelThirdClick'])
+
+	const LEFT_ITEM_RPX = 96
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function idOf(value: any | null): string {
+		return toObj(value).getString('id', '')
+	}
+
+	function nameOf(value: any | null): string {
+		return toObj(value).getString('name', '')
+	}
+
+	function imageUrlOf(value: any | null): string {
+		return toObj(value).getString('imageUrl', '')
+	}
+
+	function levelOf(value: any | null): number {
+		return toObj(value).getNumber('level', 0)
+	}
+
+	function parentIdOf(value: any | null): string {
+		return toObj(value).getString('parentId', '')
+	}
+
+	function sortOf(value: any | null): number {
+		return toObj(value).getNumber('sort', 0)
+	}
+
+	function sortBySort(list: Array<any>): void {
+		for (let i = 1; i < list.length; i++) {
+			const current = list[i]
+			let j = i - 1
+			while (j >= 0 && sortOf(list[j]) > sortOf(current)) {
+				list[j + 1] = list[j]
+				j = j - 1
+			}
+			list[j + 1] = current
+		}
+	}
+
+	const firstLevel = computed((): Array<any> => {
+		const out: Array<any> = []
+		const list = props.category
+		for (let i = 0; i < list.length; i++) {
+			const item = list[i]
+			// item 来自 props.category（type: Array ⇒ 元素是 Any?），先收窄再 push，
+			// 否则 Array<any>.push 的形参要求非空，报「实际 Any?，预期 Any」。
+			if (item != null && levelOf(item) == 1) {
+				out.push(item)
+			}
+		}
+		sortBySort(out)
+		return out
+	})
+
+	const activeId = ref<string>('')
+	const activeNavIndex = ref<number>(0)
+	const rightIntoView = ref<string>('')
+	const failedIds = ref<Array<string>>([])
+
+	const currentFirstId = computed((): string => {
+		const list = firstLevel.value
+		if (list.length == 0) {
+			return ''
+		}
+		const id = activeId.value
+		for (let i = 0; i < list.length; i++) {
+			if (idOf(list[i]) == id) {
+				return id
+			}
+		}
+		return idOf(list[0])
+	})
+
+	const secondLevel = computed((): Array<any> => {
+		const out: Array<any> = []
+		const parentId = currentFirstId.value
+		if (parentId == '') {
+			return out
+		}
+		const list = props.category
+		for (let i = 0; i < list.length; i++) {
+			const item = list[i]
+			if (item != null && levelOf(item) == 2 && parentIdOf(item) == parentId) {
+				out.push(item)
+			}
+		}
+		sortBySort(out)
+		return out
+	})
+
+	function thirdLevelOf(second: any | null): Array<any> {
+		const out: Array<any> = []
+		const parentId = idOf(second)
+		if (parentId == '') {
+			return out
+		}
+		const list = props.category
+		for (let i = 0; i < list.length; i++) {
+			const item = list[i]
+			if (item != null && levelOf(item) == 3 && parentIdOf(item) == parentId) {
+				out.push(item)
+			}
+		}
+		sortBySort(out)
+		return out
+	}
+
+	function hasFailed(id: string): boolean {
+		const list = failedIds.value
+		for (let i = 0; i < list.length; i++) {
+			if (list[i] == id) {
+				return true
+			}
+		}
+		return false
+	}
+
+	function markFailed(id: string): void {
+		if (id == '' || hasFailed(id)) {
+			return
+		}
+		failedIds.value.push(id)
+	}
+
+	function resolvedSrc(id: string, url: string): string {
+		if (hasFailed(id)) {
+			return props.errorImg
+		}
+		if (url != '') {
+			return url
+		}
+		return props.loadingImg
+	}
+
+	const emptyText = computed((): string => cuShopT('shop.common.empty'))
+	const pullUpText = computed((): string => cuShopT('shop.category.pullUpText'))
+
+	const leftIntoView = computed((): string => {
+		if (!props.isLeftAutoSlide) {
+			return ''
+		}
+		const id = currentFirstId.value
+		if (id == '') {
+			return ''
+		}
+		return 'cu-shop-category-left-' + id
+	})
+
+	const leftScrollTop = ref<number>(0)
+
+	const rootClass = computed((): string => {
+		if (props.customClass == '') {
+			return 'cu-shop-category'
+		}
+		return 'cu-shop-category ' + props.customClass
+	})
+
+	function leftIdOf(item: any | null): string {
+		return 'cu-shop-category-left-' + idOf(item)
+	}
+
+	function rightSectionId(index: number): string {
+		return 'cu-shop-category-right-' + index.toString()
+	}
+
+	function isFirstSelected(item: any | null): boolean {
+		return idOf(item) == currentFirstId.value
+	}
+
+	function leftItemClass(item: any | null): string {
+		if (isFirstSelected(item)) {
+			return 'cu-shop-category__left-item cu-shop-category__left-item--active'
+		}
+		return 'cu-shop-category__left-item'
+	}
+
+	function leftTextClass(item: any | null): string {
+		if (isFirstSelected(item)) {
+			return 'cu-shop-category__left-t cu-shop-category__left-t--active'
+		}
+		return 'cu-shop-category__left-t'
+	}
+
+	function quickItemClass(index: number): string {
+		if (index == activeNavIndex.value) {
+			return 'cu-shop-category__quick-item cu-shop-category__quick-item--active'
+		}
+		return 'cu-shop-category__quick-item'
+	}
+
+	function quickTextClass(index: number): string {
+		if (index == activeNavIndex.value) {
+			return 'cu-shop-category__quick-t cu-shop-category__quick-t--active'
+		}
+		return 'cu-shop-category__quick-t'
+	}
+
+	function onFirst(item: any | null, index: number): void {
+		activeId.value = idOf(item)
+		activeNavIndex.value = 0
+		rightIntoView.value = ''
+		if (props.isLeftAutoSlide) {
+			const itemPx = uni.rpx2px(LEFT_ITEM_RPX)
+			const target = index * itemPx - itemPx * 2
+			leftScrollTop.value = target > 0 ? target : 0
+		}
+		const payload: UTSJSONObject = { item: item, index: index }
+		emit('change', payload)
+	}
+
+	function onQuickNav(item: any | null, index: number): void {
+		activeNavIndex.value = index
+		rightIntoView.value = rightSectionId(index)
+		const payload: UTSJSONObject = { item: item, index: index }
+		emit('panelNavClick', payload)
+	}
+
+	function onThird(item: any | null, index: number): void {
+		const payload: UTSJSONObject = { item: item, index: index }
+		emit('panelThirdClick', payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-category {
+		display: flex;
+		flex-direction: row;
+		height: 100%;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-category__left {
+		width: 200rpx;
+		height: 100%;
+		background-color: $shop-bg-page;
+	}
+
+	.cu-shop-category__left-item {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		height: 96rpx;
+		padding-left: $shop-space-xs;
+		padding-right: $shop-space-xs;
+		background-color: $shop-bg-page;
+	}
+
+	.cu-shop-category__left-item--active {
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-category__left-t {
+		font-size: $shop-font-sm;
+		line-height: $shop-line-tight;
+		color: $shop-text-secondary;
+		text-align: center;
+	}
+
+	.cu-shop-category__left-t--active {
+		font-weight: $shop-font-weight-bold;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-category__right-wrap {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		height: 100%;
+	}
+
+	.cu-shop-category__quick {
+		flex-direction: row;
+		padding-left: $shop-space-sm;
+		padding-right: $shop-space-sm;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-category__quick-item {
+		display: flex;
+		flex-direction: row;
+		padding-left: $shop-space-sm;
+		padding-right: $shop-space-sm;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+		margin-right: $shop-space-xs;
+		border-radius: $shop-radius-round;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-category__quick-item--active {
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-category__quick-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-category__quick-t--active {
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-category__right {
+		flex: 1;
+		padding-left: $shop-space-sm;
+		padding-right: $shop-space-sm;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-lg;
+	}
+
+	.cu-shop-category__section {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-category__banner {
+		width: 100%;
+		height: 150rpx;
+		border-radius: $shop-radius-md;
+	}
+
+	.cu-shop-category__sec-head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $shop-space-sm;
+		margin-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-category__sec-title {
+		font-size: $shop-font-md;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-category__grid {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+	}
+
+	.cu-shop-category__cell {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		width: 33.33%;
+		padding-top: $shop-space-xs;
+		padding-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-category__cell-img {
+		width: 120rpx;
+		height: 120rpx;
+		border-radius: $shop-radius-md;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-category__cell-t {
+		margin-top: $shop-space-xs;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+		text-align: center;
+	}
+
+	.cu-shop-category__empty {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-xl;
+		padding-bottom: $shop-space-xl;
+	}
+
+	.cu-shop-category__empty-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-category__pull {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+	}
+
+	.cu-shop-category__pull-t {
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+</style>

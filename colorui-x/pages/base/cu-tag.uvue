@@ -1,0 +1,307 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">标签</text>
+				<text class="demo__sub">实心与镂空标签，可关闭</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-tag</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">实心</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-tag text="info" type="info"></cu-tag>
+						<cu-tag text="success" type="success"></cu-tag>
+						<cu-tag text="primary" type="primary"></cu-tag>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__row">
+						<cu-tag text="error" type="error"></cu-tag>
+						<cu-tag text="warning" type="warning"></cu-tag>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">type 五个合法值的实心底：info / success / primary / error / warning。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">描边</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-tag text="info" type="info" :plain="true"></cu-tag>
+						<cu-tag text="success" type="success" :plain="true"></cu-tag>
+						<cu-tag text="primary" type="primary" :plain="true"></cu-tag>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__row">
+						<cu-tag text="error" type="error" :plain="true"></cu-tag>
+						<cu-tag text="warning" type="warning" :plain="true"></cu-tag>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">同样五个 type 的 plain 描边态，只保留描边与字色。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">浅底</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-tag text="info" type="info" :plain="true" :plainFill="true"></cu-tag>
+						<cu-tag text="success" type="success" :plain="true" :plainFill="true"></cu-tag>
+						<cu-tag text="primary" type="primary" :plain="true" :plainFill="true"></cu-tag>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__row">
+						<cu-tag text="error" type="error" :plain="true" :plainFill="true"></cu-tag>
+						<cu-tag text="warning" type="warning" :plain="true" :plainFill="true"></cu-tag>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">plain 加 plainFill 组合出的浅色底。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">尺寸</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-tag text="large" size="large" type="primary"></cu-tag>
+						<cu-tag text="medium" size="medium" type="primary"></cu-tag>
+						<cu-tag text="mini" size="mini" type="primary"></cu-tag>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">三档 size：large / medium / mini。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">形状</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-tag text="square" shape="square" type="success"></cu-tag>
+						<cu-tag text="circle" shape="circle" type="success"></cu-tag>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">两档 shape：square / circle。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">可关闭</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-tag text="closable" type="error" :closable="true" name="t-closable" @close="onClose"></cu-tag>
+						<cu-tag text="自定义 closeColor" type="primary" :closable="true" closeColor="#1d7d32"></cu-tag>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">closable 时右侧出现叉号，点击触发 @close，载荷为 name；closeColor 只改叉号圆底的色，不改叉号本身的色。浅色底的可关闭标签请显式传深色 closeColor（如 #1d7d32）；默认值 #C6C7CB 是浅灰，白叉压浅灰只有 1.66:1，看不清关闭点。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">自定义色</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-tag text="bgColor" bgColor="#f37b1d"></cu-tag>
+						<cu-tag text="color+border" color="#ffffff" bgColor="#39b54a" borderColor="#1d7d32"></cu-tag>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">bgColor/color/borderColor 只以内联样式覆写对应那一项；type 类一直在，不传 type 默认 primary 仍给描边；字色写在自身 text 节点。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">图标</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-tag text="带 icon" type="primary" icon="cuIcon-edit"></cu-tag>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">icon 传带 cuIcon- 前缀的图标全名，原样作类名渲染；图标字号随 size 三档给 42/38/32rpx。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">禁用 / 隐藏</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-tag text="disabled" type="warning" :disabled="true"></cu-tag>
+						<cu-tag text="不该出现" type="error" :show="false"></cu-tag>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">disabled 只改观感、不拦点击；show=false 应整节点不渲染。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+					<text class="demo__section__title cux-sec__t">非法取值</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-tag text="type=green" type="green"></cu-tag>
+						<cu-tag text="默认（不传 type）"></cu-tag>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">type 只认五个合法值；右一条不传 type，拿到的是默认 primary 而不是基类态，无类可命中的基类态是左边那条。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">11</text></view>
+					<text class="demo__section__title cux-sec__t">点击</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-tag text="点我" type="success" name="tag-click" @click="onTagClick"></cu-tag>
+						<cu-tag text="disabled 也发" type="warning" :disabled="true" name="tag-disabled" @click="onTagClick"></cu-tag>
+						<cu-tag text="× 只发 close" type="primary" :closable="true" name="tag-both" @click="onTagClick" @close="onCloseBoth"></cu-tag>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">点标签本体发 @click 并带 name；第 2 枚 disabled=true 但零消费，照样发 click；点叉号只发 @close，.stop 生效性未核实。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">12</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现 v2.0.38 的标签，19 条 props / 2 条 emits / icon 插槽。合法枚举：type = info / success / primary / error / warning，size = large / medium / mini，shape = square / circle；plain 与 plainFill 组合出三态。ColorUI 侧基线 = .cu-tag 族。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	const echo = ref('@close 未触发')
+	const echoClick = ref('@click 未触发')
+
+	function onClose(name: string) {
+		echo.value = '收到 @close，name = ' + name
+	}
+
+	function onTagClick(name: string) {
+		echoClick.value = '收到 @click，name = ' + name
+	}
+
+	function onCloseBoth(name: string) {
+		echoClick.value = '收到 @close（来自第 3 枚），name = ' + name
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	/* 标签横排：App 端 flex 默认列向，必须显式 row */
+	.demo__row {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		flex-shrink: 0;
+		margin-top: $cu-space-xs;
+	}
+
+	.demo__echo {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+		flex-shrink: 1;
+	}
+
+</style>

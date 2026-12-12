@@ -1,0 +1,342 @@
+<template>
+	<view :class="rootClass" :style="[props.customStyle]">
+		<view v-if="props.loading" class="cu-shop-verify-code__loading">
+			<cu-loading-icon :show="true" :text="loadingText" vertical :size="20" :textSize="13"></cu-loading-icon>
+		</view>
+		<view v-else class="cu-shop-verify-code__body" hover-class="cu-shop-verify-code__body--hover"
+			@tap="onClick">
+			<view class="cu-shop-verify-code__head">
+				<text class="cu-shop-verify-code__label">{{ codeLabel }}</text>
+				<text :class="statusClass">{{ statusText }}</text>
+				<text v-if="!isUsed" class="cu-shop-verify-code__refresh" @tap.stop="onRefresh">{{ refreshText }}</text>
+			</view>
+			<view v-if="props.qrUrl != ''" class="cu-shop-verify-code__qr-wrap">
+				<image class="cu-shop-verify-code__qr" :src="props.qrUrl" mode="aspectFit"></image>
+			</view>
+			<view v-if="groupedCode != ''" class="cu-shop-verify-code__code"
+				hover-class="cu-shop-verify-code__code--hover" @tap.stop="onCopy">
+				<text class="cu-shop-verify-code__code-t">{{ groupedCode }}</text>
+				<text class="cu-shop-verify-code__copy">{{ copyText }}</text>
+			</view>
+			<text v-else class="cu-shop-verify-code__empty">{{ emptyText }}</text>
+			<view v-if="showTimer" class="cu-shop-verify-code__timer">
+				<text class="cu-shop-verify-code__timer-label">{{ remainLabel }}</text>
+				<cu-count-down :time="remainMs" format="HH:mm:ss" @finish="onCountFinish"></cu-count-down>
+			</view>
+			<text v-if="props.brightnessTip && !isExpired" class="cu-shop-verify-code__tip">{{ brightnessTipText }}</text>
+			<view class="cu-shop-verify-code__extra">
+				<slot name="extra"></slot>
+			</view>
+		</view>
+		<view v-if="!props.loading && isExpired" class="cu-shop-verify-code__mask" @tap.stop="onRefresh">
+			<text class="cu-shop-verify-code__mask-t">{{ expiredHint }}</text>
+		</view>
+		<view class="cu-shop-verify-code__footer">
+			<slot name="footer"></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-verify-code —— 核销码（R7-2，方案 §6.8）。
+	// 契约：6 条数据 props + 4 条 mixin；事件 refresh / copy / click / expired；插槽 extra / footer。
+	// qrUrl 只作图片渲染，不生成二维码、不调剪贴板；剩余时间走 cu-count-down，归零 emit expired；
+	// 不请求接口、不持久化、不弹 toast。
+	import CuLoadingIcon from '@/uni_modules/colorui-x/components/cu-loading-icon/cu-loading-icon.uvue'
+	import CuCountDown from '@/uni_modules/colorui-x/components/cu-count-down/cu-count-down.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		code: { type: String, default: '' },
+		qrUrl: { type: String, default: '' },
+		status: { type: String, default: 'valid' },
+		expiresAt: { type: Number, default: 0 },
+		brightnessTip: { type: Boolean, default: true },
+		loading: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['refresh', 'copy', 'click', 'expired'])
+
+	const remainMs = ref<number>(0)
+	const localExpired = ref<boolean>(false)
+
+	function digitsOf(raw: string): string {
+		let out = ''
+		for (let i = 0; i < raw.length; i++) {
+			const ch = raw.substring(i, i + 1)
+			if (ch != ' ') {
+				out = out + ch
+			}
+		}
+		return out
+	}
+
+	function groupCode(raw: string): string {
+		const digits = digitsOf(raw)
+		let out = ''
+		for (let i = 0; i < digits.length; i++) {
+			if (i > 0 && i % 4 == 0) {
+				out = out + ' '
+			}
+			out = out + digits.substring(i, i + 1)
+		}
+		return out
+	}
+
+	function syncRemain(): void {
+		if (props.expiresAt <= 0) {
+			remainMs.value = 0
+			localExpired.value = false
+			return
+		}
+		const diff = props.expiresAt - Date.now()
+		if (diff <= 0) {
+			remainMs.value = 0
+			localExpired.value = true
+		} else {
+			remainMs.value = diff
+			localExpired.value = false
+		}
+	}
+
+	syncRemain()
+
+	watch((): number => props.expiresAt, (n: number) => {
+		syncRemain()
+	})
+
+	const digits = computed((): string => digitsOf(props.code))
+	const groupedCode = computed((): string => groupCode(props.code))
+	const isExpired = computed((): boolean => props.status == 'expired' || localExpired.value)
+	const isUsed = computed((): boolean => props.status == 'used')
+	const showTimer = computed((): boolean => props.expiresAt > 0 && !isExpired.value && !isUsed.value)
+	const statusText = computed((): string => {
+		if (isExpired.value) {
+			return cuShopT('shop.verifyCode.expired')
+		}
+		if (isUsed.value) {
+			return cuShopT('shop.verifyCode.used')
+		}
+		return cuShopT('shop.verifyCode.valid')
+	})
+	const statusClass = computed((): string => {
+		let cls = 'cu-shop-verify-code__status'
+		if (isExpired.value) {
+			return cls + ' cu-shop-verify-code__status--expired'
+		}
+		if (isUsed.value) {
+			return cls + ' cu-shop-verify-code__status--used'
+		}
+		return cls + ' cu-shop-verify-code__status--valid'
+	})
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-verify-code'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		if (isExpired.value) {
+			cls += ' cu-shop-verify-code--expired'
+		}
+		if (isUsed.value) {
+			cls += ' cu-shop-verify-code--used'
+		}
+		return cls
+	})
+	const codeLabel = computed((): string => cuShopT('shop.verifyCode.codeLabel'))
+	const remainLabel = computed((): string => cuShopT('shop.verifyCode.remain'))
+	const refreshText = computed((): string => cuShopT('shop.verifyCode.refresh'))
+	const copyText = computed((): string => cuShopT('shop.verifyCode.copy'))
+	const emptyText = computed((): string => cuShopT('shop.verifyCode.empty'))
+	const expiredHint = computed((): string => cuShopT('shop.verifyCode.expiredHint'))
+	const brightnessTipText = computed((): string => cuShopT('shop.verifyCode.brightnessTip'))
+	const loadingText = computed((): string => cuShopT('shop.verifyCode.loading'))
+
+	function onClick(): void {
+		emit('click', { status: props.status })
+	}
+
+	function onCopy(): void {
+		if (digits.value == '') {
+			return
+		}
+		emit('copy', { code: digits.value })
+	}
+
+	function onRefresh(): void {
+		emit('refresh')
+	}
+
+	function onCountFinish(): void {
+		localExpired.value = true
+		emit('expired')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-verify-code {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-verify-code__loading {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-lg;
+		padding-bottom: $shop-space-lg;
+	}
+
+	.cu-shop-verify-code__body {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.cu-shop-verify-code__body--hover {
+		opacity: 0.9;
+	}
+
+	.cu-shop-verify-code__head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		width: 100%;
+	}
+
+	.cu-shop-verify-code__label {
+		flex: 1;
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-verify-code__status {
+		font-size: $shop-font-xs;
+	}
+
+	.cu-shop-verify-code__status--valid {
+		color: $shop-color-success;
+	}
+
+	.cu-shop-verify-code__status--used {
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-verify-code__status--expired {
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-verify-code__refresh {
+		margin-left: $shop-space-sm;
+		font-size: $shop-font-xs;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-verify-code__qr-wrap {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-top: $shop-space-sm;
+		padding: $shop-space-sm;
+		border-width: 2rpx;
+		border-style: solid;
+		border-color: $shop-border-light;
+		border-radius: $shop-radius-md;
+	}
+
+	.cu-shop-verify-code__qr {
+		width: 320rpx;
+		height: 320rpx;
+	}
+
+	.cu-shop-verify-code__code {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $shop-space-sm;
+		padding: 12rpx 24rpx;
+		border-radius: $shop-radius-md;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-verify-code__code--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-verify-code__code-t {
+		font-size: $shop-font-xl;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-verify-code__copy {
+		margin-left: $shop-space-sm;
+		font-size: $shop-font-xs;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-verify-code__empty {
+		margin-top: $shop-space-base;
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-verify-code__timer {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-verify-code__timer-label {
+		margin-right: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-verify-code__tip {
+		margin-top: $shop-space-sm;
+		font-size: $shop-font-xs;
+		color: $shop-color-warning;
+	}
+
+	.cu-shop-verify-code__extra {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
+
+	.cu-shop-verify-code__mask {
+		position: absolute;
+		top: 0;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		background-color: rgba(0, 0, 0, 0.5);
+	}
+
+	.cu-shop-verify-code__mask-t {
+		font-size: $shop-font-base;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-verify-code__footer {
+		display: flex;
+		flex-direction: column;
+	}
+</style>

@@ -1,0 +1,300 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">通知栏</text>
+				<text class="demo__sub">横向滚动的公告条</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-notice-bar</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-notice-bar :text="oneText" @click="onClick" @close="onClose"></cu-notice-bar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">direction=row 时走行内通知，文本单行静态。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">方向 / 步长</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-notice-bar :text="manyText" direction="column" :duration="1500" @click="onClickIndex"></cu-notice-bar>
+					<view class="cux-sec__gap"></view>
+					<cu-notice-bar :text="manyText" direction="row" :step="true" :duration="1200" @click="onClickIndex"></cu-notice-bar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">行与列两个分支，step 为步进字数。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">文案边界</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-notice-bar :text="emptyText" @click="onClick"></cu-notice-bar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">空数组、单元素、多元素、超长、数字元素五种。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">模式</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-notice-bar :text="oneText" mode="link" @click="onClick"></cu-notice-bar>
+					<view class="cux-sec__gap"></view>
+					<cu-notice-bar :text="oneText" mode="closable" @click="onClick" @close="onClose"></cu-notice-bar>
+					<view class="cux-sec__gap"></view>
+					<cu-notice-bar :text="oneText" mode="close" @click="onClick"></cu-notice-bar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">空串、link、closable 三档；非后两者一律不画右侧图标。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">颜色</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-notice-bar :text="oneText" color="#0081ff" bgColor="#cce6ff" @click="onClick"></cu-notice-bar>
+					<view class="cux-sec__gap"></view>
+					<cu-notice-bar :text="oneText" color="#e54d42" bgColor="#fadbd9" @click="onClick"></cu-notice-bar>
+					<view class="cux-sec__gap"></view>
+					<cu-notice-bar :text="oneText" color="" bgColor="" @click="onClick"></cu-notice-bar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">color 与 bgColor 内联覆盖 token 档。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">字号</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-notice-bar :text="oneText" :fontSize="12" @click="onClick"></cu-notice-bar>
+					<view class="cux-sec__gap"></view>
+					<cu-notice-bar :text="oneText" @click="onClick"></cu-notice-bar>
+					<view class="cux-sec__gap"></view>
+					<cu-notice-bar :text="oneText" :fontSize="18" @click="onClick"></cu-notice-bar>
+					<view class="cux-sec__gap"></view>
+					<cu-notice-bar :text="oneText" :fontSize="0" @click="onClick"></cu-notice-bar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">四档，px 语义乘 2 落 rpx 内联。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">图标</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-notice-bar :text="oneText" icon="cuIcon-warnfill" @click="onClick"></cu-notice-bar>
+					<view class="cux-sec__gap"></view>
+					<cu-notice-bar :text="oneText" icon="" @click="onClick"></cu-notice-bar>
+					<view class="cux-sec__gap"></view>
+					<cu-notice-bar :text="oneText" icon="cuIcon-not-exist" @click="onClick"></cu-notice-bar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">可传自定义图标名；传空串即关掉图标。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">滚动参数</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-notice-bar :text="manyText" :speed="30" @click="onClick"></cu-notice-bar>
+					<view class="cux-sec__gap"></view>
+					<cu-notice-bar :text="manyText" direction="column" :duration="800" @click="onClickIndex"></cu-notice-bar>
+					<view class="cux-sec__gap"></view>
+					<cu-notice-bar :text="manyText" direction="column" :duration="3000" :disableTouch="false" @click="onClickIndex"></cu-notice-bar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">speed 声明不消费；duration 与 disableTouch 只对竖向轮播有效。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">跳转</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-notice-bar :text="oneText" url="/pages/base/cu-grid" linkType="navigateTo" @click="onClick"></cu-notice-bar>
+					<view class="cux-sec__gap"></view>
+					<cu-notice-bar :text="oneText" url="" @click="onClick"></cu-notice-bar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">url 与 linkType 的跳转只在容器点击里做。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+					<text class="demo__section__title cux-sec__t">自定义 / 插槽</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-notice-bar :text="oneText" :customStyle="barStyle" customClass="demo__custom-bar" @click="onClick"></cu-notice-bar>
+					<view class="cux-sec__gap"></view>
+					<cu-notice-bar :text="manyText" direction="column" @click="onClickIndex">
+						<template v-slot:icon>
+							<view class="demo__slot-box"><text class="demo__slot-text">告</text></view>
+						</template>
+					</cu-notice-bar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customStyle 与 customClass 叠加；竖向档可用 icon 插槽自绘图标。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">11</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">容器 15 条：text（Array）/ direction / step / icon / mode / color / bgColor / speed / fontSize / duration / disableTouch / url / linkType / customStyle / customClass。emits：click、close。⚠️ 横向跑马灯未实现（无 @keyframes 可用）⇒ row 档为静态整行文本，speed 声明不消费。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-notice-bar demo：15 条 props 全档 + 两条事件回显（click 载荷：row 档无载荷、column 档带 index）
+	const echo = ref('@click / @close 未触发')
+	// Array<any> 型 prop 的页侧声明写法先例同 pages/base/cu-swiper.uvue:68-70
+	const oneText: Array<any> = ['这是一条横向通知，跑马灯未实现所以是静态整行文本']
+	const manyText: Array<any> = ['第一条竖向内容', '第二条竖向内容', '第三条竖向内容']
+	const emptyText: Array<any> = []
+	const longText: Array<any> = ['超长通知内容用来观察 overflow:hidden 与静态换行的边界，超长通知内容继续重复直到把整条通知撑满看看还剩多少可视区，末尾再补一句用于确认不会把右侧图标挤没']
+	const numberText: Array<any> = [2026, 10, '混排也允许']
+	// customStyle 传对象写法先例同 pages/base/cu-back-top.uvue:84
+	const barStyle: UTSJSONObject = { 'marginTop': '10rpx' }
+
+	// 参考实现 row 档 click 无载荷（u-row-notice.vue:265）、column 档带 index（u-column-notice.vue:114）⇒ 同一处理器无法两档都收，页侧拆两个
+	function onClick() {
+		echo.value = '收到 @click（横向档，无载荷）'
+	}
+
+	function onClickIndex(index: number) {
+		echo.value = '收到 @click，index=' + index
+	}
+
+	function onClose() {
+		echo.value = '收到 @close（该条已隐藏）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+
+	.demo__echo {
+		margin-top: $cu-space-xs;
+		padding: $cu-space-xs;
+		background-color: $cu-bg-page;
+		border-radius: $cu-radius-base;
+	}
+
+	.demo__echo-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.demo__custom-bar {
+		border-width: 1px;
+		border-style: solid;
+		border-color: $cu-border-dark;
+	}
+
+	.demo__slot-box {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 32rpx;
+		height: 32rpx;
+		border-radius: $cu-radius-circle;
+		background-color: $cu-color-orange;
+		flex-shrink: 0;
+	}
+
+	.demo__slot-text {
+		font-size: $cu-font-size-xs;
+		color: $cu-color-white;
+		text-align: center;
+	}
+</style>

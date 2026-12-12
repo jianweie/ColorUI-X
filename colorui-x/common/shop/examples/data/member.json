@@ -1,0 +1,11 @@
+{
+	"id": "member-1001",
+	"level": "gold",
+	"name": "黄金会员",
+	"growth": 3200,
+	"nextGrowth": 5000,
+	"benefits": ["专属折扣", "生日礼包", "免运费", "优先客服"],
+	"upgradeTip": "再消费 1800 点成长值升级铂金",
+	"renewText": "立即续费",
+	"expireAt": "2027-10-30T23:59:59+08:00"
+}

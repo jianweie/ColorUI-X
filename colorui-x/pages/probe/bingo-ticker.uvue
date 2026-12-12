@@ -1,0 +1,181 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 49 · 16ms ticker + transform 连续性</text>
+				<cu-tag text="已取证" type="success" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：setInterval(16) 驱动 transform 的帧率、停止行为与重进叠加</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：第 60 帧落在 770–1150ms、停止后计数不再涨、退出重进不叠加加速</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/Bingo-2026-10-30/README.md（P0-2 明细） · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<text class="probe__title">探针 P0-2：setInterval(16) + transform 连续性</text>
+
+		<view class="probe__stage">
+			<view class="probe__block" :style="blockStyle"></view>
+		</view>
+
+		<view class="probe__row">
+			<view class="probe__btn" hover-class="probe__btn--hover" @tap="start">
+				<text class="probe__btn-t">开始</text>
+			</view>
+			<view class="probe__btn" hover-class="probe__btn--hover" @tap="stop">
+				<text class="probe__btn-t">停止</text>
+			</view>
+		</view>
+
+		<text class="probe__read">帧计数：{{ frameCount }}</text>
+		<text class="probe__read">运行耗时：{{ elapsedMs }} ms</text>
+		<text class="probe__read">第 60 帧耗时：{{ t60Text }}</text>
+		<text class="probe__read">x：{{ xi }} px · rotate：{{ ri }} deg</text>
+		<text class="probe__read">间隔：{{ intervalMs }} ms · 运行中：{{ runningText }}</text>
+		<text class="probe__note">判据：开始后连续帧推进；第 60 帧耗时应在 0.77–1.15s；停止后计数不再增长；退出再进从 0 开始且无叠加加速。</text>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+
+	const frameCount = ref(0)
+	const elapsedMs = ref(0)
+	const intervalMs = 16
+	const x = ref(0)
+	const rotate = ref(0)
+	const t60 = ref(-1)
+	const running = ref(false)
+
+	// 定时器句柄 0 表示空闲，与 cu-count-to.uvue:98-103 同源
+	let timerId: number = 0
+	let startAt: number = 0
+
+	const xi = computed((): number => Math.round(x.value))
+	const ri = computed((): number => Math.round(rotate.value))
+	const runningText = computed((): string => running.value ? '是' : '否')
+	const t60Text = computed((): string => t60.value < 0 ? '未到 60 帧' : t60.value.toString() + ' ms')
+
+	// 模板不能直接调外部函数，transform 串在页面内用 computed 拼
+	const blockStyle = computed((): string => {
+		return 'transform: translateX(' + xi.value.toString() + 'px) rotate(' + ri.value.toString() + 'deg);'
+	})
+
+	function start(): void {
+		if (timerId != 0) {
+			clearInterval(timerId)
+			timerId = 0
+		}
+		frameCount.value = 0
+		elapsedMs.value = 0
+		t60.value = -1
+		x.value = 0
+		rotate.value = 0
+		startAt = Date.now()
+		running.value = true
+		timerId = setInterval((): void => {
+			frameCount.value = frameCount.value + 1
+			elapsedMs.value = Date.now() - startAt
+			x.value = x.value + 200 / 60
+			rotate.value = rotate.value + 3
+			if (frameCount.value == 60) {
+				t60.value = elapsedMs.value
+			}
+		}, intervalMs)
+	}
+
+	function stop(): void {
+		if (timerId != 0) {
+			clearInterval(timerId)
+			timerId = 0
+		}
+		running.value = false
+	}
+
+	onUnmounted((): void => {
+		if (timerId != 0) {
+			clearInterval(timerId)
+			timerId = 0
+		}
+		running.value = false
+	})
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		flex: 1;
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+	.probe__title {
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+		margin: 20rpx 24rpx 10rpx 24rpx;
+	}
+
+	.probe__stage {
+		height: 320px;
+		margin: 0 24rpx;
+		background-color: #f2f3f5;
+		border-radius: 12px;
+		overflow: hidden;
+		position: relative;
+	}
+
+	.probe__block {
+		position: absolute;
+		top: 40px;
+		left: 0;
+		width: 48px;
+		height: 48px;
+		background-color: #e54d42;
+		border-radius: 8px;
+	}
+
+	.probe__row {
+		display: flex;
+		flex-direction: row;
+		margin: 16rpx 24rpx 0 24rpx;
+	}
+
+	.probe__btn {
+		flex: 1;
+		height: 88rpx;
+		margin-right: 16rpx;
+		border-radius: 12rpx;
+		background-color: #0081ff;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.probe__btn--hover {
+		background-color: #0069d9;
+	}
+
+	.probe__btn-t {
+		font-size: $cu-font-size-base;
+		color: #ffffff;
+	}
+
+	.probe__read {
+		font-size: 30rpx;
+		color: $cu-text-main;
+		margin: 10rpx 24rpx 0 24rpx;
+	}
+
+	.probe__note {
+		font-size: 24rpx;
+		color: $cu-text-placeholder;
+		margin: 16rpx 24rpx 0 24rpx;
+	}
+</style>

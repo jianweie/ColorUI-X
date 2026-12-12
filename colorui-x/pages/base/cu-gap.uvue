@@ -1,0 +1,189 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">间隔</text>
+				<text class="demo__sub">留白占位块，可做安全区</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-gap</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__block"></view>
+					<view class="cux-sec__gap"></view>
+					<cu-gap></cu-gap>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__block"></view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">不传任何 prop：height 20 渲染 40rpx，底色透明看不见，只体现在上下留白。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">底色</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-gap bgColor="#f1f1f1"></cu-gap>
+					<view class="cux-sec__gap"></view>
+					<cu-gap bgColor="#0081ff" :height="10"></cu-gap>
+					<view class="cux-sec__gap"></view>
+					<cu-gap bgColor="" :height="10"></cu-gap>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">bgColor 三态：透明、实色、空串；空串不应拼 background-color，也不应刷运行时错误。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">高度</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-gap bgColor="#e54d42" :height="0"></cu-gap>
+					<view class="cux-sec__gap"></view>
+					<cu-gap bgColor="#f37b1d" :height="20"></cu-gap>
+					<view class="cux-sec__gap"></view>
+					<cu-gap bgColor="#39b54a" :height="60"></cu-gap>
+					<view class="cux-sec__gap"></view>
+					<cu-gap bgColor="#6739b6" :height="200"></cu-gap>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">四档：0、20（默认）、60、200；数字收成 Number，非法字符串回落 0。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">外边距</text>
+					<text class="cux-sec__n">5 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__block"></view>
+					<view class="cux-sec__gap"></view>
+					<cu-gap bgColor="#cce6ff" :height="10"></cu-gap>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__block"></view>
+					<view class="cux-sec__gap"></view>
+					<cu-gap bgColor="#cce6ff" :height="10" :marginTop="20" :marginBottom="20"></cu-gap>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__block"></view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">marginTop 与 marginBottom 取 0（默认）与 20 的对比，看两块同色块之间的距离差。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">自定义类</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-gap bgColor="#e7ebed" customClass="demo__custom-gap"></cu-gap>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customClass 拼在类名串末位；页面侧的类能否作用到子组件根节点属样式隔离语义未实测，看不出圆角不算缺陷。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">边界</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-gap bgColor="#fadbd9" :height="-10"></cu-gap>
+					<view class="cux-sec__gap"></view>
+					<text class="demo__p">这是一段用于观察间隔槽是否影响正文排版的超长文案，超长文案继续重复以撑满整行并触发换行，观察换行后上下两块灰底之间的间距是否与上面一致、文字是否被间隔槽挤压或裁切。</text>
+					<view class="cux-sec__gap"></view>
+					<cu-gap bgColor="#fadbd9" :height="40"></cu-gap>
+					<view class="cux-sec__gap"></view>
+					<text class="demo__p">第二段正文：若上面这条 40（→ 80rpx）的槽把它与上一段之间的距离如实拉开，说明组件的 height 内联生效且未吃掉父级列向 flex 的空间。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">height 传负数，以及在超长文本上下文里使用；gap 不承载文字，不应输出任何文字样式。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">合法取值：bgColor 任意 CSS 色值（默认 transparent），height / marginTop / marginBottom 为数字（px 语义，本仓 ×2 落 rpx）；组件靠 easycom 解析，不写 import。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-gap demo：本页无交互逻辑（cu-gap 契约零事件），script 段仅保留以满足三段顺序（docs/03-规则与台账/编码基线.md §2）
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.demo__p {
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+	}
+
+	/* 对照块：给两个可辨识的浅底块，用来肉眼判断槽的高度 */
+	.demo__block {
+		height: 60rpx;
+		background-color: $cu-bg-skeleton;
+	}
+
+	/* 传给 customClass 的覆写类：与组件同特异性，靠使用者侧写在后覆盖 */
+	.demo__custom-gap {
+		border-radius: $cu-radius-lg;
+	}
+</style>

@@ -1,0 +1,587 @@
+<template>
+	<scroll-view :class="'cu-cascader-demo ' + themeClass" style="flex: 1" scroll-y="true">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">级联选择器</text>
+				<text class="demo__sub">底部弹出的多级联动选择面板，带层级标签条、双列选项与取消确定</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-cascader</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开默认级联" size="small" type="primary" @click="openDefault"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<text class="cu-cascader-demo__p">G1：面板从底部弹出、遮罩为半透明黑；点遮罩 ⇒ 发 @cancel 并由本页归位（组件同时发 update:show(false)，本页不绑该事件）。G2：先点「浙江」⇒ 头部多出一枚「请选择」且右列出现杭州/温州；再点「杭州」⇒ 右列换成西湖区/滨江区，两级互不干扰。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">三级树、每屏两列、点遮罩可关。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">选完即关</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开（选到末级自动关）" size="small" type="success" @click="openAuto"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<text class="cu-cascader-demo__p">G3：滚到第三列点任意区 ⇒ 不等按钮，同批发 @change + @confirm，面板由本页归位（组件侧走 update:show）。非末级（省、市）点击不关面板，只发 @change。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">autoClose 为真时，点末级即刻确认并关闭。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">回显</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开（预置省+市）" size="small" type="warning" @click="openEcho"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<text class="cu-cascader-demo__p">G4：打开 ⇒ 头部停在「浙江 / 杭州 / 请选择」，左列「浙江」带 ✓、右列显示杭州与温州且「杭州」带 ✓，当前列定位到第三列（西湖区/滨江区）。头部三枚 tab 可点，点「浙江」切回第一列。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">给定两级取值，打开时逐级高亮到该路径。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">单列</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开（单列档）" size="small" @click="openOneCol"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<text class="cu-cascader-demo__p">G5：任何时刻只有一列占满宽度（无右分栏线），点省 ⇒ 整列换成市、点市 ⇒ 整列换成区；配合头部 tab 回跳上一级。对照第 1 节：optionsCols=2 只在右列有数据时才双列并排（各 50%，右列带 1rpx 分栏线），刚打开、上级未选时右列无数据 ⇒ 本仓让左列占满宽（真机 i1 帧实测：省级两行的可点区宽度 = 面板全宽 1310px）。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">optionsCols 取 1，每屏一列，逐层压栈前进。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">头部竖排</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开（头部竖排）" size="small" type="info" @click="openHeaderCol"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<text class="cu-cascader-demo__p">判据：头部 tabs 由横排改纵向逐行排列（每级一行，「请选择」在最后），列区仍在头部下方横排。参考实现此档走 up-steps 步骤条，本仓用纯 view 换方向实现，无连线与序号。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">headerDirection 改为列后，头部由横排变竖排。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">自定义键名</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开（自定义键名树）" size="small" type="primary" @click="openKeys"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<text class="cu-cascader-demo__p">W1：同一棵树把 value/label/children 换成 id/name/subs，传 :valueKey="'id'" :labelKey="'name'" :childrenKey="'subs'" ⇒ 格内文字、头部 tab、回显与 @confirm 载荷全部按新键取，不再有默认键残留。@confirm 回的是 id 不是 name，读数里两者都印出来对照。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">id、name、subs 三处键名都换掉后仍能正确取值与下钻。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">关闭出口</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开（遮罩不可关 + 无 ×）" size="small" type="error" @click="openLocked"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<text class="cu-cascader-demo__p">判据：点遮罩不关、面板右上角没有 ×；能关面板的只剩底部「取消」（发 @cancel）与「确定」（发 @confirm）两条。这是给"防误触"场景的档位，也是 maskCloseAble / closeable 两条的唯一反向档。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">遮罩关闭与右上关闭都置假后，只剩两个出口。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">异常</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-cascader-demo__row">
+						<cu-button text="data 空数组" size="mini" @click="openEmptyData"></cu-button>
+						<cu-button text="modelValue 第 2 级找不到" size="mini" type="info" @click="openBadEcho"></cu-button>
+						<cu-button text="首层即末级（无 children）" size="mini" type="warning" @click="openFlat"></cu-button>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<text class="cu-cascader-demo__p">第一行：面板只剩头部「请选择」+ 底部两枚按钮，列区空白，不报错；点确定 ⇒ @confirm 载荷为空数组。第二行：只回显能匹配上的前缀（第一级选中），第二级起清空、停在第一列，不报错。第三行：点任意项即视为末级 ⇒ 直接走 change/confirm 流程，autoClose=false 时面板不关。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">缺键、空子集、非法取值三类异常的处理。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">层级</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cu-cascader-demo__row">
+						<cu-button text="zIndex=0（走回退）" size="mini" @click="openZ0"></cu-button>
+						<cu-button text="zIndex=2000" size="mini" type="primary" @click="openZ2000"></cu-button>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<text class="cu-cascader-demo__p">判据：两档面板都能盖住页面内容；本页无法证伪层序高低（无同级浮层对照），只取「显式档位与默认档不报错、面板正常出现」这一条。契约收在 Number（编码基线 §3 第 2 条：参考实现 [String, Number] 且默认值是数字 ⇒ 收成 Number），0 视为未传、组件内回退 1075。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">zIndex 传 0 走组件内默认的 1075，传 2000 覆盖。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+					<text class="demo__section__title cux-sec__t">自定义 / 未消费</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开（customStyle + customClass）" size="small" type="success" @click="openMixin"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<text class="cu-cascader-demo__p">参考实现 u-cascader 模板与 methods 对这四条零命中 ⇒ 属本仓按基线补套内声明的净增条。customStyle 内联到内容面板（本页加一条上内边距），customClass 追加到面板类串，但限制 25 已记 App-uvue 取不到规则，故只传一个不带动画的类作通道验证。url / linkType 声明未消费：级联选择器无跳转语义，组件不调 uni.navigateTo。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customStyle、customClass、url、linkType 四条由公共逻辑带入。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">11</text></view>
+					<text class="demo__section__title cux-sec__t">事件</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<text class="cu-cascader-demo__p">change {{ changeCount }} 次　confirm {{ confirmCount }} 次　cancel {{ cancelCount }} 次</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">各事件触发次数逐条计数，另列不做的事。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">12</text></view>
+					<text class="demo__section__title cux-sec__t">双向绑定</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="打开（事件回写 show）" size="small" type="primary" @click="openUpdate"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">显隐与取值的更新事件实际绑定后的行为。</text>
+			</view>
+		</view>
+
+		<!-- ===== 弹层实例：同一时刻只有一个 show 为 true，open* 置位、各自 @confirm/@cancel 归位 ===== -->
+		<cu-cascader :show="sDefault" :data="treeChina" @change="onChange1" @confirm="onConfirmDefault" @cancel="onCancelDefault"></cu-cascader>
+
+		<cu-cascader :show="sAuto" :data="treeChina" :autoClose="true" @change="onChange1" @confirm="onConfirmAuto" @cancel="onCancelDefault"></cu-cascader>
+
+		<cu-cascader :show="sEcho" :data="treeChina" :modelValue="echoVal" @change="onChange1" @confirm="onConfirmEcho" @cancel="onCancelDefault"></cu-cascader>
+
+		<cu-cascader :show="sOneCol" :data="treeChina" :optionsCols="1" @change="onChange1" @confirm="onConfirmOneCol" @cancel="onCancelDefault"></cu-cascader>
+
+		<cu-cascader :show="sHeaderCol" :data="treeChina" headerDirection="column" @change="onChange1" @confirm="onConfirmHeaderCol" @cancel="onCancelDefault"></cu-cascader>
+
+		<cu-cascader :show="sKeys" :data="treeCustom" valueKey="id" labelKey="name" childrenKey="subs" @change="onChange1" @confirm="onConfirmKeys" @cancel="onCancelDefault"></cu-cascader>
+
+		<cu-cascader :show="sLocked" :data="treeChina" :maskCloseAble="false" :closeable="false" @change="onChange1" @confirm="onConfirmLocked" @cancel="onCancelLocked"></cu-cascader>
+
+		<cu-cascader :show="sEmptyData" :data="emptyTree" @change="onChange1" @confirm="onConfirmBad" @cancel="onCancelDefault"></cu-cascader>
+
+		<cu-cascader :show="sBadEcho" :data="treeChina" :modelValue="badEchoVal" @change="onChange1" @confirm="onConfirmBad" @cancel="onCancelDefault"></cu-cascader>
+
+		<cu-cascader :show="sFlat" :data="flatTree" @change="onChange1" @confirm="onConfirmBad" @cancel="onCancelDefault"></cu-cascader>
+
+		<cu-cascader :show="sZ0" :data="treeChina" :zIndex="0" @change="onChange1" @confirm="onConfirmDefault" @cancel="onCancelDefault"></cu-cascader>
+
+		<cu-cascader :show="sZ2000" :data="treeChina" :zIndex="2000" @change="onChange1" @confirm="onConfirmDefault" @cancel="onCancelDefault"></cu-cascader>
+
+		<cu-cascader :show="sMixin" :data="treeChina" :customStyle="panelStyle" customClass="cu-cascader-demo--custom" url="/pages/base/index" linkType="navigateTo" @change="onChange1" @confirm="onConfirmMixin" @cancel="onCancelDefault"></cu-cascader>
+
+		<cu-cascader :show="sUpdate" :data="treeChina" @update:show="onUpdateShow" @update:modelValue="onUpdateModel" @change="onChange1" @confirm="onConfirmUpdate" @cancel="onCancelUpdate"></cu-cascader>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">13</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">合法取值：show(Boolean false，本页宿主持有)、data(Array，树形，元素为对象)、modelValue(Array，每级一个 value)、valueKey('value')/labelKey('label')/childrenKey('children')、maskCloseAble(Boolean true)、zIndex(Number 0 ⇒ 组件内回退 1075)、autoClose(Boolean false)、headerDirection('row' 横排 / 'column' 竖排)、optionsCols(Number 2，实做只取 1 与 2)、closeable(Boolean true，右上角 ×)；mixin 净增 4 条 customStyle(Object)/customClass(String)/url/linkType，前两条落内容面板、后两条声明未消费；事件 confirm/change(载荷=各级 value 数组)、cancel(无参)、update:modelValue/update:show(编译期已过，运行期读数见第 12 节与探针 update-syntax)；slot 0 条；弹层为组件自实现遮罩+底部面板，不引 cu-popup；组件靠 easycom 解析，不写 import</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-cascader demo 页（波次 4 T4-D，PRD v1.1 §3.13.2 的 G1-G5 + W1 + 异常表三行）
+	// 版式真源 pages/base/cu-picker.uvue（根 scroll-view + flex:1 / 页头色带 / 组头色条 + 标题 / 弹层多实例各带 show ref），色条取「表单」档 green	// 「按钮开 + 单一 show ref + 宿主归位」的弹层族写法先例 pages/base/cu-picker.uvue:262-320、pages/base/cu-action-sheet.uvue
+	// 不绑 @update: 的口径先例 pages/base/cu-input.uvue:138（自定义组件 v-model 映射未核实）
+	// 本页传色零 hex：customStyle 只带上内边距，色值全在组件 scoped 里走 $cu-* token
+
+	// ===== 树数据（三种形态：默认键名树 / 自定义键名树 / 异常档树）=====
+	function leaf(v: string, l: string): UTSJSONObject {
+		return { value: v, label: l } as UTSJSONObject
+	}
+	function node(v: string, l: string, kids: Array<any>): UTSJSONObject {
+		return { value: v, label: l, children: kids } as UTSJSONObject
+	}
+
+	// 把两段子数组并成一段（UTS 里嵌套数组字面量不写第二层，逐段 push 更稳；必须先于调用处声明）
+	function joinArr(a: Array<any>, b: Array<any>): Array<any> {
+		const out: Array<any> = []
+		for (let i = 0; i < a.length; i++) { out.push(a[i]) }
+		for (let i = 0; i < b.length; i++) { out.push(b[i]) }
+		return out
+	}
+
+	// G2 判据原文的三级树：浙江（杭州→西湖/滨江、温州→鹿城/瓯海）+ 江苏（南京→玄武/江宁）
+	function buildTreeChina(): Array<any> {
+		const xihu: Array<any> = []
+		xihu.push(leaf('xh', '西湖区'))
+		xihu.push(leaf('bs', '滨江区'))
+		const hangzhou: Array<any> = []
+		hangzhou.push(node('hz', '杭州', xihu))
+
+		const wenchow: Array<any> = []
+		wenchow.push(leaf('lc', '鹿城区'))
+		wenchow.push(leaf('oh', '瓯海区'))
+		const wenzhou: Array<any> = []
+		wenzhou.push(node('wz', '温州', wenchow))
+
+		const zhejiang: Array<any> = []
+		zhejiang.push(node('zj', '浙江', joinArr(hangzhou, wenzhou)))
+
+		const nanjing: Array<any> = []
+		nanjing.push(leaf('xw', '玄武区'))
+		nanjing.push(leaf('jn', '江宁区'))
+		const jiangsu: Array<any> = []
+		jiangsu.push(node('js', '江苏', nanjing))
+
+		return joinArr(zhejiang, jiangsu)
+	}
+
+	// W1 自定义键名树（id / name / subs）
+	function cLeaf(i: string, n: string): UTSJSONObject {
+		return { id: i, name: n } as UTSJSONObject
+	}
+	function cNode(i: string, n: string, subs: Array<any>): UTSJSONObject {
+		return { id: i, name: n, subs: subs } as UTSJSONObject
+	}
+	function buildTreeCustom(): Array<any> {
+		const s1: Array<any> = []
+		s1.push(cLeaf('c1', '苹果'))
+		s1.push(cLeaf('c2', '香蕉'))
+		const f1: Array<any> = []
+		f1.push(cNode('f1', '水果', s1))
+		const s2: Array<any> = []
+		s2.push(cLeaf('v1', '白菜'))
+		s2.push(cLeaf('v2', '萝卜'))
+		const f2: Array<any> = []
+		f2.push(cNode('f2', '蔬菜', s2))
+		return joinArr(f1, f2)
+	}
+
+	// 异常表第 3 行：首层每一项都没有 subs/children ⇒ 点任意项即末级
+	function buildFlatTree(): Array<any> {
+		const out: Array<any> = []
+		out.push(leaf('a', '甲'))
+		out.push(leaf('b', '乙'))
+		out.push(leaf('c', '丙'))
+		return out
+	}
+
+	function pairOf(a: string, b: string): Array<any> {
+		const out: Array<any> = []
+		out.push(a)
+		out.push(b)
+		return out
+	}
+	function pairOfBad(a: string, b: string): Array<any> {
+		return pairOf(a, b)
+	}
+
+	const treeChina: Array<any> = buildTreeChina()
+	const treeCustom: Array<any> = buildTreeCustom()
+	const flatTree: Array<any> = buildFlatTree()
+	const emptyTree: Array<any> = []
+	// G4 回显档：省 zj + 市 hz；异常表第 2 行档：第一级对得上、第二级写一个不存在的值
+	const echoVal: Array<any> = pairOf('zj', 'hz')
+	const badEchoVal: Array<any> = pairOfBad('zj', 'not-exist')
+
+	// customStyle 为 Object 契约（形态先例 pages/base/cu-picker.uvue:265）
+	const panelStyle: UTSJSONObject = { paddingTop: '16rpx' }
+
+	// ===== 显隐：同一时刻只有一个为 true =====
+	const sDefault = ref(false)
+	const sAuto = ref(false)
+	const sEcho = ref(false)
+	const sOneCol = ref(false)
+	const sHeaderCol = ref(false)
+	const sKeys = ref(false)
+	const sLocked = ref(false)
+	const sEmptyData = ref(false)
+	const sBadEcho = ref(false)
+	const sFlat = ref(false)
+	const sZ0 = ref(false)
+	const sZ2000 = ref(false)
+	const sMixin = ref(false)
+	const sUpdate = ref(false)
+
+	// 读数
+	const echoDefault = ref('尚未触发')
+	const echoAuto = ref('尚未触发')
+	const echoEcho = ref('尚未触发')
+	const echoOneCol = ref('尚未触发')
+	const echoHeaderCol = ref('尚未触发')
+	const echoKeys = ref('尚未触发')
+	const echoBad = ref('尚未触发')
+	const echoMixin = ref('尚未触发')
+	const echoChange1 = ref('尚未触发')
+	const changeCount = ref(0)
+	const confirmCount = ref(0)
+	const cancelCount = ref(0)
+	const lockedCancelCount = ref(0)
+	const lockedConfirmCount = ref(0)
+	const usShowRead = ref('未触发')
+	const usModelRead = ref('未触发')
+
+	// 载荷读数：@confirm 回的是各级 valueKey 取值的数组，元素按 string / number 两档印
+	function valsText(vals: Array<any>): string {
+		if (vals.length == 0) { return '（空数组）' }
+		let s = ''
+		for (let i = 0; i < vals.length; i++) {
+			if (i > 0) { s = s + ' / ' }
+			const v = vals[i]
+			if (typeof v == 'string') { s = s + (v as string) }
+			else if (typeof v == 'number') { s = s + (v as number).toString() }
+			else { s = s + '（其他类型）' }
+		}
+		return s
+	}
+
+	// ===== 打开（先归位其余实例，保证同一时刻只开一个）=====
+	function closeAll(): void {
+		sDefault.value = false
+		sAuto.value = false
+		sEcho.value = false
+		sOneCol.value = false
+		sHeaderCol.value = false
+		sKeys.value = false
+		sLocked.value = false
+		sEmptyData.value = false
+		sBadEcho.value = false
+		sFlat.value = false
+		sZ0.value = false
+		sZ2000.value = false
+		sMixin.value = false
+		sUpdate.value = false
+	}
+	function openDefault(): void { closeAll(); sDefault.value = true }
+	function openAuto(): void { closeAll(); sAuto.value = true }
+	function openEcho(): void { closeAll(); sEcho.value = true }
+	function openOneCol(): void { closeAll(); sOneCol.value = true }
+	function openHeaderCol(): void { closeAll(); sHeaderCol.value = true }
+	function openKeys(): void { closeAll(); sKeys.value = true }
+	function openLocked(): void { closeAll(); sLocked.value = true }
+	function openEmptyData(): void { closeAll(); sEmptyData.value = true }
+	function openBadEcho(): void { closeAll(); sBadEcho.value = true }
+	function openFlat(): void { closeAll(); sFlat.value = true }
+	function openZ0(): void { closeAll(); sZ0.value = true }
+	function openZ2000(): void { closeAll(); sZ2000.value = true }
+	function openMixin(): void { closeAll(); sMixin.value = true }
+	function openUpdate(): void { closeAll(); sUpdate.value = true }
+
+	// ===== 事件回执（面板归位由本页负责：本仓不绑 @update:show）=====
+	function onChange1(vals: Array<any>): void {
+		changeCount.value = changeCount.value + 1
+		echoChange1.value = valsText(vals)
+	}
+	function onConfirmDefault(vals: Array<any>): void {
+		confirmCount.value = confirmCount.value + 1
+		echoDefault.value = valsText(vals)
+		sDefault.value = false
+		sZ0.value = false
+		sZ2000.value = false
+	}
+	function onConfirmAuto(vals: Array<any>): void {
+		confirmCount.value = confirmCount.value + 1
+		echoAuto.value = valsText(vals)
+		sAuto.value = false
+	}
+	function onConfirmEcho(vals: Array<any>): void {
+		confirmCount.value = confirmCount.value + 1
+		echoEcho.value = valsText(vals)
+		sEcho.value = false
+	}
+	function onConfirmOneCol(vals: Array<any>): void {
+		confirmCount.value = confirmCount.value + 1
+		echoOneCol.value = valsText(vals)
+		sOneCol.value = false
+	}
+	function onConfirmHeaderCol(vals: Array<any>): void {
+		confirmCount.value = confirmCount.value + 1
+		echoHeaderCol.value = valsText(vals)
+		sHeaderCol.value = false
+	}
+	function onConfirmKeys(vals: Array<any>): void {
+		confirmCount.value = confirmCount.value + 1
+		echoKeys.value = valsText(vals)
+		sKeys.value = false
+	}
+	function onConfirmBad(vals: Array<any>): void {
+		confirmCount.value = confirmCount.value + 1
+		echoBad.value = valsText(vals)
+		sEmptyData.value = false
+		sBadEcho.value = false
+		sFlat.value = false
+	}
+	function onConfirmMixin(vals: Array<any>): void {
+		confirmCount.value = confirmCount.value + 1
+		echoMixin.value = valsText(vals)
+		sMixin.value = false
+	}
+	function onConfirmLocked(vals: Array<any>): void {
+		confirmCount.value = confirmCount.value + 1
+		lockedConfirmCount.value = lockedConfirmCount.value + 1
+		echoDefault.value = valsText(vals)
+		sLocked.value = false
+	}
+	function onCancelDefault(): void {
+		cancelCount.value = cancelCount.value + 1
+	}
+	function onCancelLocked(): void {
+		cancelCount.value = cancelCount.value + 1
+		lockedCancelCount.value = lockedCancelCount.value + 1
+	}
+	function onUpdateShow(v: boolean): void {
+		sUpdate.value = v
+		usShowRead.value = 'update:show=' + (v ? 'true' : 'false')
+	}
+	function onUpdateModel(vals: Array<any>): void {
+		usModelRead.value = 'update:modelValue len=' + vals.length.toString() + '（' + valsText(vals) + '）'
+	}
+	function onConfirmUpdate(vals: Array<any>): void {
+		confirmCount.value = confirmCount.value + 1
+		echoDefault.value = valsText(vals)
+		sUpdate.value = false
+	}
+	function onCancelUpdate(): void {
+		cancelCount.value = cancelCount.value + 1
+		sUpdate.value = false
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	/* 根：波次 1 真机结论 —— 根 scroll-view 缺 flex: 1 整页不能滚（flex: 1 走内联，同 77 张既有 demo 页） */
+	.cu-cascader-demo {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.cu-cascader-demo__p {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+		flex-shrink: 1;
+	}
+
+	.cu-cascader-demo__echo {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-color-blue;
+		flex-shrink: 1;
+	}
+
+	.cu-cascader-demo__note {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+		flex-shrink: 1;
+	}
+
+	/* 按钮横排：App 端 flex 默认列向，必须显式 row（同 pages/base/cu-picker.uvue 的 __row） */
+	.cu-cascader-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+	}
+
+	/* customClass 通道验证档：限制 25 记 App-uvue 取不到规则，本类只在本页 scoped 里存在，不带视觉差异 */
+	.cu-cascader-demo--custom {
+		padding-bottom: $cu-space-xs;
+	}
+</style>

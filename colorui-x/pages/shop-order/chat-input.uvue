@@ -1,0 +1,261 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空数据</text></view>
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（到上限）</text></view>
+					<view class="shop-demo__btn" @tap="applyError"><text class="shop-demo__btn-t">错误（禁用 + 发送中）</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyLoading"><text class="shop-demo__btn-t">加载中（发送中）</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+					<view class="shop-demo__btn" @tap="applySlots"><text class="shop-demo__btn-t">prefix + extra 插槽</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyEmoji"><text class="shop-demo__btn-t">表情按钮</text></view>
+					<view class="shop-demo__btn" @tap="applyNoImage"><text class="shop-demo__btn-t">隐藏图片按钮</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">默认 value 为一句中文问候；空档 value=''；边界档 maxLength=20 且已填满 20 字（显示上限提示）；错误档 disabled=true 且 sending=true；加载档 sending=true。本件受控：内容只经 update:value 回传，不请求接口、不持久化。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">输入发 update:value；点发送发 send { text }（空内容置灰不发）；点「＋」发 select-image（不调 uni.chooseImage）；点「☺」展开表情面板，点表情发 emoji { code }；聚焦 / 失焦发 focus / blur。不做 touchmove.stop.prevent 键盘避让。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-chat-input :value="value" :placeholder="placeholder" :maxLength="maxLength"
+						:disabled="disabled" :sending="sending" :showImage="showImage" :showEmoji="showEmoji"
+						@update:value="onUpdateValue" @send="onSend" @select-image="onSelectImage" @emoji="onEmoji"
+						@focus="onFocus" @blur="onBlur">
+						<template #prefix>
+							<view v-if="slotsOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">prefix 插槽</text>
+							</view>
+						</template>
+						<template #extra>
+							<view v-if="slotsOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">extra 插槽：键盘高度由宿主传入 chat-window</text>
+							</view>
+						</template>
+					</cu-shop-chat-input>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R9-1 演示页：chat-input（默认 / 空 / 边界 / 错误 / 加载 / 暗黑 / 品牌色 / 两个插槽 / 表情面板 / 隐藏图片按钮）。
+	import CuShopChatInput from '@/pages/shop-order/components/cu-shop-chat-input/cu-shop-chat-input.uvue'
+
+	const defaultValue = '您好，请问这款山茶油是冷榨的吗？'
+	const boundaryValue = '这是一段刚好二十个字的边界输入内容用来核对上限提示文案'
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const value = ref<string>(defaultValue)
+	const placeholder = ref<string>('')
+	const maxLength = ref<number>(500)
+	const disabled = ref<boolean>(false)
+	const sending = ref<boolean>(false)
+	const showImage = ref<boolean>(true)
+	const showEmoji = ref<boolean>(false)
+	const slotsOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		value.value = defaultValue
+		placeholder.value = ''
+		maxLength.value = 500
+		disabled.value = false
+		sending.value = false
+		showImage.value = true
+		showEmoji.value = false
+		slotsOn.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		value.value = ''
+		echoText.value = '档位：空数据（发送按钮置灰）'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		value.value = boundaryValue
+		maxLength.value = 20
+		echoText.value = '档位：边界（maxLength=20，已到上限）'
+	}
+
+	function applyError(): void {
+		resetAll()
+		disabled.value = true
+		sending.value = true
+		echoText.value = '档位：错误（disabled + sending）'
+	}
+
+	function applyLoading(): void {
+		resetAll()
+		sending.value = true
+		echoText.value = '档位：加载中（sending=true，发送按钮置灰）'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function applySlots(): void {
+		resetAll()
+		slotsOn.value = true
+		echoText.value = '档位：prefix + extra 插槽'
+	}
+
+	function applyEmoji(): void {
+		resetAll()
+		showEmoji.value = true
+		echoText.value = '档位：表情按钮（点「☺」展开面板）'
+	}
+
+	function applyNoImage(): void {
+		resetAll()
+		showImage.value = false
+		echoText.value = '档位：showImage=false（隐藏「＋」）'
+	}
+
+	function onUpdateValue(val: string): void {
+		value.value = val
+		echoText.value = 'update:value（' + val + '）'
+	}
+
+	function onSend(payload: UTSJSONObject): void {
+		echoText.value = 'send（' + payload.getString('text', '') + '）'
+	}
+
+	function onSelectImage(): void {
+		echoText.value = 'select-image（本件不调 uni.chooseImage，由宿主接管）'
+	}
+
+	function onEmoji(payload: UTSJSONObject): void {
+		echoText.value = 'emoji（' + payload.getString('code', '') + '）'
+	}
+
+	function onFocus(): void {
+		echoText.value = 'focus'
+	}
+
+	function onBlur(): void {
+		echoText.value = 'blur'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: column;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

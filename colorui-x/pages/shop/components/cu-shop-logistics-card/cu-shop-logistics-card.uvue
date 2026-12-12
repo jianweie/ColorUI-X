@@ -1,0 +1,285 @@
+<template>
+	<view :class="rootClass" :style="[props.customStyle]">
+		<view v-if="props.loading" class="cu-shop-logistics-card__loading">
+			<cu-loading-icon :show="true" :text="loadingText" vertical :size="20" :textSize="13"></cu-loading-icon>
+		</view>
+		<view v-else class="cu-shop-logistics-card__body" hover-class="cu-shop-logistics-card__body--hover"
+			@tap="onClick">
+			<view class="cu-shop-logistics-card__head">
+				<text v-if="carrierName != ''" class="cu-shop-logistics-card__carrier">{{ carrierName }}</text>
+				<text v-if="statusText != ''" :class="statusClass">{{ statusText }}</text>
+			</view>
+			<view v-if="trackingNo != ''" class="cu-shop-logistics-card__track"
+				hover-class="cu-shop-logistics-card__track--hover" @tap.stop="onCopy">
+				<text class="cu-shop-logistics-card__track-label">{{ trackingLabel }}</text>
+				<text class="cu-shop-logistics-card__track-no">{{ trackingNo }}</text>
+				<text v-if="props.copyable" class="cu-shop-logistics-card__track-copy">{{ copyText }}</text>
+			</view>
+			<view v-if="latestText != ''" class="cu-shop-logistics-card__latest">
+				<text class="cu-shop-logistics-card__latest-text">{{ latestText }}</text>
+				<text v-if="latestAtText != ''" class="cu-shop-logistics-card__latest-time">{{ latestAtText }}</text>
+			</view>
+			<view v-else class="cu-shop-logistics-card__empty">
+				<text class="cu-shop-logistics-card__empty-t">{{ emptyText }}</text>
+			</view>
+		</view>
+		<view v-if="!props.loading" class="cu-shop-logistics-card__actions">
+			<view v-if="phone != ''" class="cu-shop-logistics-card__action">
+				<cu-button type="info" size="small" plain :text="callText" @tap="onCall"></cu-button>
+			</view>
+			<view v-if="props.showAll" class="cu-shop-logistics-card__action">
+				<cu-button type="primary" size="small" plain :text="viewAllText" @tap="onClickAll"></cu-button>
+			</view>
+		</view>
+		<view class="cu-shop-logistics-card__extra">
+			<slot name="extra"></slot>
+		</view>
+		<view class="cu-shop-logistics-card__footer">
+			<slot name="footer"></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-logistics-card —— 物流卡片（R7-1，方案 §6.8）。
+	// 契约：4 条数据 props + 4 条 mixin；事件 click / click-all / copy / call；插槽 extra / footer。
+	// 承运商只渲染文字标签；单号点击 / 长按只 emit copy，不调剪贴板；不请求接口、不持久化、不弹 toast。
+	import CuLoadingIcon from '@/uni_modules/colorui-x/components/cu-loading-icon/cu-loading-icon.uvue'
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		logistics: { type: Object, required: true },
+		showAll: { type: Boolean, default: true },
+		copyable: { type: Boolean, default: true },
+		loading: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['click', 'clickAll', 'copy', 'call'])
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function timeOf(iso: string): string {
+		if (iso.length < 16) {
+			return iso
+		}
+		return iso.substring(5, 10) + ' ' + iso.substring(11, 16)
+	}
+
+	const logisticsObj = computed((): UTSJSONObject => toObj(props.logistics))
+	const carrierName = computed((): string => logisticsObj.value.getString('carrierName', ''))
+	const trackingNo = computed((): string => logisticsObj.value.getString('trackingNo', ''))
+	const phone = computed((): string => logisticsObj.value.getString('phone', ''))
+	const status = computed((): string => logisticsObj.value.getString('status', ''))
+	const latestText = computed((): string => logisticsObj.value.getString('latestText', ''))
+	const latestAtText = computed((): string => timeOf(logisticsObj.value.getString('latestAt', '')))
+	function statusLabel(value: string): string {
+		if (value == 'pending') {
+			return cuShopT('shop.logisticsCard.statusPending')
+		}
+		if (value == 'in-transit') {
+			return cuShopT('shop.logisticsCard.statusInTransit')
+		}
+		if (value == 'delivering') {
+			return cuShopT('shop.logisticsCard.statusDelivering')
+		}
+		if (value == 'signed') {
+			return cuShopT('shop.logisticsCard.statusSigned')
+		}
+		if (value == 'exception') {
+			return cuShopT('shop.logisticsCard.statusException')
+		}
+		return ''
+	}
+
+	const statusText = computed((): string => statusLabel(status.value))
+	const statusClass = computed((): string => 'cu-shop-logistics-card__status cu-shop-logistics-card__status--' + status.value)
+	const trackingLabel = computed((): string => cuShopT('shop.logisticsCard.trackingLabel'))
+	const copyText = computed((): string => cuShopT('shop.logisticsCard.copy'))
+	const callText = computed((): string => cuShopT('shop.logisticsCard.call'))
+	const viewAllText = computed((): string => cuShopT('shop.logisticsCard.viewAll'))
+	const emptyText = computed((): string => cuShopT('shop.logisticsCard.empty'))
+	const loadingText = computed((): string => cuShopT('shop.logisticsCard.loading'))
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-logistics-card'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+
+	function onClick(): void {
+		emit('click', { logistics: logisticsObj.value })
+	}
+
+	function onClickAll(): void {
+		emit('clickAll', { logistics: logisticsObj.value })
+	}
+
+	function onCopy(): void {
+		if (!props.copyable || trackingNo.value == '') {
+			return
+		}
+		emit('copy', { text: trackingNo.value })
+	}
+
+	function onCall(): void {
+		if (phone.value == '') {
+			return
+		}
+		emit('call', { phone: phone.value })
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-logistics-card {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-logistics-card__loading {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-lg;
+		padding-bottom: $shop-space-lg;
+	}
+
+	.cu-shop-logistics-card__body {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-logistics-card__body--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-logistics-card__head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-logistics-card__carrier {
+		padding: 4rpx 14rpx;
+		border-radius: $shop-radius-base;
+		font-size: $shop-font-xs;
+		color: $shop-color-primary;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-logistics-card__status {
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-logistics-card__status--exception {
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-logistics-card__status--signed {
+		color: $shop-color-success;
+	}
+
+	.cu-shop-logistics-card__track {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-logistics-card__track--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-logistics-card__track-label {
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-logistics-card__track-no {
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-sm;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-logistics-card__track-copy {
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-logistics-card__latest {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-logistics-card__latest-text {
+		flex: 1;
+		font-size: $shop-font-sm;
+		line-height: $shop-line-base;
+		color: $shop-text-main;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.cu-shop-logistics-card__latest-time {
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-logistics-card__empty {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-logistics-card__empty-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-logistics-card__actions {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: flex-end;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-logistics-card__action {
+		margin-left: $shop-space-xs;
+	}
+
+	.cu-shop-logistics-card__extra {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-logistics-card__footer {
+		display: flex;
+		flex-direction: column;
+	}
+</style>

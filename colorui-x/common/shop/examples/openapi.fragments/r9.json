@@ -1,0 +1,278 @@
+{
+	"openapi": "3.1.0",
+	"info": {
+		"title": "ColorUI Shop X Mock API",
+		"version": "0.9.0"
+	},
+	"servers": [
+		{ "url": "http://127.0.0.1:8787" }
+	],
+	"paths": {
+		"/service": {
+			"get": {
+				"operationId": "getService",
+				"summary": "客服信息",
+				"x-used-by": ["service-card", "quick-reply", "chat-window"],
+				"responses": {
+					"200": {
+						"description": "客服信息",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/service.schema.json" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/chat/messages": {
+			"get": {
+				"operationId": "listChatMessages",
+				"summary": "会话消息（游标分页）",
+				"x-used-by": ["chat-window", "chat-bubble"],
+				"parameters": [
+					{ "name": "sessionId", "in": "query", "required": true, "schema": { "type": "string", "minLength": 1, "maxLength": 64 } },
+					{ "name": "cursor", "in": "query", "required": false, "schema": { "type": "string", "maxLength": 128 } }
+				],
+				"responses": {
+					"200": {
+						"description": "游标分页的消息列表",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": ["items", "nextCursor", "hasMore"],
+									"properties": {
+										"items": { "type": "array", "items": { "$ref": "../schema/common.schema.json#/$defs/ShopChatMessage" } },
+										"nextCursor": { "type": "string", "maxLength": 128 },
+										"hasMore": { "type": "boolean" }
+									}
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"operationId": "sendChatMessage",
+				"summary": "发送聊天消息",
+				"x-used-by": ["chat-input"],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/ShopChatMessageSend" }
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "新增消息",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/common.schema.json#/$defs/ShopChatMessage" }
+							}
+						}
+					},
+					"429": {
+						"description": "发送过于频繁（RATE_LIMITED）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/conversations": {
+			"get": {
+				"operationId": "listConversations",
+				"summary": "会话列表",
+				"x-used-by": ["conversation-list"],
+				"parameters": [
+					{ "name": "page", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 1 } },
+					{ "name": "pageSize", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 1 } }
+				],
+				"responses": {
+					"200": {
+						"description": "会话列表",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": ["items", "page", "pageSize", "total", "hasMore"],
+									"properties": {
+										"items": { "type": "array", "items": { "$ref": "../schema/conversation.schema.json" } },
+										"page": { "type": "integer" },
+										"pageSize": { "type": "integer" },
+										"total": { "type": "integer" },
+										"hasMore": { "type": "boolean" }
+									}
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "未登录（UNAUTHORIZED）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/messages": {
+			"get": {
+				"operationId": "getMessageCenter",
+				"summary": "消息中心",
+				"x-used-by": ["message-center"],
+				"responses": {
+					"200": {
+						"description": "消息中心分组",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/message.schema.json" }
+							}
+						}
+					},
+					"401": {
+						"description": "未登录（UNAUTHORIZED）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/service/rating": {
+			"post": {
+				"operationId": "rateService",
+				"summary": "提交客服评价",
+				"x-used-by": ["service-rating"],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/ShopServiceRatingSave" }
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "客服评价",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/common.schema.json#/$defs/ShopServiceRating" }
+							}
+						}
+					},
+					"400": {
+						"description": "评分或标签不合法（INVALID_PARAM）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					},
+					"409": {
+						"description": "会话已评价（CONFLICT）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		},
+		"/service/messages": {
+			"post": {
+				"operationId": "leaveServiceMessage",
+				"summary": "留言给客服",
+				"x-used-by": ["leave-message"],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": { "$ref": "#/components/schemas/ShopServiceMessageSave" }
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "留言",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "../schema/common.schema.json#/$defs/ShopServiceMessage" }
+							}
+						}
+					},
+					"400": {
+						"description": "内容或手机号不合法（INVALID_PARAM）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					},
+					"429": {
+						"description": "留言过于频繁（RATE_LIMITED）",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/ErrorEnvelope" }
+							}
+						}
+					}
+				}
+			}
+		}
+	},
+	"components": {
+		"schemas": {
+			"ShopService": { "$ref": "../schema/service.schema.json" },
+			"ShopChat": { "$ref": "../schema/chat.schema.json" },
+			"ShopMessageCenter": { "$ref": "../schema/message.schema.json" },
+			"ShopConversation": { "$ref": "../schema/conversation.schema.json" },
+			"ShopChatMessage": { "$ref": "../schema/common.schema.json#/$defs/ShopChatMessage" },
+			"ShopServiceRating": { "$ref": "../schema/common.schema.json#/$defs/ShopServiceRating" },
+			"ShopServiceMessage": { "$ref": "../schema/common.schema.json#/$defs/ShopServiceMessage" },
+			"ShopChatMessageSend": {
+				"type": "object",
+				"required": ["sessionId", "type", "content"],
+				"additionalProperties": false,
+				"properties": {
+					"sessionId": { "type": "string", "minLength": 1, "maxLength": 64 },
+					"type": { "type": "string", "enum": ["text", "image", "goods", "order", "system"] },
+					"content": { "type": "string", "maxLength": 500 }
+				}
+			},
+			"ShopServiceRatingSave": {
+				"type": "object",
+				"required": ["sessionId", "score", "tags", "content", "anonymous"],
+				"additionalProperties": false,
+				"properties": {
+					"sessionId": { "type": "string", "minLength": 1, "maxLength": 64 },
+					"score": { "type": "number", "minimum": 1, "maximum": 5, "multipleOf": 1 },
+					"tags": { "type": "array", "items": { "type": "string", "enum": ["attitude", "speed", "professional", "solve"] } },
+					"content": { "type": "string", "maxLength": 500 },
+					"anonymous": { "type": "boolean" }
+				}
+			},
+			"ShopServiceMessageSave": {
+				"type": "object",
+				"required": ["sessionId", "content", "phone"],
+				"additionalProperties": false,
+				"properties": {
+					"sessionId": { "type": "string", "minLength": 1, "maxLength": 64 },
+					"content": { "type": "string", "minLength": 1, "maxLength": 500 },
+					"phone": { "type": "string", "minLength": 1, "maxLength": 30 }
+				}
+			}
+		}
+	}
+}

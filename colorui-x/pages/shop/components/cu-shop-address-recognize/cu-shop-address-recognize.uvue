@@ -1,0 +1,423 @@
+<template>
+	<view class="cu-shop-address-recognize" :class="rootClass" :style="[customStyle]">
+		<cu-popup :show="props.show" mode="bottom" round="24rpx" :safeAreaInsetBottom="true" @close="onPopupClose">
+			<view class="cu-shop-address-recognize__panel">
+				<view class="cu-shop-address-recognize__header">
+					<text class="cu-shop-address-recognize__title">{{ titleText }}</text>
+					<view class="cu-shop-address-recognize__close" hover-class="cu-shop-address-recognize__close--hover"
+						@tap="onCancel">
+						<text class="cu-shop-address-recognize__close-t">x</text>
+					</view>
+				</view>
+
+				<view class="cu-shop-address-recognize__input">
+					<cu-textarea :value="textValue" :placeholder="placeholderText" :height="100" :maxlength="500" :count="true"
+						border="none" @input="onTextInput"></cu-textarea>
+				</view>
+
+				<view class="cu-shop-address-recognize__actions">
+					<cu-button type="primary" size="small" :text="parseText" :loading="props.loading" @click="onParse"></cu-button>
+				</view>
+
+				<view v-if="failed" class="cu-shop-address-recognize__fail">
+					<text class="cu-shop-address-recognize__fail-t">{{ failText }}</text>
+				</view>
+
+				<view class="cu-shop-address-recognize__preview">
+					<view class="cu-shop-address-recognize__field">
+						<text class="cu-shop-address-recognize__label">{{ nameLabel }}</text>
+						<view class="cu-shop-address-recognize__control">
+							<cu-input :value="nameValue" :placeholder="nameLabel" border="none" @input="onNameInput"></cu-input>
+						</view>
+					</view>
+					<view class="cu-shop-address-recognize__field">
+						<text class="cu-shop-address-recognize__label">{{ telLabel }}</text>
+						<view class="cu-shop-address-recognize__control">
+							<cu-input :value="phoneValue" type="number" :maxlength="11" :placeholder="telLabel" border="none"
+								@input="onPhoneInput"></cu-input>
+						</view>
+					</view>
+					<view class="cu-shop-address-recognize__field">
+						<text class="cu-shop-address-recognize__label">{{ regionLabel }}</text>
+						<view class="cu-shop-address-recognize__region">
+							<view class="cu-shop-address-recognize__region-cell">
+								<cu-input :value="provinceValue" :placeholder="provinceLabel" border="none" @input="onProvinceInput"></cu-input>
+							</view>
+							<view class="cu-shop-address-recognize__region-cell">
+								<cu-input :value="cityValue" :placeholder="cityLabel" border="none" @input="onCityInput"></cu-input>
+							</view>
+						</view>
+						<view class="cu-shop-address-recognize__region">
+							<view class="cu-shop-address-recognize__region-cell">
+								<cu-input :value="districtValue" :placeholder="districtLabel" border="none" @input="onDistrictInput"></cu-input>
+							</view>
+							<view class="cu-shop-address-recognize__region-cell">
+								<cu-input :value="streetValue" :placeholder="streetLabel" border="none" @input="onStreetInput"></cu-input>
+							</view>
+						</view>
+					</view>
+					<view class="cu-shop-address-recognize__field">
+						<text class="cu-shop-address-recognize__label">{{ detailLabel }}</text>
+						<view class="cu-shop-address-recognize__control">
+							<cu-input :value="detailValue" :placeholder="detailLabel" border="none" @input="onDetailInput"></cu-input>
+						</view>
+					</view>
+				</view>
+
+				<view class="cu-shop-address-recognize__footer">
+					<slot name="footer">
+						<view class="cu-shop-address-recognize__footer-row">
+							<view class="cu-shop-address-recognize__btn cu-shop-address-recognize__btn--plain"
+								hover-class="cu-shop-address-recognize__btn--hover" @tap="onCancel">
+								<text class="cu-shop-address-recognize__btn-t">{{ cancelText }}</text>
+							</view>
+							<view class="cu-shop-address-recognize__btn" hover-class="cu-shop-address-recognize__btn--hover"
+								@tap="onConfirm">
+								<text class="cu-shop-address-recognize__btn-t cu-shop-address-recognize__btn-t--primary">{{ confirmText }}</text>
+							</view>
+						</view>
+					</slot>
+				</view>
+			</view>
+		</cu-popup>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-address-recognize —— 地址智能识别（R6-1，方案 §6.8）。
+	// 契约：4 条数据 props + 4 条 mixin；事件 update:show / update:text / parse{text} / confirm{address} / cancel；插槽 footer。
+	// 解析在宿主侧完成，组件只负责输入、触发与结果预览；失败保留原文并提示；粘贴文本上限 500 字。
+	// 不请求接口、不持久化、不弹 toast。
+	import CuPopup from '@/uni_modules/colorui-x/components/cu-popup/cu-popup.uvue'
+	import CuTextarea from '@/uni_modules/colorui-x/components/cu-textarea/cu-textarea.uvue'
+	import CuInput from '@/uni_modules/colorui-x/components/cu-input/cu-input.uvue'
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		show: { type: Boolean, default: false },
+		text: { type: String, default: '' },
+		parsed: { type: Object, default: (): UTSJSONObject => ({}) },
+		loading: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['update:show', 'update:text', 'parse', 'confirm', 'cancel'])
+
+	const textValue = ref<string>(props.text)
+	const nameValue = ref<string>('')
+	const phoneValue = ref<string>('')
+	const provinceValue = ref<string>('')
+	const cityValue = ref<string>('')
+	const districtValue = ref<string>('')
+	const streetValue = ref<string>('')
+	const detailValue = ref<string>('')
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function applyParsed(): void {
+		const p = toObj(props.parsed)
+		nameValue.value = p.getString('name', '')
+		phoneValue.value = p.getString('phone', '')
+		provinceValue.value = p.getString('province', '')
+		cityValue.value = p.getString('city', '')
+		districtValue.value = p.getString('district', '')
+		streetValue.value = p.getString('street', '')
+		detailValue.value = p.getString('detail', '')
+	}
+
+	applyParsed()
+
+	watch((): string => props.text, (val: string) => {
+		if (val != textValue.value) {
+			textValue.value = val
+		}
+	})
+
+	watch((): string => JSON.stringify(props.parsed), (): void => {
+		applyParsed()
+	})
+
+	const titleText = computed((): string => cuShopT('shop.addressRecognize.title'))
+
+	const placeholderText = computed((): string => cuShopT('shop.addressRecognize.placeholder'))
+
+	const parseText = computed((): string => cuShopT('shop.addressRecognize.parseText'))
+
+	const confirmText = computed((): string => cuShopT('shop.addressRecognize.confirmText'))
+
+	const cancelText = computed((): string => cuShopT('shop.addressRecognize.cancelText'))
+
+	const failText = computed((): string => cuShopT('shop.addressRecognize.failText'))
+
+	const nameLabel = computed((): string => cuShopT('shop.addressRecognize.nameLabel'))
+
+	const telLabel = computed((): string => cuShopT('shop.addressRecognize.telLabel'))
+
+	const regionLabel = computed((): string => cuShopT('shop.addressRecognize.regionLabel'))
+
+	const provinceLabel = computed((): string => cuShopT('shop.addressRecognize.provinceLabel'))
+
+	const cityLabel = computed((): string => cuShopT('shop.addressRecognize.cityLabel'))
+
+	const districtLabel = computed((): string => cuShopT('shop.addressRecognize.districtLabel'))
+
+	const streetLabel = computed((): string => cuShopT('shop.addressRecognize.streetLabel'))
+
+	const detailLabel = computed((): string => cuShopT('shop.addressRecognize.detailLabel'))
+
+	const failed = computed((): boolean => {
+		const p = toObj(props.parsed)
+		if (UTSJSONObject.keys(p).length == 0) {
+			return false
+		}
+		return !p.getBoolean('isSuccess', true)
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-address-recognize'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function closeWithCancel(): void {
+		emit('update:show', false)
+		emit('cancel')
+	}
+
+	function onPopupClose(): void {
+		closeWithCancel()
+	}
+
+	function onTextInput(value: string): void {
+		textValue.value = value
+		emit('update:text', value)
+	}
+
+	function onParse(): void {
+		const payload: UTSJSONObject = { text: textValue.value }
+		emit('parse', payload)
+	}
+
+	function onNameInput(value: string): void {
+		nameValue.value = value
+	}
+
+	function onPhoneInput(value: string): void {
+		phoneValue.value = value
+	}
+
+	function onProvinceInput(value: string): void {
+		provinceValue.value = value
+	}
+
+	function onCityInput(value: string): void {
+		cityValue.value = value
+	}
+
+	function onDistrictInput(value: string): void {
+		districtValue.value = value
+	}
+
+	function onStreetInput(value: string): void {
+		streetValue.value = value
+	}
+
+	function onDetailInput(value: string): void {
+		detailValue.value = value
+	}
+
+	function onConfirm(): void {
+		const hasContent = nameValue.value != '' || phoneValue.value != '' || provinceValue.value != '' || detailValue.value != ''
+		const address: UTSJSONObject = {
+			name: nameValue.value,
+			phone: phoneValue.value,
+			province: provinceValue.value,
+			city: cityValue.value,
+			district: districtValue.value,
+			street: streetValue.value,
+			detail: detailValue.value,
+			isSuccess: hasContent
+		}
+		emit('update:show', false)
+		emit('confirm', address)
+	}
+
+	function onCancel(): void {
+		closeWithCancel()
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-address-recognize {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-address-recognize__panel {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-address-recognize__header {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-bottom: $shop-space-sm;
+	}
+
+	.cu-shop-address-recognize__title {
+		font-size: $shop-font-lg;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-address-recognize__close {
+		position: absolute;
+		right: $shop-space-base;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 48rpx;
+		height: 48rpx;
+	}
+
+	.cu-shop-address-recognize__close--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-address-recognize__close-t {
+		font-size: $shop-font-lg;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-address-recognize__input {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-sm;
+		border-radius: $shop-radius-md;
+		background-color: $shop-bg-page;
+	}
+
+	.cu-shop-address-recognize__actions {
+		display: flex;
+		flex-direction: row;
+		justify-content: flex-end;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-address-recognize__fail {
+		display: flex;
+		flex-direction: row;
+		margin-top: $shop-space-sm;
+		padding: $shop-space-sm;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-address-recognize__fail-t {
+		font-size: $shop-font-sm;
+		color: $shop-color-warning;
+	}
+
+	.cu-shop-address-recognize__preview {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-address-recognize__field {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		min-height: 88rpx;
+		border-bottom-width: 1px;
+		border-bottom-style: solid;
+		border-bottom-color: $shop-border-light;
+	}
+
+	.cu-shop-address-recognize__label {
+		width: 150rpx;
+		flex-shrink: 0;
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-address-recognize__control {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+	}
+
+	.cu-shop-address-recognize__region {
+		display: flex;
+		flex-direction: row;
+		flex: 1;
+	}
+
+	.cu-shop-address-recognize__region-cell {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+	}
+
+	.cu-shop-address-recognize__footer {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-lg;
+	}
+
+	.cu-shop-address-recognize__footer-row {
+		display: flex;
+		flex-direction: row;
+	}
+
+	.cu-shop-address-recognize__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		flex: 1;
+		margin-left: $shop-space-sm;
+		padding-top: 20rpx;
+		padding-bottom: 20rpx;
+		border-radius: $shop-radius-round;
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-address-recognize__btn--plain {
+		margin-left: 0;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-address-recognize__btn--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-address-recognize__btn-t {
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-address-recognize__btn-t--primary {
+		font-weight: $shop-font-weight-bold;
+		color: var(--cu-color-white, #ffffff);
+	}
+</style>

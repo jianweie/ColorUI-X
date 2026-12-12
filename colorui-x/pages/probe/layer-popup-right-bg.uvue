@@ -1,0 +1,58 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass" direction="vertical" style="flex: 1">
+		<text class="probe__t">台账 6 补证页（right 档第 2 变体）：与 `layer-popup-right` 同一条组件调用，只多传 `bgColor="#eef6ff"`。原页的白底面板压在白底页面上，量不出面板到底铺到哪，这一页用可取色的底色把盒几何读出来。三分支判据：①整屏变 #eef6ff 且无 #808080 ⇒ 侧向档的 fixed 盒被 App-uvue 拉成整屏，遮罩被面板盖住；②右半 #eef6ff + 左半 #808080 ⇒ 抽屉几何正确，原页只是白底看不出；③页面仍是白且无 #808080 ⇒ 遮罩本身没挂载，与面板几何无关。</text>
+		<cu-popup :show="true" mode="right" bgColor="#eef6ff" :closeable="true">
+			<view class="lp__panel">
+				<text class="lp__title">right + bgColor</text>
+				<text class="lp__body">这一档只多传一个底色，用来把面板的实际边界取色读出来。</text>
+			</view>
+		</cu-popup>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+		// 台账 6 探针页：layer-popup-right-bg —— 与 layer-popup-right 唯一差异是 bgColor，用于分离「面板铺满」与「遮罩未挂载」两种成因
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.probe__t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.lp__panel {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-sm;
+	}
+
+	.lp__title {
+		font-size: $cu-font-size-lg;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.lp__body {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+</style>

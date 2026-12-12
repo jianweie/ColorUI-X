@@ -1,0 +1,13 @@
+{
+	"id": "ecard-1001",
+	"title": "南山田舍礼品卡 节日送礼 企业团购 可定制卡面 全国门店通用 线上线下同享 三年有效期 支持分批使用",
+	"coverUrl": "https://picsum.photos/seed/ecard-1001-boundary/600/360",
+	"denominationFen": 0,
+	"customFen": 123400,
+	"minFen": 1000,
+	"maxFen": 500000,
+	"stepFen": 1000,
+	"quantity": 3,
+	"totalFen": 370200,
+	"description": "Gift card valid for three years at all stores; no refunds after purchase 🎁"
+}

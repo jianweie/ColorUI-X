@@ -1,0 +1,46 @@
+{
+	"id": "sku-88001-boundary",
+	"goodsId": "goods-88001",
+	"priceFen": 23800,
+	"originPriceFen": 29800,
+	"stock": 3,
+	"imageUrl": "https://picsum.photos/seed/sku-88001-boundary/300/300",
+	"groups": [
+		{
+			"id": "group-color",
+			"name": "颜色（门店灯光与屏幕显示差异可能导致轻微色差，请以实物为准）",
+			"values": [
+				{ "id": "value-green", "text": "墨绿（赠同色收纳袋）🎁", "imageUrl": "https://picsum.photos/seed/value-green-boundary/120/120", "isSelected": true, "isDisabled": false },
+				{ "id": "value-cream", "text": "米白 象牙白 珍珠白 奶油白 四种白色系可选", "imageUrl": "", "isSelected": false, "isDisabled": false },
+				{ "id": "value-gray", "text": "雅灰", "imageUrl": "", "isSelected": false, "isDisabled": true },
+				{ "id": "value-navy", "text": "Deep Navy Limited Edition 深海蓝限定款", "imageUrl": "", "isSelected": false, "isDisabled": false }
+			]
+		},
+		{
+			"id": "group-size",
+			"name": "容量",
+			"values": [
+				{ "id": "value-500", "text": "500ml", "imageUrl": "", "isSelected": true, "isDisabled": false },
+				{ "id": "value-1000", "text": "1000ml 家庭装 加量不加价", "imageUrl": "", "isSelected": false, "isDisabled": false }
+			]
+		},
+		{
+			"id": "group-pack",
+			"name": "包装",
+			"values": [
+				{ "id": "value-box", "text": "礼盒装（含手提袋与贺卡，适合节日送礼）🎁", "imageUrl": "https://picsum.photos/seed/value-box/120/120", "isSelected": true, "isDisabled": false },
+				{ "id": "value-normal", "text": "普通纸箱", "imageUrl": "", "isSelected": false, "isDisabled": false }
+			]
+		}
+	],
+	"items": [
+		{ "id": "sku-88001-b1", "groupId": "group-color", "valueIds": ["value-green", "value-500", "value-box"], "stock": 3, "priceFen": 23800, "imageUrl": "https://picsum.photos/seed/sku-88001-b1/300/300", "isDisabled": false },
+		{ "id": "sku-88001-b2", "groupId": "group-color", "valueIds": ["value-green", "value-1000", "value-box"], "stock": 0, "priceFen": 32800, "imageUrl": "https://picsum.photos/seed/sku-88001-b2/300/300", "isDisabled": true },
+		{ "id": "sku-88001-b3", "groupId": "group-color", "valueIds": ["value-cream", "value-500", "value-normal"], "stock": 21, "priceFen": 12800, "imageUrl": "https://picsum.photos/seed/sku-88001-b3/300/300", "isDisabled": false },
+		{ "id": "sku-88001-b4", "groupId": "group-color", "valueIds": ["value-cream", "value-1000", "value-box"], "stock": 8, "priceFen": 32800, "imageUrl": "https://picsum.photos/seed/sku-88001-b4/300/300", "isDisabled": false },
+		{ "id": "sku-88001-b5", "groupId": "group-color", "valueIds": ["value-gray", "value-500", "value-normal"], "stock": 0, "priceFen": 12800, "imageUrl": "https://picsum.photos/seed/sku-88001-b5/300/300", "isDisabled": true },
+		{ "id": "sku-88001-b6", "groupId": "group-color", "valueIds": ["value-gray", "value-1000", "value-box"], "stock": 2, "priceFen": 32800, "imageUrl": "https://picsum.photos/seed/sku-88001-b6/300/300", "isDisabled": false },
+		{ "id": "sku-88001-b7", "groupId": "group-color", "valueIds": ["value-navy", "value-500", "value-normal"], "stock": 15, "priceFen": 14800, "imageUrl": "https://picsum.photos/seed/sku-88001-b7/300/300", "isDisabled": false },
+		{ "id": "sku-88001-b8", "groupId": "group-color", "valueIds": ["value-navy", "value-1000", "value-box"], "stock": 0, "priceFen": 34800, "imageUrl": "https://picsum.photos/seed/sku-88001-b8/300/300", "isDisabled": true }
+	]
+}

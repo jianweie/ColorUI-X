@@ -1,0 +1,286 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" scroll-y="true">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">展开全文</text>
+				<text class="demo__sub">折叠文本与展开按钮</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-read-more</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-read-more name="case-default" @open="onOpen" @close="onClose">
+						<text class="rm-demo__body">{{ longText }}</text>
+					</cu-read-more>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">showHeight 400、toggle 为假，展开后按钮消失。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">可反复切换</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-read-more :toggle="true" :showHeight="120" name="case-toggle" @open="onOpen" @close="onClose">
+						<text class="rm-demo__body">{{ longText }}</text>
+					</cu-read-more>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">toggle 为真时展开后保留收起按钮，可反复收放。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">极小高度</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-read-more :toggle="true" :showHeight="40" name="case-tiny">
+						<text class="rm-demo__body">{{ longText }}</text>
+					</cu-read-more>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">showHeight 取 40，几乎全被遮住。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">零高度</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-read-more :toggle="true" :showHeight="0" name="case-zero">
+						<text class="rm-demo__body">{{ longText }}</text>
+					</cu-read-more>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">showHeight 取 0，收起态高度为 0、内容不可见。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">短内容</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-read-more :toggle="true" :showHeight="400" name="case-short">
+						<text class="rm-demo__body">只有一句话的短内容。</text>
+					</cu-read-more>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">本仓不做高度判定，短内容也照样出现按钮，属已知偏离。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">超长文本</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-read-more :toggle="true" :showHeight="200" name="case-huge">
+						<text class="rm-demo__body">{{ hugeText }}</text>
+					</cu-read-more>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">约 900 字，压折叠与溢出裁切是否真的生效。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">按钮文案</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-read-more :toggle="true" :showHeight="100" closeText="展开阅读全文（本文约三千字，阅读需要十分钟）" openText="收起全文，不再看了">
+						<text class="rm-demo__body">{{ longText }}</text>
+					</cu-read-more>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">自定义 openText 与 closeText，含超长提示语。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">颜色 / 字号</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-read-more :toggle="true" :showHeight="100" color="#e54d42" :fontSize="20">
+						<text class="rm-demo__body">{{ longText }}</text>
+					</cu-read-more>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">提示色与字号，走内联换算。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">插槽</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-read-more :toggle="true" :showHeight="100" name="case-slot">
+						<text class="rm-demo__body">{{ longText }}</text>
+						<template v-slot:toggle>
+							<text class="rm-demo__custom-toggle">[插槽] 点我看全文 / 收起</text>
+						</template>
+					</cu-read-more>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">toggle 具名插槽覆盖兜底按钮。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+					<text class="demo__section__title cux-sec__t">未消费项</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-read-more :toggle="true" :showHeight="100" textIndent="2" customClass="rm-demo__custom">
+						<text class="rm-demo__body">{{ longText }}</text>
+					</cu-read-more>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">textIndent 与 shadowStyle 两条声明未消费，附 customClass。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">11</text></view>
+					<text class="demo__section__title cux-sec__t">最近事件</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">最近一次事件：{{ echo }}</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">12</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">折叠状态由组件内部 status 控制；参考实现的节点高度查询未实现（本仓无 createSelectorQuery 实测），故短内容也会显示展开按钮</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-read-more demo 页（波次 2 · E3）：easycom autoscan 直接挂标签，不 import（派工简报 §3）
+	const longText = ref('ColorUI-X 把 ColorUI 色彩层的视觉层与参考实现 v2.0 的组件语义层融合实现。阅读更多组件的典型用法是把长文放进默认插槽，'
+		+ '组件在收起态给内容区一个固定高度并把溢出裁掉，点击提示行切到展开态。参考实现 u-read-more 还要先查一次内层节点的真实高度，'
+		+ '只有真实高度大于 showHeight 才显示按钮；本仓没有可实测的高度查询 API，所以这一步退化成「按钮常显」，展开与收起本身不受影响。')
+
+	const hugeText = ref('第一段：骨架屏、倒计时、数字滚动、缺省内容、阅读更多与相册六件事在同一批次交付，前两条需要定时器，后四条的视觉基线取自参考实现侧。'
+		+ '　第二段：本仓的样式一律走 token，禁止字面色值与越界的单位；文字属性只能落在 text、button、input、textarea 四类节点上，写在 view 上运行时会刷错误并且不生效。'
+		+ '　第三段：flex-shrink 在 App 端初值是 0，与 Web 相反，所以任何指望默认收缩来救溢出的写法在这里都不成立，必须逐条显式声明。'
+		+ '　第四段：单边描边要补宽度，只写 border-top-* 会被 Android 补画成四边框；需要一条线时用基础层已经修好的 solid-top、dashed-bottom 这类类名。'
+		+ '　第五段：伪类与伪元素不可用，关系选择器不可用，所以同名修饰类的优先级交给样式表里的源码顺序决定，结构类在前、颜色类在后。'
+		+ '　第六段：动效层还没有移植，theme 目录里实测零条 animation-* 与 @keyframes，需要动画的组件只准引用类名，不准在自己的样式段里重定义帧。'
+		+ '　第七段：以上七段合起来仍然不足 showHeight 的话，说明裁切没有生效，属于需要在真机上确认的缺陷项，直接按未通过处理并回报主控代理。')
+
+	const echo = ref('未触发')
+
+	// cu-read-more 的 open / close 载荷是 props.name 原值回传（参考实现 u-read-more.vue:127 单参），形参按 String 收
+	function onOpen(s: string) {
+		echo.value = 'open：name=「' + s + '」'
+	}
+
+	function onClose(s: string) {
+		echo.value = 'close：name=「' + s + '」'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+
+	.rm-demo__body {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+		flex-shrink: 1;
+	}
+
+	.rm-demo__custom-toggle {
+		font-size: $cu-font-size-sm;
+		color: $cu-color-purple;
+		flex-shrink: 1;
+	}
+
+	.rm-demo__custom {
+		background-color: $cu-bg-grey-light;
+	}
+</style>

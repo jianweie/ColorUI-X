@@ -1,0 +1,16 @@
+// 26 件共用的事件载荷类型。组件私有类型一律写在各自 .uvue 内，并以组件名作前缀。
+export type PromoClickPayload = {
+	item: UTSJSONObject
+	index: number
+}
+
+export type PromoActionPayload = {
+	type: string
+	item: UTSJSONObject
+	index: number
+}
+
+export type PromoChangePayload = {
+	value: string
+	index: number
+}

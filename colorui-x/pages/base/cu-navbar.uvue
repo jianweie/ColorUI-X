@@ -1,0 +1,215 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" scroll-y="true">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">导航栏</text>
+				<text class="demo__sub">顶部标题栏与左右插槽</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-navbar</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-navbar title="随流导航栏" leftText="左" rightText="右" :fixed="false" :safeAreaInsetTop="false" @leftClick="onLeft" @rightClick="onRight"></cu-navbar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">默认形态，左右两侧点击各回显一次。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">两侧文字</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-navbar title="带左右文字" leftText="返回" rightText="帮助" :fixed="false" :safeAreaInsetTop="false"></cu-navbar>
+					<view class="cux-sec__gap"></view>
+					<cu-navbar title="右侧图标" rightIcon="cuIcon-question" :fixed="false" :safeAreaInsetTop="false"></cu-navbar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">leftText、rightText 与右侧图标的组合。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">下边框</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-navbar title="下边框" :border="true" :fixed="false" :safeAreaInsetTop="false"></cu-navbar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">border 为真时底部补一条边线。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">安全区</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-navbar title="状态栏占高演示" :fixed="false" :statusBarHeight="40"></cu-navbar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">safeAreaInsetTop 默认为真，statusBarHeight 传 40。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">高度 / 标题</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-navbar title="这是一个非常非常长的导航栏标题用来观察超宽行为" height="60px" titleWidth="200rpx" :fixed="false" :safeAreaInsetTop="false"></cu-navbar>
+					<view class="cux-sec__gap"></view>
+					<cu-navbar title="" leftText="空标题" :fixed="false" :safeAreaInsetTop="false"></cu-navbar>
+					<view class="cux-sec__gap"></view>
+					<cu-navbar title="左图标置空" leftIcon="" :fixed="false" :safeAreaInsetTop="false"></cu-navbar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">height 与 titleWidth 两档，附超长标题与空标题边界。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">插槽</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-navbar :fixed="false" :safeAreaInsetTop="false">
+						<template v-slot:left>
+							<text class="demo__slot">自定义左</text>
+						</template>
+						<template v-slot:center>
+							<text class="demo__slot-title">自定义标题槽</text>
+						</template>
+						<template v-slot:right>
+							<text class="demo__slot">自定义右</text>
+						</template>
+					</cu-navbar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">left、center、right 三个位的插槽替换兜底内容。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">固定 / 占位</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-navbar title="fixed + placeholder" :safeAreaInsetTop="false" :statusBarHeight="20" :placeholder="true"></cu-navbar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">fixed 默认为真；App 端吸顶与占位属真机待验项。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">外观</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-navbar title="配色与字号档" bgColor="whitesmoke" :leftIconSize="28" leftIconColor="red" titleStyle="color: rgb(230, 126, 34); font-weight: bold;" :fixed="false" :safeAreaInsetTop="false"></cu-navbar>
+					<view class="cux-sec__gap"></view>
+					<cu-navbar title="autoBack=true：点左箭头直接返回" :autoBack="true" :fixed="false" :safeAreaInsetTop="false"></cu-navbar>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">bgColor、leftIconSize、leftIconColor、titleStyle、autoBack 五项。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">随流演示均传 :fixed="false"（fixed 吸顶在 App 端未实测，单列末组做验证块）；颜色类 props 不传值，落契约默认</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-navbar demo 页（T2-D1，波次 2）——覆盖 props 表各档：默认 / 每个枚举布尔 / 边界空值 / 超长文本 / slot / 事件回显
+	const status = ref('尚未点击左右区')
+
+	function onLeft() {
+		status.value = '收到 leftClick'
+	}
+
+	function onRight() {
+		status.value = '收到 rightClick'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+
+	.demo__slot {
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+	}
+
+	.demo__slot-title {
+		font-size: $cu-font-size-lg;
+		color: $cu-color-blue;
+	}
+</style>

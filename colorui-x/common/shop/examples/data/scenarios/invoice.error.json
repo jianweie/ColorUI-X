@@ -1,0 +1,16 @@
+{
+	"id": "invoice-3001",
+	"orderId": "",
+	"type": "",
+	"titleType": "",
+	"title": "",
+	"taxNo": "",
+	"amountFen": 0,
+	"invoiceNo": "",
+	"invoiceCode": "",
+	"status": "",
+	"email": "",
+	"issuedAt": "",
+	"rejectReason": "",
+	"downloadUrl": ""
+}

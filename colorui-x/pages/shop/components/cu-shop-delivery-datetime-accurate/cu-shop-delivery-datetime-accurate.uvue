@@ -1,0 +1,284 @@
+<template>
+	<view :class="rootClass" :style="[props.customStyle]">
+		<view v-if="props.data.length == 0" class="cu-shop-delivery-accurate__empty">
+			<text class="cu-shop-delivery-accurate__empty-t">{{ emptyText }}</text>
+		</view>
+		<view v-else class="cu-shop-delivery-accurate__groups">
+			<view v-for="(group, gi) in props.data" :key="gi" class="cu-shop-delivery-accurate__group">
+				<view class="cu-shop-delivery-accurate__group-head">
+					<text class="cu-shop-delivery-accurate__group-label">{{ labelOf(group) }}</text>
+					<text class="cu-shop-delivery-accurate__group-week">{{ weekOf(group) }}</text>
+				</view>
+				<view class="cu-shop-delivery-accurate__slots">
+					<view v-for="(slot, si) in slotsOf(group)" :key="si" :class="slotClass(group, slot)"
+						hover-class="cu-shop-delivery-accurate__slot--hover" @tap="onSlotTap(group, slot)">
+						<view class="cu-shop-delivery-accurate__slot-main">
+							<text :class="slotTextClass(group, slot)">{{ textOf(slot) }}</text>
+							<text v-if="feeOf(slot) != ''" class="cu-shop-delivery-accurate__slot-fee">{{ feeOf(slot) }}</text>
+						</view>
+						<text v-if="preciseOf(slot) != ''" class="cu-shop-delivery-accurate__slot-precise">{{ preciseOf(slot) }}</text>
+						<text v-if="isDisabled(group, slot)" class="cu-shop-delivery-accurate__slot-reason">{{ reasonOf(group, slot) }}</text>
+					</view>
+				</view>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-delivery-datetime-accurate —— 配送「日期 + 时段 + 精确区间」（R6-2，参考 DeliveryDateTimeAccurate）。
+	// 契约：2 条数据 props（data / activeKey）+ 4 条 mixin；事件 select { slot 对象 }；无插槽。
+	// 三段嵌套：日期分组 → 时段行 → 精确区间（由 startAt/endAt 取时分，不换算时区）。只按 disabled 渲染，不过滤过期。
+	// 不请求接口、不持久化、不弹 toast。
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+
+	const props = defineProps({
+		data: { type: Array, default: (): Array<any> => [] },
+		activeKey: { type: String, default: '' },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['select'])
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function labelOf(group: any | null): string {
+		return toObj(group).getString('label', '')
+	}
+
+	function weekOf(group: any | null): string {
+		return toObj(group).getString('week', '')
+	}
+
+	function slotsOf(group: any | null): Array<any> {
+		return toObj(group).getArray('slots')! as Array<any>
+	}
+
+	function textOf(slot: any | null): string {
+		return toObj(slot).getString('text', '')
+	}
+
+	function idOf(slot: any | null): string {
+		return toObj(slot).getString('id', '')
+	}
+
+	function feeFenOf(slot: any | null): number {
+		return toObj(slot).getNumber('feeFen', 0)
+	}
+
+	function availableOf(slot: any | null): boolean {
+		return toObj(slot).getBoolean('isAvailable', true)
+	}
+
+	function dateDisabledOf(group: any | null): boolean {
+		return toObj(group).getBoolean('isDisabled', false)
+	}
+
+	function clockOf(iso: string): string {
+		if (iso.length < 16) {
+			return ''
+		}
+		return iso.substring(11, 16)
+	}
+
+	function preciseOf(slot: any | null): string {
+		const start = clockOf(toObj(slot).getString('startAt', ''))
+		const end = clockOf(toObj(slot).getString('endAt', ''))
+		if (start == '' || end == '') {
+			return ''
+		}
+		return cuShopT('shop.deliveryDatetimeAccurate.precise') + ' ' + start + '-' + end
+	}
+
+	function isDisabled(group: any | null, slot: any | null): boolean {
+		return dateDisabledOf(group) || !availableOf(slot)
+	}
+
+	function isActive(slot: any | null): boolean {
+		return idOf(slot) == props.activeKey
+	}
+
+	function reasonOf(group: any | null, slot: any | null): string {
+		const reason = toObj(slot).getString('disabledReason', '')
+		return reason != '' ? reason : cuShopT('shop.deliveryDatetimeAccurate.full')
+	}
+
+	function feeOf(slot: any | null): string {
+		const fen = feeFenOf(slot)
+		if (fen <= 0) {
+			return ''
+		}
+		return formatFen(fen, true, shopCurrencySymbol.value)
+	}
+
+	const emptyText = computed((): string => cuShopT('shop.deliveryDatetimeAccurate.empty'))
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-delivery-accurate'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function slotClass(group: any | null, slot: any | null): string {
+		let cls = 'cu-shop-delivery-accurate__slot'
+		if (isActive(slot)) {
+			cls += ' cu-shop-delivery-accurate__slot--active'
+		}
+		if (isDisabled(group, slot)) {
+			cls += ' cu-shop-delivery-accurate__slot--disabled'
+		}
+		return cls
+	}
+
+	function slotTextClass(group: any | null, slot: any | null): string {
+		let cls = 'cu-shop-delivery-accurate__slot-t'
+		if (isActive(slot)) {
+			cls += ' cu-shop-delivery-accurate__slot-t--active'
+		}
+		if (isDisabled(group, slot)) {
+			cls += ' cu-shop-delivery-accurate__slot-t--disabled'
+		}
+		return cls
+	}
+
+	function onSlotTap(group: any | null, slot: any | null): void {
+		if (isDisabled(group, slot)) {
+			return
+		}
+		emit('select', toObj(slot))
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-delivery-accurate {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-delivery-accurate__empty {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding-top: $shop-space-lg;
+		padding-bottom: $shop-space-lg;
+	}
+
+	.cu-shop-delivery-accurate__empty-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-delivery-accurate__groups {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-delivery-accurate__group {
+		display: flex;
+		flex-direction: column;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+	}
+
+	.cu-shop-delivery-accurate__group-head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-bottom: $shop-space-xs;
+	}
+
+	.cu-shop-delivery-accurate__group-label {
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-delivery-accurate__group-week {
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-delivery-accurate__slots {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-delivery-accurate__slot {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-xs;
+		padding: $shop-space-sm;
+		border-radius: $shop-radius-base;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $shop-border-light;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-delivery-accurate__slot--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-delivery-accurate__slot--active {
+		border-color: $shop-color-primary;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-delivery-accurate__slot--disabled {
+		opacity: 0.45;
+	}
+
+	.cu-shop-delivery-accurate__slot-main {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-delivery-accurate__slot-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-delivery-accurate__slot-t--active {
+		color: $shop-color-primary;
+		font-weight: $shop-font-weight-bold;
+	}
+
+	.cu-shop-delivery-accurate__slot-t--disabled {
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-delivery-accurate__slot-fee {
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-color-warning;
+	}
+
+	.cu-shop-delivery-accurate__slot-precise {
+		margin-top: 4rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-delivery-accurate__slot-reason {
+		margin-top: 4rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+</style>

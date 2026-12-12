@@ -1,0 +1,264 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">回到顶部</text>
+				<text class="demo__sub">滚过阈值后出现的回顶按钮</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-back-top</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">显隐</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-button text="scrollTop=0" type="primary" @click="onZero"></cu-button>
+						<cu-button text="=400" type="info" @click="onEqual"></cu-button>
+						<cu-button text="=401 全出现" type="primary" @click="showBackTop"></cu-button>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">本页唯一交互：点按钮驱动 scrollTop，按钮随之上浮或隐藏。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">位置</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-back-top :scrollTop="scrollVal" :top="400" mode="circle" :bottom="100" :right="80" text="圆"></cu-back-top>
+					<view class="cux-sec__gap"></view>
+					<cu-back-top :scrollTop="scrollVal" :top="400" mode="square" :bottom="100" :right="140" text="方"></cu-back-top>
+					<view class="cux-sec__gap"></view>
+					<cu-back-top :scrollTop="scrollVal" :top="400" mode="round" :bottom="100" :right="200" text="非法"></cu-back-top>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">mode 三档同屏，bottom 200rpx，right 依次 40 / 160 / 280rpx。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">图标</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-back-top :scrollTop="scrollVal" :top="400" :bottom="200" :right="20"></cu-back-top>
+					<view class="cux-sec__gap"></view>
+					<cu-back-top :scrollTop="scrollVal" :top="400" icon="cuIcon-attention" :bottom="200" :right="80"></cu-back-top>
+					<view class="cux-sec__gap"></view>
+					<cu-back-top :scrollTop="scrollVal" :top="400" icon="" text="无图标" :bottom="200" :right="140"></cu-back-top>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">三个图标名对照，bottom 400rpx。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">文案</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-back-top :scrollTop="scrollVal" :top="400" :bottom="300" :right="20" text=""></cu-back-top>
+					<view class="cux-sec__gap"></view>
+					<cu-back-top :scrollTop="scrollVal" :top="400" :bottom="300" :right="80" text="顶部"></cu-back-top>
+					<view class="cux-sec__gap"></view>
+					<cu-back-top :scrollTop="scrollVal" :top="400" :bottom="300" :right="140" text="回到顶部超长超长超长文案观察宽度撑破"></cu-back-top>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">空串只有图标、两字、超长三档，bottom 600rpx。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">插槽</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-back-top :scrollTop="scrollVal" :top="400" :bottom="400" :right="20" mode="square" @click="onSlotClick">
+						<view class="demo__slot-box">
+							<text class="demo__slot-text">自定义</text>
+						</view>
+					</cu-back-top>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">自定义内容替换内置图标与文字，但固定定位与点击仍由组件根承担。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">位移 / 动效</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-back-top :scrollTop="scrollVal" :top="400" :bottom="0" :right="0" text="贴角"></cu-back-top>
+					<view class="cux-sec__gap"></view>
+					<cu-back-top :scrollTop="scrollVal" :top="400" :bottom="500" :right="20" :duration="2000" :zIndex="999" :iconStyle="iconStyleObj" text="高位"></cu-back-top>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">bottom 与 right 位移、duration 动效，另附两项声明未消费的 prop。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">自定义 / 边界</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-back-top :scrollTop="scrollVal" :top="400" :bottom="600" :right="20" :customStyle="boxStyle"></cu-back-top>
+					<view class="cux-sec__gap"></view>
+					<cu-back-top :scrollTop="scrollVal" :top="400" :bottom="-20" :right="-20" customClass="demo__custom-backtop" text="负边"></cu-back-top>
+					<view class="cux-sec__gap"></view>
+					<cu-back-top :scrollTop="scrollVal" :top="99999" :bottom="100" :right="260" text="永不出现"></cu-back-top>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customStyle 与 customClass 叠加；附负底距与超大顶距的边界值。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">固定定位</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">上下滚动本页，观察固定层是否随视口。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的回到顶部：mode 三档、icon 为图标全名、text 为字符串、bottom 与 right 为数字（px 语义乘 2）、duration 为数字；click 在点按钮时触发。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-back-top demo：显隐由 scrollTop prop 驱动（@scroll 事件对象本仓零实测 → 不自创滚动监听，改按钮手设数值）
+	const scrollVal = ref(0)
+	const echo = ref('@click 未触发')
+	const slotEcho = ref('@click（自定义槽）未触发')
+	// customStyle 传对象：同 pages/base/cu-input.uvue:169 的先例（只用尺寸类声明，页侧同样不落 hex）
+	const boxStyle: UTSJSONObject = { 'padding': '20rpx' }
+	// iconStyle 传参考实现契约形态的对象（本件声明未消费，此格只为证明传了不报错；参考实现原值 '19px' 按 §7 第 3 条换成 38rpx，避开禁用单位）
+	const iconStyleObj: UTSJSONObject = { 'fontSize': '38rpx', 'color': 'grey' }
+
+	function onZero() {
+		scrollVal.value = 0
+	}
+
+	function onEqual() {
+		scrollVal.value = 400
+	}
+
+	// 原函数名 onShow 与页面生命周期钩子同名，注入导航栏同步后改名避让
+	function showBackTop() {
+		scrollVal.value = 401
+	}
+
+	function onBackClick() {
+		echo.value = '收到 @click（内置内容）'
+	}
+
+	function onSlotClick() {
+		slotEcho.value = '收到 @click（自定义槽）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+
+	.demo__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-shrink: 0;
+	}
+
+	.demo__slot-box {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding: $cu-space-xs;
+		flex-shrink: 0;
+		background-color: $cu-color-blue;
+		border-radius: $cu-radius-base;
+	}
+
+	.demo__slot-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-color-white;
+	}
+
+	/* 传给 customClass 的覆写类：与组件同特异性，靠使用者侧写在后覆盖；单边规则要求四边宽度都显式写出（红线 4） */
+	.demo__custom-backtop {
+		border-style: solid;
+		border-top-width: 1px;
+		border-right-width: 1px;
+		border-bottom-width: 1px;
+		border-left-width: 1px;
+		border-color: $cu-color-red;
+	}
+</style>

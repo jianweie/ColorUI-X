@@ -1,0 +1,190 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">单元格组</text>
+				<text class="demo__sub">带标题与分隔线的列表容器</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-cell-group</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">分组标题</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-cell-group title="带标题的分组">
+						<cu-cell title="组内单元格 1"></cu-cell>
+						<cu-cell title="组内单元格 2"></cu-cell>
+						<cu-cell title="组内单元格 3" value="右侧值"></cu-cell>
+					</cu-cell-group>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">title 作为分组标题渲染在整组上方。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">描边</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-cell-group :border="false" title="border=false（顶部细线消失）">
+						<cu-cell title="组内单元格"></cu-cell>
+					</cu-cell-group>
+					<view class="cux-sec__gap"></view>
+					<cu-cell-group title="border=true（默认，顶部一条 1px 细线）">
+						<cu-cell title="组内单元格"></cu-cell>
+					</cu-cell-group>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">border 有与无的对比。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">标题插槽</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-cell-group>
+						<template #title>
+							<text class="demo__slot-text">只传 title slot、不传 title prop</text>
+						</template>
+						<cu-cell title="参考实现 quirk：此条可见，但上面的 slot 标题不渲染"></cu-cell>
+					</cu-cell-group>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">title 插槽优先于 title prop，照搬参考实现的这处行为。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">未消费项</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-cell-group title="传了 url 也不跳转" url="/pages/base/cu-button" linkType="navigateTo">
+						<cu-cell title="点分组容器不跳转" value="参考实现本组件无 @tap / 无 methods"></cu-cell>
+						<cu-cell title="要点动的是单元格本身" :isLink="true" url="/pages/base/cu-button"></cu-cell>
+					</cu-cell-group>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">url 与 linkType 声明但不消费。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">自定义样式</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-cell-group title="customStyle 落到根节点" :customStyle="styleDemo">
+						<cu-cell title="左侧多 40px 内边距"></cu-cell>
+					</cu-cell-group>
+					<view class="cux-sec__gap"></view>
+					<cu-cell-group title="customClass 作为根节点唯一动态类" customClass="demo__custom-group">
+						<cu-cell title="整组加一层骨架底色"></cu-cell>
+					</cu-cell-group>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customStyle 与 customClass 分别拼在内联串与类名末位。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">连续分组</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-cell-group title="分组 A">
+						<cu-cell title="A-1"></cu-cell>
+					</cu-cell-group>
+					<view class="cux-sec__gap"></view>
+					<cu-cell-group title="分组 B">
+						<cu-cell title="B-1"></cu-cell>
+					</cu-cell-group>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">上下两个分组相接时的高度表现，是本仓与参考实现的一处刻意差异。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的单元格分组：title 为字符串或走同名插槽、border 为布尔；url 与 linkType 未消费；无事件。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-cell-group 变体矩阵（自 pages/debug/cell.uvue 第 10 节拆出并补齐 6 条 props）
+	// 取证来源：components/cu-cell-group/cu-cell-group.uvue:2-13（模板）、:18-27（6 条 props）
+
+	// 对象型 props 需要一个真实 UTSJSONObject，不在模板里写内联字面量
+	const styleDemo: UTSJSONObject = { 'padding-left': '40px', 'background-color': '#f5f5f5' }
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+
+	/* 插槽里的文字取红，便于肉眼分辨槽位是否命中 */
+	.demo__slot-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-color-red;
+	}
+
+	.demo__custom-group {
+		background-color: $cu-bg-skeleton;
+	}
+</style>

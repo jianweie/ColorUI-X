@@ -1,0 +1,190 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/checkout.schema.json",
+	"title": "ShopCheckout",
+	"type": "object",
+	"required": [
+		"id",
+		"type",
+		"items",
+		"address",
+		"delivery",
+		"selectedCouponId",
+		"pointsAvailable",
+		"pointsUsed",
+		"deductFen",
+		"amounts",
+		"agreements",
+		"invoice",
+		"remark"
+	],
+	"additionalProperties": false,
+	"properties": {
+		"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+		"type": { "type": "string", "enum": ["cart", "buy-now"] },
+		"items": { "type": "array", "items": { "$ref": "#/$defs/ShopOrderItem" } },
+		"address": { "$ref": "#/$defs/ShopAddress" },
+		"delivery": { "$ref": "#/$defs/ShopDelivery" },
+		"selectedCouponId": { "type": "string", "maxLength": 64 },
+		"pointsAvailable": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"pointsUsed": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"deductFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"amounts": { "$ref": "#/$defs/ShopOrderAmounts" },
+		"agreements": { "type": "array", "items": { "$ref": "#/$defs/ShopAgreement" } },
+		"invoice": { "$ref": "#/$defs/ShopInvoiceSelection" },
+		"remark": { "type": "string", "maxLength": 500 }
+	},
+	"$defs": {
+		"ShopOrderItem": {
+			"type": "object",
+			"required": [
+				"id",
+				"goodsId",
+				"skuId",
+				"title",
+				"imageUrl",
+				"skuText",
+				"priceFen",
+				"quantity",
+				"refundStatus",
+				"isReviewed",
+				"afterSaleId"
+			],
+			"additionalProperties": false,
+			"properties": {
+				"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+				"goodsId": { "type": "string", "minLength": 1, "maxLength": 64 },
+				"skuId": { "type": "string", "maxLength": 64 },
+				"title": { "type": "string", "maxLength": 120 },
+				"imageUrl": { "type": "string" },
+				"skuText": { "type": "string", "maxLength": 120 },
+				"priceFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"quantity": { "type": "number", "minimum": 1, "multipleOf": 1 },
+				"refundStatus": { "type": "string", "maxLength": 120 },
+				"isReviewed": { "type": "boolean" },
+				"afterSaleId": { "type": "string", "maxLength": 64 }
+			}
+		},
+		"ShopAddress": {
+			"type": "object",
+			"required": [
+				"id",
+				"name",
+				"phone",
+				"province",
+				"city",
+				"district",
+				"street",
+				"detail",
+				"regionIds",
+				"isDefault",
+				"tag"
+			],
+			"additionalProperties": false,
+			"properties": {
+				"id": { "type": "string", "maxLength": 64 },
+				"name": { "type": "string", "maxLength": 60 },
+				"phone": { "type": "string", "maxLength": 30 },
+				"province": { "type": "string", "maxLength": 60 },
+				"city": { "type": "string", "maxLength": 60 },
+				"district": { "type": "string", "maxLength": 60 },
+				"street": { "type": "string", "maxLength": 60 },
+				"detail": { "type": "string", "maxLength": 200 },
+				"regionIds": { "type": "array", "items": { "type": "string" } },
+				"isDefault": { "type": "boolean" },
+				"tag": { "type": "string", "enum": ["home", "company", "school", "other"] }
+			}
+		},
+		"ShopDelivery": {
+			"type": "object",
+			"required": ["id", "orderId", "type", "feeFen", "estimatedAt", "addressId", "dates"],
+			"additionalProperties": false,
+			"properties": {
+				"id": { "type": "string", "maxLength": 64 },
+				"orderId": { "type": "string", "maxLength": 64 },
+				"type": { "type": "string", "enum": ["express", "pickup", "local-delivery"] },
+				"feeFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"estimatedAt": { "type": "string" },
+				"addressId": { "type": "string", "maxLength": 64 },
+				"dates": { "type": "array", "items": { "$ref": "#/$defs/ShopDeliveryDate" } }
+			}
+		},
+		"ShopDeliveryDate": {
+			"type": "object",
+			"required": ["date", "label", "week", "isDisabled", "slots"],
+			"additionalProperties": false,
+			"properties": {
+				"date": { "type": "string", "maxLength": 40 },
+				"label": { "type": "string", "maxLength": 60 },
+				"week": { "type": "string", "maxLength": 20 },
+				"isDisabled": { "type": "boolean" },
+				"slots": { "type": "array", "items": { "$ref": "#/$defs/ShopDeliverySlot" } }
+			}
+		},
+		"ShopDeliverySlot": {
+			"type": "object",
+			"required": ["id", "text", "startAt", "endAt", "feeFen", "isAvailable", "disabledReason"],
+			"additionalProperties": false,
+			"properties": {
+				"id": { "type": "string", "maxLength": 64 },
+				"text": { "type": "string", "maxLength": 60 },
+				"startAt": { "type": "string" },
+				"endAt": { "type": "string" },
+				"feeFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"isAvailable": { "type": "boolean" },
+				"disabledReason": { "type": "string", "maxLength": 200 }
+			}
+		},
+		"ShopOrderAmounts": {
+			"type": "object",
+			"required": [
+				"goodsFen",
+				"freightFen",
+				"discountFen",
+				"couponFen",
+				"pointsFen",
+				"taxFen",
+				"payableFen",
+				"paidFen",
+				"refundedFen"
+			],
+			"additionalProperties": false,
+			"properties": {
+				"goodsFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"freightFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"discountFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"couponFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"pointsFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"taxFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"payableFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"paidFen": { "type": "number", "minimum": 0, "multipleOf": 1 },
+				"refundedFen": { "type": "number", "minimum": 0, "multipleOf": 1 }
+			}
+		},
+		"ShopAgreement": {
+			"type": "object",
+			"required": ["id", "type", "title", "url", "isRequired", "isChecked"],
+			"additionalProperties": false,
+			"properties": {
+				"id": { "type": "string", "maxLength": 64 },
+				"type": { "type": "string", "enum": ["user", "privacy", "payment", "after-sale", "membership"] },
+				"title": { "type": "string", "maxLength": 120 },
+				"url": { "type": "string", "maxLength": 500 },
+				"isRequired": { "type": "boolean" },
+				"isChecked": { "type": "boolean" }
+			}
+		},
+		"ShopInvoiceSelection": {
+			"type": "object",
+			"required": ["type", "content", "titleId", "receiveInvoiceId", "email"],
+			"additionalProperties": false,
+			"properties": {
+				"type": { "type": "string", "enum": ["none", "normal", "special"] },
+				"content": { "type": "string", "enum": ["detail", "category"] },
+				"titleId": { "type": "string", "maxLength": 64 },
+				"receiveInvoiceId": { "type": "string", "maxLength": 64 },
+				"email": { "type": "string", "maxLength": 120 }
+			}
+		}
+	}
+}

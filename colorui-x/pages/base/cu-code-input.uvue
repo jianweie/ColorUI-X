@@ -1,0 +1,371 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">验证码输入</text>
+				<text class="demo__sub">分格验证码输入框</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-code-input</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-code-input :value="v1" @input="onV1" @change="onChange" @finish="onFinish"></cu-code-input>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">mode=box、maxlength=6，格子边长见第 6 节。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">样式</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-code-input mode="box" :value="v2a" @input="onV2a"></cu-code-input>
+					<view class="cux-sec__gap"></view>
+					<cu-code-input mode="line" :value="v2b" @input="onV2b"></cu-code-input>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">box 盒子与 line 底部横线两档。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">位数</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-code-input :maxlength="1"></cu-code-input>
+					<view class="cux-sec__gap"></view>
+					<cu-code-input :maxlength="4" :value="v3" @input="onV3"></cu-code-input>
+					<view class="cux-sec__gap"></view>
+					<cu-code-input :maxlength="8"></cu-code-input>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">maxlength 取 1 / 4 / 8。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">圆点</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-code-input :dot="true" value="123"></cu-code-input>
+					<view class="cux-sec__gap"></view>
+					<cu-code-input :dot="true" :maxlength="4"></cu-code-input>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">dot 为真时有值处显示圆点，直径 14rpx。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">发丝线</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-code-input :hairline="false" :maxlength="4"></cu-code-input>
+					<view class="cux-sec__gap"></view>
+					<cu-code-input :hairline="true" :maxlength="4"></cu-code-input>
+					<view class="cux-sec__gap"></view>
+					<cu-code-input mode="line" :hairline="true" :maxlength="4"></cu-code-input>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">无 0.5px 档，一律 1px。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">排版</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-code-input :size="20" :maxlength="4"></cu-code-input>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">size、space、fontSize、bold 四项排版。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">颜色</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-code-input value="123" color="#e54d42"></cu-code-input>
+					<view class="cux-sec__gap"></view>
+					<cu-code-input value="123" borderColor="#0081ff"></cu-code-input>
+					<view class="cux-sec__gap"></view>
+					<cu-code-input mode="line" value="123" borderColor="#0081ff"></cu-code-input>
+					<view class="cux-sec__gap"></view>
+					<cu-code-input :dot="true" value="123" color="#e54d42"></cu-code-input>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">color 与 borderColor 走内联，空串落 token。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">输入限制</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-code-input :disabledDot="true" :maxlength="6"></cu-code-input>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">disabledDot 默认为真、禁输小数点；disabledKeyboard 禁用自带键盘。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">聚焦</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-code-input :focus="autoFocus" :maxlength="4"></cu-code-input>
+					<view class="cux-sec__gap"></view>
+					<cu-button text="下一项自动聚焦" type="primary" @click="setFocus"></cu-button>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__row">
+						<cu-code-input :adjustPosition="true" :maxlength="6" value="12"></cu-code-input>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">focus 控制初始聚焦，adjustPosition 处理键盘遮挡，后者需真机验证。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+					<text class="demo__section__title cux-sec__t">外部改值</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-code-input :maxlength="4" :value="v10" @input="onV10" @finish="onFinish10"></cu-code-input>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">页级改写 value；超长预置值会被截断。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">11</text></view>
+					<text class="demo__section__title cux-sec__t">边界</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-code-input value=""></cu-code-input>
+					<view class="cux-sec__gap"></view>
+					<cu-code-input :maxlength="0"></cu-code-input>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">空值、maxlength 为 0、长串预置、窄容器四种。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">12</text></view>
+					<text class="demo__section__title cux-sec__t">自定义样式</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-code-input :customStyle="styleDemo" :maxlength="4"></cu-code-input>
+					<view class="cux-sec__gap"></view>
+					<cu-code-input customClass="demo__custom-code" :maxlength="4"></cu-code-input>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customStyle 与 customClass 叠加生效。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">13</text></view>
+					<text class="demo__section__title cux-sec__t">未消费项</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">未实现的 prop 与声明未消费项汇总。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">14</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的验证码输入框：mode 两档、maxlength 为数字、dot 与 disabledDot 与 disabledKeyboard 为布尔、size 与 space 与 fontSize 为长度串；change 与 finish 携带当前值。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-code-input demo（波次 2 C2 批）—— 覆盖 19 条 props 与 change / input / finish 三条事件
+	// 取证来源：components/cu-code-input/cu-code-input.uvue 模板 :1-30、props :56-90、watch 与 computed :92-…
+	const v1 = ref('')
+	const v2a = ref('')
+	const v2b = ref('')
+	const v3 = ref('')
+	const v10 = ref('')
+	const autoFocus = ref(false)
+	const evText = ref('尚未收到事件')
+	const finText = ref('尚未触发 @finish')
+	// focus 是布尔 prop，回显要显式转串（同 cu-checkbox demo 第 4 节的口径）
+	const focusText = computed((): string => (autoFocus.value ? 'true' : 'false'))
+
+	// uts 无函数提升 ⇒ 处理器先定义后使用；三条事件的载荷都是「当前输入串」（参考实现 :162/:164/:167）
+	function onV1(v: string) {
+		v1.value = v
+	}
+
+	function onChange(v: string) {
+		evText.value = '@change 载荷 =「' + v + '」'
+	}
+
+	function onFinish(v: string) {
+		evText.value = '@finish 载荷 =「' + v + '」（已达 maxlength）'
+	}
+
+	function onV2a(v: string) {
+		v2a.value = v
+	}
+
+	function onV2b(v: string) {
+		v2b.value = v
+	}
+
+	function onV3(v: string) {
+		v3.value = v
+	}
+
+	function setFocus() {
+		autoFocus.value = true
+	}
+
+	function onV10(v: string) {
+		v10.value = v
+	}
+
+	function onFinish10(v: string) {
+		finText.value = '@finish 载荷 =「' + v + '」'
+	}
+
+	function writeLong() {
+		v10.value = '12345678'
+	}
+
+	const styleDemo: UTSJSONObject = { 'margin-top': '20rpx', 'margin-bottom': '20rpx' }
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.demo__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-shrink: 0;
+		margin-top: $cu-space-xs;
+	}
+
+	/* 窄容器用例：240rpx 宽，六格必然超宽，用来观察溢出形态 */
+	.demo__narrow {
+		display: flex;
+		flex-direction: row;
+		width: 240rpx;
+		flex-shrink: 0;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $cu-border-light;
+	}
+
+	.demo__echo {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+
+	/* customClass 用例：给根追加一圈品牌蓝描边 */
+	.demo__custom-code {
+		border-width: 1px;
+		border-style: solid;
+		border-color: $cu-color-blue;
+	}
+</style>

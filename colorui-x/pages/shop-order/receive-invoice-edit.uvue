@@ -1,0 +1,277 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（mockReceiveInvoice 回填）</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空表单</text></view>
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（长地址）</text></view>
+					<view class="shop-demo__btn" @tap="applyMapping"><text class="shop-demo__btn-t">data 文案映射（仅姓名 / 电话必填）</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyNoSave"><text class="shop-demo__btn-t">隐藏保存按钮</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">invoiceInfo 取 mockReceiveInvoice() / mockReceiveInvoiceEmpty() / mockReceiveInvoiceBoundary()；地区树为演示页字面量（宿主传入的 regionData，四级含街道，节点 id 与实体 regionIds 对齐：430000 → 431200 → 431202 → 431202001）。regionIds 留空，已选地区由组件内部接管。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">姓名 / 电话 / 详址输入发 change { value, tag }（tag 取参考口径 name / tel / address）；点地区行走 cu-cascader 四级选择，确认发 addressChange { regionIds, regionText }、取消发 addressClose；保存先按 data.required 校验（默认 name / tel / region / address 四项非空），通过后发 save（实体字段 name / phone / province / city / district / detail / regionIds / ext / email）。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-receive-invoice-edit :invoiceInfo="invoiceInfo" :data="data" :regionData="regionData"
+						:regionIds="regionIds" :buttonType="buttonType" :buttonText="buttonText" @change="onChange"
+						@addressChange="onAddressChange" @addressClose="onAddressClose" @save="onSave"></cu-shop-receive-invoice-edit>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R10-1 演示页：receive-invoice-edit（默认 / 空表单 / 边界 / 文案映射 / 隐藏保存 / 暗黑 / 品牌色）。
+	// 地区树为宿主传入的演示字面量（D4：组件不内置省市区数据），四级节点 id 与 mockReceiveInvoices() 的 regionIds 对齐。
+	import CuShopReceiveInvoiceEdit from '@/pages/shop-order/components/cu-shop-receive-invoice-edit/cu-shop-receive-invoice-edit.uvue'
+	import { mockReceiveInvoice, mockReceiveInvoiceBoundary, mockReceiveInvoiceEmpty } from '@/common/shop/examples/mock/index.uts'
+
+	const regionTree: Array<any> = [
+		{
+			id: '430000', name: '湖南省', level: 1, parentId: '', hasChildren: true,
+			children: [
+				{
+					id: '431200', name: '怀化市', level: 2, parentId: '430000', hasChildren: true,
+					children: [
+						{
+							id: '431202', name: '鹤城区', level: 3, parentId: '431200', hasChildren: true,
+							children: [
+								{ id: '431202001', name: '迎丰街道', level: 4, parentId: '431202', hasChildren: false, children: [] as Array<any> }
+							]
+						},
+						{
+							id: '431221', name: '中方县', level: 3, parentId: '431200', hasChildren: true,
+							children: [
+								{ id: '431221100', name: '中方镇', level: 4, parentId: '431221', hasChildren: false, children: [] as Array<any> }
+							]
+						}
+					]
+				}
+			]
+		},
+		{
+			id: '440000', name: '广东省', level: 1, parentId: '', hasChildren: true,
+			children: [
+				{
+					id: '440100', name: '广州市', level: 2, parentId: '440000', hasChildren: true,
+					children: [
+						{
+							id: '440106', name: '天河区', level: 3, parentId: '440100', hasChildren: true,
+							children: [
+								{ id: '440106001', name: '冼村街道', level: 4, parentId: '440106', hasChildren: false, children: [] as Array<any> }
+							]
+						}
+					]
+				}
+			]
+		}
+	]
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const invoiceInfo = ref<UTSJSONObject>(mockReceiveInvoice())
+	const data = ref<UTSJSONObject>({})
+	const regionData = ref<Array<any>>(regionTree)
+	const regionIds = ref<Array<any>>([])
+	const buttonType = ref<string>('danger')
+	const buttonText = ref<string>('')
+
+	function resetAll(): void {
+		themeClass.value = ''
+		invoiceInfo.value = mockReceiveInvoice()
+		data.value = {}
+		regionData.value = regionTree
+		regionIds.value = []
+		buttonType.value = 'danger'
+		buttonText.value = ''
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认（mockReceiveInvoice 回填）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		invoiceInfo.value = mockReceiveInvoiceEmpty()
+		echoText.value = '档位：空表单'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		invoiceInfo.value = mockReceiveInvoiceBoundary()
+		echoText.value = '档位：边界（长地址）'
+	}
+
+	function applyMapping(): void {
+		resetAll()
+		invoiceInfo.value = mockReceiveInvoiceEmpty()
+		const mapping: UTSJSONObject = {
+			nameText: '收票人',
+			namePlaceholder: '请填写收票人姓名',
+			telText: '收票手机',
+			telPlaceholder: '请填写 11 位手机号',
+			regionText: '收票地区',
+			regionPlaceholder: '请选择省 / 市 / 区 / 街道',
+			addressText: '收票地址',
+			addressPlaceholder: '请填写详细门牌',
+			required: ['name', 'tel'],
+			showSaveBtn: true,
+			bottomText: '保存收票人'
+		}
+		data.value = mapping
+		buttonType.value = 'primary'
+		echoText.value = '档位：data 文案映射（仅姓名 / 电话必填）'
+	}
+
+	function applyNoSave(): void {
+		resetAll()
+		const noSave: UTSJSONObject = { showSaveBtn: false }
+		data.value = noSave
+		echoText.value = '档位：隐藏保存按钮'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function onChange(payload: UTSJSONObject): void {
+		echoText.value = 'change（tag=' + payload.getString('tag', '') + '，value=' + payload.getString('value', '') + '）'
+	}
+
+	function idsText(value: any | null): string {
+		if (value == null) {
+			return '—'
+		}
+		const list = value as Array<any>
+		if (list.length == 0) {
+			return '—'
+		}
+		let text = ''
+		for (let i = 0; i < list.length; i++) {
+			if (i > 0) {
+				text += ' / '
+			}
+			text += '' + list[i]
+		}
+		return text
+	}
+
+	function onAddressChange(payload: UTSJSONObject): void {
+		const ids = payload.getArray('regionIds')
+		const count = ids == null ? 0 : ids.length
+		echoText.value = 'addressChange（' + count.toString() + ' 级：' + idsText(ids) + '，text=' + payload.getString('regionText', '') + '）'
+	}
+
+	function onAddressClose(): void {
+		echoText.value = 'addressClose'
+	}
+
+	function onSave(payload: UTSJSONObject): void {
+		const ids = payload.getArray('regionIds')
+		const count = ids == null ? 0 : ids.length
+		echoText.value = 'save（name=' + payload.getString('name', '') + '，phone=' + payload.getString('phone', '') + '，province=' + payload.getString('province', '') + '，detail=' + payload.getString('detail', '') + '，regionIds=' + count.toString() + ' 段）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

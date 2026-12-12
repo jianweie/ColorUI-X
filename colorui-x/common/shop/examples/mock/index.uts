@@ -1,0 +1,2080 @@
+// sha256: b628293de29aab867457708793f3f14fd696243dcfa39beef4e83c9c1e63ca07
+import { shopDataJson } from '../data.generated.uts'
+export const shopMockEntityCount: number = 42
+
+export function mockAddress(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('address')!
+}
+
+export function mockAddressList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('address')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockAddressEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/address.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/address.empty')!
+// #endif
+}
+
+export function mockAddressBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/address.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/address.boundary')!
+// #endif
+}
+
+export function mockAddressError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/address.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/address.error')!
+// #endif
+}
+
+export function mockAfterSale(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('after-sale')!
+}
+
+export function mockAfterSaleList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('after-sale')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockAfterSaleEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/after-sale.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/after-sale.empty')!
+// #endif
+}
+
+export function mockAfterSaleBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/after-sale.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/after-sale.boundary')!
+// #endif
+}
+
+export function mockAfterSaleError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/after-sale.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/after-sale.error')!
+// #endif
+}
+
+export function mockAgreement(): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getArray<any>('agreement')!
+}
+
+export function mockAgreementEmpty(): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/agreement.empty') as Array<any>
+// #endif
+// #ifdef APP
+	return all.getArray<any>('scenarios/agreement.empty')!
+// #endif
+}
+
+export function mockAgreementBoundary(): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/agreement.boundary') as Array<any>
+// #endif
+// #ifdef APP
+	return all.getArray<any>('scenarios/agreement.boundary')!
+// #endif
+}
+
+export function mockAgreementError(): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/agreement.error') as Array<any>
+// #endif
+// #ifdef APP
+	return all.getArray<any>('scenarios/agreement.error')!
+// #endif
+}
+
+export function mockCart(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('cart')!
+}
+
+export function mockCartList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('cart')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockCartEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/cart.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/cart.empty')!
+// #endif
+}
+
+export function mockCartBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/cart.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/cart.boundary')!
+// #endif
+}
+
+export function mockCartError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/cart.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/cart.error')!
+// #endif
+}
+
+export function mockCategory(): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getArray<any>('category')!
+}
+
+export function mockCategoryEmpty(): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/category.empty') as Array<any>
+// #endif
+// #ifdef APP
+	return all.getArray<any>('scenarios/category.empty')!
+// #endif
+}
+
+export function mockCategoryBoundary(): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/category.boundary') as Array<any>
+// #endif
+// #ifdef APP
+	return all.getArray<any>('scenarios/category.boundary')!
+// #endif
+}
+
+export function mockCategoryError(): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/category.error') as Array<any>
+// #endif
+// #ifdef APP
+	return all.getArray<any>('scenarios/category.error')!
+// #endif
+}
+
+export function mockChat(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('chat')!
+}
+
+export function mockChatList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('chat')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockChatEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/chat.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/chat.empty')!
+// #endif
+}
+
+export function mockChatBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/chat.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/chat.boundary')!
+// #endif
+}
+
+export function mockChatError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/chat.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/chat.error')!
+// #endif
+}
+
+export function mockCheckout(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('checkout')!
+}
+
+export function mockCheckoutList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('checkout')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockCheckoutEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/checkout.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/checkout.empty')!
+// #endif
+}
+
+export function mockCheckoutBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/checkout.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/checkout.boundary')!
+// #endif
+}
+
+export function mockCheckoutError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/checkout.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/checkout.error')!
+// #endif
+}
+
+export function mockComment(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('comment')!
+}
+
+export function mockCommentList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('comment')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockCommentEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/comment.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/comment.empty')!
+// #endif
+}
+
+export function mockCommentBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/comment.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/comment.boundary')!
+// #endif
+}
+
+export function mockCommentError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/comment.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/comment.error')!
+// #endif
+}
+
+export function mockConversation(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('conversation')!
+}
+
+export function mockConversationList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('conversation')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockConversationEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/conversation.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/conversation.empty')!
+// #endif
+}
+
+export function mockConversationBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/conversation.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/conversation.boundary')!
+// #endif
+}
+
+export function mockConversationError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/conversation.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/conversation.error')!
+// #endif
+}
+
+export function mockCoupon(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('coupon')!
+}
+
+export function mockCouponList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('coupon')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockCouponEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/coupon.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/coupon.empty')!
+// #endif
+}
+
+export function mockCouponBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/coupon.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/coupon.boundary')!
+// #endif
+}
+
+export function mockCouponError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/coupon.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/coupon.error')!
+// #endif
+}
+
+export function mockDeliveryRange(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('delivery-range')!
+}
+
+export function mockDeliveryRangeList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('delivery-range')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockDeliveryRangeEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/delivery-range.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/delivery-range.empty')!
+// #endif
+}
+
+export function mockDeliveryRangeBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/delivery-range.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/delivery-range.boundary')!
+// #endif
+}
+
+export function mockDeliveryRangeError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/delivery-range.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/delivery-range.error')!
+// #endif
+}
+
+export function mockDelivery(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('delivery')!
+}
+
+export function mockDeliveryList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('delivery')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockDeliveryEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/delivery.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/delivery.empty')!
+// #endif
+}
+
+export function mockDeliveryBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/delivery.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/delivery.boundary')!
+// #endif
+}
+
+export function mockDeliveryError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/delivery.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/delivery.error')!
+// #endif
+}
+
+export function mockDispute(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('dispute')!
+}
+
+export function mockDisputeList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('dispute')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockDisputeEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/dispute.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/dispute.empty')!
+// #endif
+}
+
+export function mockDisputeBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/dispute.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/dispute.boundary')!
+// #endif
+}
+
+export function mockDisputeError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/dispute.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/dispute.error')!
+// #endif
+}
+
+export function mockEcard(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('ecard')!
+}
+
+export function mockEcardList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('ecard')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockEcardEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/ecard.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/ecard.empty')!
+// #endif
+}
+
+export function mockEcardBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/ecard.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/ecard.boundary')!
+// #endif
+}
+
+export function mockEcardError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/ecard.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/ecard.error')!
+// #endif
+}
+
+export function mockFavorite(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('favorite')!
+}
+
+export function mockFavoriteList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('favorite')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockFavoriteEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/favorite.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/favorite.empty')!
+// #endif
+}
+
+export function mockFavoriteBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/favorite.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/favorite.boundary')!
+// #endif
+}
+
+export function mockFavoriteError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/favorite.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/favorite.error')!
+// #endif
+}
+
+export function mockFilter(): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getArray<any>('filter')!
+}
+
+export function mockFilterEmpty(): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/filter.empty') as Array<any>
+// #endif
+// #ifdef APP
+	return all.getArray<any>('scenarios/filter.empty')!
+// #endif
+}
+
+export function mockFilterBoundary(): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/filter.boundary') as Array<any>
+// #endif
+// #ifdef APP
+	return all.getArray<any>('scenarios/filter.boundary')!
+// #endif
+}
+
+export function mockFilterError(): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/filter.error') as Array<any>
+// #endif
+// #ifdef APP
+	return all.getArray<any>('scenarios/filter.error')!
+// #endif
+}
+
+export function mockGoods(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('goods')!
+}
+
+export function mockGoodsList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('goods')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockGoodsEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/goods.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/goods.empty')!
+// #endif
+}
+
+export function mockGoodsBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/goods.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/goods.boundary')!
+// #endif
+}
+
+export function mockGoodsError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/goods.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/goods.error')!
+// #endif
+}
+
+export function mockHistory(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('history')!
+}
+
+export function mockHistoryList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('history')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockHistoryEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/history.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/history.empty')!
+// #endif
+}
+
+export function mockHistoryBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/history.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/history.boundary')!
+// #endif
+}
+
+export function mockHistoryError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/history.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/history.error')!
+// #endif
+}
+
+export function mockInstallAppointment(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('install-appointment')!
+}
+
+export function mockInstallAppointmentList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('install-appointment')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockInstallAppointmentEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/install-appointment.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/install-appointment.empty')!
+// #endif
+}
+
+export function mockInstallAppointmentBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/install-appointment.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/install-appointment.boundary')!
+// #endif
+}
+
+export function mockInstallAppointmentError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/install-appointment.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/install-appointment.error')!
+// #endif
+}
+
+export function mockInvoiceTitle(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('invoice-title')!
+}
+
+export function mockInvoiceTitleList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('invoice-title')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockInvoiceTitleEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/invoice-title.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/invoice-title.empty')!
+// #endif
+}
+
+export function mockInvoiceTitleBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/invoice-title.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/invoice-title.boundary')!
+// #endif
+}
+
+export function mockInvoiceTitleError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/invoice-title.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/invoice-title.error')!
+// #endif
+}
+
+export function mockInvoice(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('invoice')!
+}
+
+export function mockInvoiceList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('invoice')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockInvoiceEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/invoice.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/invoice.empty')!
+// #endif
+}
+
+export function mockInvoiceBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/invoice.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/invoice.boundary')!
+// #endif
+}
+
+export function mockInvoiceError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/invoice.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/invoice.error')!
+// #endif
+}
+
+export function mockLogistics(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('logistics')!
+}
+
+export function mockLogisticsList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('logistics')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockLogisticsEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/logistics.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/logistics.empty')!
+// #endif
+}
+
+export function mockLogisticsBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/logistics.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/logistics.boundary')!
+// #endif
+}
+
+export function mockLogisticsError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/logistics.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/logistics.error')!
+// #endif
+}
+
+export function mockMember(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('member')!
+}
+
+export function mockMemberList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('member')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockMemberEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/member.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/member.empty')!
+// #endif
+}
+
+export function mockMemberBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/member.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/member.boundary')!
+// #endif
+}
+
+export function mockMemberError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/member.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/member.error')!
+// #endif
+}
+
+export function mockMessage(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('message')!
+}
+
+export function mockMessageList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('message')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockMessageEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/message.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/message.empty')!
+// #endif
+}
+
+export function mockMessageBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/message.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/message.boundary')!
+// #endif
+}
+
+export function mockMessageError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/message.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/message.error')!
+// #endif
+}
+
+export function mockOrder(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('order')!
+}
+
+export function mockOrderList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('order')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockOrderEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/order.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/order.empty')!
+// #endif
+}
+
+export function mockOrderBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/order.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/order.boundary')!
+// #endif
+}
+
+export function mockOrderError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/order.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/order.error')!
+// #endif
+}
+
+export function mockPay(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('pay')!
+}
+
+export function mockPayList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('pay')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockPayEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/pay.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/pay.empty')!
+// #endif
+}
+
+export function mockPayBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/pay.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/pay.boundary')!
+// #endif
+}
+
+export function mockPayError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/pay.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/pay.error')!
+// #endif
+}
+
+export function mockPoints(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('points')!
+}
+
+export function mockPointsList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('points')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockPointsEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/points.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/points.empty')!
+// #endif
+}
+
+export function mockPointsBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/points.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/points.boundary')!
+// #endif
+}
+
+export function mockPointsError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/points.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/points.error')!
+// #endif
+}
+
+export function mockQa(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('qa')!
+}
+
+export function mockQaList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('qa')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockQaEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/qa.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/qa.empty')!
+// #endif
+}
+
+export function mockQaBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/qa.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/qa.boundary')!
+// #endif
+}
+
+export function mockQaError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/qa.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/qa.error')!
+// #endif
+}
+
+export function mockQuickEnter(): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getArray<any>('quick-enter')!
+}
+
+export function mockQuickEnterEmpty(): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/quick-enter.empty') as Array<any>
+// #endif
+// #ifdef APP
+	return all.getArray<any>('scenarios/quick-enter.empty')!
+// #endif
+}
+
+export function mockQuickEnterBoundary(): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/quick-enter.boundary') as Array<any>
+// #endif
+// #ifdef APP
+	return all.getArray<any>('scenarios/quick-enter.boundary')!
+// #endif
+}
+
+export function mockQuickEnterError(): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/quick-enter.error') as Array<any>
+// #endif
+// #ifdef APP
+	return all.getArray<any>('scenarios/quick-enter.error')!
+// #endif
+}
+
+export function mockReceipt(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('receipt')!
+}
+
+export function mockReceiptList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('receipt')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockReceiptEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/receipt.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/receipt.empty')!
+// #endif
+}
+
+export function mockReceiptBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/receipt.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/receipt.boundary')!
+// #endif
+}
+
+export function mockReceiptError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/receipt.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/receipt.error')!
+// #endif
+}
+
+export function mockReceiveInvoice(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('receive-invoice')!
+}
+
+export function mockReceiveInvoiceList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('receive-invoice')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockReceiveInvoiceEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/receive-invoice.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/receive-invoice.empty')!
+// #endif
+}
+
+export function mockReceiveInvoiceBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/receive-invoice.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/receive-invoice.boundary')!
+// #endif
+}
+
+export function mockReceiveInvoiceError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/receive-invoice.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/receive-invoice.error')!
+// #endif
+}
+
+export function mockReturnLogistics(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('return-logistics')!
+}
+
+export function mockReturnLogisticsList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('return-logistics')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockReturnLogisticsEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/return-logistics.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/return-logistics.empty')!
+// #endif
+}
+
+export function mockReturnLogisticsBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/return-logistics.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/return-logistics.boundary')!
+// #endif
+}
+
+export function mockReturnLogisticsError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/return-logistics.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/return-logistics.error')!
+// #endif
+}
+
+export function mockReview(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('review')!
+}
+
+export function mockReviewList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('review')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockReviewEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/review.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/review.empty')!
+// #endif
+}
+
+export function mockReviewBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/review.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/review.boundary')!
+// #endif
+}
+
+export function mockReviewError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/review.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/review.error')!
+// #endif
+}
+
+export function mockSearchSuggest(): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getArray<any>('search-suggest')!
+}
+
+export function mockSearchSuggestEmpty(): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/search-suggest.empty') as Array<any>
+// #endif
+// #ifdef APP
+	return all.getArray<any>('scenarios/search-suggest.empty')!
+// #endif
+}
+
+export function mockSearchSuggestBoundary(): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/search-suggest.boundary') as Array<any>
+// #endif
+// #ifdef APP
+	return all.getArray<any>('scenarios/search-suggest.boundary')!
+// #endif
+}
+
+export function mockSearchSuggestError(): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/search-suggest.error') as Array<any>
+// #endif
+// #ifdef APP
+	return all.getArray<any>('scenarios/search-suggest.error')!
+// #endif
+}
+
+export function mockSearch(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('search')!
+}
+
+export function mockSearchList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('search')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockSearchEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/search.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/search.empty')!
+// #endif
+}
+
+export function mockSearchBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/search.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/search.boundary')!
+// #endif
+}
+
+export function mockSearchError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/search.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/search.error')!
+// #endif
+}
+
+export function mockService(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('service')!
+}
+
+export function mockServiceList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('service')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockServiceEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/service.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/service.empty')!
+// #endif
+}
+
+export function mockServiceBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/service.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/service.boundary')!
+// #endif
+}
+
+export function mockServiceError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/service.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/service.error')!
+// #endif
+}
+
+export function mockShop(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('shop')!
+}
+
+export function mockShopList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('shop')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockShopEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/shop.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/shop.empty')!
+// #endif
+}
+
+export function mockShopBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/shop.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/shop.boundary')!
+// #endif
+}
+
+export function mockShopError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/shop.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/shop.error')!
+// #endif
+}
+
+export function mockSku(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('sku')!
+}
+
+export function mockSkuList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('sku')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockSkuEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/sku.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/sku.empty')!
+// #endif
+}
+
+export function mockSkuBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/sku.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/sku.boundary')!
+// #endif
+}
+
+export function mockSkuError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/sku.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/sku.error')!
+// #endif
+}
+
+export function mockUserCoupon(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('user-coupon')!
+}
+
+export function mockUserCouponList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('user-coupon')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockUserCouponEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/user-coupon.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/user-coupon.empty')!
+// #endif
+}
+
+export function mockUserCouponBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/user-coupon.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/user-coupon.boundary')!
+// #endif
+}
+
+export function mockUserCouponError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/user-coupon.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/user-coupon.error')!
+// #endif
+}
+
+export function mockUser(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('user')!
+}
+
+export function mockUserList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('user')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockUserEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/user.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/user.empty')!
+// #endif
+}
+
+export function mockUserBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/user.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/user.boundary')!
+// #endif
+}
+
+export function mockUserError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/user.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/user.error')!
+// #endif
+}
+
+export function mockVerifyCode(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('verify-code')!
+}
+
+export function mockVerifyCodeList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('verify-code')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockVerifyCodeEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/verify-code.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/verify-code.empty')!
+// #endif
+}
+
+export function mockVerifyCodeBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/verify-code.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/verify-code.boundary')!
+// #endif
+}
+
+export function mockVerifyCodeError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/verify-code.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/verify-code.error')!
+// #endif
+}
+
+export function mockWallet(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+	return all.getJSON('wallet')!
+}
+
+export function mockWalletList(count: number = 6): Array<any> {
+	const all = JSON.parseObject(shopDataJson)!
+	const base = all.getJSON('wallet')!
+	const out: Array<any> = []
+	const origId = base.getString('id')!
+	for (let i = 0; i < count; i++) {
+		const item = JSON.parseObject(JSON.stringify(base))!
+		item.set('id', origId + '-' + i.toString())
+		out.push(item)
+	}
+	return out
+}
+
+export function mockWalletEmpty(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/wallet.empty') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/wallet.empty')!
+// #endif
+}
+
+export function mockWalletBoundary(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/wallet.boundary') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/wallet.boundary')!
+// #endif
+}
+
+export function mockWalletError(): UTSJSONObject {
+	const all = JSON.parseObject(shopDataJson)!
+// #ifdef WEB || MP
+	const table = all.toMap()
+	return table.get('scenarios/wallet.error') as UTSJSONObject
+// #endif
+// #ifdef APP
+	return all.getJSON('scenarios/wallet.error')!
+// #endif
+}

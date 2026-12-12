@@ -1,0 +1,339 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">弹出层</text>
+				<text class="demo__sub">五向滑出面板</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-popup</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">位置</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-button text="bottom" size="mini" @click="openMode('bottom')"></cu-button>
+						<cu-button text="top" size="mini" @click="openMode('top')"></cu-button>
+						<cu-button text="left" size="mini" @click="openMode('left')"></cu-button>
+						<cu-button text="right" size="mini" @click="openMode('right')"></cu-button>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__row">
+						<cu-button text="center" size="mini" type="info" @click="openMode('center')"></cu-button>
+						<cu-button text="mode=diag（非法）" size="mini" type="warning" @click="openMode('diag')"></cu-button>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">mode 五档方位；未知 mode 在参考实现里得无效键，本仓按居中兜底。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">遮罩</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-button text="无遮罩" size="mini" @click="openNoOverlay"></cu-button>
+						<cu-button text="opacity 0" size="mini" @click="openOverlayOpacity(0)"></cu-button>
+						<cu-button text="opacity 0.9" size="mini" @click="openOverlayOpacity(0.9)"></cu-button>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">overlay 有无，配三档透明度 0 / 0.5 / 0.9。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">关闭图标</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-button text="top-right" size="mini" type="success" @click="openClosePos('top-right')"></cu-button>
+						<cu-button text="top-left" size="mini" type="success" @click="openClosePos('top-left')"></cu-button>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__row">
+						<cu-button text="bottom-left" size="mini" type="success" @click="openClosePos('bottom-left')"></cu-button>
+						<cu-button text="bottom-right" size="mini" type="success" @click="openClosePos('bottom-right')"></cu-button>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">closeable 为真时图标落在四个角位的对照。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">圆角 / 底色</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-button text="round 20rpx" size="mini" type="error" @click="openRound"></cu-button>
+						<cu-button text="bgColor 浅蓝" size="mini" type="error" @click="openBg"></cu-button>
+						<cu-button text="round 空串" size="mini" type="error" @click="openMode('bottom')"></cu-button>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">round 只对顶部、底部、居中三种生效，左右两档参考实现无分支；底色空串落白。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">遮罩关闭</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="点遮罩不关闭" size="small" type="primary" @click="openStayOpen"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">closeOnClickOverlay 为假时点遮罩不收起，只能靠关闭图标或页内按钮。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">层级 / 自定义</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="zIndex 20000 + customClass" size="small" type="info" @click="openCustom"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">zIndex 与 customClass、customStyle 三项。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">事件</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<text class="demo__p">close 次数：{{ closeCount }}　click 次数：{{ clickCount }}</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">close 由点遮罩或关闭图标发出；click 由内容区外的透明层发出；open 本仓永不触发。</text>
+			</view>
+		</view>
+
+		<cu-popup
+			:show="show"
+			:mode="mode"
+			:overlay="overlay"
+			:overlayOpacity="overlayOpacity"
+			:closeable="closeable"
+			:closeIconPos="closeIconPos"
+			:closeOnClickOverlay="closeOnClickOverlay"
+			:round="round"
+			:bgColor="bgColor"
+			:zIndex="zIndex"
+			:customClass="customClass"
+			@close="onClose"
+			@click="onPopupClick"
+		>
+			<view class="demo__panel">
+				<text class="demo__panel__t">cu-popup 内容区（mode={{ mode }}）</text>
+				<text class="demo__panel__p">这是一段用于观察弹出层内容排版的超长文案，超长文案继续重复以撑满整块，用来检查非 center 档的 flex:1 是否让内容撑满、文字是否被 overflow 裁切、左右档的宽度是否仍按参考实现 480rpx 语义留白。</text>
+				<cu-button text="页内关闭" size="small" type="info" @click="onClose"></cu-button>
+			</view>
+		</cu-popup>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">合法取值：show(Boolean false)、mode(top/bottom/left/right/center，默认 bottom)、overlay(Boolean true)、closeable(Boolean false)、closeIconPos(top-right/top-left/bottom-left/bottom-right)、closeOnClickOverlay(Boolean true)、round(String 空串=不加圆角，原样传 rpx 串)、bgColor(String 空串=用 $cu-color-white)、zIndex(Number 10075)、overlayOpacity(Number 0.5)；duration/zoom/safeAreaInsetTop/safeAreaInsetBottom 本仓未消费；事件 open/close/click；组件靠 easycom 解析，不写 import。真机注意：侧向档（left/right）没有默认宽，抽屉宽=内容单行固有宽，必须经 customStyle 传 width，详见 docs/01-交付与接入/限制说明.md 第 20 条；⚠ 遮罩防穿透同上（限制 34）：组件内修饰符不生效，页面侧关根滚动才有效</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-popup demo：一个实例 + 状态驱动，逐个覆盖 mode / overlay / closeable / round / bgColor / zIndex 档位
+	const show = ref(false)
+	const mode = ref('bottom')
+	const overlay = ref(true)
+	const overlayOpacity = ref(0.5)
+	const closeable = ref(false)
+	const closeIconPos = ref('top-right')
+	const closeOnClickOverlay = ref(true)
+	const round = ref('')
+	const bgColor = ref('')
+	const zIndex = ref(10075)
+	const customClass = ref('')
+	const closeCount = ref(0)
+	const clickCount = ref(0)
+
+	function openMode(m: string) {
+		mode.value = m
+		overlay.value = true
+		closeable.value = false
+		round.value = ''
+		bgColor.value = ''
+		customClass.value = ''
+		show.value = true
+	}
+
+	function openNoOverlay() {
+		mode.value = 'bottom'
+		overlay.value = false
+		closeable.value = true
+		show.value = true
+	}
+
+	function openOverlayOpacity(v: Number) {
+		mode.value = 'center'
+		overlay.value = true
+		overlayOpacity.value = v
+		closeable.value = true
+		show.value = true
+	}
+
+	function openClosePos(p: string) {
+		mode.value = 'center'
+		overlay.value = true
+		overlayOpacity.value = 0.5
+		closeable.value = true
+		closeIconPos.value = p
+		round.value = '20rpx'
+		show.value = true
+	}
+
+	function openRound() {
+		mode.value = 'bottom'
+		closeable.value = true
+		round.value = '20rpx'
+		bgColor.value = ''
+		show.value = true
+	}
+
+	function openBg() {
+		mode.value = 'bottom'
+		closeable.value = true
+		round.value = ''
+		bgColor.value = '#cce6ff'
+		show.value = true
+	}
+
+	function openStayOpen() {
+		mode.value = 'center'
+		overlay.value = true
+		closeable.value = false
+		closeOnClickOverlay.value = false
+		bgColor.value = ''
+		show.value = true
+	}
+
+	function openCustom() {
+		mode.value = 'bottom'
+		overlay.value = true
+		closeable.value = true
+		closeOnClickOverlay.value = true
+		zIndex.value = 20000
+		customClass.value = 'demo__custom-popup'
+		show.value = true
+	}
+
+	function onClose() {
+		show.value = false
+		closeCount.value = closeCount.value + 1
+	}
+
+	function onPopupClick() {
+		clickCount.value = clickCount.value + 1
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.demo__p {
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+	}
+
+	/* 横排按钮组：本仓 flex-wrap 语法层可用（渲染未核实，同 demo/cu-empty.uvue:136 的口径） */
+	.demo__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+	}
+
+	.demo__panel {
+		display: flex;
+		flex-direction: column;
+		padding: 40rpx 30rpx;
+	}
+
+	.demo__panel__t {
+		margin-bottom: 10rpx;
+		font-size: $cu-font-size-lg;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.demo__panel__p {
+		margin-bottom: 20rpx;
+		font-size: $cu-font-size-base;
+		line-height: 44rpx;
+		color: $cu-text-placeholder;
+	}
+
+	/* 传给 customClass 的覆写类：同「样式隔离 2.0 语义未实测」观察项（docs/03-规则与台账/编码基线.md §6 第 6 条） */
+	.demo__custom-popup {
+		border-radius: $cu-radius-lg;
+	}
+</style>

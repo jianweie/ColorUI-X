@@ -1,0 +1,202 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 53 · canvas destination-out / drawImage</text>
+				<cu-tag text="已取证" type="success" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：刮擦卡所需的合成模式与贴图通路</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：drawImage onload 出图、globalCompositeOperation 读回同值、擦除处透出底色</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/Bingo-2026-10-30/README.md（P0-6 明细） · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<text class="probe__title">探针 P0-6：canvas destination-out / drawImage</text>
+
+		<text class="probe__read">上下文：{{ readyText }}</text>
+		<text class="probe__read">drawImage：{{ imageText }}</text>
+		<text class="probe__read">destination-out：{{ eraseText }}</text>
+		<text class="probe__read">异常：{{ errorText }}</text>
+
+		<view class="probe__btn" hover-class="probe__btn--on" @tap="run">
+			<text class="probe__btn-text">重跑一次</text>
+		</view>
+
+		<view class="probe__wrap">
+			<canvas id="eraseCv" class="probe__cv"></canvas>
+		</view>
+
+		<text class="probe__note">判据：外层容器蓝色底，画布铺 #C5C5C5 灰层并画上 /static/logo.png；destination-out 擦 5 个半径 20 的圆后，圆洞透出外层蓝底 ⇒ 刮刮卡可做。任一项失败按卡面降级：擦除失败用网格擦除，画图失败只保留 cover-color。</text>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	const themeClass = computed((): string => cuThemeRootClass())
+	const readyText = ref('尚未就绪')
+	const imageText = ref('尚未调用')
+	const eraseText = ref('尚未调用')
+	const errorText = ref('无')
+
+	const cssW = 300
+	const cssH = 120
+	let dpr: number = 1
+	let cc: CanvasContext | null = null
+	let rc: CanvasRenderingContext2D | null = null
+	let drawn: boolean = false
+
+	const instance = getCurrentInstance()!.proxy!
+
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+
+	function drawBase(): void {
+		const ctx = rc
+		if (ctx == null) {
+			return
+		}
+		ctx.save()
+		ctx.scale(dpr, dpr)
+		ctx.fillStyle = '#C5C5C5'
+		ctx.fillRect(0, 0, cssW, cssH)
+		ctx.restore()
+	}
+
+	function eraseFive(): void {
+		const ctx = rc
+		if (ctx == null) {
+			return
+		}
+		ctx.save()
+		ctx.scale(dpr, dpr)
+		ctx.globalCompositeOperation = 'destination-out'
+		const readBack = ctx.globalCompositeOperation
+		const xs = [30, 90, 150, 210, 270]
+		for (let i = 0; i < xs.length; i++) {
+			ctx.beginPath()
+			ctx.arc(xs[i], 60, 20, 0, Math.PI * 2, false)
+			ctx.fill()
+		}
+		ctx.restore()
+		eraseText.value = '赋值后读回 "' + readBack + '"，已擦 5 个半径 20 的圆（无返回值）'
+		console.log('probe-erase destination-out readBack=' + readBack)
+	}
+
+	function run(): void {
+		const ctx = rc
+		const canvasCtx = cc
+		if (ctx == null || canvasCtx == null) {
+			errorText.value = '上下文为 null'
+			return
+		}
+		errorText.value = '无'
+		imageText.value = 'createImage 已调用，等待 onload'
+		drawn = false
+		drawBase()
+		try {
+			const img = canvasCtx.createImage()
+			img.src = '/static/logo.png'
+			img.onload = () => {
+				const c = rc
+				if (c == null) {
+					imageText.value = 'onload 触发但上下文丢失'
+					return
+				}
+				c.save()
+				c.scale(dpr, dpr)
+				c.drawImage(img, 10, 30, 80, 50)
+				c.restore()
+				drawn = true
+				imageText.value = 'onload 已触发，drawImage(img, 10, 30, 80, 50) 无返回值'
+				console.log('probe-erase drawImage onload ok')
+				eraseFive()
+			}
+			setTimeout(() => {
+				if (!drawn) {
+					imageText.value = '3s 内未触发 onload（/static/logo.png 未载入）'
+					eraseFive()
+				}
+			}, 3000)
+		} catch (e) {
+			errorText.value = 'drawImage 抛异常：' + e.toString()
+			eraseFive()
+		}
+	}
+
+	onReady(() => {
+		const info = uni.getSystemInfoSync()
+		dpr = info.pixelRatio
+		uni.createCanvasContextAsync({
+			id: 'eraseCv',
+			component: instance,
+			success: (context: CanvasContext) => {
+				cc = context
+				rc = context.getContext('2d')
+				readyText.value = '已就绪（createCanvasContextAsync，dpr=' + dpr.toString() + '）'
+				run()
+			}
+		})
+	})
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		flex: 1;
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+	.probe__title {
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+		margin: 20rpx 24rpx 10rpx 24rpx;
+	}
+
+	.probe__read {
+		font-size: 26rpx;
+		color: $cu-text-main;
+		margin: 8rpx 24rpx 0 24rpx;
+	}
+
+	.probe__btn {
+		height: 88rpx;
+		margin: 16rpx 24rpx 0 24rpx;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		background-color: #0081ff;
+		border-radius: 12rpx;
+	}
+
+	.probe__btn--on {
+		opacity: 0.7;
+	}
+
+	.probe__btn-text {
+		font-size: 30rpx;
+		color: #ffffff;
+	}
+
+	.probe__wrap {
+		width: 300px;
+		height: 120px;
+		margin: 20rpx 24rpx 0 24rpx;
+		background-color: #0081ff;
+	}
+
+	.probe__cv {
+		width: 300px;
+		height: 120px;
+	}
+
+	.probe__note {
+		font-size: 24rpx;
+		color: $cu-text-placeholder;
+		margin: 20rpx 24rpx 0 24rpx;
+	}
+</style>

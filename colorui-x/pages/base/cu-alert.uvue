@@ -1,0 +1,256 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">警告条</text>
+				<text class="demo__sub">页面内常驻提示条，可关闭</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-alert</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-alert title="这是一条默认档提示"></cu-alert>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">type=warning、effect=light，无图标也不可关闭。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">类型</text>
+					<text class="cux-sec__n">5 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-alert title="primary" type="primary" effect="light"></cu-alert>
+					<view class="cux-sec__gap"></view>
+					<cu-alert title="success" type="success" effect="light"></cu-alert>
+					<view class="cux-sec__gap"></view>
+					<cu-alert title="warning" type="warning" effect="light"></cu-alert>
+					<view class="cux-sec__gap"></view>
+					<cu-alert title="error" type="error" effect="light"></cu-alert>
+					<view class="cux-sec__gap"></view>
+					<cu-alert title="info" type="info" effect="light"></cu-alert>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">type 的五个合法值配 light 浅底效果，逐档对比。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">类型 / 深底</text>
+					<text class="cux-sec__n">5 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-alert title="primary dark" type="primary" effect="dark"></cu-alert>
+					<view class="cux-sec__gap"></view>
+					<cu-alert title="success dark" type="success" effect="dark"></cu-alert>
+					<view class="cux-sec__gap"></view>
+					<cu-alert title="warning dark" type="warning" effect="dark"></cu-alert>
+					<view class="cux-sec__gap"></view>
+					<cu-alert title="error dark" type="error" effect="dark"></cu-alert>
+					<view class="cux-sec__gap"></view>
+					<cu-alert title="info dark" type="info" effect="dark"></cu-alert>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">同样五个 type 配 dark 实底，字色由基类给白，不是逐档单独设的。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">描述 / 居中</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-alert title="带辅助文字" description="辅助文字颜色比标题浅一档、字号同由 fontSize 决定。"></cu-alert>
+					<view class="cux-sec__gap"></view>
+					<cu-alert title="居中排版" description="center 为真时标题与辅助文字都居中。" :center="true"></cu-alert>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">有无 description 两种，配 center 与否；center 只改文字对齐，不改编排方向。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">图标</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-alert title="success 图标" type="success" :showIcon="true"></cu-alert>
+						<cu-alert title="info 图标（dark）" type="info" effect="dark" :showIcon="true"></cu-alert>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">图标名按 type 取本仓合法全名。cu-icon 不能按主题取色，故只传 name，颜色用默认深灰。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">字号</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-alert title="fontSize 12" :fontSize="12"></cu-alert>
+					<view class="cux-sec__gap"></view>
+					<cu-alert title="fontSize 14（默认）" :fontSize="14"></cu-alert>
+					<view class="cux-sec__gap"></view>
+					<cu-alert title="fontSize 18" type="error" effect="dark" :fontSize="18"></cu-alert>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">三档 12 / 14（默认）/ 18，数字乘 2 得 24 / 28 / 36rpx 内联；越界值不夹紧。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">空值与超长</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-alert type="info"></cu-alert>
+					<view class="cux-sec__gap"></view>
+					<cu-alert title="这是一条用于观察提示条换行的超长标题，超长标题继续重复以撑满整行并触发换行" description="超长辅助文字：重复第三轮以观察关闭图标是否压住文字、内容区右内距是否如实留出、以及文字会不会被容器裁切。" type="warning" :closable="true" @click="onAlertClick"></cu-alert>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">title 与 description 都传空串时两个文字节点都不渲染，只剩一条带内距的底色条；末尾附超长文案。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">可关闭</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-alert v-if="closableMounted" title="可关闭：点右侧叉号" :closable="true" type="error"></cu-alert>
+					<view class="cux-sec__gap"></view>
+					<cu-alert v-if="closableMounted" title="可关闭 + 图标 + 居中" :closable="true" :showIcon="true" :center="true" type="success" description="关闭按钮是 position: absolute 的浮层，App 端绝对定位未实测 ⇒ 真机验证项。"></cu-alert>
+					<view class="cux-sec__gap"></view>
+					<cu-button v-if="!closableMounted" text="重新挂载可关闭项" size="small" type="primary" @click="remountClosable"></cu-button>
+					<cu-button v-else text="卸载（复原用）" size="small" type="info" @click="remountClosable"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">点右上角叉号，内部状态置假、整节点移除，不派发 close 事件。本区块可重新挂载以复现。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">自定义类 / 点击</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-alert title="customClass 大圆角" customClass="demo__custom-alert" @click="onAlertClick"></cu-alert>
+					<view class="cux-sec__gap"></view>
+					<text class="demo__p">累计 click：{{ clickCount }} 次</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customClass 拼在类名末位；点整条提示任意位置都发 click，无载荷。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的警告条：type 五个合法值、effect 两档（light 浅底 / dark 实底）；closable 为真时点叉号只做内部隐藏，不发事件。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-alert demo：静态矩阵为主，closable 项靠页面 v-if 控制重挂载（组件内部只有一条 ref，外部无法复原）
+	const closableMounted = ref(true)
+	const clickCount = ref(0)
+
+	function onAlertClick() {
+		clickCount.value = clickCount.value + 1
+	}
+
+	function remountClosable() {
+		closableMounted.value = !closableMounted.value
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.demo__p {
+		margin-top: 10rpx;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	/* 横排：本仓 flex-wrap 语法层可用（渲染未核实，同 demo/cu-empty.uvue:136 的口径） */
+	.demo__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+	}
+
+	/* 传给 customClass 的覆写类：作用到子组件根节点属「样式隔离 2.0 语义未实测」（docs/03-规则与台账/编码基线.md §6 第 6 条）→ 观察项 */
+	.demo__custom-alert {
+		border-radius: $cu-radius-lg;
+	}
+</style>

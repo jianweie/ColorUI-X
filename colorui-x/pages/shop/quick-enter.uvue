@@ -1,0 +1,94 @@
+<template>
+	<scroll-view class="shop-demo" direction="vertical">
+		<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">默认</text>
+			<cu-shop-quick-enter :data="qDefault" :columns="4" :rows="1" :indicatorVisible="true" @click="onClick" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">空态</text>
+			<cu-shop-quick-enter :data="qEmpty" :columns="4" :rows="1" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">长文本（8 项分 2 屏）</text>
+			<cu-shop-quick-enter :data="qBoundary" :columns="2" :rows="2" :indicatorVisible="true" @click="onClick" />
+			<view class="shop-demo__gap">
+				<cu-shop-quick-enter :data="qBoundary" :columns="2" :rows="2" :slideMode="'slide'" @click="onClick" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">错误（本件无 error prop，以 mockQuickEnterError() 空图标数据代替）</text>
+			<cu-shop-quick-enter :data="qError" :columns="4" :rows="1" @click="onClick" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">加载（本件无 loading prop，跳过）</text>
+			<cu-shop-quick-enter :data="qDefault" :columns="4" :rows="1" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">暗黑</text>
+			<view class="cu-theme-dark"><cu-shop-quick-enter :data="qDefault" :columns="4" :rows="1" :indicatorVisible="true" @click="onClick" /></view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">品牌色</text>
+			<view class="cu-brand-pink"><cu-shop-quick-enter :data="qDefault" :columns="4" :rows="1" :indicatorVisible="true" @click="onClick" /></view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// R1-2 演示页：quick-enter（主数据 mockQuickEnter()；错误档以空图标数据代替）。
+	import CuShopQuickEnter from '@/pages/shop/components/cu-shop-quick-enter/cu-shop-quick-enter.uvue'
+	import { mockQuickEnter, mockQuickEnterEmpty, mockQuickEnterBoundary, mockQuickEnterError } from '@/common/shop/examples/mock/index.uts'
+
+	const qDefault = ref(mockQuickEnter())
+	const qEmpty = ref(mockQuickEnterEmpty())
+	const qBoundary = ref(mockQuickEnterBoundary())
+	const qError = ref(mockQuickEnterError())
+	const echoText = ref<string>('—')
+
+	function onClick(p: UTSJSONObject): void {
+		echoText.value = 'click ' + JSON.stringify(p)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-demo {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__gap {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+	}
+</style>

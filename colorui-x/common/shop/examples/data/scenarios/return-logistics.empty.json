@@ -1,0 +1,15 @@
+{
+	"id": "",
+	"afterSaleId": "",
+	"carrier": {
+		"code": "",
+		"name": "",
+		"phone": "",
+		"logoUrl": ""
+	},
+	"trackingNo": "",
+	"shippedAt": "",
+	"evidenceUrls": [],
+	"status": "",
+	"submittedAt": ""
+}

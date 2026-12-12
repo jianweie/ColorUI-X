@@ -1,0 +1,116 @@
+<template>
+	<scroll-view class="shop-demo" direction="vertical">
+		<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">默认</text>
+			<view class="shop-demo__stage">
+				<cu-shop-promotion-bar :promotions="dPromotions" :maxVisible="3" @click="onClick"
+					@expand="onExpand" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">空态</text>
+			<view class="shop-demo__stage">
+				<cu-shop-promotion-bar :promotions="ePromotions" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">长文本（2 条边界数据，maxVisible=1 触发「共 N 条促销」）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-promotion-bar :promotions="bPromotions" :maxVisible="1" @click="onClick"
+					@expand="onExpand" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">错误（本件无 error prop，以零值数据代替）</text>
+			<view class="shop-demo__stage">
+				<cu-shop-promotion-bar :promotions="rPromotions" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">加载（本件无 loading prop，跳过）</text>
+			<text class="shop-demo__skip">本件无 loading prop，跳过加载档</text>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">暗黑</text>
+			<view class="cu-theme-dark shop-demo__stage">
+				<cu-shop-promotion-bar :promotions="dPromotions" :maxVisible="3" @click="onClick"
+					@expand="onExpand" />
+			</view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">品牌色</text>
+			<view class="cu-brand-pink shop-demo__stage">
+				<cu-shop-promotion-bar :promotions="dPromotions" :maxVisible="3" @click="onClick"
+					@expand="onExpand" />
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// R2-2 演示页：promotion-bar（主数据 mockGoods().promotions；长文本档取 mockGoodsBoundary().promotions 并压低 maxVisible）。
+	import CuShopPromotionBar from '@/pages/shop/components/cu-shop-promotion-bar/cu-shop-promotion-bar.uvue'
+	import { mockGoods, mockGoodsEmpty, mockGoodsBoundary, mockGoodsError } from '@/common/shop/examples/mock/index.uts'
+
+	const dPromotions = ref<Array<any>>(mockGoods().getArray('promotions')! as Array<any>)
+	const ePromotions = ref<Array<any>>(mockGoodsEmpty().getArray('promotions')! as Array<any>)
+	const bPromotions = ref<Array<any>>(mockGoodsBoundary().getArray('promotions')! as Array<any>)
+	const rPromotions = ref<Array<any>>(mockGoodsError().getArray('promotions')! as Array<any>)
+	const echoText = ref<string>('—')
+
+	function onClick(p: UTSJSONObject): void {
+		echoText.value = 'click ' + JSON.stringify(p)
+	}
+
+	function onExpand(): void {
+		echoText.value = 'expand'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-demo {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__skip {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__stage {
+		display: flex;
+		flex-direction: column;
+		height: 160px;
+	}
+</style>

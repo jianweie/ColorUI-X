@@ -1,0 +1,64 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass" direction="vertical" style="flex: 1">
+		<text class="probe__t">台账 6 补证页：本仓已核实 App-Android 的 uiautomator 不暴露页面文本（集成记录 §5-m），demo 页的「点按钮开层」在真机自动化里做不到 ⇒ 本页把触发条件写死为已触发态，让弹层本体出现在初始截图里。判读三问：①本体是否出现且几何正确；②遮罩是否把页面内容压暗；③面板内文案是否被裁。</text>
+		<text class="lp__body">cu-collapse 的展开态由 cu-collapse-item 的 expanded 布尔 prop 驱动（同 cu-back-top 的 scrollTop），写死 true 即可让面板体在初始态出现，无需点击。</text>
+		<cu-collapse>
+			<cu-collapse-item title="面板一（expanded=true）" :expanded="true">
+				<text class="lp__body">这是展开后面板体里的内容，用来核对内容区是否真的可见、是否被 overflow 裁切。</text>
+			</cu-collapse-item>
+			<cu-collapse-item title="面板二（expanded=true，带 value 副值）" value="副值" :expanded="true">
+				<text class="lp__body">第二块面板体内容；两项同时展开 ⇒ 本件非手风琴档的默认行为。</text>
+			</cu-collapse-item>
+			<cu-collapse-item title="面板三（expanded=false，对照）" :expanded="false">
+				<text class="lp__body">收起态：这段不该出现。</text>
+			</cu-collapse-item>
+		</cu-collapse>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+		// 台账 6 探针页：layer-collapse-open —— 组件本体在初始态即挂载（触发 prop 写死生效值）
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.probe__t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.lp__panel {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-sm;
+	}
+
+	.lp__title {
+		font-size: $cu-font-size-lg;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.lp__body {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+</style>

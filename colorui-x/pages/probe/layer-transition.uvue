@@ -1,0 +1,84 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass" direction="vertical" style="flex: 1">
+		<text class="probe__t">台账 6 补证页：本仓已核实 App-Android 的 uiautomator 不暴露页面文本（集成记录 §5-m），demo 页的「点按钮开层」在真机自动化里做不到 ⇒ 本页把触发条件写死为已触发态，让弹层本体出现在初始截图里。判读三问：①本体是否出现且几何正确；②遮罩是否把页面内容压暗；③面板内文案是否被裁。</text>
+		<text class="lp__body">cu-transition 只做类名切换，动画中间态截图取不到 ⇒ 本页取「过渡结束态」：show 写死 true，九档 mode 同屏，全部应可见且几何不受 mode 影响。</text>
+		<view class="lp__grid">
+			<cu-transition :show="true" mode="fade"><view class="lp__box"><text class="lp__boxt">fade</text></view></cu-transition>
+			<cu-transition :show="true" mode="zoom"><view class="lp__box"><text class="lp__boxt">zoom</text></view></cu-transition>
+			<cu-transition :show="true" mode="slide-up"><view class="lp__box"><text class="lp__boxt">slide-up</text></view></cu-transition>
+			<cu-transition :show="true" mode="slide-down"><view class="lp__box"><text class="lp__boxt">slide-down</text></view></cu-transition>
+			<cu-transition :show="true" mode="slide-left"><view class="lp__box"><text class="lp__boxt">slide-left</text></view></cu-transition>
+			<cu-transition :show="true" mode="slide-right"><view class="lp__box"><text class="lp__boxt">slide-right</text></view></cu-transition>
+			<cu-transition :show="true" mode="fade-up"><view class="lp__box"><text class="lp__boxt">fade-up</text></view></cu-transition>
+			<cu-transition :show="true" mode="rotate"><view class="lp__box"><text class="lp__boxt">rotate（非法档）</text></view></cu-transition>
+			<cu-transition :show="false" mode="fade"><view class="lp__box"><text class="lp__boxt">不该出现</text></view></cu-transition>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+		// 台账 6 探针页：layer-transition —— 组件本体在初始态即挂载（触发 prop 写死生效值）
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.probe__t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.lp__panel {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-sm;
+	}
+
+	.lp__title {
+		font-size: $cu-font-size-lg;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.lp__body {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.lp__grid {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+	}
+
+	.lp__box {
+		display: flex;
+		flex-direction: column;
+		width: 200rpx;
+		height: 120rpx;
+		margin: $cu-space-xs;
+		background-color: $cu-bg-grey-light;
+	}
+
+	.lp__boxt {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-main;
+	}
+</style>

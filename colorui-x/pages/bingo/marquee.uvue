@@ -1,0 +1,335 @@
+<template>
+	<scroll-view :class="'cu-page detail-bg ' + themeClass + ' ' + styleClass" style="flex: 1" direction="vertical">
+		<view class="head">
+			<text class="head__title">跑马灯抽奖</text>
+			<view class="head__pill"><text class="head__pill-t">cu-bingo-marquee</text></view>
+			<text class="head__desc">8 格顺时针跑动，先加速后减速，落点由 prize-index 决定；运行中重复点击不重启动画。</text>
+		</view>
+
+		<view class="stage">
+			<cu-bingo-marquee
+				ref="marqueeRef"
+				:prize-list="prizeList"
+				:prize-index="prizeIndex"
+				:speed="150"
+				:circle="30"
+				:turns-number="2"
+				@start="onStart"
+				@end="onEnd"
+			></cu-bingo-marquee>
+		</view>
+
+		<view class="card">
+			<view class="grp">
+				<view class="grp__dot"></view>
+				<text class="grp__t">运行</text>
+				<text class="grp__n">开始 / 落点 / 切图</text>
+			</view>
+			<view class="btnrow">
+				<view class="btnrow__main">
+					<cu-button type="primary" text="开始" :customStyle="btnWideStyle" @click="callStart"></cu-button>
+				</view>
+				<cu-button type="info" size="small" plain text="重置" @click="callReset"></cu-button>
+				<view class="btnrow__gap"></view>
+				<cu-button type="info" size="small" plain :text="imageButtonText" @click="toggleImage"></cu-button>
+			</view>
+
+			<text class="lbl">落点（prize-index）</text>
+			<view class="chips">
+				<view v-for="(lb, i) in indexLabels" :key="i"
+					:class="'chips__i' + (i == indexCurrent ? ' chips__i--on' : '')"
+					hover-class="chips__i--hover" @tap="onIndexChange(i)">
+					<text :class="'chips__t' + (i == indexCurrent ? ' chips__t--on' : '')">{{ lb }}</text>
+				</view>
+			</view>
+		</view>
+
+		<view class="card">
+			<view class="grp">
+				<view class="grp__dot"></view>
+				<text class="grp__t">外观</text>
+				<text class="grp__n">风格 / 主题 / 品牌色</text>
+			</view>
+			<text class="lbl">风格（A–F）</text>
+			<view class="seg">
+				<view v-for="(lb, i) in styleLabels" :key="i"
+					:class="'seg__i' + (i == styleCurrent ? ' seg__i--on' : '')"
+					hover-class="seg__i--hover" @tap="onStyleChange(i)">
+					<text :class="'seg__t' + (i == styleCurrent ? ' seg__t--on' : '')">{{ lb }}</text>
+				</view>
+			</view>
+			<view class="rowline">
+				<text class="rowline__lbl">主题</text>
+				<view class="seg seg--fill">
+					<view v-for="(lb, i) in themeLabels" :key="i"
+						:class="'seg__i' + (i == themeCurrent ? ' seg__i--on' : '')"
+						hover-class="seg__i--hover" @tap="onThemeChange(i)">
+						<text :class="'seg__t' + (i == themeCurrent ? ' seg__t--on' : '')">{{ lb }}</text>
+					</view>
+				</view>
+			</view>
+			<view class="rowline">
+				<text class="rowline__lbl">品牌色</text>
+				<view class="seg seg--fill">
+					<view v-for="(lb, i) in brandLabels" :key="i"
+						:class="'seg__i' + (i == brandCurrent ? ' seg__i--on' : '')"
+						hover-class="seg__i--hover" @tap="onBrandChange(i)">
+						<text :class="'seg__t' + (i == brandCurrent ? ' seg__t--on' : '')">{{ lb }}</text>
+					</view>
+				</view>
+			</view>
+		</view>
+
+		<view class="logs">
+			<text class="logs__title">事件日志（最近 5 条）</text>
+			<text class="logs__count">start {{ startCount }} · end {{ endCount }}</text>
+			<text v-for="item in logs" :key="item.id" class="logs__line">{{ item.text }}</text>
+			<text v-if="logs.length == 0" class="logs__line">（暂无事件）</text>
+		</view>
+
+		<view class="card card--last">
+			<view class="grp">
+				<view class="grp__dot"></view>
+				<text class="grp__t">备注</text>
+			</view>
+			<text class="spec">speed 150ms · circle 30 步 · 2 圈 · 8 格 · 空位不显示奖品但仍参与跑动</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import {
+		cuThemeRootClass,
+		applyThemeNavigationBar,
+		cuThemeIsDark,
+		cuThemeBrand,
+		setThemeMode,
+		setThemeBrand
+	} from '../../uni_modules/colorui-x/store/theme.uts'
+	import { cuBingoStyleList, cuBingoStyle, cuBingoStyleRootClass, setBingoStyle } from '@/pages/bingo/store/style.uts'
+	import type { CuBingoMarqueeComponentPublicInstance } from '@/pages/bingo/components/cu-bingo-marquee/cu-bingo-marquee.uvue'
+	import { strOf } from '@/pages/bingo/types.uts'
+	import examplePrizesJson from '@/pages/bingo/examples/data/prizes.json'
+
+	const themeClass = computed((): string => cuThemeRootClass())
+	const styleClass = computed((): string => cuBingoStyleRootClass())
+	const styleLabels: string[] = ['A 扁平', 'B 软 3D', 'C 线性', 'D 国潮', 'E 霓虹', 'F 黑金']
+	const styleCurrent = computed((): number => {
+		const i = cuBingoStyleList.indexOf(cuBingoStyle.value)
+		if (i < 0) { return 0 }
+		return i
+	})
+
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+
+	const marqueeRef = ref<CuBingoMarqueeComponentPublicInstance | null>(null)
+
+	// 宿主负责页面隐藏时停表：组件自身只在卸载时清理，页面入栈时不会卸载
+	onHide(() => {
+		const inst = marqueeRef.value
+		if (inst == null) { return }
+		inst.reset()
+	})
+
+	const withImage = ref(false)
+	// 示例奖品 id → 内置中性素材；无对应造型的奖品回落到神秘礼
+	function prizeAsset(id: string): string {
+		if (id == 'p_cash_100' || id == 'p_cash_50') { return '/static/bingo/prize-redpacket.png' }
+		if (id == 'p_coupon') { return '/static/bingo/prize-coupon.png' }
+		if (id == 'p_points_500') { return '/static/bingo/prize-coin.png' }
+		if (id == 'p_umbrella' || id == 'p_canvas_bag') { return '/static/bingo/prize-gift.png' }
+		if (id == 'p_mug') { return '/static/bingo/prize-coffee.png' }
+		if (id == 'p_notebook' || id == 'p_free_shipping') { return '/static/bingo/prize-ticket.png' }
+		if (id == 'p_keychain') { return '/static/bingo/prize-star.png' }
+		return '/static/bingo/prize-mystery.png'
+	}
+	// 数据源：示例 JSON 前 8 条，对应 0–7 八个格位；有图态按奖品 id 换内置素材
+	const prizeList = computed((): UTSJSONObject[] => {
+		const base = (examplePrizesJson as UTSJSONObject[]).slice(0, 8)
+		if (!withImage.value) { return base }
+		const out: UTSJSONObject[] = []
+		for (const p of base) {
+			const item: UTSJSONObject = {
+				id: strOf(p, 'id'),
+				name: strOf(p, 'name'),
+				image: prizeAsset(strOf(p, 'id')),
+				color: strOf(p, 'color')
+			}
+			out.push(item)
+		}
+		return out
+	})
+	const imageButtonText = computed((): string => {
+		if (withImage.value) { return '切到无图' }
+		return '切到有图'
+	})
+
+	function toggleImage(): void {
+		withImage.value = !withImage.value
+	}
+	const prizeIndex = ref(-1)
+	const btnWideStyle: UTSJSONObject = { width: '100%' }
+
+	const indexLabels: string[] = ['随机', '0', '1', '2', '3', '4', '5', '6', '7']
+	const indexCurrent = computed((): number => prizeIndex.value + 1)
+	const themeLabels: string[] = ['浅色', '深色']
+	const themeCurrent = computed((): number => {
+		if (cuThemeIsDark()) { return 1 }
+		return 0
+	})
+	const brandLabels: string[] = ['蓝', '粉', '青', '绿', '橙', '紫']
+	const brandValues: string[] = ['blue', 'pink', 'cyan', 'green', 'orange', 'purple']
+	const brandCurrent = computed((): number => {
+		const i = brandValues.indexOf(cuThemeBrand.value)
+		if (i < 0) { return 0 }
+		return i
+	})
+
+	class LogLine {
+		id: number = 0
+		text: string = ''
+	}
+
+	const logs = ref<LogLine[]>([])
+	const logSeq = ref(0)
+	const startCount = ref(0)
+	const endCount = ref(0)
+
+	function pushLog(name: string, payload: UTSJSONObject): void {
+		const entry = new LogLine()
+		entry.id = logSeq.value++
+		entry.text = name + ' ' + JSON.stringify(payload)
+		const next: LogLine[] = [entry]
+		for (let i = 0; i < logs.value.length && next.length < 5; i++) {
+			next.push(logs.value[i])
+		}
+		logs.value = next
+	}
+
+	function onStart(payload: UTSJSONObject): void {
+		startCount.value++
+		pushLog('start', payload)
+	}
+
+	function onEnd(payload: UTSJSONObject): void {
+		endCount.value++
+		pushLog('end', payload)
+	}
+
+	function callStart(): void {
+		const inst = marqueeRef.value
+		if (inst == null) { return }
+		inst.start(prizeIndex.value)
+	}
+
+	function callReset(): void {
+		const inst = marqueeRef.value
+		if (inst == null) { return }
+		inst.reset()
+	}
+
+	function onIndexChange(index: number): void {
+		prizeIndex.value = index - 1
+	}
+
+	function onStyleChange(index: number): void {
+		if (index < 0 || index >= cuBingoStyleList.length) { return }
+		setBingoStyle(cuBingoStyleList[index])
+	}
+
+	function onThemeChange(index: number): void {
+		if (index == 1) {
+			setThemeMode('dark')
+		} else {
+			setThemeMode('light')
+		}
+	}
+
+	function onBrandChange(index: number): void {
+		if (index < 0 || index >= brandValues.length) { return }
+		setThemeBrand(brandValues[index])
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import './detail.scss';
+
+	.head {
+		display: flex;
+		flex-direction: column;
+		margin: 24rpx 24rpx 0 24rpx;
+	}
+
+	.head__title {
+		font-size: 40rpx;
+		color: $cu-text-main;
+	}
+
+	.head__pill {
+		margin-top: 10rpx;
+		display: flex;
+		flex-direction: row;
+	}
+
+	.head__pill-t {
+		padding: 4rpx 14rpx;
+		font-size: $cu-font-size-xs;
+		color: $cu-color-blue;
+		background-color: $cu-bg-blue-light;
+		border-radius: $cu-radius-base;
+	}
+
+	.head__desc {
+		margin-top: 12rpx;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.stage {
+		margin: 20rpx 24rpx 0 24rpx;
+		padding: 30rpx 20rpx;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		background-color: var(--cu-bingo-card, #ffffff);
+		border-width: 1px;
+		border-style: solid;
+		border-color: var(--cu-bingo-line, #dddddd);
+		border-radius: 16rpx;
+	}
+
+	.logs {
+		margin: 20rpx 24rpx 0 24rpx;
+		padding: 24rpx;
+		display: flex;
+		flex-direction: column;
+		background-color: var(--cu-bingo-card, #ffffff);
+		border-radius: 16rpx;
+	}
+
+	.logs__title {
+		font-size: $cu-font-size-md;
+		color: $cu-text-main;
+	}
+
+	.logs__count {
+		margin-top: 8rpx;
+		font-size: $cu-font-size-sm;
+		color: $cu-color-blue;
+	}
+
+	.logs__line {
+		margin-top: 8rpx;
+		font-size: 24rpx;
+		color: $cu-text-placeholder;
+	}
+
+	.spec {
+		font-size: 24rpx;
+		color: $cu-text-placeholder;
+	}
+</style>

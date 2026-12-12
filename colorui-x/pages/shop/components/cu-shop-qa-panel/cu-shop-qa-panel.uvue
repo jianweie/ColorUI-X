@@ -1,0 +1,409 @@
+<template>
+	<view :class="rootClass" :style="[customStyle]">
+		<view class="cu-shop-qa-panel__head">
+			<text class="cu-shop-qa-panel__title">{{ titleText }}</text>
+			<view v-if="showAsk" class="cu-shop-qa-panel__ask" hover-class="cu-shop-qa-panel__ask--hover"
+				@tap="onAskTap">
+				<text class="cu-shop-qa-panel__ask-t">{{ askText }}</text>
+			</view>
+		</view>
+		<view v-if="loading && questionList.length == 0" class="cu-shop-qa-panel__skeleton">
+			<view class="cu-shop-qa-panel__sk-line"></view>
+			<view class="cu-shop-qa-panel__sk-line"></view>
+			<view class="cu-shop-qa-panel__sk-line cu-shop-qa-panel__sk-line--short"></view>
+		</view>
+		<view v-else-if="questionList.length == 0" class="cu-shop-qa-panel__empty">
+			<slot name="empty">
+				<cu-empty :text="emptyText" :marginTop="0"></cu-empty>
+				<view class="cu-shop-qa-panel__retry" hover-class="cu-shop-qa-panel__retry--hover" @tap="onRetryTap">
+					<text class="cu-shop-qa-panel__retry-t">{{ retryText }}</text>
+				</view>
+			</slot>
+		</view>
+		<view v-else class="cu-shop-qa-panel__list">
+			<view v-for="(question, index) in questionList" :key="index" class="cu-shop-qa-panel__item">
+				<view class="cu-shop-qa-panel__qrow" hover-class="cu-shop-qa-panel__qrow--hover"
+					@tap="onQuestionTap(question, index)">
+					<text class="cu-shop-qa-panel__q">{{ questionTextOf(question) }}</text>
+					<text class="cu-shop-qa-panel__arrow">{{ arrowOf(index) }}</text>
+				</view>
+				<view v-if="expandedIndex == index" class="cu-shop-qa-panel__body">
+					<text :class="answerClass(question)">{{ answerOf(question) }}</text>
+					<view class="cu-shop-qa-panel__meta">
+						<text v-if="askerOf(question) != ''" class="cu-shop-qa-panel__asker">{{ askerOf(question) }}</text>
+						<text v-if="answeredAtOf(question) != ''" class="cu-shop-qa-panel__time">{{ answeredAtOf(question) }}</text>
+					</view>
+					<view v-if="showUseful(question)" class="cu-shop-qa-panel__useful"
+						hover-class="cu-shop-qa-panel__useful--hover" @tap="onUsefulTap(question)">
+						<text class="cu-shop-qa-panel__useful-t">{{ usefulTextOf(question) }}</text>
+					</view>
+				</view>
+				<view class="cu-shop-qa-panel__divider"></view>
+			</view>
+			<view v-if="hasMore" class="cu-shop-qa-panel__more" hover-class="cu-shop-qa-panel__more--hover"
+				@tap="onLoadMoreTap">
+				<text class="cu-shop-qa-panel__more-t">{{ moreText }}</text>
+			</view>
+		</view>
+		<view class="cu-shop-qa-panel__footer">
+			<slot name="footer"></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-qa-panel —— 商品问答（R3-2，自研，方案 §6.2）。
+	// 契约：4 props + 4 条 mixin；事件 expand { question, expanded } / ask / loadMore / useful { question } / retry；插槽 empty、footer。
+	// 规则：一次只展开一条；答案纯文本；空态「还没有人提问，来问第一个」；箭头用文字「∨ / ∧」；
+	//       useful 只 emit、不本地累加；组件不请求接口、不重试（retry 只发事件）。
+	// 字典字段取 ShopQaQuestion：id / question / answer / askerName / answeredAt / status / helpfulCount（方案 §6.2 旧口径作废，见 §8.2）。
+	import CuEmpty from '@/uni_modules/colorui-x/components/cu-empty/cu-empty.uvue'
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		questions: { type: Array, default: (): Array<any> => [] },
+		hasMore: { type: Boolean, default: false },
+		loading: { type: Boolean, default: false },
+		showAsk: { type: Boolean, default: true },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['expand', 'ask', 'loadMore', 'useful', 'retry'])
+
+	const expandedIndex = ref<number>(-1)
+
+	const questionList = computed((): Array<any> => {
+		const out: Array<any> = []
+		const src = props.questions
+		for (let i = 0; i < src.length; i++) {
+			const item = src[i]
+			if (item != null) {
+				out.push(item)
+			}
+		}
+		return out
+	})
+
+	const titleText = computed((): string => cuShopT('shop.qaPanel.title'))
+
+	const askText = computed((): string => cuShopT('shop.qaPanel.ask'))
+
+	const emptyText = computed((): string => cuShopT('shop.qaPanel.empty'))
+
+	const retryText = computed((): string => cuShopT('shop.common.retry'))
+
+	const loadMoreText = computed((): string => cuShopT('shop.qaPanel.loadMore'))
+
+	const loadingText = computed((): string => cuShopT('shop.common.loading'))
+
+	const moreText = computed((): string => {
+		if (props.loading) {
+			return loadingText.value
+		}
+		return loadMoreText.value
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-qa-panel'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function formatIso(value: string): string {
+		if (value.length < 16) {
+			return value
+		}
+		return value.substring(0, 10) + ' ' + value.substring(11, 16)
+	}
+
+	function questionTextOf(question: any | null): string {
+		return (question as UTSJSONObject).getString('question', '')
+	}
+
+	function answerOf(question: any | null): string {
+		const text = (question as UTSJSONObject).getString('answer', '')
+		if (text == '') {
+			return cuShopT('shop.qaPanel.pending')
+		}
+		return text
+	}
+
+	function answerClass(question: any | null): string {
+		let cls = 'cu-shop-qa-panel__a'
+		if ((question as UTSJSONObject).getString('answer', '') == '') {
+			cls += ' cu-shop-qa-panel__a--pending'
+		}
+		return cls
+	}
+
+	function askerOf(question: any | null): string {
+		return (question as UTSJSONObject).getString('askerName', '')
+	}
+
+	function answeredAtOf(question: any | null): string {
+		return formatIso((question as UTSJSONObject).getString('answeredAt', ''))
+	}
+
+	function showUseful(question: any | null): boolean {
+		const text = (question as UTSJSONObject).getString('answer', '')
+		return text != ''
+	}
+
+	function usefulTextOf(question: any | null): string {
+		const count = (question as UTSJSONObject).getNumber('helpfulCount', 0)
+		return cuShopTf('shop.qaPanel.useful', 'n', count.toString())
+	}
+
+	function arrowOf(index: number): string {
+		if (expandedIndex.value == index) {
+			return '∧'
+		}
+		return '∨'
+	}
+
+	function onQuestionTap(question: any | null, index: number): void {
+		let expanded = true
+		if (expandedIndex.value == index) {
+			expandedIndex.value = -1
+			expanded = false
+		} else {
+			expandedIndex.value = index
+		}
+		const payload: UTSJSONObject = { question: question, expanded: expanded }
+		emit('expand', payload)
+	}
+
+	function onUsefulTap(question: any | null): void {
+		const payload: UTSJSONObject = { question: question }
+		emit('useful', payload)
+	}
+
+	function onAskTap(): void {
+		emit('ask')
+	}
+
+	function onLoadMoreTap(): void {
+		if (props.loading) {
+			return
+		}
+		emit('loadMore')
+	}
+
+	function onRetryTap(): void {
+		emit('retry')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-qa-panel {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		padding: $shop-space-sm;
+		border-radius: $shop-radius-lg;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-qa-panel__head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.cu-shop-qa-panel__title {
+		font-size: $shop-font-lg;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-qa-panel__ask {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: 8rpx 20rpx;
+		border-radius: $shop-radius-round;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-qa-panel__ask--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-qa-panel__ask-t {
+		font-size: $shop-font-sm;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-qa-panel__skeleton {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-qa-panel__sk-line {
+		width: 100%;
+		height: 28rpx;
+		margin-bottom: $shop-space-xs;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-qa-panel__sk-line--short {
+		width: 55%;
+	}
+
+	.cu-shop-qa-panel__empty {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-qa-panel__retry {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: 12rpx;
+		padding-bottom: 12rpx;
+	}
+
+	.cu-shop-qa-panel__retry--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-qa-panel__retry-t {
+		font-size: $shop-font-sm;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-qa-panel__list {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-qa-panel__item {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-qa-panel__qrow {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		padding-top: 14rpx;
+		padding-bottom: 14rpx;
+	}
+
+	.cu-shop-qa-panel__qrow--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-qa-panel__q {
+		flex: 1;
+		font-size: $shop-font-base;
+		line-height: $shop-line-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-qa-panel__arrow {
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-qa-panel__body {
+		display: flex;
+		flex-direction: column;
+		padding: 16rpx;
+		border-radius: $shop-radius-md;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-qa-panel__a {
+		font-size: $shop-font-sm;
+		line-height: $shop-line-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-qa-panel__a--pending {
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-qa-panel__meta {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: 8rpx;
+	}
+
+	.cu-shop-qa-panel__asker {
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-qa-panel__time {
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-qa-panel__useful {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		align-self: flex-start;
+		margin-top: $shop-space-xs;
+		padding: 6rpx 16rpx;
+		border-radius: $shop-radius-round;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-qa-panel__useful--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-qa-panel__useful-t {
+		font-size: $shop-font-xs;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-qa-panel__divider {
+		width: 100%;
+		height: 1rpx;
+		background-color: $shop-border-light;
+	}
+
+	.cu-shop-qa-panel__more {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		height: 72rpx;
+		margin-top: $shop-space-xs;
+		border-radius: $shop-radius-round;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-qa-panel__more--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-qa-panel__more-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-qa-panel__footer {
+		display: flex;
+		flex-direction: column;
+	}
+</style>

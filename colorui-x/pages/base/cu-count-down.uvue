@@ -1,0 +1,300 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" scroll-y="true">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">倒计时</text>
+				<text class="demo__sub">到点回调的倒计时显示</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-count-down</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-count-down :time="3661000"></cu-count-down>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">format 缺省为时分秒，autoStart 缺省真。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">零值边界</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-count-down :time="0" format="mm:ss" @change="onChange" @finish="onFinish"></cu-count-down>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">time 传 0 时立即归零并触发一次 finish。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">含天</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-count-down :time="90061000" format="DD:HH:mm:ss"></cu-count-down>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">format 加上天档后的展示。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">缺时</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-count-down :time="3661000" format="mm:ss"></cu-count-down>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">不给时档，天与时应级联进分。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">只留秒</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-count-down :time="65000" format="ss"></cu-count-down>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">高位全部级联进秒。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">自定义格式</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-count-down :time="55500" format="DD天HH时mm分ss秒SSS毫秒" :millisecond="true"></cu-count-down>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">非 ASCII 分隔符加毫秒档，配 millisecond 为真。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">毫秒</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-count-down :time="3000" format="ss.SSS" :millisecond="true"></cu-count-down>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">50 毫秒一跳，展示三位毫秒。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">不自动开始</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-count-down :time="120000" format="mm:ss" :autoStart="false"></cu-count-down>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">autoStart 为假时停在初始值不动。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">插槽</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-count-down :time="1800000">
+						<text class="cd-demo__slot">插槽内容：倒计时由外部自行渲染</text>
+					</cu-count-down>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">默认插槽被覆盖，定时器仍在跑。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+					<text class="demo__section__title cux-sec__t">改值重置</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-count-down :time="clockTime" format="mm:ss"></cu-count-down>
+					<view class="cux-sec__gap"></view>
+					<view class="cd-demo__btnrow">
+						<view class="cd-demo__btn" @tap="onSet10"><text class="cd-demo__btn-text">置为 10 秒</text></view>
+						<view class="cd-demo__btn" @tap="onSet300"><text class="cd-demo__btn-text">置为 5 分钟</text></view>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">改 time 观察是否按新值重置。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">11</text></view>
+					<text class="demo__section__title cux-sec__t">自定义样式</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-count-down :time="600000" customClass="cd-demo__custom" :customStyle="rootStyleDemo"></cu-count-down>
+					<view class="cux-sec__gap"></view>
+					<text class="cd-demo__event">change 最近载荷：{{ lastChange }}　finish：{{ lastFinish }}</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customClass 拼在类名末位，customStyle 走内联。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">12</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的倒计时：time 为毫秒数、format 为格式串、autoStart 与 millisecond 为布尔；change 每次 tick 触发，finish 归零时触发。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-count-down demo 页（波次 2 · E3）：easycom autoscan 直接挂标签，不 import（派工简报 §3）
+	const clockTime = ref(60000)
+	const lastChange = ref('未触发')
+	const lastFinish = ref('未触发')
+
+	function onSet10() { clockTime.value = 10000 }
+
+	function onSet300() { clockTime.value = 300000 }
+
+	// change 载荷为 UTSJSONObject（组件内构造，u-count-down.vue:112）：取数口径用 getNumber，形参类型取 cu-cell / cu-collapse 的先例
+	// 载荷能否在页面侧取到数值属需真机验证项（本仓首个对象载荷倒计时）
+	function onChange(e: UTSJSONObject) {
+		const d = e.getNumber('days')
+		const h = e.getNumber('hours')
+		const m = e.getNumber('minutes')
+		const s = e.getNumber('seconds')
+		if (d != null && h != null && m != null && s != null) {
+			lastChange.value = '天' + d.toFixed(0) + ' 时' + h.toFixed(0) + ' 分' + m.toFixed(0) + ' 秒' + s.toFixed(0)
+		} else {
+			lastChange.value = '载荷取不到数值档（需真机核实）'
+		}
+	}
+
+	function onFinish() { lastFinish.value = '已触发' }
+
+	// 对象型 props 一律在脚本里定型成 UTSJSONObject，不在模板写内联字面量（编译口径未实测，先例 pages/debug/cell.uvue:148-149）
+	const rootStyleDemo: UTSJSONObject = { 'padding-left': '20rpx' }
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.cd-demo__slot {
+		font-size: $cu-font-size-sm;
+		color: $cu-color-blue;
+	}
+
+	.cd-demo__btnrow {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cd-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-sm;
+		padding: $cu-space-xs $cu-space-sm;
+		background-color: $cu-bg-blue-light;
+		border-radius: $cu-radius-round;
+		flex-shrink: 0;
+	}
+
+	.cd-demo__btn-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-color-blue;
+		flex-shrink: 1;
+	}
+
+	.cd-demo__event {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	/* customClass 目标类：仅演示「末位叠加可覆盖本仓同特异性类」 */
+	.cd-demo__custom {
+		background-color: $cu-bg-orange-light;
+	}
+</style>

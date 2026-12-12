@@ -1,0 +1,8 @@
+[
+	{ "id": "suggest-1", "text": "山茶油 冷榨", "type": "suggest", "highlight": "山茶油" },
+	{ "id": "suggest-2", "text": "山茶油 一级压榨 500ml", "type": "suggest", "highlight": "山茶油" },
+	{ "id": "hot-1", "text": "中秋礼盒", "type": "hot", "highlight": "" },
+	{ "id": "hot-2", "text": "野生菌", "type": "hot", "highlight": "" },
+	{ "id": "history-1", "text": "野生菌", "type": "history", "highlight": "野生" },
+	{ "id": "history-2", "text": "当季新米", "type": "history", "highlight": "" }
+]

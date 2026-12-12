@@ -1,0 +1,11 @@
+{
+	"id": "",
+	"afterSaleId": "",
+	"status": "",
+	"messages": [],
+	"canEscalate": false,
+	"canClose": false,
+	"escalatedAt": "",
+	"closedAt": "",
+	"createdAt": ""
+}

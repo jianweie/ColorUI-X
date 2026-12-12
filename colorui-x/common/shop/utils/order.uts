@@ -1,0 +1,146 @@
+// 订单纯计算（R5-C，方案 §6.4 order-card / order-detail-header）：只读入参，不读文件 / store，不返回中文文案；动作文案由组件用 shop.order.action.<key> 映射。
+
+function actionKeyOf(code: string): string {
+	const lower = code.toLowerCase()
+	if (lower == 'cancel') {
+		return 'cancel'
+	}
+	if (lower == 'pay') {
+		return 'pay'
+	}
+	if (lower == 'refund') {
+		return 'refund'
+	}
+	if (lower == 'remind' || lower == 'remind-shipment') {
+		return 'remind'
+	}
+	if (lower == 'logistics' || lower == 'view-logistics') {
+		return 'logistics'
+	}
+	if (lower == 'confirm' || lower == 'confirm-receipt') {
+		return 'confirm'
+	}
+	if (lower == 'after-sale' || lower == 'apply-after-sale') {
+		return 'after-sale'
+	}
+	if (lower == 'rebuy' || lower == 'buy-again') {
+		return 'rebuy'
+	}
+	if (lower == 'review') {
+		return 'review'
+	}
+	if (lower == 'delete') {
+		return 'delete'
+	}
+	if (lower == 'view-after-sale') {
+		return 'view-after-sale'
+	}
+	if (lower == 'service' || lower == 'contact-service') {
+		return 'service'
+	}
+	return ''
+}
+
+function makeAction(key: string, primary: boolean): UTSJSONObject {
+	const out: UTSJSONObject = { key: key, primary: primary }
+	return out
+}
+
+function matrixFor(status: string): Array<any> {
+	const out: Array<any> = []
+	if (status == 'pending-payment') {
+		out.push(makeAction('cancel', false))
+		out.push(makeAction('pay', true))
+	} else if (status == 'pending-shipment') {
+		out.push(makeAction('refund', false))
+		out.push(makeAction('remind', false))
+	} else if (status == 'pending-receipt') {
+		out.push(makeAction('logistics', false))
+		out.push(makeAction('confirm', true))
+		out.push(makeAction('after-sale', false))
+	} else if (status == 'completed') {
+		out.push(makeAction('rebuy', false))
+		out.push(makeAction('after-sale', false))
+		out.push(makeAction('review', false))
+	} else if (status == 'closed') {
+		out.push(makeAction('delete', false))
+		out.push(makeAction('rebuy', false))
+	} else if (status == 'after-sale') {
+		out.push(makeAction('view-after-sale', true))
+		out.push(makeAction('service', false))
+	}
+	return out
+}
+
+function hasActionKey(list: Array<any>, key: string): boolean {
+	for (let i = 0; i < list.length; i++) {
+		const item = list[i] as UTSJSONObject
+		if (item.getString('key', '') == key) {
+			return true
+		}
+	}
+	return false
+}
+
+function primaryOf(list: Array<any>, key: string): boolean {
+	for (let i = 0; i < list.length; i++) {
+		const item = list[i] as UTSJSONObject
+		if (item.getString('key', '') == key) {
+			return item.getBoolean('primary', false)
+		}
+	}
+	return false
+}
+
+export function normalizeOrderStatus(status: string): string {
+	const lower = status.toLowerCase()
+	if (lower == 'pending-payment' || lower == 'pending-shipment' || lower == 'pending-receipt' || lower == 'completed' || lower == 'closed' || lower == 'after-sale') {
+		return lower
+	}
+	return 'unknown'
+}
+
+export function resolveActions(order: UTSJSONObject): Array<any> {
+	const status = normalizeOrderStatus(order.getString('status', ''))
+	const matrix = matrixFor(status)
+	const raw = order.getArray('actions')
+	if (raw == null || raw.length == 0) {
+		return matrix
+	}
+	const out: Array<any> = []
+	for (let i = 0; i < raw.length; i++) {
+		const item = raw[i]
+		if (item == null) {
+			continue
+		}
+		const code = (item as UTSJSONObject).getString('code', '')
+		const key = actionKeyOf(code)
+		if (key == '' || !hasActionKey(matrix, key) || hasActionKey(out, key)) {
+			continue
+		}
+		out.push(makeAction(key, primaryOf(matrix, key)))
+	}
+	return out
+}
+
+export function orderAmountCheck(order: UTSJSONObject): UTSJSONObject {
+	const amounts = order.getJSON('amounts')
+	let totalFen = 0
+	let freightFen = 0
+	let discountFen = 0
+	let paidFen = 0
+	if (amounts != null) {
+		totalFen = amounts.getNumber('goodsFen', 0)
+		freightFen = amounts.getNumber('freightFen', 0)
+		discountFen = amounts.getNumber('discountFen', 0)
+		paidFen = amounts.getNumber('paidFen', 0)
+	}
+	const expected = totalFen - discountFen + freightFen
+	const out: UTSJSONObject = { consistent: paidFen == expected, diffFen: paidFen - expected }
+	return out
+}
+
+export function canCancelOrder(status: string): boolean {
+	const normalized = normalizeOrderStatus(status)
+	return normalized == 'pending-payment' || normalized == 'pending-shipment'
+}

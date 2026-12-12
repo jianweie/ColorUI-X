@@ -1,0 +1,843 @@
+<template>
+	<view :class="rootClass" :style="[props.customStyle]">
+		<view class="cu-shop-chat-window__header">
+			<slot name="header">
+				<view class="cu-shop-chat-window__head-row">
+					<text class="cu-shop-chat-window__head-t">{{ headerTitle }}</text>
+					<text class="cu-shop-chat-window__head-hint">{{ headerHint }}</text>
+				</view>
+			</slot>
+		</view>
+		<view v-if="showFullLoading" class="cu-shop-chat-window__loading">
+			<cu-loading-icon :show="true" vertical :size="20" :textSize="13"></cu-loading-icon>
+		</view>
+		<view v-else-if="rows.length == 0" class="cu-shop-chat-window__empty">
+			<slot name="empty">
+				<cu-empty :text="emptyText"></cu-empty>
+			</slot>
+		</view>
+		<scroll-view v-else class="cu-shop-chat-window__scroll" direction="vertical"
+			:scroll-top="scrollerTop" :scroll-with-animation="false" :show-scrollbar="false" @scroll="onScroll">
+			<view class="cu-shop-chat-window__list">
+				<view class="cu-shop-chat-window__hint" @tap="onLoadMoreTap">
+					<text class="cu-shop-chat-window__hint-t">{{ hintText }}</text>
+				</view>
+				<view v-for="(row, index) in rows" :key="index" class="cu-shop-chat-window__cell">
+					<view v-if="row.getString('timeLabel', '') != ''" class="cu-shop-chat-window__time">
+						<text class="cu-shop-chat-window__time-t">{{ row.getString('timeLabel', '') }}</text>
+					</view>
+					<slot name="message" :message="rowMessage(row)" :self="row.getBoolean('self', false)">
+						<view v-if="row.getBoolean('system', false)" class="cu-shop-chat-window__system">
+							<text class="cu-shop-chat-window__system-t">{{ row.getString('systemText', '') }}</text>
+						</view>
+						<view v-else class="cu-shop-chat-window__row"
+							:class="row.getBoolean('self', false) ? 'cu-shop-chat-window__row--self' : ''">
+							<view v-if="!row.getBoolean('self', false)" class="cu-shop-chat-window__avatar">
+								<image v-if="row.getString('avatarUrl', '') != ''" class="cu-shop-chat-window__avatar-img"
+									:src="row.getString('avatarUrl', '')" mode="aspectFill"></image>
+								<view v-else class="cu-shop-chat-window__avatar-fallback">
+									<text class="cu-shop-chat-window__avatar-t">{{ avatarCharOf(row) }}</text>
+								</view>
+							</view>
+							<view class="cu-shop-chat-window__main"
+								:class="row.getBoolean('self', false) ? 'cu-shop-chat-window__main--self' : ''">
+								<view class="cu-shop-chat-window__line"
+									:class="row.getBoolean('self', false) ? 'cu-shop-chat-window__line--self' : ''">
+									<view v-if="row.getBoolean('failed', false)" class="cu-shop-chat-window__retry"
+										hover-class="cu-shop-chat-window__retry--hover" @tap.stop="onRetryTap(row)">
+										<text class="cu-shop-chat-window__retry-mark">!</text>
+									</view>
+									<view class="cu-shop-chat-window__bubble"
+										:class="row.getBoolean('self', false) ? 'cu-shop-chat-window__bubble--self' : ''"
+										hover-class="cu-shop-chat-window__bubble--hover" @tap="onMessageTap(row)">
+										<text v-if="row.getString('type', '') == 'text'" class="cu-shop-chat-window__text"
+											:class="row.getBoolean('self', false) ? 'cu-shop-chat-window__text--self' : ''">{{ row.getString('content', '') }}</text>
+										<image v-else-if="row.getString('type', '') == 'image'" class="cu-shop-chat-window__image"
+											:style="imageStyle" :src="row.getString('imageUrl', '')" mode="aspectFill"
+											@tap.stop="onImageTap(row)"></image>
+										<view v-else-if="row.getString('type', '') == 'goods'" class="cu-shop-chat-window__card">
+											<text class="cu-shop-chat-window__card-label">{{ goodsLabel }}</text>
+											<view class="cu-shop-chat-window__goods">
+												<image v-if="row.getString('goodsImage', '') != ''" class="cu-shop-chat-window__goods-img"
+													:src="row.getString('goodsImage', '')" mode="aspectFill"></image>
+												<view class="cu-shop-chat-window__goods-main">
+													<text class="cu-shop-chat-window__goods-title">{{ row.getString('goodsTitle', '') }}</text>
+													<text class="cu-shop-chat-window__goods-price">{{ row.getString('goodsPrice', '') }}</text>
+												</view>
+											</view>
+										</view>
+										<view v-else-if="row.getString('type', '') == 'order'" class="cu-shop-chat-window__card">
+											<text class="cu-shop-chat-window__card-label">{{ orderLabel }}</text>
+											<view class="cu-shop-chat-window__order">
+												<text class="cu-shop-chat-window__order-no">{{ row.getString('orderNo', '') }}</text>
+												<text class="cu-shop-chat-window__order-amount">{{ row.getString('orderAmount', '') }}</text>
+											</view>
+										</view>
+										<text v-else class="cu-shop-chat-window__text"
+											:class="row.getBoolean('self', false) ? 'cu-shop-chat-window__text--self' : ''">{{ row.getString('content', '') }}</text>
+									</view>
+								</view>
+								<text v-if="row.getBoolean('sending', false)" class="cu-shop-chat-window__status">{{ sendingText }}</text>
+							</view>
+							<view v-if="row.getBoolean('self', false) && row.getString('avatarUrl', '') != ''" class="cu-shop-chat-window__avatar">
+								<image class="cu-shop-chat-window__avatar-img" :src="row.getString('avatarUrl', '')"
+									mode="aspectFill"></image>
+							</view>
+						</view>
+					</slot>
+				</view>
+			</view>
+		</scroll-view>
+		<view v-if="props.showInput" class="cu-shop-chat-window__input-outer" :style="[inputOuterStyle]">
+			<view class="cu-shop-chat-window__input-safe">
+				<slot name="input">
+					<view class="cu-shop-chat-window__composer">
+						<input class="cu-shop-chat-window__composer-input" v-model="draft"
+							:placeholder="placeholderText" />
+						<view class="cu-shop-chat-window__composer-send"
+							:class="canSend ? '' : 'cu-shop-chat-window__composer-send--disabled'"
+							hover-class="cu-shop-chat-window__composer-send--hover" @tap="onSendTap">
+							<text class="cu-shop-chat-window__composer-send-t"
+								:class="canSend ? '' : 'cu-shop-chat-window__composer-send-t--disabled'">{{ sendText }}</text>
+						</view>
+					</view>
+				</slot>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-chat-window —— 会话窗（R9-1，自研，方案 §6.6）。
+	// 契约：8 条数据 props + 4 条 mixin；事件 send / load-more / retry-message / click-message / click-image / scroll；插槽 header、empty、input、message。
+	// 自动滚底只用数值 scroll-top（App 端字符锚点式滚动不生效）；相邻消息超 5 分钟插时间条；跨天用「昨天 HH:mm」。
+	// 历史前插保持位置：记录前插前的 scrollTop / scrollHeight，插入后先 +1 制造变化量触发滚动，再按新 scrollHeight 差值回填。
+	// 消息体与输入条均在本件内自绘，不 import chat-bubble / chat-input，也不 import 兄弟 cu-shop-*。
+	// 键盘高度由宿主传 keyboardHeight 占位（uni-app x 无统一键盘事件），安全区用 env(safe-area-inset-bottom)；不内置键盘监听、不请求接口、不持久化。
+	import CuLoadingIcon from '@/uni_modules/colorui-x/components/cu-loading-icon/cu-loading-icon.uvue'
+	import CuEmpty from '@/uni_modules/colorui-x/components/cu-empty/cu-empty.uvue'
+	import { formatDate } from '@/uni_modules/colorui-x/utils/date.uts'
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		messages: { type: Array, default: (): Array<any> => [] },
+		selfId: { type: String, default: 'me' },
+		serviceName: { type: String, default: '' },
+		loading: { type: Boolean, default: false },
+		hasMore: { type: Boolean, default: false },
+		showInput: { type: Boolean, default: true },
+		placeholder: { type: String, default: '' },
+		keyboardHeight: { type: Number, default: 0 },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['send', 'load-more', 'retry-message', 'click-message', 'click-image', 'scroll'])
+
+	const todayKey = formatDate(Date.now(), 'YYYY-MM-DD')
+	const yesterdayKey = formatDate(Date.now() - 86400000, 'YYYY-MM-DD')
+
+	const draft = ref<string>('')
+	const scrollerTop = ref<number>(0)
+
+	let lastTop = 0
+	let lastHeight = 0
+	let lastFirstId = ''
+	let lastCount = 0
+	let pendingPrepend = false
+	let pendingPrependTop = 0
+	let pendingPrependHeight = 0
+	let loadMoreSent = false
+
+	const headerTitle = computed((): string => {
+		if (props.serviceName != '') {
+			return props.serviceName
+		}
+		return cuShopT('shop.chatWindow.serviceFallback')
+	})
+	const headerHint = computed((): string => cuShopT('shop.chatWindow.serviceFallback'))
+	const emptyText = computed((): string => cuShopT('shop.chatWindow.empty'))
+	const sendText = computed((): string => cuShopT('shop.chatWindow.send'))
+	const sendingText = computed((): string => cuShopT('shop.chatWindow.sending'))
+	const goodsLabel = computed((): string => cuShopT('shop.chatBubble.goodsLabel'))
+	const orderLabel = computed((): string => cuShopT('shop.chatBubble.orderLabel'))
+
+	const placeholderText = computed((): string => {
+		if (props.placeholder != '') {
+			return props.placeholder
+		}
+		return cuShopT('shop.chatWindow.inputPlaceholder')
+	})
+
+	const hintText = computed((): string => {
+		if (props.loading || props.hasMore) {
+			return cuShopT('shop.chatWindow.loadMore')
+		}
+		return cuShopT('shop.chatWindow.noMore')
+	})
+
+	const showFullLoading = computed((): boolean => props.loading && props.messages.length == 0)
+
+	const canSend = computed((): boolean => draft.value.trim() != '')
+
+	const imageStyle = 'width:160px;height:200px;'
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-chat-window'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	const inputOuterStyle = computed((): UTSJSONObject => {
+		if (props.keyboardHeight > 0) {
+			const style: UTSJSONObject = { paddingBottom: props.keyboardHeight.toString() + 'px' }
+			return style
+		}
+		const empty: UTSJSONObject = {}
+		return empty
+	})
+
+	function objField(msg: UTSJSONObject, key: string): UTSJSONObject {
+		const value = msg.getJSON(key)
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value
+	}
+
+	function typeOfMsg(msg: UTSJSONObject): string {
+		const value = msg.getString('type', '')
+		if (value == '') {
+			return 'text'
+		}
+		return value
+	}
+
+	function statusOfMsg(msg: UTSJSONObject): string {
+		const value = msg.getString('status', '')
+		if (value == '') {
+			return 'sent'
+		}
+		return value
+	}
+
+	function senderField(msg: UTSJSONObject, key: string): string {
+		return objField(msg, 'sender').getString(key, '')
+	}
+
+	function isSelfMsg(msg: UTSJSONObject): boolean {
+		if (msg.getString('direction', '') == 'out') {
+			return true
+		}
+		const senderId = senderField(msg, 'id')
+		return props.selfId != '' && senderId != '' && senderId == props.selfId
+	}
+
+	function isoDay(iso: string): string {
+		if (iso.length < 10) {
+			return ''
+		}
+		return iso.substring(0, 10)
+	}
+
+	function isoMinutes(iso: string): number {
+		if (iso.length < 16) {
+			return 0
+		}
+		const h = parseInt(iso.substring(11, 13))
+		const m = parseInt(iso.substring(14, 16))
+		if (isNaN(h) || isNaN(m)) {
+			return 0
+		}
+		return h * 60 + m
+	}
+
+	function needsTimeBar(prevIso: string, curIso: string): boolean {
+		if (prevIso == '') {
+			return true
+		}
+		const prevDay = isoDay(prevIso)
+		const curDay = isoDay(curIso)
+		if (prevDay == '' || curDay == '') {
+			return false
+		}
+		if (prevDay != curDay) {
+			return true
+		}
+		return Math.abs(isoMinutes(curIso) - isoMinutes(prevIso)) > 5
+	}
+
+	function timeLabelOf(iso: string): string {
+		if (iso.length < 16) {
+			return ''
+		}
+		const day = isoDay(iso)
+		const hm = iso.substring(11, 16)
+		if (day == todayKey) {
+			return hm
+		}
+		if (day == yesterdayKey) {
+			return cuShopT('shop.chatWindow.yesterday') + ' ' + hm
+		}
+		return day.substring(5, 10) + ' ' + hm
+	}
+
+	function orderAmountOf(msg: UTSJSONObject): string {
+		const amounts = objField(msg, 'order').getJSON('amounts')
+		if (amounts == null) {
+			return formatFen(0, true, shopCurrencySymbol.value)
+		}
+		return formatFen(amounts.getNumber('payableFen', 0), true, shopCurrencySymbol.value)
+	}
+
+	function buildRow(msg: UTSJSONObject, timeLabel: string): UTSJSONObject {
+		const type = typeOfMsg(msg)
+		const status = statusOfMsg(msg)
+		const goods = objField(msg, 'goods')
+		const row: UTSJSONObject = {
+			message: msg,
+			type: type,
+			self: isSelfMsg(msg),
+			system: type == 'system',
+			timeLabel: timeLabel,
+			failed: status == 'failed',
+			sending: status == 'sending',
+			content: msg.getString('content', ''),
+			imageUrl: msg.getString('imageUrl', ''),
+			systemText: msg.getString('systemText', ''),
+			avatarUrl: senderField(msg, 'avatar'),
+			senderName: senderField(msg, 'name'),
+			goodsImage: goods.getString('imageUrl', ''),
+			goodsTitle: goods.getString('title', ''),
+			goodsPrice: formatFen(goods.getNumber('priceFen', 0), true, shopCurrencySymbol.value),
+			orderNo: objField(msg, 'order').getString('orderNo', ''),
+			orderAmount: orderAmountOf(msg)
+		}
+		return row
+	}
+
+	function buildRows(): Array<UTSJSONObject> {
+		const out: Array<UTSJSONObject> = []
+		let prevIso = ''
+		for (let i = 0; i < props.messages.length; i++) {
+			const raw = props.messages[i]
+			if (raw == null) {
+				continue
+			}
+			const msg = raw as UTSJSONObject
+			const iso = msg.getString('createdAt', '')
+			const showBar = needsTimeBar(prevIso, iso)
+			let label = ''
+			if (showBar) {
+				label = timeLabelOf(iso)
+			}
+			out.push(buildRow(msg, label))
+			if (iso != '') {
+				prevIso = iso
+			}
+		}
+		return out
+	}
+
+	const rows = computed((): Array<UTSJSONObject> => buildRows())
+
+	function rowMessage(row: UTSJSONObject): UTSJSONObject {
+		const msg = row.getJSON('message')
+		if (msg == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return msg
+	}
+
+	function avatarCharOf(row: UTSJSONObject): string {
+		const name = row.getString('senderName', '')
+		if (name != '') {
+			return name.substring(0, 1)
+		}
+		if (props.serviceName != '') {
+			return props.serviceName.substring(0, 1)
+		}
+		return cuShopT('shop.chatWindow.serviceFallback').substring(0, 1)
+	}
+
+	function firstIdOf(list: Array<any>): string {
+		if (list.length == 0) {
+			return ''
+		}
+		const first = list[0]
+		if (first == null) {
+			return ''
+		}
+		return (first as UTSJSONObject).getString('id', '')
+	}
+
+	watch((): number => props.messages.length, (len: number) => {
+		// props.messages 是 type: Array ⇒ UTSArray<Any?>，函数形参要 UTSArray<Any>，显式断言收窄
+			const firstId = firstIdOf(props.messages as Array<any>)
+		const grew = len > lastCount
+		const prepended = grew && lastCount > 0 && firstId != lastFirstId
+		if (grew && lastCount == 0) {
+			pendingPrepend = false
+			scrollerTop.value = 9999999
+		} else if (prepended) {
+			pendingPrepend = true
+			pendingPrependTop = lastTop
+			pendingPrependHeight = lastHeight
+			scrollerTop.value = pendingPrependTop + 1
+		} else if (grew) {
+			pendingPrepend = false
+			scrollerTop.value = 9999999 + len
+		} else {
+			pendingPrepend = false
+		}
+		lastCount = len
+		lastFirstId = firstId
+		loadMoreSent = false
+	})
+
+	onMounted((): void => {
+		lastCount = props.messages.length
+		lastFirstId = firstIdOf(props.messages as Array<any>)
+		if (lastCount > 0) {
+			scrollerTop.value = 9999999
+		}
+	})
+
+	function onScroll(e: UniScrollEvent): void {
+		const top = e.detail.scrollTop
+		const height = e.detail.scrollHeight
+		if (pendingPrepend) {
+			pendingPrepend = false
+			let target = pendingPrependTop + (height - pendingPrependHeight)
+			if (target < 0) {
+				target = 0
+			}
+			lastTop = target
+			lastHeight = height
+			if (Math.abs(target - top) >= 1) {
+				scrollerTop.value = target
+			}
+			const scrollPayload: UTSJSONObject = { top: target }
+			emit('scroll', scrollPayload)
+			return
+		}
+		lastTop = top
+		lastHeight = height
+		const payload: UTSJSONObject = { top: top }
+		emit('scroll', payload)
+		if (top <= 24 && props.hasMore && !props.loading && !loadMoreSent) {
+			loadMoreSent = true
+			emit('load-more')
+		}
+	}
+
+	function onLoadMoreTap(): void {
+		if (!props.hasMore || props.loading) {
+			return
+		}
+		emit('load-more')
+	}
+
+	function onMessageTap(row: UTSJSONObject): void {
+		const payload: UTSJSONObject = { message: rowMessage(row) }
+		emit('click-message', payload)
+	}
+
+	function onImageTap(row: UTSJSONObject): void {
+		const payload: UTSJSONObject = { message: rowMessage(row), index: 0 }
+		emit('click-image', payload)
+	}
+
+	function onRetryTap(row: UTSJSONObject): void {
+		const payload: UTSJSONObject = { message: rowMessage(row) }
+		emit('retry-message', payload)
+	}
+
+	function onSendTap(): void {
+		const text = draft.value.trim()
+		if (text == '') {
+			return
+		}
+		const payload: UTSJSONObject = { text: text }
+		emit('send', payload)
+		draft.value = ''
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-chat-window {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		height: 100%;
+		overflow: hidden;
+		background-color: $shop-bg-page;
+	}
+
+	.cu-shop-chat-window__header {
+		display: flex;
+		flex-direction: column;
+		flex-shrink: 0;
+		background-color: $shop-bg-surface;
+		border-bottom-width: 1rpx;
+		border-bottom-style: solid;
+		border-bottom-color: $shop-border-light;
+	}
+
+	.cu-shop-chat-window__head-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding: $shop-space-sm $shop-space-base;
+	}
+
+	.cu-shop-chat-window__head-t {
+		font-size: $shop-font-md;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-chat-window__head-hint {
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-chat-window__loading {
+		display: flex;
+		flex-direction: row;
+		flex: 1;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.cu-shop-chat-window__empty {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.cu-shop-chat-window__scroll {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		height: 0;
+	}
+
+	.cu-shop-chat-window__list {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-xs 0 $shop-space-sm 0;
+	}
+
+	.cu-shop-chat-window__hint {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding: $shop-space-xs;
+	}
+
+	.cu-shop-chat-window__hint-t {
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-chat-window__cell {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-chat-window__time {
+		display: flex;
+		flex-direction: row;
+		justify-content: center;
+		padding: $shop-space-xs 0;
+	}
+
+	.cu-shop-chat-window__time-t {
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-chat-window__system {
+		display: flex;
+		flex-direction: row;
+		justify-content: center;
+		padding: $shop-space-xs $shop-space-base;
+	}
+
+	.cu-shop-chat-window__system-t {
+		max-width: 600rpx;
+		padding: 8rpx 20rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+		font-size: $shop-font-xs;
+		line-height: $shop-line-base;
+		color: $shop-text-secondary;
+		text-align: center;
+	}
+
+	.cu-shop-chat-window__row {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		padding: $shop-space-xs $shop-space-base;
+	}
+
+	.cu-shop-chat-window__row--self {
+		justify-content: flex-end;
+	}
+
+	.cu-shop-chat-window__avatar {
+		display: flex;
+		flex-direction: column;
+		width: 64rpx;
+		height: 64rpx;
+		margin-right: $shop-space-sm;
+		border-radius: $shop-radius-circle;
+		overflow: hidden;
+	}
+
+	.cu-shop-chat-window__avatar-img {
+		width: 64rpx;
+		height: 64rpx;
+	}
+
+	.cu-shop-chat-window__avatar-fallback {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		width: 64rpx;
+		height: 64rpx;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-chat-window__avatar-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-chat-window__main {
+		display: flex;
+		flex-direction: column;
+		max-width: 525rpx;
+	}
+
+	.cu-shop-chat-window__main--self {
+		align-items: flex-end;
+	}
+
+	.cu-shop-chat-window__line {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-chat-window__line--self {
+		justify-content: flex-end;
+	}
+
+	.cu-shop-chat-window__retry {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		width: 36rpx;
+		height: 36rpx;
+		margin-right: $shop-space-xs;
+		border-radius: $shop-radius-circle;
+		border-width: 2rpx;
+		border-style: solid;
+		border-color: $shop-color-danger;
+	}
+
+	.cu-shop-chat-window__retry--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-chat-window__retry-mark {
+		font-size: $shop-font-sm;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-chat-window__bubble {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-sm;
+		border-radius: $shop-radius-lg;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-chat-window__bubble--self {
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-chat-window__bubble--hover {
+		opacity: 0.85;
+	}
+
+	.cu-shop-chat-window__text {
+		font-size: $shop-font-base;
+		line-height: $shop-line-loose;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-chat-window__text--self {
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-chat-window__image {
+		border-radius: $shop-radius-base;
+	}
+
+	.cu-shop-chat-window__card {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-chat-window__card-label {
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-chat-window__goods {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: 8rpx;
+		padding: $shop-space-xs;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-page;
+	}
+
+	.cu-shop-chat-window__goods-img {
+		width: 96rpx;
+		height: 96rpx;
+		border-radius: $shop-radius-base;
+	}
+
+	.cu-shop-chat-window__goods-main {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $shop-space-xs;
+	}
+
+	.cu-shop-chat-window__goods-title {
+		font-size: $shop-font-sm;
+		color: $shop-text-main;
+		text-overflow: ellipsis;
+	}
+
+	.cu-shop-chat-window__goods-price {
+		margin-top: 6rpx;
+		font-size: $shop-font-sm;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-chat-window__order {
+		display: flex;
+		flex-direction: column;
+		margin-top: 8rpx;
+		padding: $shop-space-xs;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-page;
+	}
+
+	.cu-shop-chat-window__order-no {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-chat-window__order-amount {
+		margin-top: 6rpx;
+		font-size: $shop-font-sm;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-chat-window__status {
+		margin-top: 6rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-chat-window__input-outer {
+		display: flex;
+		flex-direction: column;
+		flex-shrink: 0;
+		background-color: $shop-bg-surface;
+		border-top-width: 1rpx;
+		border-top-style: solid;
+		border-top-color: $shop-border-light;
+	}
+
+	.cu-shop-chat-window__input-safe {
+		display: flex;
+		flex-direction: column;
+		padding-bottom: env(safe-area-inset-bottom);
+	}
+
+	.cu-shop-chat-window__composer {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: $shop-space-sm $shop-space-base;
+	}
+
+	.cu-shop-chat-window__composer-input {
+		display: flex;
+		flex: 1;
+		height: 72rpx;
+		padding: 0 $shop-space-sm;
+		border-radius: $shop-radius-round;
+		background-color: $shop-bg-muted;
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-chat-window__composer-send {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		height: 72rpx;
+		margin-left: $shop-space-sm;
+		padding: 0 $shop-space-base;
+		border-radius: $shop-radius-round;
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-chat-window__composer-send--disabled {
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-chat-window__composer-send--hover {
+		opacity: 0.85;
+	}
+
+	.cu-shop-chat-window__composer-send-t {
+		font-size: $shop-font-base;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-chat-window__composer-send-t--disabled {
+		color: $shop-text-placeholder;
+	}
+</style>

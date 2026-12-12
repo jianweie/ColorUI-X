@@ -1,0 +1,214 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" scroll-y="true" style="flex: 1">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">列表项</text>
+				<text class="demo__sub">列表内单行，含滑动操作槽</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-list-item</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-list :customStyle="boxLimit">
+						<cu-list-item><text class="demo__line-text">只有默认 slot 的一行</text></cu-list-item>
+						<cu-list-item><text class="demo__line-text">左侧文本</text><text class="demo__line-text demo__line-text--right">右侧文本（justify-content: space-between 生效位）</text></cu-list-item>
+					</cu-list>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">不传 anchor 时的基础形态。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">锚点</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__tap" @tap="jumpTo('top')"><text class="demo__tap__text">滚到 anchor="top"</text></view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__tap" @tap="jumpTo('end')"><text class="demo__tap__text">滚到 anchor="end"</text></view>
+					<view class="cux-sec__gap"></view>
+					<cu-list :scrollIntoView="intoId" :scrollWithAnimation="true" :customStyle="boxLimit">
+						<cu-list-item anchor="top"><text class="demo__line-text">锚点 top</text></cu-list-item>
+						<cu-list-item v-for="(t, i) in filler" :key="i"><text class="demo__line-text">{{ t }}</text></cu-list-item>
+						<cu-list-item anchor="end"><text class="demo__line-text">锚点 end</text></cu-list-item>
+					</cu-list>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">anchor 是唯一有行为的 prop，与 cu-list 的 id 约定配合做定位。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">边界</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-list :customStyle="boxLimit">
+						<cu-list-item></cu-list-item>
+						<cu-list-item><text class="demo__line-text demo__line-text--long">这里是一段刻意写长的正文，用来看行高被内容撑开后左右内距与下描边的表现：ColorUI-X 把 ColorUI 色彩层的视觉与参考实现 v2.0 的组件语义融合，列表族是命中最多的一族，共五十条规则。</text></cu-list-item>
+						<cu-list-item><text class="demo__line-text">三个子节点</text><text class="demo__line-text">中间</text><text class="demo__line-text">末尾</text></cu-list-item>
+					</cu-list>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">空插槽、超长文本、多个子节点三种情况。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">自定义 / 未消费</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-list :customStyle="boxLimit">
+						<cu-list-item :customStyle="itemStyle"><text class="demo__line-text">customStyle 直接落根节点</text></cu-list-item>
+						<cu-list-item customClass="demo__custom-item"><text class="demo__line-text">customClass 拼在 anchor 类之后</text></cu-list-item>
+						<cu-list-item :url="'/pages/debug/icon'" linkType="navigateTo"><text class="demo__line-text">传了 url 也不跳转（参考实现本件无 @tap）</text></cu-list-item>
+					</cu-list>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">customStyle 与 customClass 生效；url 与 linkType 声明但不消费。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">行内组合</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-list :customStyle="boxLimit">
+						<cu-list-item>
+							<cu-cell title="行壳 + cu-cell" value="分割线由 cu-cell 的 border 承担" :isLink="true"></cu-cell>
+						</cu-list-item>
+					</cu-list>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">在行内嵌一个 cu-cell，观察两件叠加后的内距表现。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的列表项：anchor 为字符串且须与本页 cu-list 的 id 对上；url 与 linkType 未消费；无事件。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-list-item demo（波次 2 批次 E1）
+	// 取证：components/cu-list-item/cu-list-item.uvue:19-25（5 条 props）、:28-40（rootClass 与 itemId）、:47-79（视觉基线逐条落点）
+
+	const intoId = ref('')
+
+	const filler = computed((): string[] => {
+		return ['填充 1', '填充 2', '填充 3', '填充 4', '填充 5', '填充 6', '填充 7', '填充 8']
+	})
+
+	const itemStyle: UTSJSONObject = { 'background-color': '#e7ebed' }
+	// 定高走 customStyle 并与 flex 三值同传（cu-list 根声明 flex: 1 会吞掉单传的 height），判据见 pages/probe/class-fallthrough.uvue 的 K 格
+	const boxLimit: UTSJSONObject = { 'height': '320rpx', 'flex-grow': '0', 'flex-shrink': '0', 'flex-basis': 'auto' }
+
+	function jumpTo(a: string) {
+		intoId.value = 'cu-list-item-' + a
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	/* 原 .demo__box（height 320rpx 挂在 cu-list 组件标签上）已删：flex: 1 的组件根不接显式 height，
+	   定高改由 customStyle 与 flex 三值同传，判据与来龙去脉记在 pages/base/cu-list.uvue 的同名注释位与 docs/03-规则与台账/待处理问题.md 台账 5 */
+
+	.demo__line-text {
+		font-size: $cu-font-size-md;
+		color: $cu-text-main;
+		flex-shrink: 0;
+	}
+
+	.demo__line-text--right {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+		flex-shrink: 1;
+	}
+
+	.demo__line-text--long {
+		font-size: $cu-font-size-sm;
+		line-height: 40rpx;
+		color: $cu-text-placeholder;
+		flex-shrink: 1;
+	}
+
+
+	.demo__tap {
+		display: flex;
+		flex-direction: row;
+		align-self: stretch;
+		margin-left: $cu-space-base;
+		margin-right: $cu-space-base;
+		margin-bottom: $cu-space-xs;
+		padding-top: $cu-space-sm;
+		padding-bottom: $cu-space-sm;
+		justify-content: center;
+		background-color: $cu-bg-control;
+		border-radius: $cu-radius-base;
+		flex-shrink: 0;
+	}
+
+	.demo__tap__text {
+		font-size: $cu-font-size-base;
+		color: $cu-color-blue;
+	}
+
+	.demo__custom-item {
+		background-color: $cu-bg-skeleton;
+	}
+</style>

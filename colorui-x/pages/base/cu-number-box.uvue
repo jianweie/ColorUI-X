@@ -1,0 +1,356 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">步进器</text>
+				<text class="demo__sub">减号、数字框、加号三段数量选择器，支持长按</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-number-box</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-number-box name="goods-1" @change="onChange1" @input="onInput1" @focus="onFocus1" @blur="onBlur1" @overlimit="onOver1" @minus="onMinus1" @plus="onPlus1"></cu-number-box>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">min=1 时初始值被夹取，七条事件全接。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">上下限</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-number-box :min="0" :max="5" :value="2" @change="onChange2a" @overlimit="onOver2a"></cu-number-box>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">min 与 max 的夹取，配加减按钮各自禁用。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">长按连发</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-number-box :min="0" :max="30" :value="5" @change="onChange3a" @overlimit="onOver3a"></cu-number-box>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">longPress 默认为真，按住加减按钮连续步进。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">禁用</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-number-box :disabled="true" :value="6" @overlimit="onOver4a"></cu-number-box>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">整体禁用与仅禁手动输入的两种。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">步进 / 格式</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-number-box :min="0" :step="0.5" :value="1" @change="onChange5a"></cu-number-box>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">步进值与格式档、手输越界回退、异步变更、尺寸与颜色四项。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">插槽</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-number-box :min="0" @change="onChange6a">
+						<template #minus>
+							<text class="demo__slot">减</text>
+						</template>
+						<template #plus>
+							<text class="demo__slot">加</text>
+						</template>
+					</cu-number-box>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">minus、input、plus 三个具名插槽替换减号、输入框、加号。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">未消费项</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">未实现的 prop 与声明未消费项，逐条给出理由。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现 v2.0.38 的步进器（21 条自声明 + mixin 4 条 = 25 条 props / 7 条 emits change·input·blur·focus·overlimit·minus·plus / 3 个插槽 minus·input·plus）。数字类 prop 为「px 语义 ×2」口径；加号字形是真实字符 −（U+2212）与 +，不依赖图标库。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-number-box demo（波次 4 · T4-A 包）—— 覆盖 25 条 props 关键档与 7 条 emits、3 个具名插槽
+	// 取证来源：uni_modules/colorui-x/components/cu-number-box/cu-number-box.uvue 模板 :1-27、props :52-89、emits :91
+	// 载荷口径：@change 回传 UTSJSONObject{value,name}（组件 :251-254，PRD 规则 13）；@blur/@input 回传格式化串；
+	// 　@focus/@minus/@plus 无载荷（本仓事件对象无类型名依据，编码基线 §8 第 3 条）；@overlimit 回传方向串 minus|plus。
+	// uts 无函数提升 ⇒ 全部处理器先定义后由模板引用；对象载荷取串照 cu-cell demo :155-157 的 p.getString 直拼先例。
+	const chg1 = ref('（挂载夹取后应立刻收到一次）')
+	const inp1 = ref('尚未触发')
+	const foc1 = ref('尚未触发')
+	const blr1 = ref('尚未触发')
+	const ovr1 = ref('尚未触发')
+	const cntMinus = ref(0)
+	const cntPlus = ref(0)
+
+	const chg2a = ref('-')
+	const ovr2a = ref('尚未触发')
+	const chg2b = ref('-')
+	const ovr2b = ref('尚未触发')
+	const chg2c = ref('-')
+
+	const chg3a = ref('-')
+	const ovr3a = ref('尚未触发')
+	const chg3b = ref('-')
+
+	const ovr4a = ref('尚未触发')
+	const chg4b = ref('-')
+
+	const chg5a = ref('-')
+	const chg5b = ref('-')
+	const chg5c = ref('-')
+	const chg5d = ref('-')
+	const chg5e = ref('-')
+	const blr5e = ref('尚未触发')
+	const chg5h = ref('-')
+	const chg5i = ref('-')
+	const chg5j = ref('-')
+	// asyncChange 演示：页内受控值，@change 后由本页解析载荷回写（参考实现 :277-290 的 async 分支同语义）
+	const vAsync = ref(1)
+
+	const chg6a = ref('-')
+	const chg6b = ref('-')
+
+	function onChange1(p: UTSJSONObject) {
+		chg1.value = '「' + p.getString('value') + '」name=「' + p.getString('name') + '」'
+	}
+
+	function onInput1(v: string) {
+		inp1.value = '「' + v + '」'
+	}
+
+	function onFocus1() {
+		foc1.value = '收到（无载荷）'
+	}
+
+	function onBlur1(v: string) {
+		blr1.value = '「' + v + '」'
+	}
+
+	function onOver1(d: string) {
+		ovr1.value = '「' + d + '」'
+	}
+
+	function onMinus1() {
+		cntMinus.value = cntMinus.value + 1
+	}
+
+	function onPlus1() {
+		cntPlus.value = cntPlus.value + 1
+	}
+
+	function onChange2a(p: UTSJSONObject) {
+		chg2a.value = '「' + p.getString('value') + '」'
+	}
+
+	function onOver2a(d: string) {
+		ovr2a.value = '越界：「' + d + '」'
+	}
+
+	function onChange2b(p: UTSJSONObject) {
+		chg2b.value = '' + p.getString('value')
+	}
+
+	function onOver2b(d: string) {
+		ovr2b.value = '点禁用键 ⇒「' + d + '」'
+	}
+
+	function onChange2c(p: UTSJSONObject) {
+		chg2c.value = '夹到「' + p.getString('value') + '」'
+	}
+
+	function onChange3a(p: UTSJSONObject) {
+		chg3a.value = '当前「' + p.getString('value') + '」'
+	}
+
+	function onOver3a(d: string) {
+		ovr3a.value = '到界「' + d + '」'
+	}
+
+	function onChange3b(p: UTSJSONObject) {
+		chg3b.value = '当前「' + p.getString('value') + '」'
+	}
+
+	function onOver4a(d: string) {
+		ovr4a.value = '「' + d + '」'
+	}
+
+	function onChange4b(p: UTSJSONObject) {
+		chg4b.value = '当前「' + p.getString('value') + '」'
+	}
+
+	function onChange5a(p: UTSJSONObject) {
+		chg5a.value = '「' + p.getString('value') + '」'
+	}
+
+	function onChange5b(p: UTSJSONObject) {
+		chg5b.value = '「' + p.getString('value') + '」'
+	}
+
+	function onChange5c(p: UTSJSONObject) {
+		chg5c.value = '「' + p.getString('value') + '」'
+	}
+
+	function onChange5d(p: UTSJSONObject) {
+		chg5d.value = '「' + p.getString('value') + '」'
+	}
+
+	function onChange5e(p: UTSJSONObject) {
+		chg5e.value = '「' + p.getString('value') + '」'
+	}
+
+	function onBlur5e(v: string) {
+		blr5e.value = '失焦定格「' + v + '」'
+	}
+
+	// asyncChange：载荷 value 是显示串 ⇒ 先 '' 串接定性再 parseFloat + isNaN 守卫（先例 cu-badge:100-107、dev-gates 附 E 串优先）
+	function onAsyncChange(p: UTSJSONObject) {
+		const n = parseFloat('' + p.getString('value'))
+		if (!isNaN(n)) {
+			vAsync.value = n
+		}
+	}
+
+	function onChange5h(p: UTSJSONObject) {
+		chg5h.value = '「' + p.getString('value') + '」'
+	}
+
+	function onChange5i(p: UTSJSONObject) {
+		chg5i.value = '「' + p.getString('value') + '」'
+	}
+
+	function onChange5j(p: UTSJSONObject) {
+		chg5j.value = '「' + p.getString('value') + '」'
+	}
+
+	function onChange6a(p: UTSJSONObject) {
+		chg6a.value = '「' + p.getString('value') + '」'
+	}
+
+	function onChange6b(p: UTSJSONObject) {
+		chg6b.value = '「' + p.getString('value') + '」'
+	}
+
+	const styleDemo: UTSJSONObject = { 'margin-top': '20rpx', 'margin-bottom': '20rpx' }
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.demo__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-shrink: 0;
+		margin-top: $cu-space-xs;
+	}
+
+	.demo__echo {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+
+	/* 插槽兜底文字：文字样式必须落 ＜text＞（编码基线红线 1） */
+	.demo__slot {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	/* customClass 用例：给根追加一圈品牌蓝描边（同 cu-code-input demo :300-304 手法） */
+	.demo__custom-nb {
+		border-width: 1px;
+		border-style: solid;
+		border-color: $cu-color-blue;
+	}
+</style>

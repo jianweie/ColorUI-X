@@ -1,0 +1,12 @@
+/* Bingo 主题 token（R0-1 建、R1-2 定稿）
+   R0-1 实测跨模块相对 import 可用，别名直接引用 colorui-x token（方案 §4.7.2）。
+   前两个变量是 R0-1 探针的尺寸基线，保留不动（cu-bingo-probe.uvue:35 引用 $cu-bingo-radius）。 */
+@import '../../../uni_modules/colorui-x/theme/token.scss';
+
+$cu-bingo-radius: 16px;
+$cu-bingo-stage-w: 300px;
+
+$cu-bingo-radius-card: $cu-radius-md;
+$cu-bingo-gap: $cu-space-sm;
+$cu-bingo-font-label: $cu-font-size-sm;
+$cu-bingo-font-title: $cu-font-size-md;

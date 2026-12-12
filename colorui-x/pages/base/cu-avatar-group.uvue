@@ -1,0 +1,327 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">头像组</text>
+				<text class="demo__sub">多头像叠放与 +N 计数</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-avatar-group</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="ag-demo__row">
+						<cu-avatar-group :urls="three"></cu-avatar-group>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">不传 prop 时的形态：size 40（渲染 80rpx）、圆形、gap 0.5、maxCount 5、显示 +N 汇总。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">数量边界</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="ag-demo__row">
+						<cu-avatar-group :urls="emptyList"></cu-avatar-group>
+						<text class="ag-demo__tag">空</text>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="ag-demo__row">
+						<cu-avatar-group :urls="one"></cu-avatar-group>
+						<text class="ag-demo__tag">1 条</text>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="ag-demo__row">
+						<cu-avatar-group :urls="five"></cu-avatar-group>
+						<text class="ag-demo__tag">5 条 = maxCount，无 +N</text>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="ag-demo__row">
+						<cu-avatar-group :urls="eight"></cu-avatar-group>
+						<text class="ag-demo__tag">8 条 → +3</text>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">urls 空、1 条、正好等于 maxCount、超出四种情况；8 条在 maxCount 5 下应汇总成 +3。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">最大数</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="ag-demo__row">
+						<cu-avatar-group :urls="five" :maxCount="2"></cu-avatar-group>
+						<text class="ag-demo__tag">maxCount 2 → +3</text>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="ag-demo__row">
+						<cu-avatar-group :urls="five" :maxCount="0"></cu-avatar-group>
+						<text class="ag-demo__tag">maxCount 0 → +5</text>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">maxCount 取 2 与 0；0 时只剩 +N 圆片，用来验证截断下限。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">形状</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="ag-demo__row">
+						<cu-avatar-group :urls="three" shape="circle"></cu-avatar-group>
+						<text class="ag-demo__tag">circle</text>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="ag-demo__row">
+						<cu-avatar-group :urls="three" shape="square"></cu-avatar-group>
+						<text class="ag-demo__tag">square</text>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">shape 两档，描边圆角与 cu-avatar 同档联动。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">尺寸 / 填充</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="ag-demo__row">
+						<cu-avatar-group :urls="three" :size="24"></cu-avatar-group>
+						<text class="ag-demo__tag">24 → 48rpx</text>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="ag-demo__row">
+						<cu-avatar-group :urls="three" :size="64" mode="aspectFill"></cu-avatar-group>
+						<text class="ag-demo__tag">64 → 128rpx</text>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">size 三档，同时驱动圆片宽高与 +N 字号；mode 抽样。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">叠压</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="ag-demo__row">
+						<cu-avatar-group :urls="four" :gap="0"></cu-avatar-group>
+						<text class="ag-demo__tag">0</text>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="ag-demo__row">
+						<cu-avatar-group :urls="four" :gap="0.4"></cu-avatar-group>
+						<text class="ag-demo__tag">0.4</text>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="ag-demo__row">
+						<cu-avatar-group :urls="four" :gap="0.8"></cu-avatar-group>
+						<text class="ag-demo__tag">0.8</text>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">gap 三档：0 不叠压、0.4 轻度、0.8 重度，观察描边是否被完全压住。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">更多计数</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="ag-demo__row">
+						<cu-avatar-group :urls="eight" :showMore="false"></cu-avatar-group>
+						<text class="ag-demo__tag">showMore=false → 无 +N</text>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="ag-demo__row">
+						<cu-avatar-group :urls="three" :extraValue="99"></cu-avatar-group>
+						<text class="ag-demo__tag">extraValue 99 → +99</text>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="ag-demo__row">
+						<cu-avatar-group :urls="three" :extraValue="0"></cu-avatar-group>
+						<text class="ag-demo__tag">extraValue 0 + 未超量 → 无 +N</text>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="ag-demo__row">
+						<cu-avatar-group :urls="three" :extraValue="2.5"></cu-avatar-group>
+						<text class="ag-demo__tag">extraValue 2.5 → 观察尾零/小数收口</text>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">showMore 两档加 extraValue：0 走自动计数，大于 0 时覆盖自动值。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">自定义样式</text>
+					<text class="cux-sec__n">3 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="ag-demo__row">
+						<cu-avatar-group :urls="three" keyName="avatar" url="/pages/base/cu-avatar" linkType="redirectTo"></cu-avatar-group>
+						<text class="ag-demo__tag">三条未消费，应无差别</text>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="ag-demo__row">
+						<cu-avatar-group :urls="three" customClass="ag-demo__custom" @showMore="onShowMore"></cu-avatar-group>
+						<text class="ag-demo__tag">customClass + 点击 +N</text>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="ag-demo__row">
+						<cu-avatar-group :urls="eight" :customStyle="rowStyle" @showMore="onShowMore"></cu-avatar-group>
+						<text class="ag-demo__tag">customStyle + 点击 +N</text>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">keyName / url / linkType 三项不消费；customClass 与 customStyle 叠加，附 showMore 回显。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">异常路径</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="ag-demo__row">
+						<cu-avatar-group :urls="mixed"></cu-avatar-group>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">超长文本，以及 urls 里混入不存在的图片；本仓不绑 image 的 @load 与 @error，非法路径表现为空白块而不是破图占位。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的头像组；子项由本件自绘 cu-avatar，src / size / shape / mode 四条 props 逐项下发，没有 provide 与 inject。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-avatar-group demo：9 条自声明 props + mixin 4 条；emits 1 条 showMore（无载荷）
+	const emptyList: string[] = []
+	const one: string[] = ['/static/logo.png']
+	const three: string[] = ['/static/logo.png', '/static/logo.png', '/static/logo.png']
+	const four: string[] = ['/static/logo.png', '/static/logo.png', '/static/logo.png', '/static/logo.png']
+	const five: string[] = ['/static/logo.png', '/static/logo.png', '/static/logo.png', '/static/logo.png', '/static/logo.png']
+	const eight: string[] = ['/static/logo.png', '/static/logo.png', '/static/logo.png', '/static/logo.png', '/static/logo.png', '/static/logo.png', '/static/logo.png', '/static/logo.png']
+	const mixed: string[] = ['/static/logo.png', '/static/logo-missing.png', '', '/static/logo.png']
+	const rowStyle: UTSJSONObject = { 'padding': '10rpx' }
+	const echo = ref('showMore 未触发')
+
+	function onShowMore() {
+		echo.value = '收到 showMore（参考实现无载荷）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.ag-demo__note {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.ag-demo__echo {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-color-blue;
+	}
+
+	.ag-demo__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+		margin-bottom: $cu-space-xs;
+	}
+
+	/* 说明文字是文字样式 → 必须落在 <text> 上（§2 第 4 条） */
+	.ag-demo__tag {
+		margin-left: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-main;
+	}
+
+	.ag-demo__custom {
+		margin-left: $cu-space-xs;
+	}
+</style>

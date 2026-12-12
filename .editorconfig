@@ -1,0 +1,13 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = tab
+indent_size = 4
+trim_trailing_whitespace = true
+insert_final_newline = true
+
+# Markdown 允许行尾两个空格表示硬换行，别让编辑器自动削掉
+[*.md]
+trim_trailing_whitespace = false

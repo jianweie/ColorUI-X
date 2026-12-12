@@ -1,0 +1,295 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyPendingReceipt"><text class="shop-demo__btn-t">待收货（申请售后 / 退款）</text></view>
+					<view class="shop-demo__btn" @tap="applyCompleted"><text class="shop-demo__btn-t">已完成（4 个动作 + 更多）</text></view>
+					<view class="shop-demo__btn" @tap="applyAfterSale"><text class="shop-demo__btn-t">售后中（仅撤销）</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyExpired"><text class="shop-demo__btn-t">已过期（不渲染）</text></view>
+					<view class="shop-demo__btn" @tap="applyClosed"><text class="shop-demo__btn-t">已关闭（不渲染）</text></view>
+					<view class="shop-demo__btn" @tap="applyPendingPay"><text class="shop-demo__btn-t">待付款（不渲染）</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyMaxVisibleZero"><text class="shop-demo__btn-t">maxVisible=0（全部铺开）</text></view>
+					<view class="shop-demo__btn" @tap="applyActionsOverride"><text class="shop-demo__btn-t">actions 覆盖</text></view>
+					<view class="shop-demo__btn" @tap="applyExtraSlot"><text class="shop-demo__btn-t">extra 插槽</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefaultSlot"><text class="shop-demo__btn-t">default 插槽（整体替换）</text></view>
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">订单取 mockOrder()（pending-receipt，金额 280.00）；各档位在克隆上改 status / afterSaleId / afterSaleDeadline，不请求接口。售后期限用 2099 年表示未过期、2020 年表示已过期。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">点动作发 click { action, order }；不可用动作不渲染；无可用动作时整件不渲染（下方标题保留、按钮区留空）。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<text class="shop-demo__note">{{ stateNote }}</text>
+				<view :class="themeClass">
+					<view class="shop-demo__card">
+						<cu-shop-after-sale-entry :order="order" :actions="actions" :maxVisible="maxVisible"
+							@click="onActionClick">
+							<template #extra>
+								<view v-if="extraOn" class="shop-demo__extra">
+									<text class="shop-demo__extra-t">extra 插槽：售后需在签收后 15 天内申请</text>
+								</view>
+							</template>
+						</cu-shop-after-sale-entry>
+					</view>
+					<view v-if="defaultSlotOn" class="shop-demo__card">
+						<cu-shop-after-sale-entry :order="completedOrder" :maxVisible="3">
+							<template #default>
+								<view class="shop-demo__extra">
+									<text class="shop-demo__extra-t">default 插槽：整块动作区已替换为宿主内容</text>
+								</view>
+							</template>
+						</cu-shop-after-sale-entry>
+					</view>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R8-1 演示页：after-sale-entry（待收货 / 已完成 / 售后中 / 过期 / 关闭 / 待付款 / maxVisible=0 / actions 覆盖 / 两个插槽 / 暗黑 / 品牌色）。
+	import CuShopAfterSaleEntry from '@/pages/shop-order/components/cu-shop-after-sale-entry/cu-shop-after-sale-entry.uvue'
+	import { mockOrder } from '@/common/shop/examples/mock/index.uts'
+
+	const FAR_FUTURE = '2099-12-31T23:59:59+08:00'
+	const FAR_PAST = '2020-01-01T23:59:59+08:00'
+	const baseOrder = mockOrder()
+
+	function orderWith(status: string, afterSaleId: string, deadline: string): UTSJSONObject {
+		const copy = JSON.parseObject(JSON.stringify(baseOrder))!
+		copy.set('status', status)
+		copy.set('afterSaleId', afterSaleId)
+		copy.set('afterSaleDeadline', deadline)
+		return copy
+	}
+
+	const pendingReceiptOrder = orderWith('pending-receipt', '', FAR_FUTURE)
+	const completedOrder = orderWith('completed', '', FAR_FUTURE)
+	const afterSaleOrder = orderWith('after-sale', 'after-5001', FAR_FUTURE)
+	const expiredOrder = orderWith('pending-receipt', '', FAR_PAST)
+	const closedOrder = orderWith('closed', '', FAR_FUTURE)
+	const pendingPayOrder = orderWith('pending-payment', '', FAR_FUTURE)
+	const emptyActions: Array<any> = []
+	const overrideActions: Array<any> = ['refund', 'exchange']
+
+	const echoText = ref<string>('—')
+	const stateNote = ref<string>('当前档位：待收货（申请售后 + 退款）')
+	const themeClass = ref<string>('')
+	const order = ref<UTSJSONObject>(pendingReceiptOrder)
+	const actions = ref<Array<any>>(emptyActions)
+	const maxVisible = ref<number>(3)
+	const extraOn = ref<boolean>(false)
+	const defaultSlotOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		actions.value = emptyActions
+		maxVisible.value = 3
+		extraOn.value = false
+		defaultSlotOn.value = false
+	}
+
+	function applyPendingReceipt(): void {
+		resetAll()
+		order.value = pendingReceiptOrder
+		stateNote.value = '当前档位：待收货（申请售后 + 退款）'
+	}
+
+	function applyCompleted(): void {
+		resetAll()
+		order.value = completedOrder
+		stateNote.value = '当前档位：已完成（申请售后 / 退货 / 换货 / 补发，前 3 个 + 更多）'
+	}
+
+	function applyAfterSale(): void {
+		resetAll()
+		order.value = afterSaleOrder
+		stateNote.value = '当前档位：售后中（仅撤销）'
+	}
+
+	function applyExpired(): void {
+		resetAll()
+		order.value = expiredOrder
+		stateNote.value = '当前档位：已过期（组件整件不渲染）'
+	}
+
+	function applyClosed(): void {
+		resetAll()
+		order.value = closedOrder
+		stateNote.value = '当前档位：已关闭（组件整件不渲染）'
+	}
+
+	function applyPendingPay(): void {
+		resetAll()
+		order.value = pendingPayOrder
+		stateNote.value = '当前档位：待付款（组件整件不渲染）'
+	}
+
+	function applyMaxVisibleZero(): void {
+		resetAll()
+		order.value = completedOrder
+		maxVisible.value = 0
+		stateNote.value = '当前档位：maxVisible=0（4 个动作全部铺开）'
+	}
+
+	function applyActionsOverride(): void {
+		resetAll()
+		order.value = completedOrder
+		actions.value = overrideActions
+		stateNote.value = '当前档位：actions=[refund, exchange]（refund 对已完成不可用，只剩换货）'
+	}
+
+	function applyExtraSlot(): void {
+		resetAll()
+		order.value = completedOrder
+		extraOn.value = true
+		stateNote.value = '当前档位：extra 插槽'
+	}
+
+	function applyDefaultSlot(): void {
+		resetAll()
+		order.value = completedOrder
+		defaultSlotOn.value = true
+		stateNote.value = '当前档位：default 插槽（第二个实例的动作区被整体替换）'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		order.value = completedOrder
+		themeClass.value = 'cu-theme-dark'
+		stateNote.value = '当前档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		order.value = completedOrder
+		themeClass.value = 'cu-brand-pink'
+		stateNote.value = '当前档位：品牌色'
+	}
+
+	function onActionClick(payload: UTSJSONObject): void {
+		const orderObj = payload.getJSON('order')
+		const orderNo = orderObj == null ? '' : orderObj.getString('orderNo', '')
+		echoText.value = 'click（action=' + payload.getString('action', '') + ', orderNo=' + orderNo + '）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__note {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__card {
+		margin-top: $cu-space-xs;
+		border-width: 1rpx;
+		border-style: solid;
+		border-color: $cu-border-light;
+		border-radius: $cu-radius-base;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

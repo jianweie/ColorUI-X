@@ -1,0 +1,32 @@
+<!-- cu-shop-invoice-detail · 样例数据已内联为片段内字面量，不依赖全量库示例数据，图片已本地化（片段不联网）；复制片段前请把本包 examples/assets/images/ 整个目录拷到宿主项目 static/cu-shop-images/ 下，片段内图片引用形如 /static/cu-shop-images/xxx.jpg；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref(JSON.parseObject(`
+{
+	"id": "invoice-3001",
+	"orderId": "1927364500123456789",
+	"type": "normal",
+	"titleType": "company",
+	"title": "怀化南山田舍科技有限公司",
+	"taxNo": "91431200MA4L000000",
+	"amountFen": 28000,
+	"invoiceNo": "04312000000012345678",
+	"invoiceCode": "043120000000",
+	"status": "issued",
+	"email": "buyer@example.com",
+	"issuedAt": "2026-10-30T11:00:00+08:00",
+	"rejectReason": "",
+	"downloadUrl": "/static/cu-shop-images/invoice-3001_600x800.jpg"
+}
+`)!)
+
+function onResend() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-invoice-detail :invoice="data" @resend="onResend" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

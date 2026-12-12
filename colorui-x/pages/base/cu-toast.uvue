@@ -1,0 +1,311 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">轻提示</text>
+				<text class="demo__sub">居中浮层提示</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-toast</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="默认 toast" type="primary" @click="openDefault"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">type 传空串，深灰底白字居中。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">类型</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-button text="primary" size="mini" @click="openType('primary')"></cu-button>
+						<cu-button text="success" size="mini" @click="openType('success')"></cu-button>
+						<cu-button text="error" size="mini" @click="openType('error')"></cu-button>
+						<cu-button text="warning" size="mini" @click="openType('warning')"></cu-button>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="demo__row">
+						<cu-button text="default" size="mini" type="info" @click="openType('default')"></cu-button>
+						<cu-button text="black（无此类档）" size="mini" type="info" @click="openType('black')"></cu-button>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">六档；浅底档只有文字上色，参考实现从不写边框样式，实际无描边，本仓照此复现。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">位置</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-button text="top" size="mini" type="success" @click="openPos('top')"></cu-button>
+						<cu-button text="center" size="mini" type="success" @click="openPos('center')"></cu-button>
+						<cu-button text="bottom" size="mini" type="success" @click="openPos('bottom')"></cu-button>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">三档；参考实现用窗口高度加位移，本仓改为全屏层的主轴对齐，属真机待验项。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">图标</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-button text="roundcheckfill" size="mini" type="warning" @click="openIcon('cuIcon-roundcheckfill')"></cu-button>
+						<cu-button text="warnfill" size="mini" type="warning" @click="openIcon('cuIcon-warnfill')"></cu-button>
+						<cu-button text="icon 空串" size="mini" type="warning" @click="openIcon('')"></cu-button>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<text class="demo__p">已知偏差：cu-icon 的 color 需要色串，本仓无 token→脚本取色通道 ⇒ 图标只传 name，颜色取 cu-icon 默认值（深灰），在深底上可能看不清。</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">本仓不做类型到图标的自动映射，因为参考实现依赖的映射函数在取证目录里不存在；只能自己传合法全名。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">加载态</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-button text="type=loading" size="mini" type="info" @click="openType('loading')"></cu-button>
+						<cu-button text="loading=true" size="mini" type="info" @click="openLoading"></cu-button>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">type=loading 或 loading 为真时内容盒转列向；参考实现在此插图标与间隔属批次 A2，本仓不消费，只有文字。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">边界</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="demo__row">
+						<cu-button text="空 message" size="mini" type="error" @click="openEmpty"></cu-button>
+						<cu-button text="超长文案" size="mini" type="error" @click="openLong"></cu-button>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">message 空串只剩一个空盒子；超长文案的最大宽度在 App 端支持情况属真机待验项。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">层级 / 自动关</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-button text="zIndex 20000" size="small" type="primary" @click="openZIndex"></cu-button>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">duration 到点组件发 close，本页在 close 里收起；要常驻就传 0 或忽略该事件。</text>
+			</view>
+		</view>
+
+		<cu-toast :show="show" :message="message" :type="type" :position="position" :icon="icon" :loading="loading" :zIndex="zIndex" @close="close"></cu-toast>
+
+		<!-- toast 层是全屏 fixed 且组件无 slot，故页面用一颗固定 z-index 30000 的浮点收尾（本页最高演示档为 20000）；
+		     若真机上 fixed/z-index 不成立，这颗点会退回普通流，同样能证明「fixed 未实测」这一结论；
+		     @close 是 2026-10-27 新增的 duration 到点通知（受控形态），页面在这里把 show 置 false -->
+		<view v-if="show" class="demo__closechip" @tap="close">
+			<view class="cux-card">
+			<view class="cux-sec">
+				<view class="cux-sec__bar cux-sec__bar--orange"></view>
+				<text class="demo__closechip__t cux-sec__t">点我关闭（zIndex +10）</text>
+			</view>
+			<view class="cux-sec__stage">
+			</view>
+			</view>
+		</view>
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">取值与事件</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">合法取值：show(Boolean false，本仓只支持模板形态，无全局 toast 方法调用)、message(String 空串)、type(''/default/primary/success/error/warning/loading)、position(top/center/bottom)、icon(String 本仓合法图标全名，空串不显示)、loading(Boolean false)、zIndex(Number 10090)、duration(Number 2000，到点发 close，<=0 常驻)、overlay/isTab/back/url/params/loadingMode 本仓未消费；事件：close（2026-10-27 新增，受控形态下 duration 的落点）；无 slot</text>
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-toast demo：本仓 toast 无实例方法，显隐由页面 show 控制；duration 到点组件发 @close，页面在此把 show 置 false（2026-10-27 起）
+	const show = ref(false)
+	const message = ref('操作成功')
+	const type = ref('')
+	const position = ref('center')
+	const icon = ref('')
+	const loading = ref(false)
+	const zIndex = ref(10090)
+
+	function reset() {
+		message.value = '操作成功'
+		type.value = ''
+		position.value = 'center'
+		icon.value = ''
+		loading.value = false
+		zIndex.value = 10090
+	}
+
+	function openDefault() {
+		reset()
+		show.value = true
+	}
+
+	function openType(t: string) {
+		reset()
+		type.value = t
+		message.value = 'type = ' + t
+		show.value = true
+	}
+
+	function openPos(p: string) {
+		reset()
+		position.value = p
+		message.value = 'position = ' + p
+		show.value = true
+	}
+
+	function openIcon(n: string) {
+		reset()
+		icon.value = n
+		message.value = n == '' ? '不传 icon' : '带图标'
+		show.value = true
+	}
+
+	function openLoading() {
+		reset()
+		loading.value = true
+		message.value = 'loading = true'
+		show.value = true
+	}
+
+	function openEmpty() {
+		reset()
+		message.value = ''
+		show.value = true
+	}
+
+	function openLong() {
+		reset()
+		message.value = '这是一段用于观察提示条换行与最大宽度约束的超长文案，超长文案继续重复以触发换行，重复第三轮以观察深灰底盒子是否被文字顶破、文字是否被裁切、以及上下留白是否仍然居中。'
+		show.value = true
+	}
+
+	function openZIndex() {
+		reset()
+		zIndex.value = 20000
+		message.value = 'zIndex = 20000'
+		show.value = true
+	}
+
+	function close() {
+		show.value = false
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.demo__p {
+		margin-top: 10rpx;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	/* 横排按钮组：本仓 flex-wrap 语法层可用（渲染未核实，同 demo/cu-empty.uvue:136 的口径） */
+	.demo__row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+	}
+
+	/* 页面侧的关闭浮点：toast 无 slot / 无事件（参考实现 u-toast 同样只有实例方法），只能由页面自己盖一层收掉它；
+	   position: fixed 与 z-index 在 App 端未实测 ⇒ 与组件同批列入真机验证项 */
+	.demo__closechip {
+		position: fixed;
+		right: 30rpx;
+		bottom: 200rpx;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: 16rpx 24rpx;
+		background-color: $cu-bg-surface;
+		border-radius: $cu-radius-round;
+		z-index: 30000;
+	}
+
+	.demo__closechip__t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+</style>

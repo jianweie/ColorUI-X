@@ -1,0 +1,133 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass" direction="vertical" style="flex: 1">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 10 · cu-link 折行裁切隔离</text>
+				<cu-tag text="已取证" type="success" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：L1 至 L8 八档复刻与组件对照</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：五档盒高与行带完整，判是否裁</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/03-规则与台账/待处理问题.md · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<text class="probe__t">台账 10 隔离页：`cu-link` 在 fontSize=20（→40rpx）档折行后第二行被纵向裁切（_shots/w2/cu-link.png 量得第一行墨带 y=1745-1810 完整、第二行仅 y≈1830-1855 有墨）。
+			组件现写法是根 `display:flex; flex-direction:row; flex-wrap:wrap; flex:1; align-self:flex-start` + 内联 `line-height: 字号rpx+4rpx`（cu-link.uvue:51-57、70-81）。
+			本页把这段写法拆成 5 档，每档同一段 40rpx 长文本、同一灰底盒（#e7ebed），只变一个变量。
+			判读两问：①第二行蓝字是否完整（量 v 轴 #0081ff 连续段的第二行高度，40rpx 字应约 70px）；②灰底盒是否随之变高（盒高 = 内容高 ⇒ 容器给够了地方）。
+			首轮实测（_shots/w2r/link-lineclip.png）已否证「样式写错」：L1-L5 五档的灰底盒高分别是 266 / 289 / 350 / 266 / 266px，与「3 行 × 行高 + 上下内距 35px」逐档对得上（44rpx=77px、缺省档≈84.6px、60rpx=105px），三行蓝字全部完整、无裁切
+			⇒ 同一套写法内联在页面里不裁，只有 demo 里那件裁。本轮补 L6-L8 两个变量：组件边界（真挂 cu-link）与文案（demo 那条含「→」和数字的短串）。</text>
+
+		<text class="probe__h">L1 阳性对照 = 逐字复现组件现写法（row + flex-wrap + flex:1 + 内联 line-height 44rpx）</text>
+		<view class="probe__cell">
+			<view class="probe__l1"><text class="probe__link" style="font-size:40rpx;line-height:44rpx;">ColorUI-X 超长链接文本折行探针，用于隔离大字号档第二行被纵向裁切的成因。</text></view>
+		</view>
+
+		<text class="probe__h">L2 只变一项：不写 line-height（其余同 L1）</text>
+		<view class="probe__cell">
+			<view class="probe__l1"><text class="probe__link" style="font-size:40rpx;">ColorUI-X 超长链接文本折行探针，用于隔离大字号档第二行被纵向裁切的成因。</text></view>
+		</view>
+
+		<text class="probe__h">L3 只变一项：line-height 改 60rpx（= 字号×1.5，其余同 L1）</text>
+		<view class="probe__cell">
+			<view class="probe__l1"><text class="probe__link" style="font-size:40rpx;line-height:60rpx;">ColorUI-X 超长链接文本折行探针，用于隔离大字号档第二行被纵向裁切的成因。</text></view>
+		</view>
+
+		<text class="probe__h">L4 只变一项：根不写 flex-wrap（保留 row + flex:1 + 44rpx 行高）</text>
+		<view class="probe__cell">
+			<view class="probe__l4"><text class="probe__link" style="font-size:40rpx;line-height:44rpx;">ColorUI-X 超长链接文本折行探针，用于隔离大字号档第二行被纵向裁切的成因。</text></view>
+		</view>
+
+		<text class="probe__h">L5 只变一项：根退回块级 view（不写 display:flex），text 仍是 40rpx/44rpx</text>
+		<view class="probe__cell">
+			<view class="probe__l5"><text class="probe__link" style="font-size:40rpx;line-height:44rpx;">ColorUI-X 超长链接文本折行探针，用于隔离大字号档第二行被纵向裁切的成因。</text></view>
+		</view>
+
+		<text class="probe__h">L6 换「组件边界」这一变量：挂真实 cu-link 组件，文案逐字取 demo 第 28 行那条（fontSize=20 → 40rpx，行高随之为 44rpx）</text>
+		<view class="probe__cell">
+			<cu-link :fontSize="20" text="fontSize=20 → 40rpx，行高随之为 44rpx"></cu-link>
+		</view>
+
+		<text class="probe__h">L7 换「文案」这一变量：L1 的内联复刻件（不经组件）配 demo 那条文案，同字号同内联行高</text>
+		<view class="probe__cell">
+			<view class="probe__l1"><text class="probe__link" style="font-size:40rpx;line-height:44rpx;">fontSize=20 → 40rpx，行高随之为 44rpx</text></view>
+		</view>
+
+		<text class="probe__h">L8 交叉验证：挂真实 cu-link 组件，但文案换成 L1 那条（若 L6 裁、L8 不裁 ⇒ 致因在文案；若 L6 与 L8 都裁 ⇒ 致因在组件边界）</text>
+		<view class="probe__cell">
+			<cu-link :fontSize="20" text="ColorUI-X 超长链接文本折行探针，用于隔离大字号档第二行被纵向裁切的成因。"></cu-link>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// 台账 10 探针页：cu-link 大字号折行裁切的成因隔离（行高 / flex-wrap / 块级根 三变量，逐档只变一个）
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.probe__t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.probe__h {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-main;
+	}
+
+	/* 五档共用的灰底盒：不定高，让盒高随内容长，量 #e7ebed 的纵向连续段即「容器给的高度」 */
+	.probe__cell {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-xs;
+		background-color: $cu-bg-grey-light;
+	}
+
+	/* L1/L2/L3 = cu-link.uvue:70-76 的根类逐字复制 */
+	.probe__l1 {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		flex: 1;
+		align-self: flex-start;
+	}
+
+	/* L4 = 同 L1 但去掉 flex-wrap */
+	.probe__l4 {
+		display: flex;
+		flex-direction: row;
+		flex: 1;
+		align-self: flex-start;
+	}
+
+	/* L5 = 块级根，不参与 flex 行盒测量 */
+	.probe__l5 {
+		display: flex;
+		flex-direction: column;
+	}
+
+	/* 文字本体：色走 token（同 cu-link__text--primary），flex-shrink 同组件 :80 */
+	.probe__link {
+		flex-shrink: 1;
+		color: $cu-color-blue;
+	}
+</style>

@@ -1,0 +1,58 @@
+<!-- cu-shop-user-header · 样例数据已内联为片段内字面量，不依赖全量库示例数据，图片已本地化（片段不联网）；复制片段前请把本包 examples/assets/images/ 整个目录拷到宿主项目 static/cu-shop-images/ 下，片段内图片引用形如 /static/cu-shop-images/xxx.jpg；复制到宿主页面即可 -->
+<script setup lang="uts">
+
+const data = ref(JSON.parseObject(`
+{
+	"id": "user-1001",
+	"nickname": "山田舍客",
+	"avatar": "/static/cu-shop-images/user-1001_120x120.jpg",
+	"phone": "13800138866",
+	"memberLevel": "gold",
+	"memberName": "黄金会员",
+	"memberGrowth": 3200,
+	"memberNextGrowth": 5000,
+	"entries": [
+		{
+			"code": "pending-payment",
+			"title": "待付款",
+			"iconUrl": "/static/cu-shop-images/order-entry-payment_80x80.jpg",
+			"count": 2
+		},
+		{
+			"code": "pending-shipment",
+			"title": "待发货",
+			"iconUrl": "/static/cu-shop-images/order-entry-shipment_80x80.jpg",
+			"count": 1
+		},
+		{
+			"code": "pending-receipt",
+			"title": "待收货",
+			"iconUrl": "/static/cu-shop-images/order-entry-receipt_80x80.jpg",
+			"count": 3
+		},
+		{
+			"code": "pending-review",
+			"title": "待评价",
+			"iconUrl": "/static/cu-shop-images/order-entry-review_80x80.jpg",
+			"count": 5
+		},
+		{
+			"code": "all",
+			"title": "全部订单",
+			"iconUrl": "/static/cu-shop-images/order-entry-all_80x80.jpg",
+			"count": 0
+		}
+	]
+}
+`)!)
+
+function onClickLogin() {
+	// 宿主在这里接接口 / 跳转 / 埋点
+}
+</script>
+
+<template>
+	<cu-shop-user-header :user="data" @click-login="onClickLogin" />
+</template>
+
+<!-- 字段含义见 docs/01-交付与接入/电商数据字典.md；事件载荷见 PROPS.md -->

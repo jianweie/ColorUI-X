@@ -1,0 +1,228 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">索引锚</text>
+				<text class="demo__sub">索引列表的分组标题行</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-index-anchor</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-index-anchor></cu-index-anchor>
+					<view class="cux-sec__gap"></view>
+					<cu-index-anchor text="A"></cu-index-anchor>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">不传 prop 的裸锚点：高 32 渲染 64rpx、底色 #dedede、字号 14、字色 #606266。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">文案</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-index-anchor text="B"></cu-index-anchor>
+					<view class="cux-sec__gap"></view>
+					<cu-index-anchor text="热门城市"></cu-index-anchor>
+					<view class="cux-sec__gap"></view>
+					<cu-index-anchor text="123"></cu-index-anchor>
+					<view class="cux-sec__gap"></view>
+					<cu-index-anchor text="这是一段用于观察锚点是否把文字截断或换行的超长标题文案继续重复直到撑满整行"></cu-index-anchor>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">text 取单字母、中文、数字、超长四种。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">高度</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-index-anchor text="零高" :height="0"></cu-index-anchor>
+					<view class="cux-sec__gap"></view>
+					<cu-index-anchor text="默认高"></cu-index-anchor>
+					<view class="cux-sec__gap"></view>
+					<cu-index-anchor text="六零高" :height="60"></cu-index-anchor>
+					<view class="cux-sec__gap"></view>
+					<cu-index-anchor text="负高" :height="-10"></cu-index-anchor>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">四档 0 / 32（默认）/ 60 / -10；负数无保护，与参考实现一致。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">字号</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-index-anchor text="零号" :size="0"></cu-index-anchor>
+					<view class="cux-sec__gap"></view>
+					<cu-index-anchor text="十号" :size="10"></cu-index-anchor>
+					<view class="cux-sec__gap"></view>
+					<cu-index-anchor text="默认字号"></cu-index-anchor>
+					<view class="cux-sec__gap"></view>
+					<cu-index-anchor text="二十号" :size="20"></cu-index-anchor>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">四档 0 / 10 / 14（默认）/ 20。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">颜色</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-index-anchor text="只改文字色" color="#e54d42"></cu-index-anchor>
+					<view class="cux-sec__gap"></view>
+					<cu-index-anchor text="只改底色" bgColor="#0081ff"></cu-index-anchor>
+					<view class="cux-sec__gap"></view>
+					<cu-index-anchor text="两个都改" color="#39b54a" bgColor="#f37b1d"></cu-index-anchor>
+					<view class="cux-sec__gap"></view>
+					<cu-index-anchor text="两个都传空串" color="" bgColor=""></cu-index-anchor>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">color 与 bgColor 各给实色，末行两个都传空串走空值保护。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">吸顶</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<scroll-view class="demo__scroll" direction="vertical" scroll-y="true">
+						<view class="demo__fill">
+							<text class="demo__fill-text">向上滚：滚过本块后下面那条锚点应粘在容器顶不动</text>
+						</view>
+						<cu-index-anchor text="粘"></cu-index-anchor>
+						<view class="demo__fill">
+							<text class="demo__fill-text">第二段填充：正文长度用来保证容器内确有可滚距离</text>
+						</view>
+						<cu-index-anchor text="底"></cu-index-anchor>
+						<view class="demo__fill"></view>
+					</scroll-view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">固定 500rpx 高的容器内上下滚动，锚点应吸附在容器顶部。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">自定义样式</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-index-anchor text="外距" :customStyle="blockStyle"></cu-index-anchor>
+					<view class="cux-sec__gap"></view>
+					<cu-index-anchor text="覆写类" customClass="demo__custom-anchor"></cu-index-anchor>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">样式隔离语义未实测，customClass 看不出作用不算缺陷。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的索引锚点：text 为字符串、height 与 size 为数字（px 语义乘 2）、color 与 bgColor 为任意 CSS 色值；无事件。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-index-anchor demo：组件零事件、零 slot → script 段只有页面侧样式对象与常量
+	// customStyle 传对象：同 pages/base/cu-input.uvue:169 的先例（键名按 CSS 原样拼进内联）
+	const blockStyle: UTSJSONObject = { 'margin-top': '20rpx', 'margin-bottom': '20rpx' }
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+
+	/* sticky 观察容器：必须有界高度，否则容器本身不滚、sticky 无参照系 */
+	.demo__scroll {
+		height: 500rpx;
+		flex-shrink: 0;
+		background-color: $cu-bg-grey-light;
+	}
+
+	.demo__fill {
+		display: flex;
+		flex-direction: column;
+		height: 400rpx;
+		justify-content: center;
+		flex-shrink: 0;
+	}
+
+	.demo__fill-text {
+		padding: $cu-space-base;
+		font-size: $cu-font-size-base;
+		color: $cu-text-main;
+	}
+
+	/* 传给 customClass 的覆写类：与组件同特异性，靠使用者侧写在后覆盖 */
+	.demo__custom-anchor {
+		border-radius: $cu-radius-lg;
+	}
+</style>

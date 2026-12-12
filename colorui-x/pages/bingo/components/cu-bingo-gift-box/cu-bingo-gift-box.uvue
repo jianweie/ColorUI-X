@@ -1,0 +1,381 @@
+<template>
+	<view class="cu-bingo-gift-box" :class="rootClass" :hover-class="hoverClass" @tap="onBoxTap">
+		<view class="cu-bingo-gift-box__stage" :style="stageStyle">
+			<view class="cu-bingo-gift-box__body">
+				<image v-if="bodyImage != ''" class="cu-bingo-gift-box__fill" :src="bodyImage" mode="aspectFit"></image>
+				<view v-else class="cu-bingo-gift-box__body-shape">
+					<view class="cu-bingo-gift-box__body-ribbon-v"></view>
+					<view class="cu-bingo-gift-box__body-ribbon-h"></view>
+				</view>
+			</view>
+
+			<view class="cu-bingo-gift-box__prize" :style="prizeStyle">
+				<image v-if="prizeImage != ''" class="cu-bingo-gift-box__prize-img" :src="prizeImage" mode="aspectFit"></image>
+				<text v-else-if="prizeName != ''" class="cu-bingo-gift-box__prize-text">{{ prizeName }}</text>
+				<view v-if="!hasPrize" class="cu-bingo-gift-box__slot"><slot></slot></view>
+			</view>
+
+			<view class="cu-bingo-gift-box__lid" :style="lidWrapStyle">
+				<view class="cu-bingo-gift-box__lid-rotor" :style="lidRotorStyle">
+					<image v-if="lidImageSrc != ''" class="cu-bingo-gift-box__fill" :src="lidImageSrc" mode="aspectFit"></image>
+					<view v-else class="cu-bingo-gift-box__lid-shape">
+						<view class="cu-bingo-gift-box__lid-ribbon"></view>
+						<view class="cu-bingo-gift-box__bow">
+							<view class="cu-bingo-gift-box__bow-l"></view>
+							<view class="cu-bingo-gift-box__bow-r"></view>
+						</view>
+					</view>
+				</view>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-bingo-gift-box —— 神秘大礼盒（R1-4，方案 §7.2）。
+	// 三层节点：盒身 → 奖品层 → 盒盖；开盖与露奖都由唯一 ticker 按 elapsed 计算，不依赖 CSS 过渡事件。
+	// 奖品列表按 BingoPrize 四字段读，prop 用 Array 接（BLK-22），不向宿主暴露类型。
+	import { strOf } from '../../types.uts'
+	import type { BingoTicker } from '../../utils/ticker.uts'
+	import { startTicker } from '../../utils/ticker.uts'
+	import { randomInt } from '../../utils/random.uts'
+	import { easeOutCubic } from '../../utils/ease.uts'
+
+	const props = defineProps({
+		prizeList: { type: Array, default: (): UTSJSONObject[] => [] },
+		prizeIndex: { type: Number, default: -1 },
+		boxImage: { type: String, default: '' },
+		openImage: { type: String, default: '' },
+		lidImage: { type: String, default: '' },
+		boxWidth: { type: String, default: '160px' },
+		boxHeight: { type: String, default: '160px' },
+		duration: { type: Number, default: 1200 },
+		initPrize: { type: Boolean, default: false },
+		disabled: { type: Boolean, default: false }
+	})
+
+	const emit = defineEmits(['start', 'end'])
+
+	const phase = ref<string>('idle')
+	const activeIndex = ref(-1)
+	const lidProgress = ref(0)
+	const prizeProgress = ref(0)
+	const startedAt = ref(0)
+
+	// props.prizeList 元素静态类型是 Any?，直接当 UTSJSONObject 用会被 kotlin 拒（BLK-22，口径同 cu-bingo-hiteggs.uvue:77-85）
+	const prizes = computed((): UTSJSONObject[] => {
+		const out: UTSJSONObject[] = []
+		for (const it of props.prizeList) { out.push(it as UTSJSONObject) }
+		return out
+	})
+	const hasPrize = computed((): boolean => prizes.value.length > 0)
+
+	function resolveIndex(): number {
+		const count = prizes.value.length
+		if (count < 1) { return -1 }
+		if (props.prizeIndex >= 0 && props.prizeIndex < count) { return props.prizeIndex }
+		return randomInt(0, count - 1)
+	}
+
+	if (props.initPrize) {
+		activeIndex.value = resolveIndex()
+		prizeProgress.value = 1
+	}
+
+	const currentPrize = computed((): UTSJSONObject | null => {
+		const list = prizes.value
+		if (activeIndex.value < 0 || activeIndex.value >= list.length) { return null }
+		return list[activeIndex.value]
+	})
+	const prizeImage = computed((): string => {
+		const p = currentPrize.value
+		return p == null ? '' : strOf(p, 'image')
+	})
+	const prizeName = computed((): string => {
+		const p = currentPrize.value
+		return p == null ? '' : strOf(p, 'name')
+	})
+
+	const rootClass = computed((): string => {
+		let c = 'cu-bingo-gift-box'
+		if (props.disabled) { c = c + ' cu-bingo-gift-box--disabled' }
+		return c
+	})
+	const hoverClass = computed((): string => {
+		if (props.disabled) { return '' }
+		if (phase.value == 'running' || phase.value == 'result') { return '' }
+		return 'cu-bingo-gift-box--press'
+	})
+	const stageStyle = computed((): string => {
+		return 'width:' + props.boxWidth + ';height:' + props.boxHeight + ';'
+	})
+	const bodyImage = computed((): string => {
+		if (phase.value != 'idle' && props.openImage != '') { return props.openImage }
+		return props.boxImage
+	})
+	const lidImageSrc = computed((): string => {
+		if (props.lidImage != '') { return props.lidImage }
+		return props.boxImage
+	})
+	// 盒盖只做位移时用外层节点；旋转放在内层，避免依赖 transform-origin
+	const lidWrapStyle = computed((): string => {
+		const y = Math.round(-120 * lidProgress.value * 10) / 10
+		return 'transform:translateY(' + y + '%);'
+	})
+	const lidRotorStyle = computed((): string => {
+		if (props.lidImage == '') { return '' }
+		const deg = Math.round(-15 * lidProgress.value * 10) / 10
+		return 'transform:rotate(' + deg + 'deg);'
+	})
+	const prizeStyle = computed((): string => {
+		const p = prizeProgress.value
+		const y = Math.round(30 * (1 - p) * 10) / 10
+		return 'opacity:' + p + ';transform:translateY(' + y + '%);'
+	})
+
+	let ticker: BingoTicker | null = null
+
+	function stopTick(): void {
+		const t = ticker
+		if (t == null) { return }
+		t.cancel()
+	}
+
+	function tick(): void {
+		if (phase.value != 'running') { return }
+		const elapsed = Date.now() - startedAt.value
+		const total = props.duration > 0 ? props.duration : 1
+		let p = elapsed / total
+		if (p > 1) { p = 1 }
+		lidProgress.value = easeOutCubic(p)
+		if (!props.initPrize) {
+			let pp = (p - 0.3) / 0.7
+			if (pp < 0) { pp = 0 }
+			if (pp > 1) { pp = 1 }
+			prizeProgress.value = easeOutCubic(pp)
+		}
+		if (elapsed < total) { return }
+		lidProgress.value = 1
+		if (!props.initPrize) { prizeProgress.value = 1 }
+		stopTick()
+		phase.value = 'result'
+		const payload: UTSJSONObject = { index: activeIndex.value, prize: currentPrize.value }
+		emit('end', payload)
+	}
+
+	ticker = startTicker(tick, 16)
+
+	// 必须返回 boolean：App 端带参 void 暴露方法会被编译成 `callKotlinFunction(...) as Unit`，反射返回 null 抛 NPE
+	function start(index: number = -1): boolean {
+		if (props.disabled) { return false }
+		if (phase.value == 'running' || phase.value == 'result') { return false }
+		let target = index
+		if (target < 0 || target >= prizes.value.length) { target = resolveIndex() }
+		activeIndex.value = target
+		lidProgress.value = 0
+		if (!props.initPrize) { prizeProgress.value = 0 }
+		startedAt.value = Date.now()
+		phase.value = 'running'
+		const payload: UTSJSONObject = { index: target }
+		emit('start', payload)
+		const t = ticker
+		if (t != null) { t.run() }
+		return true
+	}
+
+	function onBoxTap(): void {
+		start(-1)
+	}
+
+	function reset(): void {
+		stopTick()
+		phase.value = 'idle'
+		lidProgress.value = 0
+		activeIndex.value = props.initPrize ? resolveIndex() : -1
+		prizeProgress.value = props.initPrize ? 1 : 0
+	}
+
+	onUnmounted(() => {
+		stopTick()
+	})
+
+	defineExpose({ start, reset })
+</script>
+
+<style lang="scss" scoped>
+	@import '../../theme/bingo-token.scss';
+
+	.cu-bingo-gift-box {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		box-sizing: border-box;
+	}
+
+	.cu-bingo-gift-box--disabled {
+		opacity: 0.6;
+	}
+
+	.cu-bingo-gift-box--press {
+		opacity: 0.92;
+	}
+
+	.cu-bingo-gift-box__stage {
+		position: relative;
+		display: flex;
+		flex-direction: row;
+		align-items: flex-end;
+		justify-content: center;
+	}
+
+	.cu-bingo-gift-box__body {
+		position: absolute;
+		left: 6%;
+		right: 6%;
+		top: 26%;
+		bottom: 0;
+		display: flex;
+		flex-direction: row;
+		align-items: flex-end;
+		justify-content: center;
+		overflow: hidden;
+		z-index: 10;
+	}
+
+	.cu-bingo-gift-box__fill {
+		width: 100%;
+		height: 100%;
+	}
+
+	.cu-bingo-gift-box__body-shape {
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: 100%;
+		height: 100%;
+		background-color: var(--cu-bingo-accent, #e54d42);
+		border-radius: 10rpx;
+	}
+
+	.cu-bingo-gift-box__body-ribbon-v {
+		position: absolute;
+		left: 45%;
+		top: 0;
+		width: 10%;
+		height: 100%;
+		background-color: var(--cu-bingo-gold, #fbbd08);
+	}
+
+	.cu-bingo-gift-box__body-ribbon-h {
+		position: absolute;
+		left: 0;
+		top: 35%;
+		width: 100%;
+		height: 16%;
+		background-color: var(--cu-bingo-gold, #fbbd08);
+	}
+
+	.cu-bingo-gift-box__prize {
+		position: absolute;
+		left: 12%;
+		right: 12%;
+		top: 26%;
+		bottom: 6%;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: flex-end;
+		overflow: hidden;
+		z-index: 20;
+	}
+
+	.cu-bingo-gift-box__prize-img {
+		width: 80%;
+		height: 100%;
+	}
+
+	.cu-bingo-gift-box__prize-text {
+		padding: 12rpx 18rpx;
+		font-size: $cu-bingo-font-label;
+		color: var(--cu-bingo-ink, #333333);
+		background-color: var(--cu-bingo-card, #ffffff);
+		border-radius: 8rpx;
+		text-align: center;
+	}
+
+	.cu-bingo-gift-box__slot {
+		width: 100%;
+		height: 100%;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: flex-end;
+	}
+
+	.cu-bingo-gift-box__lid {
+		position: absolute;
+		left: -2%;
+		right: -2%;
+		top: 4%;
+		height: 30%;
+		z-index: 30;
+	}
+
+	.cu-bingo-gift-box__lid-rotor {
+		width: 100%;
+		height: 100%;
+		display: flex;
+		flex-direction: row;
+		align-items: stretch;
+		justify-content: center;
+	}
+
+	.cu-bingo-gift-box__lid-shape {
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: 100%;
+		height: 100%;
+		background-color: var(--cu-bingo-accent-2, #f37b1d);
+		border-radius: 8rpx;
+	}
+
+	.cu-bingo-gift-box__lid-ribbon {
+		position: absolute;
+		left: 45%;
+		top: 0;
+		width: 10%;
+		height: 100%;
+		background-color: var(--cu-bingo-gold, #fbbd08);
+	}
+
+	.cu-bingo-gift-box__bow {
+		position: absolute;
+		left: 32%;
+		top: -40%;
+		width: 36%;
+		height: 70%;
+	}
+
+	.cu-bingo-gift-box__bow-l {
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: 48%;
+		height: 100%;
+		background-color: var(--cu-bingo-gold, #fbbd08);
+		border-radius: 50%;
+	}
+
+	.cu-bingo-gift-box__bow-r {
+		position: absolute;
+		right: 0;
+		top: 0;
+		width: 48%;
+		height: 100%;
+		background-color: var(--cu-bingo-gold, #fbbd08);
+		border-radius: 50%;
+	}
+</style>

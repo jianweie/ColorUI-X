@@ -1,0 +1,292 @@
+<template>
+	<scroll-view :class="'shop-scene ' + themeClass" scroll-y direction="vertical">
+		<view class="shop-scene__head">
+			<text class="shop-scene__title">订单列表</text>
+			<text class="shop-scene__sub">订单卡 → 详情头 → 进度 → 取消与备注：一页看完订单板块的五件组合。</text>
+			<view class="shop-scene__switch">
+				<text class="shop-scene__switch-k">切换数据</text>
+				<view v-for="(t, ti) in modeLabels" :key="ti" :class="modeClass(ti)" @tap="pickMode(ti)">
+					<text :class="modeTextClass(ti)">{{ t }}</text>
+				</view>
+			</view>
+			<view class="shop-scene__switch">
+				<text class="shop-scene__switch-k">外观</text>
+				<view v-for="(t, ti) in themeLabels" :key="ti" :class="themeBtnClass(ti)" @tap="pickTheme(ti)">
+					<text :class="themeTextClass(ti)">{{ t }}</text>
+				</view>
+			</view>
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">订单卡片</text>
+			<cu-shop-order-card :order="orderData" @click="onCardClick" @clickItem="onCardClickItem" @clickAction="onCardClickAction" @countdownFinish="onCardCountdownFinish" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">订单详情头部</text>
+			<cu-shop-order-detail-header :status="orderStatus" :statusText="orderStatusText" :subtitle="orderSubtitle" :countdownMs="orderCountdownMs" @countdownFinish="onCountdownFinish" @clickProgress="onClickProgress" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">订单进度</text>
+			<cu-shop-order-progress :nodes="progressNodes" :current="progressCurrent" @clickNode="onClickNode" />
+			<!-- 异常档无 mockOrderProgressError()，按卡面口径回落 Empty() -->
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">订单取消面板</text>
+			<text class="shop-scene__note">弹层件默认不展开，点按钮开合。</text>
+			<view class="shop-scene__btn" @tap="showCancel = !showCancel">
+				<text class="shop-scene__btn-t">{{ showCancel ? '收起取消面板' : '展开取消面板' }}</text>
+			</view>
+			<!-- 取消原因与温馨提示无 mock 取数函数（见台账 230），这里不内联造数据，走组件默认 -->
+			<cu-shop-order-cancel-panel :show="showCancel" @close="onCancelClose" @submitBtn="onCancelSubmit" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">订单备注</text>
+			<text class="shop-scene__note">弹层件默认不展开，点按钮开合。</text>
+			<view class="shop-scene__btn" @tap="showRemark = !showRemark">
+				<text class="shop-scene__btn-t">{{ showRemark ? '收起备注面板' : '展开备注面板' }}</text>
+			</view>
+			<!-- 推荐标签无 mock 取数函数（见台账 230），走组件默认 -->
+			<cu-shop-order-remark :show="showRemark" :remark="orderRemark" @close="onRemarkClose" @submit="onRemarkSubmit" @change="onRemarkChange" />
+		</view>
+
+		<view class="shop-scene__echo">
+			<text class="shop-scene__echo-t">{{ echoText }}</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import CuShopOrderCard from '@/pages/shop-order/components/cu-shop-order-card/cu-shop-order-card.uvue'
+	import CuShopOrderDetailHeader from '@/pages/shop-order/components/cu-shop-order-detail-header/cu-shop-order-detail-header.uvue'
+	import CuShopOrderProgress from '@/pages/shop-order/components/cu-shop-order-progress/cu-shop-order-progress.uvue'
+	import CuShopOrderCancelPanel from '@/pages/shop-order/components/cu-shop-order-cancel-panel/cu-shop-order-cancel-panel.uvue'
+	import CuShopOrderRemark from '@/pages/shop-order/components/cu-shop-order-remark/cu-shop-order-remark.uvue'
+	// R12-1 场景页：订单板块五件组合（order-card / order-detail-header / order-progress / order-cancel-panel / order-remark）。
+	// 组件标签走 easycom，不 import 兄弟组件；数据只取 examples/mock 的现成函数，页内不构造业务数据。
+	import { mockOrder, mockOrderEmpty, mockOrderError } from '@/common/shop/examples/mock/index.uts'
+	import { mockOrderProgress, mockOrderProgressEmpty } from '@/common/shop/examples/mock/nested.uts'
+
+	import { cuThemeRootClass, cuThemeMode, setThemeMode, applyThemeNavigationBar } from '../../../uni_modules/colorui-x/store/theme.uts'
+
+	// 三档外观的顺序是契约（与 store/theme.uts 的 cuThemeModeList 一致）
+	const themeLabels: string[] = ['浅色', '深色', '跟随系统']
+	const themeKeys: string[] = ['light', 'dark', 'auto']
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	const modeLabels: string[] = ['正常', '空', '异常']
+	const mode = ref<number>(0)
+	const showCancel = ref<boolean>(false)
+	const showRemark = ref<boolean>(false)
+	const echoText = ref<string>('—')
+
+	const orderData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockOrderEmpty() }
+		if (mode.value == 2) { return mockOrderError() }
+		return mockOrder()
+	})
+	const orderStatus = computed((): string => orderData.value.getString('status', ''))
+	const orderStatusText = computed((): string => orderData.value.getString('statusText', ''))
+	const orderSubtitle = computed((): string => '订单号 ' + orderData.value.getString('orderNo', ''))
+	const orderRemark = computed((): string => orderData.value.getString('remark', ''))
+	const orderCountdownMs = computed((): number => orderData.value.getNumber('countdownMs', 0))
+
+	const progressData = computed((): UTSJSONObject => {
+		// 异常档无 mockOrderProgressError()：按卡面口径回落 Empty()
+		if (mode.value == 1 || mode.value == 2) { return mockOrderProgressEmpty() }
+		return mockOrderProgress()
+	})
+	const progressNodes = computed((): Array<any> => progressData.value.getArray('nodes')! as Array<any>)
+	const progressCurrent = computed((): number => progressData.value.getNumber('currentIndex', 0))
+
+	function pickMode(i: number) {
+		mode.value = i
+		echoText.value = '数据档位 = ' + modeLabels[i]
+	}
+
+	function modeClass(i: number): string {
+		return mode.value == i ? 'shop-scene__btn shop-scene__btn--on' : 'shop-scene__btn'
+	}
+
+	function modeTextClass(i: number): string {
+		return mode.value == i ? 'shop-scene__btn-t shop-scene__btn-t--on' : 'shop-scene__btn-t'
+	}
+	function themeIndex(): number {
+		const k = cuThemeMode.value
+		for (let i = 0; i < themeKeys.length; i++) {
+			if (themeKeys[i] == k) { return i }
+		}
+		return 2
+	}
+
+	function pickTheme(i: number) {
+		setThemeMode(themeKeys[i])
+		applyThemeNavigationBar()
+		echoText.value = '外观 = ' + themeLabels[i]
+	}
+
+	function themeBtnClass(i: number): string {
+		return themeIndex() == i ? 'shop-scene__btn shop-scene__btn--on' : 'shop-scene__btn'
+	}
+
+	function themeTextClass(i: number): string {
+		return themeIndex() == i ? 'shop-scene__btn-t shop-scene__btn-t--on' : 'shop-scene__btn-t'
+	}
+
+
+	function onCardClick(payload: UTSJSONObject) {
+		echoText.value = 'order-card.click ' + JSON.stringify(payload)
+	}
+
+	function onCardClickItem(payload: UTSJSONObject) {
+		echoText.value = 'order-card.clickItem ' + JSON.stringify(payload)
+	}
+
+	function onCardClickAction(payload: UTSJSONObject) {
+		echoText.value = 'order-card.clickAction ' + JSON.stringify(payload)
+	}
+
+	function onCardCountdownFinish(payload: UTSJSONObject) {
+		echoText.value = 'order-card.countdownFinish ' + JSON.stringify(payload)
+	}
+
+	function onCountdownFinish() {
+		echoText.value = 'order-detail-header.countdownFinish'
+	}
+
+	function onClickProgress() {
+		echoText.value = 'order-detail-header.clickProgress'
+	}
+
+	function onClickNode(payload: UTSJSONObject) {
+		echoText.value = 'order-progress.clickNode ' + JSON.stringify(payload)
+	}
+
+	function onCancelClose() {
+		showCancel.value = false
+		echoText.value = 'order-cancel-panel.close'
+	}
+
+	function onCancelSubmit(payload: UTSJSONObject) {
+		showCancel.value = false
+		echoText.value = 'order-cancel-panel.submitBtn ' + JSON.stringify(payload)
+	}
+
+	function onRemarkClose() {
+		showRemark.value = false
+		echoText.value = 'order-remark.close'
+	}
+
+	function onRemarkSubmit(payload: UTSJSONObject) {
+		showRemark.value = false
+		echoText.value = 'order-remark.submit ' + JSON.stringify(payload)
+	}
+
+	function onRemarkChange(payload: UTSJSONObject) {
+		echoText.value = 'order-remark.change ' + JSON.stringify(payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-scene {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-scene__head {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-base;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-scene__title {
+		font-size: $cu-font-size-xl;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__sub {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-scene__switch {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+		margin-top: $cu-space-sm;
+	}
+
+	.shop-scene__switch-k {
+		margin-right: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: $cu-space-xs $cu-space-sm;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-scene__btn--on {
+		background-color: $cu-color-blue;
+	}
+
+	.shop-scene__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__btn-t--on {
+		color: $cu-color-white;
+	}
+
+	.shop-scene__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-scene__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__note {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-scene__echo {
+		display: flex;
+		flex-direction: row;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-skeleton;
+	}
+
+	.shop-scene__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+</style>

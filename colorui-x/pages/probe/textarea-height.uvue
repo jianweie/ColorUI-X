@@ -1,0 +1,163 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass" direction="vertical" style="flex: 1">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 12 · cu-textarea 高度复现</text>
+				<cu-tag text="已取证" type="success" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：T1 复现组件写法与 T2 对照</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：高度与内容区可量</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/波次2-集成记录.md · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<text class="probe__t">台账 12 隔离页：`cu-textarea` 默认 height=70（→ 内联 140rpx ≈ 245px）应得 ≈180rpx 盒高，真机实测 ≈297rpx（_shots/w2/cu-textarea.png 第 1 组 896→1415、第 2 组 1629→2149 两处一致），
+			C1 报告 §4「需真机验证项②」被否证。本页同一 textarea 标签试 8 种给高写法，量「灰底盒高」与「黄底定高盒」两路（140rpx = 245px 为对照尺）。
+			判读四问：①哪种写法能让控件按 140rpx 落高；②内联高（T1）与类高（T2）是否同命；③完全不写（T4）时原生默认高是多少；④T6/T7 若比 T1 高，致因就是字段类上的 flex:1（组件 cu-textarea.uvue:177-179 带着它），与「内联高没生效」无关。
+			首轮实测定干：T1 与 T2 的控件高都正好 245px（灰底 638-654/900-917 与 982-998/1244-1261 两段内距把白盒夹在中间），T4 不写高时是 447px ⇒ 给高写法本身有效，组件偏高另有变量，故本轮补 T6/T7/T8。。</text>
+
+		<text class="probe__h">T1 复现组件写法：内联 style 给 height:140rpx</text>
+		<view class="probe__cell">
+			<textarea
+				class="probe__f1"
+				style="height:140rpx;"
+				placeholder="T1 内联高 140rpx"
+			></textarea>
+		</view>
+
+		<text class="probe__h">T2 类里给 height:140rpx（不写内联）</text>
+		<view class="probe__cell">
+			<textarea
+				class="probe__t2"
+				placeholder="T2 类高 140rpx"
+			></textarea>
+		</view>
+
+		<text class="probe__h">T3 父盒定高 140rpx + textarea 只 flex:1（不给任何 height）</text>
+		<view class="probe__wrap">
+			<textarea
+				class="probe__t3"
+				placeholder="T3 父盒定高 + flex:1"
+			></textarea>
+		</view>
+
+		<text class="probe__h">T4 完全不写高度（原生默认高对照）</text>
+		<view class="probe__cell">
+			<textarea
+				class="probe__f1"
+				placeholder="T4 不写高度"
+			></textarea>
+		</view>
+
+		<text class="probe__h">T5 父盒定高 140rpx + textarea height:100%</text>
+		<view class="probe__wrap"><textarea
+				class="probe__t5"
+				placeholder="T5 父盒定高 + 100%"
+			></textarea></view>
+
+		<text class="probe__h">T6 主嫌：随流灰底盒（不定高）+ textarea 同时给「内联 140rpx」与「flex:1」（= 组件现状 cu-textarea.uvue:105 与 :177-179 的叠加）</text>
+		<view class="probe__cell"><textarea
+				class="probe__t6"
+				style="height:140rpx;"
+				placeholder="T6 内联高 + flex:1"
+			></textarea></view>
+
+		<text class="probe__h">T7 同 T6，但高度改由 computed 字符串经 :style 绑定下发（组件走的就是这条通道，验证绑定串与静态串是否同命）</text>
+		<view class="probe__cell"><textarea
+				class="probe__t6"
+				:style="fieldStyle"
+				placeholder="T7 :style 绑定串"
+			></textarea></view>
+
+		<text class="probe__h">T8 阴性对照：flex:1 但不给任何高度（若与 T4 同高 ⇒ flex 在无盒高时按 intrinsic 撑；若更高 ⇒ 父链另有变量）</text>
+		<view class="probe__cell"><textarea
+				class="probe__t6"
+				placeholder="T8 flex:1 不给高"
+			></textarea></view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// 台账 12 探针页：原生 textarea 的高度可控写法（T1 内联 / T2 类 / T3 父盒+flex / T4 不写 / T5 父盒+100% / T6 内联+flex:1 / T7 :style 绑定串+flex:1 / T8 只 flex:1）
+	const fieldStyle = computed((): string => {
+		return 'height:140rpx;'
+	})
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.probe__t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.probe__h {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-main;
+	}
+
+	/* 随流灰底盒：不定高，盒高 = 控件高 + 上下 $cu-space-xs(10rpx≈17px)，用来反推控件落高 */
+	.probe__cell {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-xs;
+		background-color: $cu-bg-grey-light;
+	}
+
+	/* T3/T5 定高父盒：140rpx，灰底直接标出「声明高」 */
+	.probe__wrap {
+		display: flex;
+		flex-direction: column;
+		height: 140rpx;
+		padding: 0;
+		background-color: $cu-bg-yellow-light;
+	}
+
+	.probe__f1 {
+		width: 100%;
+		background-color: $cu-bg-surface;
+	}
+
+	.probe__t2 {
+		width: 100%;
+		height: 140rpx;
+		background-color: $cu-bg-surface;
+	}
+
+	.probe__t3 {
+		flex: 1;
+		background-color: $cu-bg-surface;
+	}
+
+	.probe__t5 {
+		width: 100%;
+		height: 100%;
+		background-color: $cu-bg-surface;
+	}
+
+	/* T6/T7/T8 = 组件 .cu-textarea__field 的写法（cu-textarea.uvue:177-179：flex:1 + flex-shrink:1 + width:100%） */
+	.probe__t6 {
+		flex: 1;
+		flex-shrink: 1;
+		width: 100%;
+		background-color: $cu-bg-surface;
+	}
+</style>

@@ -1,0 +1,10 @@
+{
+	"id": "verify-9001-boundary",
+	"orderId": "1927364500123456789",
+	"code": "8823 4412 0091 7788 5566 3344",
+	"qrUrl": "https://picsum.photos/seed/verify-9001-boundary/640/640",
+	"status": "valid",
+	"expiresAt": "2026-12-31T23:59:59+08:00",
+	"isRefreshable": true,
+	"brightnessTip": "请调高屏幕亮度后出示核销码；如遇反光或贴膜导致识别失败，请点击刷新重新生成二维码，或改由门店收银台手动输入数字码。Please increase your screen brightness before showing the code ☀️"
+}

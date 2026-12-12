@@ -1,0 +1,19 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/agreement.schema.json",
+	"title": "ShopAgreement[]",
+	"type": "array",
+	"items": {
+		"type": "object",
+		"required": ["id", "type", "title", "url", "isRequired", "isChecked"],
+		"additionalProperties": false,
+		"properties": {
+			"id": { "type": "string", "minLength": 1, "maxLength": 64 },
+			"type": { "type": "string", "enum": ["user", "privacy", "payment", "after-sale", "membership"] },
+			"title": { "type": "string", "maxLength": 120 },
+			"url": { "type": "string" },
+			"isRequired": { "type": "boolean" },
+			"isChecked": { "type": "boolean" }
+		}
+	}
+}

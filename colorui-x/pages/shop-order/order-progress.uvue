@@ -1,0 +1,236 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDefault"><text class="shop-demo__btn-t">默认（4 节点横向）</text></view>
+					<view class="shop-demo__btn" @tap="applyBoundary"><text class="shop-demo__btn-t">边界（7 节点强制纵向）</text></view>
+					<view class="shop-demo__btn" @tap="applyEmpty"><text class="shop-demo__btn-t">空态</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyException"><text class="shop-demo__btn-t">异常节点</text></view>
+					<view class="shop-demo__btn" @tap="applyVertical"><text class="shop-demo__btn-t">手动纵向</text></view>
+					<view class="shop-demo__btn" @tap="applyNoTime"><text class="shop-demo__btn-t">隐藏时间</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">默认档取 mockOrderProgress()（4 节点，currentIndex=3）；边界档取 mockOrderProgressBoundary()（7 节点，currentIndex=4，节点数超 5 自动转纵向）；空态取 mockOrderProgressEmpty()。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">点节点发 clickNode { node, index }；异常档给第 2 个节点补 status='exception'（克隆节点，不改 mock）；异常节点红点 + 「异常」角标同时表达。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-order-progress :nodes="nodes" :current="current" :vertical="vertical" :showTime="showTime"
+						@clickNode="onClickNode">
+						<template #extra>
+							<view v-if="extraOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">extra 插槽：物流轨迹由承运商实时同步</text>
+							</view>
+						</template>
+						<template #footer>
+							<view v-if="footerOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">footer 插槽：对进度有疑问可联系客服</text>
+							</view>
+						</template>
+					</cu-shop-order-progress>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R5-1 演示页：order-progress（默认 / 7 节点强制纵向 / 空态 / 异常 / 手动纵向 / 隐藏时间 / 插槽 / 暗黑 / 品牌色）。
+	// 节点只读 mockOrderProgress*()，异常档克隆节点后补 status，不改 mock 对象。
+	import CuShopOrderProgress from '@/pages/shop-order/components/cu-shop-order-progress/cu-shop-order-progress.uvue'
+	import { mockOrderProgress, mockOrderProgressEmpty, mockOrderProgressBoundary } from '@/common/shop/examples/mock/nested.uts'
+
+	const progress = mockOrderProgress()
+	const emptyProgress = mockOrderProgressEmpty()
+	const boundaryProgress = mockOrderProgressBoundary()
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const nodes = ref<Array<any>>(progress.getArray('nodes')! as Array<any>)
+	const current = ref<number>(progress.getNumber('currentIndex', 0))
+	const vertical = ref<boolean>(false)
+	const showTime = ref<boolean>(true)
+	const extraOn = ref<boolean>(true)
+	const footerOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		nodes.value = progress.getArray('nodes')! as Array<any>
+		current.value = progress.getNumber('currentIndex', 0)
+		vertical.value = false
+		showTime.value = true
+		extraOn.value = true
+		footerOn.value = false
+	}
+
+	function applyDefault(): void {
+		resetAll()
+		echoText.value = '档位：默认（4 节点横向）'
+	}
+
+	function applyBoundary(): void {
+		resetAll()
+		nodes.value = boundaryProgress.getArray('nodes')! as Array<any>
+		current.value = boundaryProgress.getNumber('currentIndex', 0)
+		echoText.value = '档位：边界（7 节点，超 5 自动纵向）'
+	}
+
+	function applyEmpty(): void {
+		resetAll()
+		nodes.value = emptyProgress.getArray('nodes')! as Array<any>
+		current.value = emptyProgress.getNumber('currentIndex', 0)
+		echoText.value = '档位：空态（0 节点）'
+	}
+
+	function applyException(): void {
+		resetAll()
+		const source = progress.getArray('nodes')! as Array<any>
+		const cloned: Array<any> = []
+		for (let i = 0; i < source.length; i++) {
+			const copy = JSON.parseObject(JSON.stringify(source[i]))!
+			if (i == 1) {
+				copy.set('status', 'exception')
+			}
+			cloned.push(copy)
+		}
+		nodes.value = cloned
+		echoText.value = '档位：异常节点（第 2 个节点 status=exception）'
+	}
+
+	function applyVertical(): void {
+		resetAll()
+		vertical.value = true
+		footerOn.value = true
+		echoText.value = '档位：手动纵向（vertical=true）'
+	}
+
+	function applyNoTime(): void {
+		resetAll()
+		showTime.value = false
+		echoText.value = '档位：隐藏时间（showTime=false）'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		echoText.value = '档位：品牌色'
+	}
+
+	function onClickNode(payload: UTSJSONObject): void {
+		const node = payload.getJSON('node')
+		const index = payload.getNumber('index', 0)
+		const title = node == null ? '' : node.getString('title', '')
+		echoText.value = 'clickNode（index=' + index.toString() + '，' + title + '）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: row;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

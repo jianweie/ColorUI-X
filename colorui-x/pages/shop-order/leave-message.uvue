@@ -1,0 +1,266 @@
+<template>
+	<view class="page">
+		<scroll-view class="shop-demo" direction="vertical">
+			<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">档位</text>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyOpenZero"><text class="shop-demo__btn-t">打开（零值空表单）</text></view>
+					<view class="shop-demo__btn" @tap="applyOpenPhone"><text class="shop-demo__btn-t">打开（预填手机号）</text></view>
+					<view class="shop-demo__btn" @tap="applyInvalidPhone"><text class="shop-demo__btn-t">手机号非法（预填 138）</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applySubmitting"><text class="shop-demo__btn-t">提交中</text></view>
+					<view class="shop-demo__btn" @tap="applySuccess"><text class="shop-demo__btn-t">成功态（受控 success）</text></view>
+					<view class="shop-demo__btn" @tap="applyClose"><text class="shop-demo__btn-t">关闭</text></view>
+				</view>
+				<view class="shop-demo__row">
+					<view class="shop-demo__btn" @tap="applyDark"><text class="shop-demo__btn-t">暗黑</text></view>
+					<view class="shop-demo__btn" @tap="applyBrand"><text class="shop-demo__btn-t">品牌色</text></view>
+					<view class="shop-demo__btn" @tap="applySlots"><text class="shop-demo__btn-t">header + footer 插槽</text></view>
+				</view>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">数据来源</text>
+				<text class="shop-demo__p">表单无外部数据源：内容与手机号都是零值起步，手机号可由 phone prop 预填（预填手机号档取 13800138000，非法档取 138）。success / submitting 由宿主受控，本页只切开关；成功态显示「已收到留言」与关闭按钮。本件只读 props，不请求接口。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">交互</text>
+				<text class="shop-demo__p">内容 ≥5 字；手机号可空、填了必须 11 位合法。点「提交留言」发 submit { data: { content, phone }, valid }；输入发 change { field, value }；关闭图标 / 遮罩 / 取消发 cancel 并 update:show=false；submitting 时遮罩不关闭、按钮禁用。非法手机号在输入时就地提示，内容错误在提交后提示。</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">状态</text>
+				<text class="shop-demo__p">show={{ show ? 'true' : 'false' }} · success={{ success ? 'true' : 'false' }} · submitting={{ submitting ? 'true' : 'false' }} · phone={{ phone }}</text>
+			</view>
+
+			<view class="shop-demo__sec"><text class="shop-demo__h">渲染</text>
+				<view :class="themeClass">
+					<cu-shop-leave-message :show="show" :phone="phone" :maxLength="200" :submitting="submitting"
+						:success="success" @update:show="onUpdateShow" @submit="onSubmit" @change="onChange"
+						@cancel="onCancel">
+						<template #header>
+							<view v-if="slotsOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">header 插槽：当前为客服离线时段，留言会在次日 9:00 前回复</text>
+							</view>
+						</template>
+						<template #footer>
+							<view v-if="slotsOn" class="shop-demo__extra">
+								<text class="shop-demo__extra-t">footer 插槽：也可以稍后在「我的-联系客服」继续沟通</text>
+							</view>
+						</template>
+					</cu-shop-leave-message>
+					<view class="shop-demo__stage">
+						<text class="shop-demo__p">弹层关闭时此处为空；点上方档位按钮打开留言板。弹层为 fixed 定位，覆盖在页面之上。</text>
+					</view>
+				</view>
+			</view>
+
+			<view class="shop-demo__pad"></view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// R9-2 演示页：leave-message（零值 / 预填 / 非法手机号 / 提交中 / 成功 / 关闭 / 暗黑 / 品牌色 / 两个插槽）。
+	import CuShopLeaveMessage from '@/pages/shop-order/components/cu-shop-leave-message/cu-shop-leave-message.uvue'
+
+	const echoText = ref<string>('—')
+	const themeClass = ref<string>('')
+	const show = ref<boolean>(false)
+	const success = ref<boolean>(false)
+	const submitting = ref<boolean>(false)
+	const phone = ref<string>('')
+	const slotsOn = ref<boolean>(false)
+
+	function resetAll(): void {
+		themeClass.value = ''
+		show.value = false
+		success.value = false
+		submitting.value = false
+		phone.value = ''
+		slotsOn.value = false
+	}
+
+	function applyOpenZero(): void {
+		resetAll()
+		show.value = true
+		echoText.value = '档位：打开（零值空表单）'
+	}
+
+	function applyOpenPhone(): void {
+		resetAll()
+		phone.value = '13800138000'
+		show.value = true
+		echoText.value = '档位：打开（预填手机号 13800138000）'
+	}
+
+	function applyInvalidPhone(): void {
+		resetAll()
+		phone.value = '138'
+		show.value = true
+		echoText.value = '档位：手机号非法（预填 138，输入时就地报错）'
+	}
+
+	function applySubmitting(): void {
+		resetAll()
+		phone.value = '13800138000'
+		show.value = true
+		submitting.value = true
+		echoText.value = '档位：提交中（按钮禁用，遮罩不可关闭）'
+	}
+
+	function applySuccess(): void {
+		resetAll()
+		show.value = true
+		success.value = true
+		echoText.value = '档位：成功态（受控 success=true）'
+	}
+
+	function applyClose(): void {
+		resetAll()
+		echoText.value = '档位：关闭'
+	}
+
+	function applyDark(): void {
+		resetAll()
+		themeClass.value = 'cu-theme-dark'
+		show.value = true
+		echoText.value = '档位：暗黑'
+	}
+
+	function applyBrand(): void {
+		resetAll()
+		themeClass.value = 'cu-brand-pink'
+		show.value = true
+		echoText.value = '档位：品牌色'
+	}
+
+	function applySlots(): void {
+		resetAll()
+		show.value = true
+		slotsOn.value = true
+		echoText.value = '档位：header + footer 插槽'
+	}
+
+	function onUpdateShow(value: boolean): void {
+		show.value = value
+		echoText.value = 'update:show（' + (value ? 'true' : 'false') + '）'
+	}
+
+	function onSubmit(payload: UTSJSONObject): void {
+		const valid = payload.getBoolean('valid', false)
+		const data = payload.getJSON('data')
+		let content = ''
+		let tel = ''
+		if (data != null) {
+			content = data.getString('content', '')
+			tel = data.getString('phone', '')
+		}
+		echoText.value = 'submit（valid=' + (valid ? 'true' : 'false') + ' / content=' + content + ' / phone=' + tel + '）'
+	}
+
+	function onChange(payload: UTSJSONObject): void {
+		echoText.value = 'change（field=' + payload.getString('field', '') + ' / value=' + payload.getString('value', '') + '）'
+	}
+
+	function onCancel(): void {
+		echoText.value = 'cancel（关闭留言板）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.page {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+	}
+
+	.shop-demo {
+		flex: 1;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__p {
+		font-size: $cu-font-size-sm;
+		line-height: 1.5;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__row {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-demo__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: 12rpx 20rpx;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-demo__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-demo__stage {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-xs;
+		padding: $cu-space-xs;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__extra {
+		display: flex;
+		flex-direction: column;
+		padding-top: $cu-space-xs;
+		padding-bottom: $cu-space-xs;
+	}
+
+	.shop-demo__extra-t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__pad {
+		height: 120rpx;
+	}
+</style>

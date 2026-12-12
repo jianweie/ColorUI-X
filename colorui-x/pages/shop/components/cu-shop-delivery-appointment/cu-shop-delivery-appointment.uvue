@@ -1,0 +1,476 @@
+<template>
+	<cu-popup :show="props.show" mode="bottom" round="24rpx" :closeOnClickOverlay="true" :safeAreaInsetBottom="true"
+		@close="onCancel">
+		<view :class="rootClass" :style="[props.customStyle]">
+			<view class="cu-shop-delivery-appointment__header">
+				<text class="cu-shop-delivery-appointment__title">{{ titleText }}</text>
+				<view class="cu-shop-delivery-appointment__close" hover-class="cu-shop-delivery-appointment__close--hover"
+					@tap="onCancel">
+					<text class="cu-shop-delivery-appointment__close-t">×</text>
+				</view>
+			</view>
+
+			<view v-if="props.loading" class="cu-shop-delivery-appointment__loading">
+				<cu-loading-icon :show="true" :text="loadingText" vertical :size="20" :textSize="13"></cu-loading-icon>
+			</view>
+			<view v-else-if="shownDates.length == 0" class="cu-shop-delivery-appointment__empty">
+				<text class="cu-shop-delivery-appointment__empty-t">{{ emptyText }}</text>
+			</view>
+			<view v-else class="cu-shop-delivery-appointment__body">
+				<text class="cu-shop-delivery-appointment__label">{{ dateTitleText }}</text>
+				<scroll-view class="cu-shop-delivery-appointment__rail" scroll-x="true" :show-scrollbar="false">
+					<view class="cu-shop-delivery-appointment__track">
+						<view v-for="(group, gi) in shownDates" :key="gi" :class="dateCellClass(group)"
+							hover-class="cu-shop-delivery-appointment__date--hover" @tap="onDateTap(group)">
+							<text :class="dateLabelClass(group)">{{ labelOf(group) }}</text>
+							<text class="cu-shop-delivery-appointment__date-week">{{ weekOf(group) }}</text>
+						</view>
+					</view>
+				</scroll-view>
+
+				<text class="cu-shop-delivery-appointment__label cu-shop-delivery-appointment__label--slots">{{ slotTitleText }}</text>
+				<view class="cu-shop-delivery-appointment__grid">
+					<view v-for="(slot, si) in currentSlots" :key="si" :class="slotClass(slot)"
+						hover-class="cu-shop-delivery-appointment__slot--hover" @tap="onSlotTap(slot)">
+						<text :class="slotTextClass(slot)">{{ textOf(slot) }}</text>
+						<text v-if="slotDisabled(slot)" class="cu-shop-delivery-appointment__slot-reason">{{ slotReason(slot) }}</text>
+					</view>
+				</view>
+
+				<view class="cu-shop-delivery-appointment__extra">
+					<slot name="extra"></slot>
+				</view>
+			</view>
+
+			<view class="cu-shop-delivery-appointment__footer">
+				<cu-button type="primary" :disabled="!canConfirm" :text="confirmText" @click="onConfirm"></cu-button>
+				<slot name="footer"></slot>
+			</view>
+		</view>
+	</cu-popup>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-delivery-appointment —— 预约时段（R6-2，自研，方案 §6.8）。
+	// 契约：5 条数据 props（show / dates / value / maxDays / loading）+ 4 条 mixin；
+	// 事件 update:show / change { dateId, slotId } / confirm { date, slot } / cancel；插槽 extra / footer。
+	// dates 元素为 ShopAppointmentDate（字典 B11 附录），value 为 { dateId, slotId }；日期横滚、时段两列网格、未选满禁用确定。
+	// 不请求接口、不持久化、不弹 toast。
+	import CuPopup from '@/uni_modules/colorui-x/components/cu-popup/cu-popup.uvue'
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import CuLoadingIcon from '@/uni_modules/colorui-x/components/cu-loading-icon/cu-loading-icon.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		show: { type: Boolean, default: false },
+		dates: { type: Array, default: (): Array<any> => [] },
+		value: { type: Object, default: (): UTSJSONObject => ({}) },
+		maxDays: { type: Number, default: 7 },
+		loading: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['update:show', 'change', 'confirm', 'cancel'])
+
+	const selectedDateId = ref<string>('')
+	const selectedSlotId = ref<string>('')
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	function syncFromValue(): void {
+		const obj = toObj(props.value)
+		selectedDateId.value = obj.getString('dateId', '')
+		selectedSlotId.value = obj.getString('slotId', '')
+	}
+
+	syncFromValue()
+
+	// watch 必须放在 syncFromValue 之后：UTS 没有声明提升，先调用后定义会报「找不到名称」。
+	watch((): string => JSON.stringify(props.value), (val: string) => {
+		syncFromValue()
+	})
+
+	watch((): boolean => props.show, (val: boolean) => {
+		if (val) {
+			syncFromValue()
+		}
+	})
+
+	function labelOf(group: any | null): string {
+		return toObj(group).getString('label', '')
+	}
+
+	function weekOf(group: any | null): string {
+		return toObj(group).getString('week', '')
+	}
+
+	function dateOf(group: any | null): string {
+		return toObj(group).getString('date', '')
+	}
+
+	function dateDisabledOf(group: any | null): boolean {
+		return toObj(group).getBoolean('isDisabled', false)
+	}
+
+	function slotsOf(group: any | null): Array<any> {
+		return toObj(group).getArray('slots')! as Array<any>
+	}
+
+	function textOf(slot: any | null): string {
+		return toObj(slot).getString('text', '')
+	}
+
+	const titleText = computed((): string => cuShopT('shop.deliveryAppointment.title'))
+
+	const dateTitleText = computed((): string => cuShopT('shop.deliveryAppointment.dateTitle'))
+
+	const slotTitleText = computed((): string => cuShopT('shop.deliveryAppointment.slotTitle'))
+
+	const confirmText = computed((): string => cuShopT('shop.deliveryAppointment.confirm'))
+
+	const emptyText = computed((): string => cuShopT('shop.deliveryAppointment.empty'))
+
+	const loadingText = computed((): string => cuShopT('shop.deliveryAppointment.loading'))
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-delivery-appointment'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	const shownDates = computed((): Array<any> => {
+		if (props.maxDays <= 0 || props.maxDays >= props.dates.length) {
+			// type: Array 的 prop 是 UTSArray<Any?>，computed 声明为 Array<any> 需显式断言
+			return props.dates as Array<any>
+		}
+		return props.dates.slice(0, props.maxDays) as Array<any>
+	})
+
+	const currentGroup = computed((): UTSJSONObject => {
+		for (let i = 0; i < shownDates.value.length; i++) {
+			const group = shownDates.value[i]
+			if (dateOf(group) == selectedDateId.value) {
+				return toObj(group)
+			}
+		}
+		if (shownDates.value.length > 0) {
+			return toObj(shownDates.value[0])
+		}
+		return {} as UTSJSONObject
+	})
+
+	const currentSlots = computed((): Array<any> => slotsOf(currentGroup.value))
+
+	const canConfirm = computed((): boolean => selectedDateId.value != '' && selectedSlotId.value != '')
+
+	function dateCellClass(group: any | null): string {
+		let cls = 'cu-shop-delivery-appointment__date'
+		if (dateOf(group) == selectedDateId.value) {
+			cls += ' cu-shop-delivery-appointment__date--active'
+		}
+		if (dateDisabledOf(group)) {
+			cls += ' cu-shop-delivery-appointment__date--disabled'
+		}
+		return cls
+	}
+
+	function dateLabelClass(group: any | null): string {
+		let cls = 'cu-shop-delivery-appointment__date-label'
+		if (dateOf(group) == selectedDateId.value) {
+			cls += ' cu-shop-delivery-appointment__date-label--active'
+		}
+		if (dateDisabledOf(group)) {
+			cls += ' cu-shop-delivery-appointment__date-label--disabled'
+		}
+		return cls
+	}
+
+	function slotDisabled(slot: any | null): boolean {
+		return dateDisabledOf(currentGroup.value) || !toObj(slot).getBoolean('isAvailable', true)
+	}
+
+	function slotClass(slot: any | null): string {
+		let cls = 'cu-shop-delivery-appointment__slot'
+		if (toObj(slot).getString('id', '') == selectedSlotId.value) {
+			cls += ' cu-shop-delivery-appointment__slot--active'
+		}
+		if (slotDisabled(slot)) {
+			cls += ' cu-shop-delivery-appointment__slot--disabled'
+		}
+		return cls
+	}
+
+	function slotTextClass(slot: any | null): string {
+		let cls = 'cu-shop-delivery-appointment__slot-t'
+		if (toObj(slot).getString('id', '') == selectedSlotId.value) {
+			cls += ' cu-shop-delivery-appointment__slot-t--active'
+		}
+		if (slotDisabled(slot)) {
+			cls += ' cu-shop-delivery-appointment__slot-t--disabled'
+		}
+		return cls
+	}
+
+	function slotReason(slot: any | null): string {
+		const reason = toObj(slot).getString('disabledReason', '')
+		return reason != '' ? reason : cuShopT('shop.deliveryAppointment.full')
+	}
+
+	function onDateTap(group: any | null): void {
+		if (dateDisabledOf(group)) {
+			return
+		}
+		selectedDateId.value = dateOf(group)
+		selectedSlotId.value = ''
+		const payload: UTSJSONObject = { dateId: selectedDateId.value, slotId: '' }
+		emit('change', payload)
+	}
+
+	function onSlotTap(slot: any | null): void {
+		if (slotDisabled(slot)) {
+			return
+		}
+		if (selectedDateId.value == '') {
+			selectedDateId.value = dateOf(currentGroup.value)
+		}
+		selectedSlotId.value = toObj(slot).getString('id', '')
+		const payload: UTSJSONObject = { dateId: selectedDateId.value, slotId: selectedSlotId.value }
+		emit('change', payload)
+	}
+
+	function onConfirm(): void {
+		if (!canConfirm.value) {
+			return
+		}
+		let slotObj: UTSJSONObject = {} as UTSJSONObject
+		for (let i = 0; i < currentSlots.value.length; i++) {
+			if (toObj(currentSlots.value[i]).getString('id', '') == selectedSlotId.value) {
+				slotObj = toObj(currentSlots.value[i])
+			}
+		}
+		const payload: UTSJSONObject = { date: currentGroup.value, slot: slotObj }
+		emit('confirm', payload)
+		emit('update:show', false)
+	}
+
+	function onCancel(): void {
+		emit('update:show', false)
+		emit('cancel')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-delivery-appointment {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-delivery-appointment__header {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding-bottom: $shop-space-sm;
+	}
+
+	.cu-shop-delivery-appointment__title {
+		font-size: $shop-font-lg;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-delivery-appointment__close {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 48rpx;
+		height: 48rpx;
+	}
+
+	.cu-shop-delivery-appointment__close--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-delivery-appointment__close-t {
+		font-size: $shop-font-lg;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-delivery-appointment__loading {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-lg;
+		padding-bottom: $shop-space-lg;
+	}
+
+	.cu-shop-delivery-appointment__empty {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding-top: $shop-space-lg;
+		padding-bottom: $shop-space-lg;
+	}
+
+	.cu-shop-delivery-appointment__empty-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-delivery-appointment__body {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-delivery-appointment__label {
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-xs;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-delivery-appointment__label--slots {
+		padding-top: $shop-space-base;
+	}
+
+	.cu-shop-delivery-appointment__rail {
+		display: flex;
+		flex-direction: row;
+		width: 100%;
+	}
+
+	.cu-shop-delivery-appointment__track {
+		display: flex;
+		flex-direction: row;
+	}
+
+	.cu-shop-delivery-appointment__date {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		flex-shrink: 0;
+		min-width: 120rpx;
+		margin-right: $shop-space-xs;
+		padding: $shop-space-sm $shop-space-xs;
+		border-radius: $shop-radius-md;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $shop-border-light;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-delivery-appointment__date--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-delivery-appointment__date--active {
+		border-color: $shop-color-primary;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-delivery-appointment__date--disabled {
+		opacity: 0.45;
+	}
+
+	.cu-shop-delivery-appointment__date-label {
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-delivery-appointment__date-label--active {
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-delivery-appointment__date-label--disabled {
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-delivery-appointment__date-week {
+		margin-top: 4rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-delivery-appointment__grid {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		justify-content: space-between;
+	}
+
+	.cu-shop-delivery-appointment__slot {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		width: 48%;
+		margin-bottom: $shop-space-xs;
+		padding: $shop-space-sm $shop-space-xs;
+		border-radius: $shop-radius-base;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $shop-border-light;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-delivery-appointment__slot--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-delivery-appointment__slot--active {
+		border-color: $shop-color-primary;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-delivery-appointment__slot--disabled {
+		opacity: 0.45;
+	}
+
+	.cu-shop-delivery-appointment__slot-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-delivery-appointment__slot-t--active {
+		color: $shop-color-primary;
+		font-weight: $shop-font-weight-bold;
+	}
+
+	.cu-shop-delivery-appointment__slot-t--disabled {
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-delivery-appointment__slot-reason {
+		margin-top: 4rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-delivery-appointment__extra {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-delivery-appointment__footer {
+		display: flex;
+		flex-direction: column;
+		padding-top: $shop-space-base;
+	}
+</style>

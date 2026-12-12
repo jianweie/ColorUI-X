@@ -1,0 +1,102 @@
+{
+	"id": "after-5001-boundary",
+	"afterSaleNo": "AS2026103000010002",
+	"orderId": "1927364500123456789",
+	"orderItemIds": ["1927364500123456790", "1927364500123456791", "1927364500123456792"],
+	"type": "return-refund",
+	"status": "refunding",
+	"reasonCode": "quality",
+	"description": "收到的商品外包装有明显挤压变形，瓶身出现裂纹并有渗漏，已拍摄开箱视频与照片，申请整单退货退款 🎁",
+	"evidenceUrls": [
+		"https://picsum.photos/seed/evidence-5001/600/800",
+		"https://picsum.photos/seed/evidence-5002/600/800",
+		"https://picsum.photos/seed/evidence-5003/600/800"
+	],
+	"refundFen": 35000,
+	"contactPhone": "138****6688",
+	"items": [
+		{
+			"orderItemId": "1927364500123456790",
+			"goodsId": "goods-88001",
+			"title": "有机山茶油 500ml 冷压初榨礼盒装（含赠品与冷链包装，破损包退换，请当面验货）",
+			"imageUrl": "https://picsum.photos/seed/goods-88001/200/200",
+			"skuText": "墨绿 / 500ml",
+			"priceFen": 12800,
+			"quantity": 1,
+			"refundFen": 12800
+		},
+		{
+			"orderItemId": "1927364500123456791",
+			"goodsId": "goods-88002",
+			"title": "高山云雾绿茶礼盒 250g 🍵",
+			"imageUrl": "https://picsum.photos/seed/goods-88002/200/200",
+			"skuText": "礼盒装 / 250g",
+			"priceFen": 6800,
+			"quantity": 2,
+			"refundFen": 13600
+		},
+		{
+			"orderItemId": "1927364500123456792",
+			"goodsId": "goods-88003",
+			"title": "Organic camellia oil premium gift set 500ml x 2 with cold chain packaging",
+			"imageUrl": "https://picsum.photos/seed/goods-88003/200/200",
+			"skuText": "",
+			"priceFen": 9800,
+			"quantity": 1,
+			"refundFen": 9800
+		}
+	],
+	"amounts": {
+		"goodsFen": 36200,
+		"freightFen": 800,
+		"discountFen": 2000,
+		"refundedFen": 0,
+		"refundableFen": 35000,
+		"actualFen": 0
+	},
+	"steps": [
+		{
+			"code": "pending",
+			"title": "待审核",
+			"text": "商家将在 48 小时内处理",
+			"createdAt": "2026-10-30T09:00:00+08:00"
+		},
+		{
+			"code": "approved",
+			"title": "待寄回",
+			"text": "审核通过，请填写退货物流",
+			"createdAt": "2026-10-30T11:00:00+08:00"
+		},
+		{
+			"code": "returning",
+			"title": "退货中",
+			"text": "顺丰速运 SF123456789012345678901234567890 已寄出，预计两日内到达仓库",
+			"createdAt": "2026-10-30T15:30:00+08:00"
+		},
+		{
+			"code": "refunding",
+			"title": "退款中",
+			"text": "仓库已收货，退款将按原支付方式退回，预计 1–3 个工作日到账 💰",
+			"createdAt": "2026-11-01T10:00:00+08:00"
+		}
+	],
+	"returnLogistics": {
+		"id": "return-5001-boundary",
+		"afterSaleId": "after-5001-boundary",
+		"carrier": {
+			"code": "SF",
+			"name": "顺丰速运国际冷链与生鲜优先配送专线（湖南省怀化市鹤城区全境上门揽收，超时赔付）🚚",
+			"phone": "95338",
+			"logoUrl": ""
+		},
+		"trackingNo": "SF123456789012345678901234567890",
+		"shippedAt": "2026-10-30T15:30:00+08:00",
+		"evidenceUrls": [
+			"https://picsum.photos/seed/return-evidence-premium-cold-chain-parcel-5003/600/800"
+		],
+		"status": "received",
+		"submittedAt": "2026-10-30T15:35:00+08:00"
+	},
+	"createdAt": "2026-10-30T09:00:00+08:00",
+	"updatedAt": "2026-11-01T10:00:00+08:00"
+}

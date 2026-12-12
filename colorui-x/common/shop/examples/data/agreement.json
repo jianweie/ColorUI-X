@@ -1,0 +1,18 @@
+[
+	{
+		"id": "agreement-1",
+		"type": "user",
+		"title": "用户协议",
+		"url": "https://example.com/agreement/user",
+		"isRequired": true,
+		"isChecked": false
+	},
+	{
+		"id": "agreement-2",
+		"type": "privacy",
+		"title": "隐私政策",
+		"url": "https://example.com/agreement/privacy",
+		"isRequired": true,
+		"isChecked": false
+	}
+]

@@ -1,0 +1,175 @@
+<template>
+	<view class="cu-shop-wallet-card" :class="rootClass" :style="[customStyle]">
+		<view class="cu-shop-wallet-card__head">
+			<text class="cu-shop-wallet-card__label">{{ balanceLabel }}</text>
+			<view class="cu-shop-wallet-card__extra">
+				<slot name="extra"></slot>
+			</view>
+		</view>
+
+		<view v-if="props.loading" class="cu-shop-wallet-card__loading">
+			<cu-loading-icon :show="true" mode="circle" :size="26" :vertical="true" :text="loadingText"></cu-loading-icon>
+		</view>
+
+		<view v-else class="cu-shop-wallet-card__body">
+			<text class="cu-shop-wallet-card__amount">{{ balanceText }}</text>
+			<view v-if="props.frozenFen > 0" class="cu-shop-wallet-card__frozen">
+				<text class="cu-shop-wallet-card__frozen-t">{{ frozenText }}</text>
+			</view>
+			<view class="cu-shop-wallet-card__actions">
+				<cu-button v-if="props.showRecharge" :type="rechargeType" :plain="rechargePlain" size="small"
+					:text="rechargeText" @click="onRecharge"></cu-button>
+				<cu-button v-if="props.showDetail" type="info" size="small" plain :text="detailText"
+					@click="onClickDetail"></cu-button>
+			</view>
+		</view>
+
+		<view class="cu-shop-wallet-card__footer">
+			<slot name="footer"></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-wallet-card —— 钱包余额卡（R11-2，方案 §6.9）。
+	// 契约：5 条数据 props（balanceFen / frozenFen / showRecharge / showDetail / loading）+ 4 条 mixin；
+	//       事件 recharge / click-detail（均无载荷）；插槽 extra、footer。
+	// 换算：金额一律走 utils/price.uts 的 formatFen + store/shop-config.uts 的货币符号，两位小数由 formatFen 承担，
+	//       组件不自行拼符号、不自行除 100；冻结说明行只在 frozenFen>0 时渲染（0 不占位）。
+	//       ShopWallet 的 updatedAt / canWithdraw / withdrawTip 不在本件 5 条 props 内 ⇒ 不渲染、不读（方案表外不加 prop）。
+	// 主按钮口径：balanceFen<=0 时充值按钮为实心主按钮（type=primary），>0 时降为描边次级按钮，仍是同一个按钮、不换文案。
+	// 不请求接口、不持久化、不弹轻提示；充值只 emit，组件不接支付。
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import CuLoadingIcon from '@/uni_modules/colorui-x/components/cu-loading-icon/cu-loading-icon.uvue'
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+
+	const props = defineProps({
+		balanceFen: { type: Number, default: 0 },
+		frozenFen: { type: Number, default: 0 },
+		showRecharge: { type: Boolean, default: true },
+		showDetail: { type: Boolean, default: true },
+		loading: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['recharge', 'click-detail'])
+
+	const balanceLabel = computed((): string => cuShopT('shop.walletCard.balanceLabel'))
+
+	const loadingText = computed((): string => cuShopT('shop.walletCard.loadingText'))
+
+	const rechargeText = computed((): string => cuShopT('shop.walletCard.rechargeText'))
+
+	const detailText = computed((): string => cuShopT('shop.walletCard.detailText'))
+
+	const balanceText = computed((): string => formatFen(props.balanceFen, true, shopCurrencySymbol.value))
+
+	const frozenText = computed((): string => cuShopTf('shop.walletCard.frozenText', 'amount',
+		formatFen(props.frozenFen, true, shopCurrencySymbol.value)))
+
+	const rechargeType = computed((): string => {
+		if (props.balanceFen <= 0) {
+			return 'primary'
+		}
+		return 'warning'
+	})
+
+	const rechargePlain = computed((): boolean => props.balanceFen > 0)
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-wallet-card'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function onRecharge(): void {
+		emit('recharge')
+	}
+
+	function onClickDetail(): void {
+		emit('click-detail')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-wallet-card {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+		border-radius: $shop-radius-lg;
+	}
+
+	.cu-shop-wallet-card__head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.cu-shop-wallet-card__label {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-wallet-card__extra {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-wallet-card__loading {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding-top: $shop-space-base;
+		padding-bottom: $shop-space-base;
+	}
+
+	.cu-shop-wallet-card__body {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-wallet-card__amount {
+		margin-top: $shop-space-xs;
+		font-size: 56rpx;
+		line-height: $shop-line-tight;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-wallet-card__frozen {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $shop-space-xs;
+	}
+
+	.cu-shop-wallet-card__frozen-t {
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-wallet-card__actions {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $shop-space-base;
+	}
+
+	.cu-shop-wallet-card__footer {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-sm;
+	}
+</style>

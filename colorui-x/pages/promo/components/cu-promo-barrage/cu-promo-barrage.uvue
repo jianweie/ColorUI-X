@@ -1,0 +1,312 @@
+<template>
+	<view class="cu-promo-barrage" :class="customClass" :style="customStyle">
+		<slot>
+			<view v-if="rowCount >= 1 && row0.length > 0" class="cu-promo-barrage__row" :id="rowId0">
+				<view class="cu-promo-barrage__track" :style="trackStyle0">
+					<view class="cu-promo-barrage__copy" :id="copyId0">
+						<view v-for="(it, i) in row0" :key="i" class="cu-promo-barrage__item" :style="itemStyle"
+							@tap="onWordTap(it)">
+							<slot name="item">
+								<text class="cu-promo-barrage__text">{{ textOf(it) }}</text>
+							</slot>
+						</view>
+					</view>
+					<view class="cu-promo-barrage__copy cu-promo-barrage__copy--ghost">
+						<view v-for="(it, i) in row0" :key="i" class="cu-promo-barrage__item" :style="itemStyle">
+							<text class="cu-promo-barrage__text">{{ textOf(it) }}</text>
+						</view>
+					</view>
+				</view>
+			</view>
+			<view v-if="rowCount >= 2 && row1.length > 0" class="cu-promo-barrage__row" :id="rowId1">
+				<view class="cu-promo-barrage__track" :style="trackStyle1">
+					<view class="cu-promo-barrage__copy" :id="copyId1">
+						<view v-for="(it, i) in row1" :key="i" class="cu-promo-barrage__item" :style="itemStyle"
+							@tap="onWordTap(it)">
+							<slot name="item">
+								<text class="cu-promo-barrage__text">{{ textOf(it) }}</text>
+							</slot>
+						</view>
+					</view>
+					<view class="cu-promo-barrage__copy cu-promo-barrage__copy--ghost">
+						<view v-for="(it, i) in row1" :key="i" class="cu-promo-barrage__item" :style="itemStyle">
+							<text class="cu-promo-barrage__text">{{ textOf(it) }}</text>
+						</view>
+					</view>
+				</view>
+			</view>
+			<view v-if="rowCount >= 3 && row2.length > 0" class="cu-promo-barrage__row" :id="rowId2">
+				<view class="cu-promo-barrage__track" :style="trackStyle2">
+					<view class="cu-promo-barrage__copy" :id="copyId2">
+						<view v-for="(it, i) in row2" :key="i" class="cu-promo-barrage__item" :style="itemStyle"
+							@tap="onWordTap(it)">
+							<slot name="item">
+								<text class="cu-promo-barrage__text">{{ textOf(it) }}</text>
+							</slot>
+						</view>
+					</view>
+					<view class="cu-promo-barrage__copy cu-promo-barrage__copy--ghost">
+						<view v-for="(it, i) in row2" :key="i" class="cu-promo-barrage__item" :style="itemStyle">
+							<text class="cu-promo-barrage__text">{{ textOf(it) }}</text>
+						</view>
+					</view>
+				</view>
+			</view>
+		</slot>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-promo-barrage —— 多行滚动弹幕（R4-7）：setInterval(33) 驱动 translateX，双份副本无缝循环。
+	// P0-7 结论：通过（H5；App 端未核实，见 docs/04-测试与验收/实测记录/Promo-2026-10-30/README.md 的 P0-7 节）。
+	// 禁用 CSS 动画与 scroll-view 自滚动：App-Android 限制 13（关键帧与动画属性不可用）。
+	import { promoText } from '../../utils/field.uts'
+	import { cuWarn } from '@/uni_modules/colorui-x/utils/logger.uts'
+	import { onMounted, onUnmounted } from 'vue'
+
+	const P0_TIMER_PASS: boolean = true
+
+	const props = defineProps({
+		items: { type: Array, default: (): UTSJSONObject[] => [] },
+		fieldMapping: { type: Object, default: (): UTSJSONObject => ({}) },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' },
+		words: { type: Array, default: (): string[] => [] },
+		speed: { type: Number, default: 70 },
+		lines: { type: Number, default: 2 },
+		loop: { type: Boolean, default: true },
+		itemBg: { type: String, default: '' }
+	})
+
+	const emit = defineEmits(['action'])
+
+	const rowCount = computed((): number => {
+		const raw: number = Math.floor(props.lines)
+		if (raw < 1) {
+			cuWarn('[cu-promo-barrage] 未知 lines: ' + raw.toString() + '，已夹到 1')
+			return 1
+		}
+		if (raw > 3) {
+			cuWarn('[cu-promo-barrage] 未知 lines: ' + raw.toString() + '，已夹到 3')
+			return 3
+		}
+		return raw
+	})
+
+	const speedValue = computed((): number => {
+		const s: number = props.speed
+		if (s <= 0) {
+			cuWarn('[cu-promo-barrage] 未知 speed: ' + s.toString() + '，已落 70')
+			return 70
+		}
+		return s
+	})
+
+	const loopEnabled = computed((): boolean => {
+		if (!P0_TIMER_PASS) {
+			cuWarn('[cu-promo-barrage] P0-7 未通过，loop 已强制关闭')
+			return false
+		}
+		return props.loop
+	})
+
+	// 过滤空串并保留原 words 下标；行分配按过滤后的紧凑序号取模
+	const filtered = computed((): UTSJSONObject[] => {
+		const out: UTSJSONObject[] = []
+		let i: number = 0
+		for (const v of props.words) {
+			const text: string = promoText(v, '')
+			if (text != '') {
+				const entry: UTSJSONObject = { text: text, index: i }
+				out.push(entry)
+			}
+			i = i + 1
+		}
+		return out
+	})
+
+	function buildRow(r: number): UTSJSONObject[] {
+		const out: UTSJSONObject[] = []
+		const all: UTSJSONObject[] = filtered.value
+		for (let i = 0; i < all.length; i++) {
+			if (i % rowCount.value == r) { out.push(all[i]) }
+		}
+		return out
+	}
+
+	const row0 = computed((): UTSJSONObject[] => buildRow(0))
+	const row1 = computed((): UTSJSONObject[] => buildRow(1))
+	const row2 = computed((): UTSJSONObject[] => buildRow(2))
+
+	const seed = (Date.now() % 100000).toString() + Math.floor(Math.random() * 1000).toString()
+	const rowId0 = 'cu-promo-barrage-' + seed + '-r0'
+	const rowId1 = 'cu-promo-barrage-' + seed + '-r1'
+	const rowId2 = 'cu-promo-barrage-' + seed + '-r2'
+	const copyId0 = 'cu-promo-barrage-' + seed + '-c0'
+	const copyId1 = 'cu-promo-barrage-' + seed + '-c1'
+	const copyId2 = 'cu-promo-barrage-' + seed + '-c2'
+
+	const offset0 = ref(0)
+	const offset1 = ref(0)
+	const offset2 = ref(0)
+	let distance0: number = 0
+	let distance1: number = 0
+	let distance2: number = 0
+	let timer0: number = -1
+	let timer1: number = -1
+	let timer2: number = -1
+	let measureTimer: number = -1
+
+	const trackStyle0 = computed((): string => 'transform: translateX(-' + offset0.value.toString() + 'px);')
+	const trackStyle1 = computed((): string => 'transform: translateX(-' + offset1.value.toString() + 'px);')
+	const trackStyle2 = computed((): string => 'transform: translateX(-' + offset2.value.toString() + 'px);')
+
+	const itemStyle = computed((): string => {
+		if (props.itemBg == '') { return '' }
+		return 'background-color:' + props.itemBg + ';'
+	})
+
+	function textOf(it: UTSJSONObject): string {
+		const v: string | null = it.getString('text')
+		if (v == null) { return '' }
+		return v
+	}
+
+	function indexOf(it: UTSJSONObject): number {
+		const v: number | null = it.getNumber('index')
+		if (v == null) { return -1 }
+		return v
+	}
+
+	function onWordTap(it: UTSJSONObject) {
+		const idx: number = indexOf(it)
+		const payload: UTSJSONObject = { type: 'click', item: it, index: idx }
+		emit('action', payload)
+	}
+
+	function measureCopy(copyId: string, rowName: string): number {
+		const el = uni.getElementById(copyId)
+		if (el == null) {
+			cuWarn('[cu-promo-barrage] 取不到副本节点（' + rowName + '），该行不滚动')
+			return 0
+		}
+		const rect = el.getBoundingClientRect()
+		if (rect.width <= 0) {
+			cuWarn('[cu-promo-barrage] 副本宽度为 0（' + rowName + '），该行不滚动')
+			return 0
+		}
+		return rect.width
+	}
+
+	function startTimers() {
+		if (distance0 > 0) {
+			timer0 = setInterval(() => {
+				offset0.value = offset0.value + speedValue.value * 0.033
+				if (offset0.value >= distance0) {
+					if (loopEnabled.value) {
+						offset0.value = offset0.value - distance0
+					} else {
+						offset0.value = distance0
+						clearInterval(timer0)
+						timer0 = -1
+					}
+				}
+			}, 33)
+		}
+		if (distance1 > 0) {
+			timer1 = setInterval(() => {
+				offset1.value = offset1.value + speedValue.value * 0.033
+				if (offset1.value >= distance1) {
+					if (loopEnabled.value) {
+						offset1.value = offset1.value - distance1
+					} else {
+						offset1.value = distance1
+						clearInterval(timer1)
+						timer1 = -1
+					}
+				}
+			}, 33)
+		}
+		if (distance2 > 0) {
+			timer2 = setInterval(() => {
+				offset2.value = offset2.value + speedValue.value * 0.033
+				if (offset2.value >= distance2) {
+					if (loopEnabled.value) {
+						offset2.value = offset2.value - distance2
+					} else {
+						offset2.value = distance2
+						clearInterval(timer2)
+						timer2 = -1
+					}
+				}
+			}, 33)
+		}
+	}
+
+	function measureAll() {
+		if (filtered.value.length == 0) { return }
+		if (row0.value.length > 0) { distance0 = measureCopy(copyId0, 'row0') }
+		if (rowCount.value >= 2 && row1.value.length > 0) { distance1 = measureCopy(copyId1, 'row1') }
+		if (rowCount.value >= 3 && row2.value.length > 0) { distance2 = measureCopy(copyId2, 'row2') }
+		startTimers()
+	}
+
+	onMounted((): void => {
+		measureTimer = setTimeout(() => {
+			measureTimer = -1
+			measureAll()
+		}, 100)
+	})
+
+	onUnmounted((): void => {
+		if (measureTimer != -1) {
+			clearTimeout(measureTimer)
+			measureTimer = -1
+		}
+		if (timer0 != -1) { clearInterval(timer0); timer0 = -1 }
+		if (timer1 != -1) { clearInterval(timer1); timer1 = -1 }
+		if (timer2 != -1) { clearInterval(timer2); timer2 = -1 }
+	})
+</script>
+
+<style lang="scss" scoped>
+	@import '../../theme/promo-token.scss';
+
+	.cu-promo-barrage__row {
+		overflow: hidden;
+		height: 56rpx;
+		margin-bottom: 12rpx;
+	}
+
+	.cu-promo-barrage__track {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		/* 轨道自身必须放行溢出：H5 下 track/copy 默认被设成 overflow:hidden，会把平移后的词裁掉 */
+		overflow: visible;
+	}
+
+	.cu-promo-barrage__copy {
+		display: flex;
+		flex-direction: row;
+		flex-shrink: 0;
+		overflow: visible;
+	}
+
+	.cu-promo-barrage__item {
+		flex-shrink: 0;
+		margin-right: 24rpx;
+		padding: 8rpx 24rpx;
+		border-radius: 28rpx;
+		background-color: transparent;
+		border: 1rpx solid $promo-border;
+	}
+
+	.cu-promo-barrage__text {
+		font-size: 24rpx;
+		color: $promo-text-main;
+		white-space: nowrap;
+	}
+</style>

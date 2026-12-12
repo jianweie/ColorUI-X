@@ -1,0 +1,98 @@
+<template>
+	<scroll-view class="shop-demo" direction="vertical">
+		<view class="shop-demo__echo"><text class="shop-demo__echo-t">{{ echoText }}</text></view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">默认</text>
+			<cu-shop-amount-summary :rows="dRows" :totalFen="dTotalFen" @clickRow="onClickRow" @clickTotal="onClickTotal" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">空态</text>
+			<cu-shop-amount-summary :rows="dEmptyRows" :totalFen="dEmptyTotalFen" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">长文本</text>
+			<cu-shop-amount-summary :rows="dBoundaryRows" :totalFen="dBoundaryTotalFen" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">错误（本件无 error prop，以零值数据代替）</text>
+			<cu-shop-amount-summary :rows="dErrorRows" :totalFen="dErrorTotalFen" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">加载</text>
+			<cu-shop-amount-summary :rows="dRows" :totalFen="dTotalFen" :loading="true" />
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">暗黑</text>
+			<view class="cu-theme-dark"><cu-shop-amount-summary :rows="dRows" :totalFen="dTotalFen" /></view>
+		</view>
+
+		<view class="shop-demo__sec"><text class="shop-demo__h">品牌色</text>
+			<view class="cu-brand-pink"><cu-shop-amount-summary :rows="dRows" :totalFen="dTotalFen" /></view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	// R1-1 演示页：amount-summary（四档数据全部来自 nested.uts 的 mockAmountSummary*）。
+	import CuShopAmountSummary from '@/pages/shop/components/cu-shop-amount-summary/cu-shop-amount-summary.uvue'
+	import { mockAmountSummary, mockAmountSummaryEmpty, mockAmountSummaryBoundary } from '@/common/shop/examples/mock/nested.uts'
+
+	const dDefault = ref(mockAmountSummary())
+	const dEmpty = ref(mockAmountSummaryEmpty())
+	const dBoundary = ref(mockAmountSummaryBoundary())
+	const dError = ref(mockAmountSummaryEmpty())
+	const echoText = ref<string>('—')
+
+	const dRows = computed((): Array<any> => dDefault.value.getArray('rows')! as Array<any>)
+	const dTotalFen = computed((): number => dDefault.value.getNumber('totalFen', 0))
+	const dEmptyRows = computed((): Array<any> => dEmpty.value.getArray('rows')! as Array<any>)
+	const dEmptyTotalFen = computed((): number => dEmpty.value.getNumber('totalFen', 0))
+	const dBoundaryRows = computed((): Array<any> => dBoundary.value.getArray('rows')! as Array<any>)
+	const dBoundaryTotalFen = computed((): number => dBoundary.value.getNumber('totalFen', 0))
+	const dErrorRows = computed((): Array<any> => dError.value.getArray('rows')! as Array<any>)
+	const dErrorTotalFen = computed((): number => dError.value.getNumber('totalFen', 0))
+
+	function onClickRow(p: UTSJSONObject): void {
+		echoText.value = 'clickRow ' + JSON.stringify(p)
+	}
+
+	function onClickTotal(): void {
+		echoText.value = 'clickTotal'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-demo {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-demo__echo {
+		display: flex;
+		flex-direction: row;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-on-light;
+	}
+
+	.shop-demo__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-color-white;
+	}
+
+	.shop-demo__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+</style>

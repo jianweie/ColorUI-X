@@ -1,0 +1,222 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" direction="vertical" style="flex: 1">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">富文本解析</text>
+				<text class="demo__sub">HTML 字符串渲染</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-parse</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">空值</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-parse>
+						<text class="pr__fallback">slot 兜底内容：content 未传时显示</text>
+					</cu-parse>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">content 为空时走默认插槽：无节点就显示插槽内容。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">纯文本</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-parse :content="plain"></cu-parse>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">不含任何标签的字符串。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">段落 / 换行</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-parse :content="blockHtml"></cu-parse>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">p、br、div 三个标签的落地效果。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">行内样式</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-parse :content="inlineHtml"></cu-parse>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">span 加具名色，以及粗体、斜体、下划线、删除线。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">标题 / 列表</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-parse :content="listHtml"></cu-parse>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">三级标题，配有序与无序列表。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">图片 / 链接</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-parse :content="mediaHtml"></cu-parse>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">img 取本地静态图，a 带 href。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">表格</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-parse :content="tableHtml"></cu-parse>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">table、tr、td 三层的渲染。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">超长文本</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-parse :content="longHtml"></cu-parse>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">无空格的连续串与长段落。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">点击透传</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-parse :content="plain" @tap="onTap"></cu-parse>
+					<view class="cux-sec__gap"></view>
+					<text class="pr__log">{{ tapLog }}</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">点上方任意区块，本壳只发 tap、无载荷。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">本组件只做 `content` → 内置 `&lt;rich-text :nodes&gt;` 的直通壳；参考实现的 HTML 解析器（parser.js + node 子组件 / nvue web-view 桥）未移植，渲染结果完全取决于 rich-text 在 App 端支持的标签面。只渲染 rich-text 认的节点，不解析任意 HTML。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-parse demo：content 一律写成 HTML 字符串字面量，色值只用 CSS 具名色（本仓 `<style>` 段与模板串均不得出现 #hex）
+	// 各节是「App 端 rich-text 支持面」的探针，真机截图即为白名单取证，见报告「需真机验证项」
+	const plain: string = '这是一段不含任何标签的纯文本，用来验证壳的最直通路径。'
+	const blockHtml: string = '<p>段落一：p 标签</p><p>段落二：p 标签</p>div 段落<br>换行后的文本'
+	const inlineHtml: string = '<p><span style="color:red">span 具名色 red</span> <span style="color:blue">span blue</span> <b>b 加粗</b> <strong>strong</strong> <i>i 斜体</i> <em>em</em> <u>u 下划线</u> <s>s 删除线</s></p>'
+	const listHtml: string = '<h1>h1 标题</h1><h2>h2 标题</h2><h3>h3 标题</h3><ul><li>无序项一</li><li>无序项二</li></ul><ol><li>有序项一</li><li>有序项二</li></ol>'
+	const mediaHtml: string = '<p>下面是一张本地图片：</p><img src="/static/logo.png" /><p>下面是链接：</p><a href="https://example.com">a 链接文本</a>'
+	const tableHtml: string = '<table><tr><td>单元格 A</td><td>单元格 B</td></tr><tr><td>单元格 C</td><td>单元格 D</td></tr></table>'
+	const longHtml: string = '<p>超长连续串探针：aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</p><p>长段落探针：富文本渲染在 App 端的换行、截断与滚动行为由 rich-text 自身决定，本壳不给内容块写任何文字样式，避免撞上「文字样式只能落在 text/button/input/textarea」的红线。</p>'
+
+	const tapLog = ref<string>('tap 事件日志待触发')
+
+	function onTap() {
+		tapLog.value = 'tap: 已收到（无载荷）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.pr__fallback {
+		font-size: $cu-font-size-base;
+		color: $cu-text-placeholder;
+	}
+
+	.pr__log {
+		margin-top: $cu-space-sm;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+</style>

@@ -1,0 +1,657 @@
+<template>
+	<cu-popup :show="props.show" mode="bottom" round="24rpx" :closeOnClickOverlay="true" :safeAreaInsetBottom="true"
+		@close="onPopupClose">
+		<view :class="rootClass" :style="[props.customStyle]">
+			<slot name="header">
+				<view class="cu-shop-return-logistics-form__header">
+					<text class="cu-shop-return-logistics-form__title">{{ titleText }}</text>
+					<view class="cu-shop-return-logistics-form__close"
+						hover-class="cu-shop-return-logistics-form__close--hover" @tap="onCloseTap">
+						<text class="cu-shop-return-logistics-form__close-t">×</text>
+					</view>
+				</view>
+			</slot>
+
+			<scroll-view class="cu-shop-return-logistics-form__scroll" scroll-y="true" :show-scrollbar="false">
+				<view class="cu-shop-return-logistics-form__scroll-inner">
+					<view class="cu-shop-return-logistics-form__field">
+						<text class="cu-shop-return-logistics-form__label">{{ carrierLabel }}</text>
+						<view class="cu-shop-return-logistics-form__trigger"
+							hover-class="cu-shop-return-logistics-form__trigger--hover" @tap="openCarrierPicker">
+							<text :class="carrierValueClass">{{ carrierDisplay }}</text>
+							<text class="cu-shop-return-logistics-form__arrow">›</text>
+						</view>
+						<text v-if="carrierError != ''" class="cu-shop-return-logistics-form__err">{{ carrierError }}</text>
+					</view>
+
+					<view class="cu-shop-return-logistics-form__field">
+						<text class="cu-shop-return-logistics-form__label">{{ trackingLabel }}</text>
+						<cu-input :value="trackingNo" :placeholder="trackingPlaceholder" border="none"
+							@input="onTrackingInput"></cu-input>
+						<text v-if="trackingError != ''" class="cu-shop-return-logistics-form__err">{{ trackingError }}</text>
+					</view>
+
+					<view class="cu-shop-return-logistics-form__field">
+						<text class="cu-shop-return-logistics-form__label">{{ shippedAtLabel }}</text>
+						<view class="cu-shop-return-logistics-form__trigger"
+							hover-class="cu-shop-return-logistics-form__trigger--hover" @tap="openDatePicker">
+							<text :class="shippedAtValueClass">{{ shippedAtDisplay }}</text>
+							<text class="cu-shop-return-logistics-form__arrow">›</text>
+						</view>
+						<text v-if="shippedAtError != ''" class="cu-shop-return-logistics-form__err">{{ shippedAtError }}</text>
+					</view>
+
+					<view class="cu-shop-return-logistics-form__field">
+						<text class="cu-shop-return-logistics-form__label">{{ imagesLabel }}</text>
+						<cu-upload :fileList="fileList" :maxCount="props.maxImages" :width="80" :height="80" accept="image"
+							:uploadText="uploadText" @afterRead="onUpload" @delete="onDeleteImage"></cu-upload>
+						<text class="cu-shop-return-logistics-form__hint">{{ imagesHint }}</text>
+					</view>
+				</view>
+			</scroll-view>
+
+			<view class="cu-shop-return-logistics-form__submit">
+				<cu-button type="primary" :text="submitText" :loading="props.submitting" :disabled="props.submitting"
+					@click="onSubmitTap"></cu-button>
+			</view>
+			<view class="cu-shop-return-logistics-form__footer"><slot name="footer"></slot></view>
+		</view>
+
+		<cu-picker :show="carrierPickerOpen" :columns="carrierColumns" :title="carrierPickerTitle"
+			:defaultIndex="carrierDefaultIndex" @confirm="onCarrierConfirm" @cancel="onCarrierCancel"
+			@close="onCarrierCancel"></cu-picker>
+		<cu-picker :show="datePickerOpen" :columns="dateColumns" :title="datePickerTitle"
+			:defaultIndex="dateDefaultIndex" @confirm="onDateConfirm" @cancel="onDateCancel" @close="onDateCancel"></cu-picker>
+		<cu-modal :show="confirmOpen" :title="confirmTitle" :content="confirmContent" :showCancelButton="true"
+			:closeOnClickOverlay="false" :confirmText="confirmText" :cancelText="cancelText"
+			@confirm="onConfirmSubmit" @cancel="onConfirmCancel"></cu-modal>
+	</cu-popup>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-return-logistics-form —— 退货物流填写（R8-2，自研，方案 §6.5）。
+	// 契约：6 条数据 props（show / carriers / value / maxImages / images / submitting）+ 4 条 mixin；
+	//       事件 update:show / change{field,value} / submit{data,valid,errors} / upload{file} / delete-image{index} / cancel；
+	//       插槽 header / footer。承运商走 cu-picker，凭证上限走 cu-upload 的 maxCount，提交前 cu-modal 二次确认。
+	// value 同时读 carrierCode 与字典 carrier.code 两种形态（方案写 carrierCode、B11 字典是 carrier 对象，已登记台账）。
+	// 运单号校验走 utils/after-sale.uts 的 isValidTrackingNo；发货时间不得晚于今天。
+	// 上传只 emit，宿主上传后回传 images；不请求接口、不持久化、不写剪贴板、不弹轻提示。
+	import CuPopup from '@/uni_modules/colorui-x/components/cu-popup/cu-popup.uvue'
+	import CuPicker from '@/uni_modules/colorui-x/components/cu-picker/cu-picker.uvue'
+	import CuInput from '@/uni_modules/colorui-x/components/cu-input/cu-input.uvue'
+	import CuUpload from '@/uni_modules/colorui-x/components/cu-upload/cu-upload.uvue'
+	import CuModal from '@/uni_modules/colorui-x/components/cu-modal/cu-modal.uvue'
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+	import { formatDate } from '@/uni_modules/colorui-x/utils/date.uts'
+	import { formatMonthDay } from '@/common/shop/utils/shop-date.uts'
+	import { isValidTrackingNo } from '@/common/shop/utils/after-sale.uts'
+
+	const props = defineProps({
+		show: { type: Boolean, default: false },
+		carriers: { type: Array, default: (): Array<any> => [] },
+		value: { type: Object, default: (): UTSJSONObject => ({}) },
+		maxImages: { type: Number, default: 6 },
+		images: { type: Array, default: (): Array<any> => [] },
+		submitting: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['update:show', 'change', 'submit', 'upload', 'delete-image', 'cancel'])
+
+	const carrierCode = ref<string>('')
+	const trackingNo = ref<string>('')
+	const shippedAt = ref<string>('')
+	const attempted = ref<boolean>(false)
+	const carrierPickerOpen = ref<boolean>(false)
+	const datePickerOpen = ref<boolean>(false)
+	const confirmOpen = ref<boolean>(false)
+
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	const todayText = formatDate(Date.now(), 'YYYY-MM-DD')
+
+	function dateOf(iso: string): string {
+		if (iso.length >= 10) {
+			return iso.substring(0, 10)
+		}
+		return iso
+	}
+
+	function carrierObjAt(index: number): UTSJSONObject {
+		if (index < 0 || index >= props.carriers.length) {
+			return {} as UTSJSONObject
+		}
+		return toObj(props.carriers[index])
+	}
+
+	function carrierIndexOf(code: string): number {
+		if (code == '') {
+			return -1
+		}
+		for (let i = 0; i < props.carriers.length; i++) {
+			if (carrierObjAt(i).getString('code', '') == code) {
+				return i
+			}
+		}
+		return -1
+	}
+
+	function carrierNameOf(code: string): string {
+		const index = carrierIndexOf(code)
+		if (index < 0) {
+			return ''
+		}
+		return carrierObjAt(index).getString('name', '')
+	}
+
+	function carrierOf(code: string): UTSJSONObject | null {
+		const index = carrierIndexOf(code)
+		if (index < 0) {
+			return null
+		}
+		return carrierObjAt(index)
+	}
+
+	function buildCarrierColumns(): Array<any> {
+		const out: Array<any> = []
+		for (let i = 0; i < props.carriers.length; i++) {
+			const carrier = carrierObjAt(i)
+			const row: UTSJSONObject = {
+				text: carrier.getString('name', ''),
+				code: carrier.getString('code', '')
+			}
+			out.push(row)
+		}
+		return out
+	}
+
+	function buildDateColumns(): Array<any> {
+		const out: Array<any> = []
+		for (let i = 0; i < 7; i++) {
+			const value = formatDate(Date.now() - i * 86400000, 'YYYY-MM-DD')
+			const row: UTSJSONObject = {
+				text: formatMonthDay(value + 'T00:00:00'),
+				value: value
+			}
+			out.push(row)
+		}
+		return out
+	}
+
+	const carrierColumns = computed((): Array<any> => buildCarrierColumns())
+
+	const dateColumns = computed((): Array<any> => buildDateColumns())
+
+	const carrierDefaultIndex = computed((): Array<any> => {
+		const index = carrierIndexOf(carrierCode.value)
+		const out: Array<any> = [index < 0 ? 0 : index]
+		return out
+	})
+
+	const dateDefaultIndex = computed((): Array<any> => {
+		const current = dateOf(shippedAt.value)
+		for (let i = 0; i < dateColumns.value.length; i++) {
+			if (toObj(dateColumns.value[i]).getString('value', '') == current) {
+				const out: Array<any> = [i]
+				return out
+			}
+		}
+		const out: Array<any> = [0]
+		return out
+	})
+
+	const fileList = computed((): Array<any> => {
+		const out: Array<any> = []
+		for (let i = 0; i < props.images.length; i++) {
+			const raw = props.images[i]
+			if (typeof raw != 'string') {
+				continue
+			}
+			const url = raw as string
+			const tile: UTSJSONObject = { url: url, thumb: url, status: 'success' }
+			out.push(tile)
+		}
+		return out
+	})
+
+	const shippedAtPlaceholder = computed((): string => cuShopT('shop.returnLogisticsForm.shippedAtPlaceholder'))
+	const carrierPlaceholder = computed((): string => cuShopT('shop.returnLogisticsForm.carrierPlaceholder'))
+	const carrierDisplay = computed((): string => {
+		const name = carrierNameOf(carrierCode.value)
+		if (name != '') {
+			return name
+		}
+		return carrierPlaceholder.value
+	})
+
+	const shippedAtDisplay = computed((): string => {
+		const value = dateOf(shippedAt.value)
+		if (value == '') {
+			return shippedAtPlaceholder.value
+		}
+		return value
+	})
+
+	const carrierValueClass = computed((): string => {
+		if (carrierDisplay.value == carrierPlaceholder.value) {
+			return 'cu-shop-return-logistics-form__trigger-text cu-shop-return-logistics-form__trigger-text--placeholder'
+		}
+		return 'cu-shop-return-logistics-form__trigger-text'
+	})
+
+	const shippedAtValueClass = computed((): string => {
+		if (shippedAtDisplay.value == shippedAtPlaceholder.value) {
+			return 'cu-shop-return-logistics-form__trigger-text cu-shop-return-logistics-form__trigger-text--placeholder'
+		}
+		return 'cu-shop-return-logistics-form__trigger-text'
+	})
+
+	const titleText = computed((): string => cuShopT('shop.returnLogisticsForm.title'))
+
+	const carrierLabel = computed((): string => cuShopT('shop.returnLogisticsForm.carrierLabel'))
+
+	const trackingLabel = computed((): string => cuShopT('shop.returnLogisticsForm.trackingLabel'))
+
+	const trackingPlaceholder = computed((): string => cuShopT('shop.returnLogisticsForm.trackingPlaceholder'))
+
+	const shippedAtLabel = computed((): string => cuShopT('shop.returnLogisticsForm.shippedAtLabel'))
+
+	const imagesLabel = computed((): string => cuShopT('shop.returnLogisticsForm.imagesLabel'))
+
+	const imagesHint = computed((): string => cuShopT('shop.returnLogisticsForm.imagesHint'))
+
+	const uploadText = computed((): string => cuShopT('shop.returnLogisticsForm.uploadText'))
+
+	const submitText = computed((): string => cuShopT('shop.returnLogisticsForm.submit'))
+
+	const carrierPickerTitle = computed((): string => cuShopT('shop.returnLogisticsForm.carrierPickerTitle'))
+
+	const datePickerTitle = computed((): string => cuShopT('shop.returnLogisticsForm.datePickerTitle'))
+
+	const confirmTitle = computed((): string => cuShopT('shop.returnLogisticsForm.confirmTitle'))
+
+	const confirmContent = computed((): string => cuShopT('shop.returnLogisticsForm.confirmContent'))
+
+	const confirmText = computed((): string => cuShopT('shop.returnLogisticsForm.confirmText'))
+
+	const cancelText = computed((): string => cuShopT('shop.returnLogisticsForm.cancelText'))
+
+	const trackingValid = computed((): boolean => isValidTrackingNo(trackingNo.value))
+
+	function makeError(field: string, code: string): UTSJSONObject {
+		const item: UTSJSONObject = { field: field, code: code }
+		return item
+	}
+
+	const validation = computed((): Array<any> => {
+		const out: Array<any> = []
+		if (carrierCode.value == '') {
+			out.push(makeError('carrierCode', 'carrierRequired'))
+		}
+		if (trackingNo.value == '') {
+			out.push(makeError('trackingNo', 'trackingRequired'))
+		} else if (!trackingValid.value) {
+			out.push(makeError('trackingNo', 'trackingInvalid'))
+		}
+		const shippedDate = dateOf(shippedAt.value)
+		if (shippedDate == '') {
+			out.push(makeError('shippedAt', 'shippedAtRequired'))
+		} else if (shippedDate > todayText) {
+			out.push(makeError('shippedAt', 'shippedAtFuture'))
+		}
+		return out
+	})
+
+	function errorTextOf(code: string): string {
+		if (code == 'carrierRequired') {
+			return cuShopT('shop.returnLogisticsForm.errCarrier')
+		}
+		if (code == 'trackingRequired') {
+			return cuShopT('shop.returnLogisticsForm.errTrackingRequired')
+		}
+		if (code == 'trackingInvalid') {
+			return cuShopT('shop.returnLogisticsForm.errTracking')
+		}
+		if (code == 'shippedAtRequired') {
+			return cuShopT('shop.returnLogisticsForm.errShippedAtRequired')
+		}
+		if (code == 'shippedAtFuture') {
+			return cuShopT('shop.returnLogisticsForm.errShippedAt')
+		}
+		return ''
+	}
+
+	function errorOf(field: string): string {
+		if (!attempted.value) {
+			return ''
+		}
+		for (let i = 0; i < validation.value.length; i++) {
+			const item = validation.value[i] as UTSJSONObject
+			if (item.getString('field', '') == field) {
+				return errorTextOf(item.getString('code', ''))
+			}
+		}
+		return ''
+	}
+
+	const carrierError = computed((): string => errorOf('carrierCode'))
+
+	const trackingError = computed((): string => errorOf('trackingNo'))
+
+	const shippedAtError = computed((): string => errorOf('shippedAt'))
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-return-logistics-form'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function syncFromValue(): void {
+		const value = toObj(props.value)
+		let code = value.getString('carrierCode', '')
+		if (code == '') {
+			const carrier = value.getJSON('carrier')
+			if (carrier != null) {
+				code = carrier.getString('code', '')
+			}
+		}
+		carrierCode.value = code
+		trackingNo.value = value.getString('trackingNo', '')
+		const valueShippedAt = dateOf(value.getString('shippedAt', ''))
+		shippedAt.value = valueShippedAt
+	}
+
+	function resetForm(): void {
+		syncFromValue()
+		if (dateOf(shippedAt.value) == '') {
+			shippedAt.value = todayText
+		}
+		attempted.value = false
+		carrierPickerOpen.value = false
+		datePickerOpen.value = false
+		confirmOpen.value = false
+	}
+
+	watch((): boolean => props.show, (val: boolean): void => {
+		if (val) {
+			resetForm()
+		}
+	})
+
+	watch((): string => JSON.stringify(props.value), (): void => {
+		syncFromValue()
+	})
+
+	function emitChange(field: string, value: any | null): void {
+		const payload: UTSJSONObject = { field: field, value: value }
+		emit('change', payload)
+	}
+
+	function onCloseTap(): void {
+		emit('update:show', false)
+		emit('cancel')
+	}
+
+	function onPopupClose(): void {
+		emit('update:show', false)
+		emit('cancel')
+	}
+
+	function openCarrierPicker(): void {
+		carrierPickerOpen.value = true
+	}
+
+	function onCarrierConfirm(payload: UTSJSONObject): void {
+		carrierPickerOpen.value = false
+		const values = payload.getArray('value')
+		if (values == null || values.length == 0) {
+			return
+		}
+		const first = values[0]
+		let code = ''
+		if (first != null) {
+			code = (first as UTSJSONObject).getString('code', '')
+		}
+		if (code == '') {
+			return
+		}
+		carrierCode.value = code
+		emitChange('carrierCode', code)
+	}
+
+	function onCarrierCancel(): void {
+		carrierPickerOpen.value = false
+	}
+
+	function openDatePicker(): void {
+		datePickerOpen.value = true
+	}
+
+	function onDateConfirm(payload: UTSJSONObject): void {
+		datePickerOpen.value = false
+		const values = payload.getArray('value')
+		if (values == null || values.length == 0) {
+			return
+		}
+		const first = values[0]
+		let value = ''
+		if (first != null) {
+			value = (first as UTSJSONObject).getString('value', '')
+		}
+		if (value == '') {
+			return
+		}
+		shippedAt.value = value
+		emitChange('shippedAt', value)
+	}
+
+	function onDateCancel(): void {
+		datePickerOpen.value = false
+	}
+
+	function onTrackingInput(value: string): void {
+		trackingNo.value = value
+		emitChange('trackingNo', value)
+	}
+
+	function onUpload(picked: UTSJSONObject): void {
+		const files = picked.getArray('file')
+		if (files == null) {
+			return
+		}
+		const payload: UTSJSONObject = { file: files }
+		emit('upload', payload)
+	}
+
+	function onDeleteImage(removed: UTSJSONObject): void {
+		const payload: UTSJSONObject = { index: removed.getNumber('index', 0) }
+		emit('delete-image', payload)
+	}
+
+	function buildSubmitData(): UTSJSONObject {
+		const value = toObj(props.value)
+		const urls: Array<string> = []
+		for (let i = 0; i < props.images.length; i++) {
+			const raw = props.images[i]
+			if (typeof raw == 'string') {
+				urls.push(raw as string)
+			}
+		}
+		const data: UTSJSONObject = {
+			afterSaleId: value.getString('afterSaleId', ''),
+			carrierCode: carrierCode.value,
+			carrier: carrierOf(carrierCode.value),
+			trackingNo: trackingNo.value,
+			shippedAt: dateOf(shippedAt.value),
+			evidenceUrls: urls
+		}
+		return data
+	}
+
+	function emitSubmit(valid: boolean, errs: Array<any>): void {
+		const payload: UTSJSONObject = { data: buildSubmitData(), valid: valid, errors: errs }
+		emit('submit', payload)
+	}
+
+	function onSubmitTap(): void {
+		if (props.submitting) {
+			return
+		}
+		attempted.value = true
+		if (validation.value.length > 0) {
+			emitSubmit(false, validation.value)
+			return
+		}
+		confirmOpen.value = true
+	}
+
+	function onConfirmSubmit(): void {
+		if (props.submitting) {
+			return
+		}
+		confirmOpen.value = false
+		emitSubmit(true, [])
+	}
+
+	function onConfirmCancel(): void {
+		confirmOpen.value = false
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-return-logistics-form {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-return-logistics-form__header {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding: $shop-space-base;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+		border-bottom-width: 1rpx;
+		border-bottom-style: solid;
+		border-bottom-color: $shop-border-light;
+	}
+
+	.cu-shop-return-logistics-form__title {
+		font-size: $shop-font-lg;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-return-logistics-form__close {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 60rpx;
+		height: 60rpx;
+	}
+
+	.cu-shop-return-logistics-form__close--hover {
+		background-color: $shop-bg-page;
+	}
+
+	.cu-shop-return-logistics-form__close-t {
+		font-size: $shop-font-xl;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-return-logistics-form__scroll {
+		max-height: 800rpx;
+	}
+
+	.cu-shop-return-logistics-form__scroll-inner {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-base;
+	}
+
+	.cu-shop-return-logistics-form__field {
+		display: flex;
+		flex-direction: column;
+		padding-top: $shop-space-sm;
+		padding-bottom: $shop-space-sm;
+	}
+
+	.cu-shop-return-logistics-form__label {
+		margin-bottom: $shop-space-xs;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-return-logistics-form__trigger {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		height: 80rpx;
+		padding-left: $shop-space-xs;
+		padding-right: $shop-space-xs;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-return-logistics-form__trigger--hover {
+		background-color: $shop-bg-page;
+	}
+
+	.cu-shop-return-logistics-form__trigger-text {
+		font-size: $shop-font-base;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-return-logistics-form__trigger-text--placeholder {
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-return-logistics-form__arrow {
+		font-size: $shop-font-lg;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-return-logistics-form__err {
+		margin-top: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-return-logistics-form__hint {
+		margin-top: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-return-logistics-form__submit {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-base;
+		padding-top: $shop-space-sm;
+		border-top-width: 1rpx;
+		border-top-style: solid;
+		border-top-color: $shop-border-light;
+	}
+
+	.cu-shop-return-logistics-form__footer {
+		display: flex;
+		flex-direction: column;
+	}
+</style>

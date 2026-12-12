@@ -1,0 +1,99 @@
+<template>
+	<scroll-view :class="'probe ' + themeClass" direction="vertical" style="flex: 1">
+		<!-- probe-meta:start -->
+		<view style="display: flex; flex-direction: column; padding: 16rpx 24rpx; background-color: whitesmoke;">
+			<view style="display: flex; flex-direction: row; align-items: flex-start;">
+				<text style="margin-right: 12rpx; font-size: 26rpx; color: black; flex-shrink: 1;">探针 13 · 状态字形选型</text>
+				<cu-tag text="已取证" type="success" size="mini"></cu-tag>
+			</view>
+			<text style="margin-top: 6rpx; font-size: 24rpx; color: gray;">用途：三角与圆点两组候选字形</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">判据：A/B 组字形可辨、尺寸不塌</text>
+			<text style="margin-top: 4rpx; font-size: 24rpx; color: gray;">证据：docs/04-测试与验收/实测记录/波次2-集成记录.md · 返回用系统返回键</text>
+		</view>
+		<!-- probe-meta:end -->
+		<text class="probe__t">台账 7 选型页：`cu-icon` 是档 C 空壳（只挂类名、不分发字体资源，见 theme/icon.css:1-6 与阻塞项 B5 未裁定），所以凡「状态只能靠图标看出来」的件在真机上没有区分度 —— cu-collapse-item 的展开/收起箭头、cu-steps-item 的 finish/error 图标、cu-timeline-item 的圆点内形。
+			单边 border 在 App-uvue 会被补画成四边（已实测），所以不能用 border 拼三角或对勾 ⇒ 候选退路只剩「系统字体里的真实字符」。
+			本页把 19 个候选逐格渲出，每格格式为 `编号 字符×3`（同字三连，便于分辨形状是否一致）。判读法：截图后裁块目视（docs/04-测试与验收/实测记录/_png_crop.mjs）——
+			出现**预期形状**= 该码位可用；出现空心方框 / 豆腐块 / 空白 = 系统字体不含该码位，不可用。
+			已有的可用旁证：本仓多张取证图里「→」(U+2192) 正常渲出（如 _shots/w2r/link-lineclip.png 正文），ASCII 与 CJK 更不必说。</text>
+
+		<text class="probe__h">A 组：三角族（折叠箭头候选）</text>
+		<view class="probe__row"><text class="probe__glyph">A1 ▴▴▴</text></view>
+		<view class="probe__row"><text class="probe__glyph">A2 ▾▾▾</text></view>
+		<view class="probe__row"><text class="probe__glyph">A3 ▲▲▲</text></view>
+		<view class="probe__row"><text class="probe__glyph">A4 ▼▼▼</text></view>
+		<view class="probe__row"><text class="probe__glyph">A5 ∧∧∧</text></view>
+		<view class="probe__row"><text class="probe__glyph">A6 ∨∨∨</text></view>
+
+		<text class="probe__h">B 组：角括号族（更细的箭头候选）</text>
+		<view class="probe__row"><text class="probe__glyph">B1 ›››</text></view>
+		<view class="probe__row"><text class="probe__glyph">B2 ❯❯❯</text></view>
+		<view class="probe__row"><text class="probe__glyph">B3 >>></text></view>
+
+		<text class="probe__h">C 组：勾 / 叉族（步骤条 finish / error 候选）</text>
+		<view class="probe__row"><text class="probe__glyph">C1 ✓✓✓</text></view>
+		<view class="probe__row"><text class="probe__glyph">C2 ✔✔✔</text></view>
+		<view class="probe__row"><text class="probe__glyph">C3 ✕✕✕</text></view>
+		<view class="probe__row"><text class="probe__glyph">C4 ✖✖✖</text></view>
+		<view class="probe__row"><text class="probe__glyph">C5 ×××</text></view>
+
+		<text class="probe__h">D 组：圆点 / 菱形族（时间轴节点候选）</text>
+		<view class="probe__row"><text class="probe__glyph">D1 ●●●</text></view>
+		<view class="probe__row"><text class="probe__glyph">D2 ◆◆◆</text></view>
+		<view class="probe__row"><text class="probe__glyph">D3 •••</text></view>
+
+		<text class="probe__h">E 组：ASCII 阴性对照（一定可用，用来和上面比墨带高度与形状）</text>
+		<view class="probe__row"><text class="probe__glyph">E1 +_+_[_]</text></view>
+		<view class="probe__row"><text class="probe__glyph">E2 xXxXxX</text></view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// state-glyph —— 台账 7 的图标退路选型探针页（2026-10-19）
+	// 存在理由：图标字体受 B5 授权阻塞、单边 border 在 App 端被补画成四边，状态指示只剩「真实字符」一条可用通道；
+	// 而系统字体是否含某个码位无法静态判定（编译器与静态闸都不报，只有真机看得出来）⇒ 本页一次性把 19 个候选铺齐。
+	// 判读只做一件事：哪个字符能渲出预期形状。选中的字符随后写进 cu-collapse-item / cu-steps-item / cu-timeline-item。
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.probe {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.probe__t {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+		line-height: 36rpx;
+	}
+
+	.probe__h {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-color-blue;
+	}
+
+	.probe__row {
+		margin-top: 8rpx;
+		background-color: $cu-bg-grey-light;
+	}
+
+	/* 60rpx 大字号：小码位在字体里有没有，字号越大越容易一眼认出（豆腐块与真三角在 24rpx 下难分） */
+	.probe__glyph {
+		font-size: 60rpx;
+		color: $cu-text-main;
+	}
+</style>

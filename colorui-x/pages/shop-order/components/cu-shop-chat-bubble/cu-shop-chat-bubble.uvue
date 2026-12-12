@@ -1,0 +1,483 @@
+<template>
+	<view :class="rootClass" :style="[props.customStyle]">
+		<view v-if="isSystem" class="cu-shop-chat-bubble__system" hover-class="cu-shop-chat-bubble__system--hover"
+			@tap="onTap" @longpress="onLongPress" @touchstart="onTouchStart">
+			<text class="cu-shop-chat-bubble__system-t">{{ systemText }}</text>
+		</view>
+		<view v-else class="cu-shop-chat-bubble__row" :class="rowClass">
+			<view v-if="props.showAvatar && !props.self" class="cu-shop-chat-bubble__avatar">
+				<image v-if="avatarUrl != ''" class="cu-shop-chat-bubble__avatar-img" :src="avatarUrl"
+					mode="aspectFill"></image>
+				<view v-else class="cu-shop-chat-bubble__avatar-fallback">
+					<text class="cu-shop-chat-bubble__avatar-t">{{ avatarChar }}</text>
+				</view>
+			</view>
+			<view class="cu-shop-chat-bubble__main" :class="mainClass">
+				<text v-if="timeText != ''" class="cu-shop-chat-bubble__time">{{ timeText }}</text>
+				<view class="cu-shop-chat-bubble__line" :class="lineClass">
+					<view v-if="isFailed" class="cu-shop-chat-bubble__retry"
+						hover-class="cu-shop-chat-bubble__retry--hover" @tap.stop="onRetry">
+						<text class="cu-shop-chat-bubble__retry-mark">!</text>
+						<text class="cu-shop-chat-bubble__retry-t">{{ retryText }}</text>
+					</view>
+					<view class="cu-shop-chat-bubble__bubble" :class="bubbleClass"
+						hover-class="cu-shop-chat-bubble__bubble--hover" @tap="onTap" @longpress="onLongPress"
+						@touchstart="onTouchStart">
+						<slot>
+							<text v-if="isText" class="cu-shop-chat-bubble__text" :class="textClass">{{ contentText }}</text>
+							<image v-else-if="isImage" class="cu-shop-chat-bubble__image" :style="imageStyle"
+								:src="imageUrl" mode="aspectFill" @tap.stop="onImageTap"></image>
+							<view v-else-if="isGoods" class="cu-shop-chat-bubble__card">
+								<text class="cu-shop-chat-bubble__card-label">{{ goodsLabel }}</text>
+								<view class="cu-shop-chat-bubble__goods">
+									<image v-if="goodsImage != ''" class="cu-shop-chat-bubble__goods-img"
+										:src="goodsImage" mode="aspectFill"></image>
+									<view class="cu-shop-chat-bubble__goods-main">
+										<text class="cu-shop-chat-bubble__goods-title">{{ goodsTitle }}</text>
+										<text class="cu-shop-chat-bubble__goods-price">{{ goodsPriceText }}</text>
+									</view>
+								</view>
+							</view>
+							<view v-else-if="isOrder" class="cu-shop-chat-bubble__card">
+								<text class="cu-shop-chat-bubble__card-label">{{ orderLabel }}</text>
+								<view class="cu-shop-chat-bubble__order">
+									<text class="cu-shop-chat-bubble__order-no">{{ orderNo }}</text>
+									<text class="cu-shop-chat-bubble__order-amount">{{ orderAmountText }}</text>
+								</view>
+							</view>
+							<text v-else class="cu-shop-chat-bubble__text" :class="textClass">{{ contentText }}</text>
+						</slot>
+					</view>
+				</view>
+				<text v-if="statusHint != ''" class="cu-shop-chat-bubble__status">{{ statusHint }}</text>
+				<view class="cu-shop-chat-bubble__extra">
+					<slot name="extra"></slot>
+				</view>
+			</view>
+			<view v-if="props.showAvatar && props.self" class="cu-shop-chat-bubble__avatar">
+				<image v-if="avatarUrl != ''" class="cu-shop-chat-bubble__avatar-img" :src="avatarUrl"
+					mode="aspectFill"></image>
+				<view v-else class="cu-shop-chat-bubble__avatar-fallback">
+					<text class="cu-shop-chat-bubble__avatar-t">{{ avatarChar }}</text>
+				</view>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-chat-bubble —— 消息气泡（R9-1，自研，方案 §6.6）。
+	// 契约：5 条数据 props（message / self / showAvatar / showTime / maxImageWidth）+ 4 条 mixin；事件 4 条；插槽 default、extra。
+	// 五种消息体自绘（text / image / goods / order / system）：goods 与 order 只在气泡内画紧凑行，不 import goods-card / order-card。
+	// 长按只 emit long-press，坐标取 touchstart 记录的最近触点；不内置复制菜单、不预览大图、不请求接口、不持久化、不弹轻提示。
+	import { formatFen } from '@/common/shop/utils/price.uts'
+	import { shopCurrencySymbol } from '@/common/shop/store/shop-config.uts'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		message: { type: Object, default: (): UTSJSONObject => ({}) },
+		self: { type: Boolean, default: false },
+		showAvatar: { type: Boolean, default: true },
+		showTime: { type: Boolean, default: false },
+		maxImageWidth: { type: Number, default: 200 },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['click', 'click-image', 'retry', 'long-press'])
+
+	// type: Object 的 prop 在 UTS 里推断为 Any，直接取字段编不过（getString/getJSON 找不到名称）。
+	// 统一经此函数转 UTSJSONObject 再取值。
+	function toObj(value: any | null): UTSJSONObject {
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value as UTSJSONObject
+	}
+
+	let touchX = 0
+	let touchY = 0
+
+	function objField(key: string): UTSJSONObject {
+		const value = toObj(props.message).getJSON(key)
+		if (value == null) {
+			const empty: UTSJSONObject = {}
+			return empty
+		}
+		return value
+	}
+
+	const typeText = computed((): string => {
+		const value = toObj(props.message).getString('type', '')
+		if (value == '') {
+			return 'text'
+		}
+		return value
+	})
+
+	const isSystem = computed((): boolean => typeText.value == 'system')
+	const isText = computed((): boolean => typeText.value == 'text')
+	const isImage = computed((): boolean => typeText.value == 'image')
+	const isGoods = computed((): boolean => typeText.value == 'goods')
+	const isOrder = computed((): boolean => typeText.value == 'order')
+
+	const contentText = computed((): string => toObj(props.message).getString('content', ''))
+	const systemText = computed((): string => toObj(props.message).getString('systemText', ''))
+	const imageUrl = computed((): string => toObj(props.message).getString('imageUrl', ''))
+
+	const statusText = computed((): string => {
+		const value = toObj(props.message).getString('status', '')
+		if (value == '') {
+			return 'sent'
+		}
+		return value
+	})
+	const isFailed = computed((): boolean => statusText.value == 'failed')
+
+	const statusHint = computed((): string => {
+		if (statusText.value == 'sending') {
+			return cuShopT('shop.chatBubble.sending')
+		}
+		return ''
+	})
+
+	const retryText = computed((): string => cuShopT('shop.chatBubble.retry'))
+	const goodsLabel = computed((): string => cuShopT('shop.chatBubble.goodsLabel'))
+	const orderLabel = computed((): string => cuShopT('shop.chatBubble.orderLabel'))
+
+	const avatarUrl = computed((): string => objField('sender').getString('avatar', ''))
+	const avatarChar = computed((): string => {
+		const name = objField('sender').getString('name', '')
+		if (name.length > 0) {
+			return name.substring(0, 1)
+		}
+		return cuShopT('shop.chatBubble.avatarFallback')
+	})
+
+	const timeText = computed((): string => {
+		if (!props.showTime) {
+			return ''
+		}
+		const created = toObj(props.message).getString('createdAt', '')
+		if (created.length < 16) {
+			return ''
+		}
+		return created.substring(11, 16)
+	})
+
+	const imageStyle = computed((): string => {
+		let width = props.maxImageWidth
+		if (width <= 0) {
+			width = 200
+		}
+		const height = Math.round(width * 1.25)
+		return 'width:' + width.toString() + 'px;height:' + height.toString() + 'px;'
+	})
+
+	const goodsTitle = computed((): string => objField('goods').getString('title', ''))
+	const goodsImage = computed((): string => objField('goods').getString('imageUrl', ''))
+	const goodsPriceText = computed((): string => {
+		return formatFen(objField('goods').getNumber('priceFen', 0), true, shopCurrencySymbol.value)
+	})
+
+	const orderNo = computed((): string => objField('order').getString('orderNo', ''))
+	const orderAmountText = computed((): string => {
+		const amounts = objField('order').getJSON('amounts')
+		if (amounts == null) {
+			return formatFen(0, true, shopCurrencySymbol.value)
+		}
+		return formatFen(amounts.getNumber('payableFen', 0), true, shopCurrencySymbol.value)
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-chat-bubble'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	const rowClass = computed((): string => props.self ? 'cu-shop-chat-bubble__row--self' : '')
+	const mainClass = computed((): string => props.self ? 'cu-shop-chat-bubble__main--self' : '')
+	const lineClass = computed((): string => props.self ? 'cu-shop-chat-bubble__line--self' : '')
+	const bubbleClass = computed((): string => props.self ? 'cu-shop-chat-bubble__bubble--self' : '')
+	const textClass = computed((): string => props.self ? 'cu-shop-chat-bubble__text--self' : '')
+
+	function onTap(): void {
+		const payload: UTSJSONObject = { message: props.message }
+		emit('click', payload)
+	}
+
+	function onImageTap(): void {
+		const payload: UTSJSONObject = { message: props.message, index: 0 }
+		emit('click-image', payload)
+	}
+
+	function onRetry(): void {
+		const payload: UTSJSONObject = { message: props.message }
+		emit('retry', payload)
+	}
+
+	function onTouchStart(e: UniTouchEvent): void {
+		if (e.changedTouches.length > 0) {
+			touchX = e.changedTouches[0].clientX
+			touchY = e.changedTouches[0].clientY
+			return
+		}
+		if (e.touches.length > 0) {
+			touchX = e.touches[0].clientX
+			touchY = e.touches[0].clientY
+		}
+	}
+
+	function onLongPress(): void {
+		const payload: UTSJSONObject = { message: props.message, x: touchX, y: touchY }
+		emit('long-press', payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-chat-bubble {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
+
+	.cu-shop-chat-bubble__system {
+		display: flex;
+		flex-direction: row;
+		justify-content: center;
+		padding: $shop-space-xs $shop-space-base;
+	}
+
+	.cu-shop-chat-bubble__system--hover {
+		opacity: 0.85;
+	}
+
+	.cu-shop-chat-bubble__system-t {
+		max-width: 600rpx;
+		padding: 8rpx 20rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+		font-size: $shop-font-xs;
+		line-height: $shop-line-base;
+		color: $shop-text-secondary;
+		text-align: center;
+	}
+
+	.cu-shop-chat-bubble__row {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		padding: $shop-space-xs $shop-space-base;
+	}
+
+	.cu-shop-chat-bubble__row--self {
+		justify-content: flex-end;
+	}
+
+	.cu-shop-chat-bubble__avatar {
+		display: flex;
+		flex-direction: column;
+		width: 64rpx;
+		height: 64rpx;
+		margin-right: $shop-space-sm;
+		border-radius: $shop-radius-circle;
+		overflow: hidden;
+	}
+
+	.cu-shop-chat-bubble__avatar-img {
+		width: 64rpx;
+		height: 64rpx;
+	}
+
+	.cu-shop-chat-bubble__avatar-fallback {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 64rpx;
+		height: 64rpx;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-chat-bubble__avatar-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-chat-bubble__main {
+		display: flex;
+		flex-direction: column;
+		max-width: 525rpx;
+	}
+
+	.cu-shop-chat-bubble__main--self {
+		align-items: flex-end;
+		margin-left: $shop-space-sm;
+	}
+
+	.cu-shop-chat-bubble__time {
+		margin-bottom: 6rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-chat-bubble__line {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-chat-bubble__line--self {
+		justify-content: flex-end;
+	}
+
+	.cu-shop-chat-bubble__bubble {
+		display: flex;
+		flex-direction: column;
+		padding: 18rpx 24rpx;
+		border-width: 1rpx;
+		border-style: solid;
+		border-color: $shop-border-light;
+		border-radius: 16rpx;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-chat-bubble__bubble--self {
+		border-color: $shop-color-success;
+		background-color: $shop-color-success;
+	}
+
+	.cu-shop-chat-bubble__bubble--hover {
+		opacity: 0.85;
+	}
+
+	.cu-shop-chat-bubble__text {
+		font-size: $shop-font-base;
+		line-height: $shop-line-loose;
+		color: $shop-text-main;
+		word-break: break-all;
+	}
+
+	.cu-shop-chat-bubble__text--self {
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-chat-bubble__image {
+		border-radius: $shop-radius-base;
+		overflow: hidden;
+	}
+
+	.cu-shop-chat-bubble__card {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-chat-bubble__card-label {
+		margin-bottom: 8rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-chat-bubble__goods {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-chat-bubble__goods-img {
+		width: 96rpx;
+		height: 96rpx;
+		margin-right: $shop-space-sm;
+		border-radius: $shop-radius-base;
+	}
+
+	.cu-shop-chat-bubble__goods-main {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+	}
+
+	.cu-shop-chat-bubble__goods-title {
+		font-size: $shop-font-base;
+		line-height: $shop-line-base;
+		color: $shop-text-main;
+		text-overflow: ellipsis;
+	}
+
+	.cu-shop-chat-bubble__goods-price {
+		margin-top: 8rpx;
+		font-size: $shop-font-md;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-chat-bubble__order {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		min-width: 360rpx;
+	}
+
+	.cu-shop-chat-bubble__order-no {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-chat-bubble__order-amount {
+		margin-left: $shop-space-sm;
+		font-size: $shop-font-md;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-chat-bubble__retry {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-right: $shop-space-xs;
+		padding: 6rpx 12rpx;
+		border-radius: $shop-radius-round;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-chat-bubble__retry--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-chat-bubble__retry-mark {
+		width: 28rpx;
+		height: 28rpx;
+		margin-right: 6rpx;
+		border-radius: $shop-radius-circle;
+		background-color: $shop-color-danger;
+		font-size: $shop-font-xs;
+		font-weight: $shop-font-weight-bold;
+		color: var(--cu-color-white, #ffffff);
+		text-align: center;
+	}
+
+	.cu-shop-chat-bubble__retry-t {
+		font-size: $shop-font-xs;
+		color: $shop-color-danger;
+	}
+
+	.cu-shop-chat-bubble__status {
+		margin-top: 6rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-chat-bubble__extra {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
+</style>

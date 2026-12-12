@@ -1,0 +1,1587 @@
+<template>
+	<!-- 根换成 scroll-view：App 端裸 view 根不滚动（同 promo/index.uvue 与 R0-5 真机实测口径） -->
+	<scroll-view :class="'promo-goods ' + themeClass" style="flex: 1" direction="vertical">
+		<!-- 左右留白包一层 page：uvue 里 scroll-view 直接子元素上的 margin 不生效（首页 index.uvue:3-5 真机实测） -->
+		<view class="promo-goods__page">
+			<view v-if="caseMode != ''" class="promo-goods__mode">
+				<text class="promo-goods__mode-t">模式：{{ caseMode }}</text>
+			</view>
+			<view class="promo-goods__head">
+				<text class="promo-goods__head-t">商品族</text>
+				<text class="promo-goods__head-n">11 件</text>
+			</view>
+			<text class="promo-goods__head-d">价格 / 大促标签 / 更多商品 / 购物车样式 / 商品模块 / 预约预售预告 / 抢购商品 / 榜单 / 店铺 / 直播 / 视频</text>
+			<view v-if="visibleName == '' && caseMode == ''" class="promo-goods__log">
+				<text class="promo-goods__log-t">事件日志 · action {{ showActionCount }} 条 · click {{ cartClickCount }} 条</text>
+				<text class="promo-goods__log-l">{{ lastLog }}</text>
+			</view>
+
+			<view v-if="unknownName" class="promo-goods__seg">
+				<view class="promo-goods__seg-card">
+					<text class="promo-goods__note">该件尚未接入</text>
+				</view>
+			</view>
+
+			<!-- 价格 -->
+			<view v-if="showPrice" id="promo-goods-price" class="promo-goods__seg">
+				<view class="promo-goods__seg-h">
+					<view class="promo-goods__seg-ico"><cu-icon name="cuIcon-pay" size="16px" color="#ffffff"></cu-icon></view>
+					<view class="promo-goods__seg-main">
+						<text class="promo-goods__seg-cn">价格</text>
+						<text class="promo-goods__seg-slug">cu-promo-price</text>
+					</view>
+					<text class="promo-goods__seg-n">5 变体</text>
+				</view>
+				<view class="promo-goods__seg-card">
+					<view class="promo-goods__seg-stage">
+						<view v-if="isSlots" class="promo-goods__sbody">
+							<text class="promo-goods__sl">① 默认插槽</text>
+							<view class="promo-goods__demo">
+								<cu-promo-price :value="demoPrice">
+									<text class="promo-goods__slot">SLOT-DEFAULT</text>
+								</cu-promo-price>
+							</view>
+							<text class="promo-goods__sl">② 具名插槽：本件无具名插槽</text>
+							<view class="promo-goods__demo">
+								<cu-promo-price :value="demoPrice">
+									<text class="promo-goods__slot">SLOT-NAME</text>
+								</cu-promo-price>
+							</view>
+							<text class="promo-goods__sl">③ 不传插槽（兜底）</text>
+							<view class="promo-goods__demo">
+								<cu-promo-price :value="demoPrice" :linePrice="demoLinePrice"></cu-promo-price>
+							</view>
+						</view>
+						<view v-else-if="isDirtyEmpty" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-price></cu-promo-price>
+							</view>
+						</view>
+						<view v-else-if="isDirtyMissing" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-price :value="0" symbol="" :linePrice="0"></cu-promo-price>
+							</view>
+						</view>
+						<view v-else-if="isDirtyType" class="promo-goods__sbody">
+							<text class="promo-goods__note">纯标量件：type 模式不测（类型系统编译期已挡）。</text>
+							<view class="promo-goods__demo">
+								<cu-promo-price></cu-promo-price>
+							</view>
+						</view>
+						<view v-else-if="isMapping" class="promo-goods__sbody">
+							<text class="promo-goods__note">标量件不读 fieldMapping；本模式只验证开关可用与不报错。</text>
+							<view class="promo-goods__demo">
+								<cu-promo-price :value="demoPrice" :fieldMapping="mappingDemo"></cu-promo-price>
+							</view>
+						</view>
+						<view v-else class="promo-goods__sbody">
+							<text class="promo-goods__sl">整数</text>
+							<view class="promo-goods__demo">
+								<cu-promo-price :value="79"></cu-promo-price>
+							</view>
+							<text class="promo-goods__sl">两位小数</text>
+							<view class="promo-goods__demo">
+								<cu-promo-price :value="79.9"></cu-promo-price>
+							</view>
+							<text class="promo-goods__sl">千分位</text>
+							<view class="promo-goods__demo">
+								<cu-promo-price :value="12345.6" :thousands="true"></cu-promo-price>
+							</view>
+							<text class="promo-goods__sl">划线价</text>
+							<view class="promo-goods__demo">
+								<cu-promo-price :value="79" :linePrice="129"></cu-promo-price>
+							</view>
+							<text class="promo-goods__sl">尺寸档 small / normal / large+bold</text>
+							<view class="promo-goods__demo">
+								<cu-promo-price :value="demoPrice" size="small"></cu-promo-price>
+								<cu-promo-price :value="demoPrice"></cu-promo-price>
+								<cu-promo-price :value="demoPrice" size="large" :bold="true"></cu-promo-price>
+							</view>
+						</view>
+					</view>
+					<text class="promo-goods__seg-note">纯标量价格件：整数 / 小数 / 千分位 / 划线价，size 三档（small / normal / large）配 bold。</text>
+				</view>
+			</view>
+
+			<!-- 标签 -->
+			<view v-if="showTag" id="promo-goods-tag" class="promo-goods__seg">
+				<view class="promo-goods__seg-h">
+					<view class="promo-goods__seg-ico"><cu-icon name="cuIcon-tag" size="16px" color="#ffffff"></cu-icon></view>
+					<view class="promo-goods__seg-main">
+						<text class="promo-goods__seg-cn">大促标签</text>
+						<text class="promo-goods__seg-slug">cu-promo-tag</text>
+					</view>
+					<text class="promo-goods__seg-n">2 变体</text>
+				</view>
+				<view class="promo-goods__seg-card">
+					<view class="promo-goods__seg-stage">
+						<view v-if="isSlots" class="promo-goods__sbody">
+							<text class="promo-goods__sl">① 默认插槽</text>
+							<view class="promo-goods__demo">
+								<cu-promo-tag type="red">
+									<text class="promo-goods__slot">SLOT-DEFAULT</text>
+								</cu-promo-tag>
+							</view>
+							<text class="promo-goods__sl">② 具名插槽：本件无具名插槽</text>
+							<view class="promo-goods__demo">
+								<cu-promo-tag type="red">
+									<text class="promo-goods__slot">SLOT-NAME</text>
+								</cu-promo-tag>
+							</view>
+							<text class="promo-goods__sl">③ 不传插槽（兜底）</text>
+							<view class="promo-goods__demo">
+								<cu-promo-tag type="red" :text="demoTag"></cu-promo-tag>
+							</view>
+						</view>
+						<view v-else-if="isDirtyEmpty" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-tag></cu-promo-tag>
+							</view>
+						</view>
+						<view v-else-if="isDirtyMissing" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-tag type="red" text=""></cu-promo-tag>
+							</view>
+						</view>
+						<view v-else-if="isDirtyType" class="promo-goods__sbody">
+							<text class="promo-goods__note">纯标量件：type 模式不测（类型系统编译期已挡）。</text>
+							<view class="promo-goods__demo">
+								<cu-promo-tag></cu-promo-tag>
+							</view>
+						</view>
+						<view v-else-if="isMapping" class="promo-goods__sbody">
+							<text class="promo-goods__note">标量件不读 fieldMapping；本模式只验证开关可用与不报错。</text>
+							<view class="promo-goods__demo">
+								<cu-promo-tag type="red" :text="demoTag" :fieldMapping="mappingDemo"></cu-promo-tag>
+							</view>
+						</view>
+						<view v-else class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<view class="promo-goods__wrap">
+									<cu-promo-tag v-for="(t, ti) in tagCases" :key="ti" :type="t.type" :text="t.label"></cu-promo-tag>
+								</view>
+							</view>
+							<view class="promo-goods__demo">
+								<view class="promo-goods__wrap">
+									<cu-promo-tag type="red" plain text="plain"></cu-promo-tag>
+									<cu-promo-tag type="line" plain text="line plain"></cu-promo-tag>
+									<cu-promo-tag type="red" size="small" text="small"></cu-promo-tag>
+								</view>
+							</view>
+						</view>
+					</view>
+					<text class="promo-goods__seg-note">大促标签：red / line / gradient / light / pink / gray 六色，plain 镂空与 small 小档。</text>
+				</view>
+			</view>
+
+			<!-- 更多商品 -->
+			<view v-if="showShowMore" id="promo-goods-show-more" class="promo-goods__seg">
+				<view class="promo-goods__seg-h">
+					<view class="promo-goods__seg-ico"><cu-icon name="cuIcon-more" size="16px" color="#ffffff"></cu-icon></view>
+					<view class="promo-goods__seg-main">
+						<text class="promo-goods__seg-cn">更多商品</text>
+						<text class="promo-goods__seg-slug">cu-promo-show-more</text>
+					</view>
+					<text class="promo-goods__seg-n">4 变体</text>
+				</view>
+				<view class="promo-goods__seg-card">
+					<view class="promo-goods__seg-stage">
+						<view v-if="isSlots" class="promo-goods__sbody">
+							<text class="promo-goods__sl">① 默认插槽</text>
+							<view class="promo-goods__demo">
+								<cu-promo-show-more mode="more">
+									<text class="promo-goods__slot">SLOT-DEFAULT</text>
+								</cu-promo-show-more>
+							</view>
+							<text class="promo-goods__sl">② 具名插槽：本件无具名插槽</text>
+							<view class="promo-goods__demo">
+								<cu-promo-show-more mode="more">
+									<text class="promo-goods__slot">SLOT-NAME</text>
+								</cu-promo-show-more>
+							</view>
+							<text class="promo-goods__sl">③ 不传插槽（兜底）</text>
+							<view class="promo-goods__demo">
+								<cu-promo-show-more mode="more"></cu-promo-show-more>
+							</view>
+						</view>
+						<view v-else-if="isDirtyEmpty" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-show-more></cu-promo-show-more>
+							</view>
+						</view>
+						<view v-else-if="isDirtyMissing" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-show-more mode="more" text=""></cu-promo-show-more>
+							</view>
+						</view>
+						<view v-else-if="isDirtyType" class="promo-goods__sbody">
+							<text class="promo-goods__note">纯标量件：type 模式不测（类型系统编译期已挡）。</text>
+							<view class="promo-goods__demo">
+								<cu-promo-show-more></cu-promo-show-more>
+							</view>
+						</view>
+						<view v-else-if="isMapping" class="promo-goods__sbody">
+							<text class="promo-goods__note">标量件不读 fieldMapping；本模式只验证开关可用与不报错。</text>
+							<view class="promo-goods__demo">
+								<cu-promo-show-more :fieldMapping="mappingDemo"></cu-promo-show-more>
+							</view>
+						</view>
+						<view v-else class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-show-more mode="more" @action="onShowAction"></cu-promo-show-more>
+							</view>
+							<view class="promo-goods__demo">
+								<cu-promo-show-more mode="less" @action="onShowAction"></cu-promo-show-more>
+							</view>
+							<view class="promo-goods__demo">
+								<cu-promo-show-more :loading="true" @action="onShowAction"></cu-promo-show-more>
+							</view>
+							<view class="promo-goods__demo">
+								<cu-promo-show-more :noMore="true" @action="onShowAction"></cu-promo-show-more>
+							</view>
+						</view>
+					</view>
+					<text class="promo-goods__seg-note">更多商品入口：more / less 文案切换，loading 加载态与 noMore 没有更多态。</text>
+				</view>
+			</view>
+
+			<!-- 购物车 -->
+			<view v-if="showCart" id="promo-goods-cart" class="promo-goods__seg">
+				<view class="promo-goods__seg-h">
+					<view class="promo-goods__seg-ico"><cu-icon name="cuIcon-cart" size="16px" color="#ffffff"></cu-icon></view>
+					<view class="promo-goods__seg-main">
+						<text class="promo-goods__seg-cn">购物车样式</text>
+						<text class="promo-goods__seg-slug">cu-promo-cart</text>
+					</view>
+					<text class="promo-goods__seg-n">5 变体</text>
+				</view>
+				<view class="promo-goods__seg-card">
+					<view class="promo-goods__seg-stage">
+						<view v-if="isSlots" class="promo-goods__sbody">
+							<text class="promo-goods__sl">① 默认插槽</text>
+							<view class="promo-goods__demo">
+								<cu-promo-cart :count="1" :total="1288.5">
+									<view class="promo-goods__slotbox">
+										<text class="promo-goods__slot">SLOT-DEFAULT</text>
+									</view>
+								</cu-promo-cart>
+							</view>
+							<text class="promo-goods__sl">② 具名插槽：本件无具名插槽</text>
+							<view class="promo-goods__demo">
+								<cu-promo-cart :count="1" :total="1288.5">
+									<view class="promo-goods__slotbox">
+										<text class="promo-goods__slot">SLOT-NAME</text>
+									</view>
+								</cu-promo-cart>
+							</view>
+							<text class="promo-goods__sl">③ 不传插槽（兜底）</text>
+							<view class="promo-goods__demo">
+								<cu-promo-cart :count="1" :total="1288.5"></cu-promo-cart>
+							</view>
+						</view>
+						<view v-else-if="isDirtyEmpty" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-cart></cu-promo-cart>
+							</view>
+						</view>
+						<view v-else-if="isDirtyMissing" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-cart :count="0" :total="0" color=""></cu-promo-cart>
+							</view>
+						</view>
+						<view v-else-if="isDirtyType" class="promo-goods__sbody">
+							<text class="promo-goods__note">纯标量件：type 模式不测（类型系统编译期已挡）。</text>
+							<view class="promo-goods__demo">
+								<cu-promo-cart></cu-promo-cart>
+							</view>
+						</view>
+						<view v-else-if="isMapping" class="promo-goods__sbody">
+							<text class="promo-goods__note">标量件不读 fieldMapping；本模式只验证开关可用与不报错。</text>
+							<view class="promo-goods__demo">
+								<cu-promo-cart :count="1" :total="1288.5" :fieldMapping="mappingDemo"></cu-promo-cart>
+							</view>
+						</view>
+						<view v-else class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<view class="promo-goods__cartline"><cu-promo-cart :count="0" :total="0" @click="onCartClick"></cu-promo-cart></view>
+							</view>
+							<view class="promo-goods__demo">
+								<view class="promo-goods__cartline"><cu-promo-cart :count="1" :total="1288.5" @click="onCartClick"></cu-promo-cart></view>
+							</view>
+							<view class="promo-goods__demo">
+								<view class="promo-goods__cartline"><cu-promo-cart :count="99" :total="1288.5" @click="onCartClick"></cu-promo-cart></view>
+							</view>
+							<view class="promo-goods__demo">
+								<view class="promo-goods__cartline"><cu-promo-cart :count="100" :total="1288.5" @click="onCartClick"></cu-promo-cart></view>
+							</view>
+							<view class="promo-goods__demo">
+								<view class="promo-goods__wrap">
+									<cu-promo-cart type="icon" :count="100" @click="onCartClick"></cu-promo-cart>
+									<view class="promo-goods__gap"></view>
+									<cu-promo-cart type="icon" :count="0" @click="onCartClick"></cu-promo-cart>
+								</view>
+							</view>
+						</view>
+					</view>
+					<text class="promo-goods__seg-note">购物车样式：count 角标（0 / 1 / 99 / 100）+ total 合计，type=icon 纯图标档。</text>
+				</view>
+			</view>
+
+			<!-- 商品模块 -->
+			<view v-if="showProduct" id="promo-goods-product" class="promo-goods__seg">
+				<view class="promo-goods__seg-h">
+					<view class="promo-goods__seg-ico"><cu-icon name="cuIcon-goods" size="16px" color="#ffffff"></cu-icon></view>
+					<view class="promo-goods__seg-main">
+						<text class="promo-goods__seg-cn">商品模块</text>
+						<text class="promo-goods__seg-slug">cu-promo-product</text>
+					</view>
+					<text class="promo-goods__seg-n">8 变体</text>
+				</view>
+				<view class="promo-goods__seg-card">
+					<view class="promo-goods__seg-stage">
+						<view v-if="isSlots" class="promo-goods__sbody">
+							<text class="promo-goods__sl">① 默认插槽（替换整块列表）</text>
+							<view class="promo-goods__demo">
+								<cu-promo-product :items="goodsDemo" :col="1">
+									<text class="promo-goods__slot">SLOT-DEFAULT</text>
+								</cu-promo-product>
+							</view>
+							<text class="promo-goods__sl">② 具名插槽：image / tag / action / price</text>
+							<view class="promo-goods__demo">
+								<cu-promo-product :items="goodsDemo" :col="1">
+									<template #image>
+										<view class="promo-goods__slot-img">
+											<text class="promo-goods__slot">SLOT-IMAGE</text>
+										</view>
+									</template>
+									<template #tag>
+										<text class="promo-goods__slot">SLOT-TAG</text>
+									</template>
+									<template #action>
+										<text class="promo-goods__slot">购</text>
+									</template>
+									<template #price>
+										<text class="promo-goods__slot">SLOT-PRICE</text>
+									</template>
+								</cu-promo-product>
+							</view>
+							<text class="promo-goods__sl">③ 不传插槽（兜底）</text>
+							<view class="promo-goods__demo">
+								<cu-promo-product :items="goodsDemo" :col="1"></cu-promo-product>
+							</view>
+						</view>
+						<view v-else-if="isDirtyEmpty" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-product :items="dirtyItemsEmpty"></cu-promo-product>
+							</view>
+						</view>
+						<view v-else-if="isDirtyMissing" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-product :items="dirtyItemsMissing"></cu-promo-product>
+							</view>
+						</view>
+						<view v-else-if="isDirtyType" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-product :items="dirtyItemsType"></cu-promo-product>
+							</view>
+						</view>
+						<view v-else-if="isMapping" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-product :items="productMappingItems" :fieldMapping="productMapping"
+									@click="onProductTap" @action="onProductAction"></cu-promo-product>
+							</view>
+						</view>
+						<view v-else class="promo-goods__sbody">
+							<text class="promo-goods__sl">默认 col=2</text>
+							<view class="promo-goods__demo">
+								<cu-promo-product :items="goodsDemo" :col="2" @click="onProductTap" @action="onProductAction"></cu-promo-product>
+							</view>
+							<text class="promo-goods__sl">无图</text>
+							<view class="promo-goods__demo">
+								<cu-promo-product :items="productNoImage" :col="2" @click="onProductTap" @action="onProductAction"></cu-promo-product>
+							</view>
+							<text class="promo-goods__sl">无价</text>
+							<view class="promo-goods__demo">
+								<cu-promo-product :items="goodsDemo" :col="2" :showPrice="false" @click="onProductTap"
+									@action="onProductAction"></cu-promo-product>
+							</view>
+							<text class="promo-goods__sl">名称超长（nameRow=2）</text>
+							<view class="promo-goods__demo">
+								<cu-promo-product :items="productLongName" :col="2" :nameRow="2" @click="onProductTap"
+									@action="onProductAction"></cu-promo-product>
+							</view>
+							<text class="promo-goods__sl">横向滚动 scrollX</text>
+							<view class="promo-goods__demo">
+								<cu-promo-product :items="goodsDemo" :scrollX="true" @click="onProductTap"
+									@action="onProductAction"></cu-promo-product>
+							</view>
+							<text class="promo-goods__sl">单列 col=1</text>
+							<view class="promo-goods__demo">
+								<cu-promo-product :items="goodsDemo" :col="1" @click="onProductTap" @action="onProductAction"></cu-promo-product>
+							</view>
+							<text class="promo-goods__sl">三列 col=3</text>
+							<view class="promo-goods__demo">
+								<cu-promo-product :items="goodsDemo" :col="3" @click="onProductTap" @action="onProductAction"></cu-promo-product>
+							</view>
+							<text class="promo-goods__sl">idol 布局</text>
+							<view class="promo-goods__demo">
+								<cu-promo-product :items="goodsDemo" :col="2" layout="idol" @click="onProductTap"
+									@action="onProductAction"></cu-promo-product>
+							</view>
+						</view>
+					</view>
+					<view class="promo-goods__log">
+						<text class="promo-goods__log-t">商品事件 · click {{ productClickCount }} 条 · action {{ productActionCount }} 条</text>
+						<text class="promo-goods__log-l">{{ lastLog }}</text>
+					</view>
+					<text class="promo-goods__seg-note">商品模块：col 列数（1 / 2 / 3）、scrollX 横滑、idol 布局，无图 / 无价 / 长名称兜底。</text>
+				</view>
+			</view>
+
+			<!-- 预约 / 预售 / 预告 -->
+			<view v-if="showAdvance" id="promo-goods-advance" class="promo-goods__seg">
+				<view class="promo-goods__seg-h">
+					<view class="promo-goods__seg-ico"><cu-icon name="cuIcon-calendar" size="16px" color="#ffffff"></cu-icon></view>
+					<view class="promo-goods__seg-main">
+						<text class="promo-goods__seg-cn">预约预售预告</text>
+						<text class="promo-goods__seg-slug">cu-promo-product-advance</text>
+					</view>
+					<text class="promo-goods__seg-n">4 变体</text>
+				</view>
+				<view class="promo-goods__seg-card">
+					<view class="promo-goods__seg-stage">
+						<view v-if="isSlots" class="promo-goods__sbody">
+							<text class="promo-goods__sl">① 默认插槽（替换整块列表）</text>
+							<view class="promo-goods__demo">
+								<cu-promo-product-advance :items="goodsDemo" :col="1" status="reserve" :deposit="50">
+									<text class="promo-goods__slot">SLOT-DEFAULT</text>
+								</cu-promo-product-advance>
+							</view>
+							<text class="promo-goods__sl">② 具名插槽：image / tag / price / action</text>
+							<view class="promo-goods__demo">
+								<cu-promo-product-advance :items="goodsDemo" :col="1" status="presale" :deposit="30">
+									<template #image>
+										<view class="promo-goods__slot-img">
+											<text class="promo-goods__slot">SLOT-IMAGE</text>
+										</view>
+									</template>
+									<template #tag>
+										<text class="promo-goods__slot">SLOT-TAG</text>
+									</template>
+									<template #price>
+										<text class="promo-goods__slot">SLOT-PRICE</text>
+									</template>
+									<template #action>
+										<text class="promo-goods__slot">SLOT-ACTION</text>
+									</template>
+								</cu-promo-product-advance>
+							</view>
+							<text class="promo-goods__sl">③ 不传插槽（兜底）</text>
+							<view class="promo-goods__demo">
+								<cu-promo-product-advance :items="goodsDemo" :col="1" status="preview"></cu-promo-product-advance>
+							</view>
+						</view>
+						<view v-else-if="isDirtyEmpty" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-product-advance :items="dirtyItemsEmpty"></cu-promo-product-advance>
+							</view>
+						</view>
+						<view v-else-if="isDirtyMissing" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-product-advance :items="dirtyItemsMissing" :deposit="0" :startTime="0"></cu-promo-product-advance>
+							</view>
+						</view>
+						<view v-else-if="isDirtyType" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-product-advance :items="dirtyItemsType"></cu-promo-product-advance>
+							</view>
+						</view>
+						<view v-else-if="isMapping" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-product-advance :items="productMappingItems" :fieldMapping="productMapping"
+									@click="onAdvanceTap" @action="onAdvanceAction"></cu-promo-product-advance>
+							</view>
+						</view>
+						<view v-else class="promo-goods__sbody">
+							<text class="promo-goods__sl">预约 reserve · 定金 50 · 倒计时 1 小时</text>
+							<view class="promo-goods__demo">
+								<cu-promo-product-advance :items="goodsDemo" :col="2" status="reserve" :deposit="50"
+									:startTime="advanceStart" @click="onAdvanceTap" @action="onAdvanceAction"></cu-promo-product-advance>
+							</view>
+							<text class="promo-goods__sl">预售 presale · 定金 30 · startTime=0 无倒计时</text>
+							<view class="promo-goods__demo">
+								<cu-promo-product-advance :items="goodsDemo" :col="2" status="presale" :deposit="30"
+									:startTime="0" @click="onAdvanceTap" @action="onAdvanceAction"></cu-promo-product-advance>
+							</view>
+							<text class="promo-goods__sl">预告 preview · 无定金、无倒计时</text>
+							<view class="promo-goods__demo">
+								<cu-promo-product-advance :items="goodsDemo" :col="2" status="preview" :deposit="50"
+									:startTime="advanceStart" @click="onAdvanceTap" @action="onAdvanceAction"></cu-promo-product-advance>
+							</view>
+							<text class="promo-goods__sl">自定义按钮文案</text>
+							<view class="promo-goods__demo">
+								<cu-promo-product-advance :items="goodsDemo" :col="2" status="reserve" buttonText="开抢提醒"
+									:startTime="0" @click="onAdvanceTap" @action="onAdvanceAction"></cu-promo-product-advance>
+							</view>
+						</view>
+					</view>
+					<view class="promo-goods__log">
+						<text class="promo-goods__log-t">预约事件 · click {{ advanceClickCount }} 条 · action {{ advanceActionCount }} 条</text>
+						<text class="promo-goods__log-l">{{ lastLog }}</text>
+					</view>
+					<text class="promo-goods__seg-note">预约预售预告：reserve / presale / preview 三态，deposit 定金与 startTime 倒计时。</text>
+				</view>
+			</view>
+
+			<!-- 抢购 -->
+			<view v-if="showLimit" id="promo-goods-limit" class="promo-goods__seg">
+				<view class="promo-goods__seg-h">
+					<view class="promo-goods__seg-ico"><cu-icon name="cuIcon-flashbuyfill" size="16px" color="#ffffff"></cu-icon></view>
+					<view class="promo-goods__seg-main">
+						<text class="promo-goods__seg-cn">抢购商品</text>
+						<text class="promo-goods__seg-slug">cu-promo-product-limit</text>
+					</view>
+					<text class="promo-goods__seg-n">5 变体</text>
+				</view>
+				<view class="promo-goods__seg-card">
+					<view class="promo-goods__seg-stage">
+						<view v-if="isSlots" class="promo-goods__sbody">
+							<text class="promo-goods__sl">① 默认插槽（替换整块列表）</text>
+							<view class="promo-goods__demo">
+								<cu-promo-product-limit :items="goodsDemo" :col="1" :progress="50" :remain="30" :total="100">
+									<text class="promo-goods__slot">SLOT-DEFAULT</text>
+								</cu-promo-product-limit>
+							</view>
+							<text class="promo-goods__sl">② 具名插槽：image / tag / price / progress / action</text>
+							<view class="promo-goods__demo">
+								<cu-promo-product-limit :items="goodsDemo" :col="1" :progress="50" :remain="30" :total="100">
+									<template #image>
+										<view class="promo-goods__slot-img">
+											<text class="promo-goods__slot">SLOT-IMAGE</text>
+										</view>
+									</template>
+									<template #tag>
+										<text class="promo-goods__slot">SLOT-TAG</text>
+									</template>
+									<template #price>
+										<text class="promo-goods__slot">SLOT-PRICE</text>
+									</template>
+									<template #progress>
+										<text class="promo-goods__slot">SLOT-PROGRESS</text>
+									</template>
+									<template #action>
+										<text class="promo-goods__slot">SLOT-ACTION</text>
+									</template>
+								</cu-promo-product-limit>
+							</view>
+							<text class="promo-goods__sl">③ 不传插槽（兜底）</text>
+							<view class="promo-goods__demo">
+								<cu-promo-product-limit :items="goodsDemo" :col="1" :progress="50" :remain="30" :total="100"></cu-promo-product-limit>
+							</view>
+						</view>
+						<view v-else-if="isDirtyEmpty" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-product-limit :items="dirtyItemsEmpty"></cu-promo-product-limit>
+							</view>
+						</view>
+						<view v-else-if="isDirtyMissing" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-product-limit :items="dirtyItemsMissing"></cu-promo-product-limit>
+							</view>
+						</view>
+						<view v-else-if="isDirtyType" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-product-limit :items="dirtyItemsType"></cu-promo-product-limit>
+							</view>
+						</view>
+						<view v-else-if="isMapping" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-product-limit :items="productMappingItems" :fieldMapping="productMapping"
+									:progress="50" :remain="30" :total="100" @click="onLimitTap" @action="onLimitAction"></cu-promo-product-limit>
+							</view>
+						</view>
+						<view v-else class="promo-goods__sbody">
+							<text class="promo-goods__sl">进度 0 · 无 remain/total → 整行不渲染</text>
+							<view class="promo-goods__demo">
+								<cu-promo-product-limit :items="goodsDemo" :col="2" :progress="0" :remain="0" :total="0"
+									:endTime="0" @click="onLimitTap" @action="onLimitAction"></cu-promo-product-limit>
+							</view>
+							<text class="promo-goods__sl">进度 0 · remain 30 / total 100 → 进度条 30%</text>
+							<view class="promo-goods__demo">
+								<cu-promo-product-limit :items="goodsDemo" :col="2" :progress="0" :remain="30" :total="100"
+									@click="onLimitTap" @action="onLimitAction"></cu-promo-product-limit>
+							</view>
+							<text class="promo-goods__sl">进度 50 · 倒计时 60 秒</text>
+							<view class="promo-goods__demo">
+								<cu-promo-product-limit :items="goodsDemo" :col="2" :progress="50" :remain="30" :total="100"
+									:endTime="limitEnd" @click="onLimitTap" @action="onLimitAction"></cu-promo-product-limit>
+							</view>
+							<text class="promo-goods__sl">进度 100 · endTime=0 无倒计时</text>
+							<view class="promo-goods__demo">
+								<cu-promo-product-limit :items="goodsDemo" :col="2" :progress="100" :remain="0" :total="100"
+									:endTime="0" @click="onLimitTap" @action="onLimitAction"></cu-promo-product-limit>
+							</view>
+							<text class="promo-goods__sl">5 秒后转已结束 · 已结束点击不发 action</text>
+							<view class="promo-goods__demo">
+								<cu-promo-product-limit :items="goodsDemo" :col="2" :progress="40" :remain="60" :total="100"
+									:endTime="limitEndShort" @click="onLimitTap" @action="onLimitAction"></cu-promo-product-limit>
+							</view>
+						</view>
+					</view>
+					<view class="promo-goods__log">
+						<text class="promo-goods__log-t">抢购事件 · click {{ limitClickCount }} 条 · action {{ limitActionCount }} 条</text>
+						<text class="promo-goods__log-l">{{ lastLog }}</text>
+					</view>
+					<text class="promo-goods__seg-note">抢购商品：progress 进度条 + remain/total 库存，endTime 倒计时归零转已结束。</text>
+				</view>
+			</view>
+
+			<!-- 榜单 -->
+			<view v-if="showRank" id="promo-goods-rank" class="promo-goods__seg">
+				<view class="promo-goods__seg-h">
+					<view class="promo-goods__seg-ico"><cu-icon name="cuIcon-rank" size="16px" color="#ffffff"></cu-icon></view>
+					<view class="promo-goods__seg-main">
+						<text class="promo-goods__seg-cn">榜单</text>
+						<text class="promo-goods__seg-slug">cu-promo-rank</text>
+					</view>
+					<text class="promo-goods__seg-n">5 变体</text>
+				</view>
+				<view class="promo-goods__seg-card">
+					<view class="promo-goods__seg-stage">
+						<view v-if="isSlots" class="promo-goods__sbody">
+							<text class="promo-goods__sl">① 默认插槽（替换整块列表）</text>
+							<view class="promo-goods__demo">
+								<cu-promo-rank :items="rankItems">
+									<text class="promo-goods__slot">SLOT-DEFAULT</text>
+								</cu-promo-rank>
+							</view>
+							<text class="promo-goods__sl">② 具名插槽 medal（每项重复同一份内容）</text>
+							<view class="promo-goods__demo">
+								<cu-promo-rank :items="rankItems">
+									<template #medal>
+										<text class="promo-goods__slot">M</text>
+									</template>
+								</cu-promo-rank>
+							</view>
+							<text class="promo-goods__sl">③ 不传插槽（兜底）</text>
+							<view class="promo-goods__demo">
+								<cu-promo-rank :items="rankItems"></cu-promo-rank>
+							</view>
+						</view>
+						<view v-else-if="isDirtyEmpty" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-rank :items="dirtyItemsEmpty"></cu-promo-rank>
+							</view>
+						</view>
+						<view v-else-if="isDirtyMissing" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-rank :items="dirtyItemsMissing"></cu-promo-rank>
+							</view>
+						</view>
+						<view v-else-if="isDirtyType" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-rank :items="dirtyItemsType"></cu-promo-rank>
+							</view>
+						</view>
+						<view v-else-if="isMapping" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-rank :items="rankMappingItems" :fieldMapping="rankMapping" @click="onRankTap"></cu-promo-rank>
+							</view>
+						</view>
+						<view v-else class="promo-goods__sbody">
+							<text class="promo-goods__sl">R0-9 rankDemo（名次 1 / 2 / 3）</text>
+							<view class="promo-goods__demo">
+								<cu-promo-rank :items="rankDemo" @click="onRankTap"></cu-promo-rank>
+							</view>
+							<text class="promo-goods__sl">边界：名次 4 用数字徽标 · rank=0 不画徽标</text>
+							<view class="promo-goods__demo">
+								<cu-promo-rank :items="rankItems" @click="onRankTap"></cu-promo-rank>
+							</view>
+							<text class="promo-goods__sl">medalColor=#1677ff · 1/2/3 名统一色</text>
+							<view class="promo-goods__demo">
+								<cu-promo-rank :items="rankDemo" medalColor="#1677ff" @click="onRankTap"></cu-promo-rank>
+							</view>
+							<text class="promo-goods__sl">showProduct=false · 不渲染价格 / 划线价 / 标签</text>
+							<view class="promo-goods__demo">
+								<cu-promo-rank :items="rankDemo" :showProduct="false" @click="onRankTap"></cu-promo-rank>
+							</view>
+							<text class="promo-goods__sl">col=2 双列</text>
+							<view class="promo-goods__demo">
+								<cu-promo-rank :items="rankDemo" :col="2" @click="onRankTap"></cu-promo-rank>
+							</view>
+						</view>
+					</view>
+					<view class="promo-goods__log">
+						<text class="promo-goods__log-t">榜单事件 · click {{ rankClickCount }} 条</text>
+						<text class="promo-goods__log-l">{{ lastLog }}</text>
+					</view>
+					<text class="promo-goods__seg-note">榜单：名次 1/2/3 徽标、4 起数字徽标、rank=0 不画，medalColor 与 col 列数。</text>
+				</view>
+			</view>
+
+			<!-- 店铺 -->
+			<view v-if="showShop" id="promo-goods-shop" class="promo-goods__seg">
+				<view class="promo-goods__seg-h">
+					<view class="promo-goods__seg-ico"><cu-icon name="cuIcon-shop" size="16px" color="#ffffff"></cu-icon></view>
+					<view class="promo-goods__seg-main">
+						<text class="promo-goods__seg-cn">店铺</text>
+						<text class="promo-goods__seg-slug">cu-promo-shop</text>
+					</view>
+					<text class="promo-goods__seg-n">7 变体</text>
+				</view>
+				<view class="promo-goods__seg-card">
+					<view class="promo-goods__seg-stage">
+						<view v-if="isSlots" class="promo-goods__sbody">
+							<text class="promo-goods__sl">① 默认插槽（替换整块列表）</text>
+							<view class="promo-goods__demo">
+								<cu-promo-shop :items="shopItems">
+									<text class="promo-goods__slot">SLOT-DEFAULT</text>
+								</cu-promo-shop>
+							</view>
+							<text class="promo-goods__sl">② 具名插槽 logo（每项重复同一份内容）</text>
+							<view class="promo-goods__demo">
+								<cu-promo-shop :items="shopItems" :col="1">
+									<template #logo>
+										<text class="promo-goods__slot">L</text>
+									</template>
+								</cu-promo-shop>
+							</view>
+							<text class="promo-goods__sl">③ 具名插槽 action（替换进店按钮）</text>
+							<view class="promo-goods__demo">
+								<cu-promo-shop :items="shopItems" :col="1">
+									<template #action>
+										<text class="promo-goods__slot">GO</text>
+									</template>
+								</cu-promo-shop>
+							</view>
+						</view>
+						<view v-else-if="isDirtyEmpty" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-shop :items="dirtyItemsEmpty"></cu-promo-shop>
+							</view>
+						</view>
+						<view v-else-if="isDirtyMissing" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-shop :items="dirtyItemsMissing"></cu-promo-shop>
+							</view>
+						</view>
+						<view v-else-if="isDirtyType" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-shop :items="dirtyItemsType" :col="1"></cu-promo-shop>
+							</view>
+						</view>
+						<view v-else-if="isMapping" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-shop :items="shopMappingItems" :fieldMapping="shopMapping" :col="1" @click="onShopTap"
+									@action="onShopAction"></cu-promo-shop>
+							</view>
+						</view>
+						<view v-else class="promo-goods__sbody">
+							<text class="promo-goods__sl">R0-9 shopDemo（3 条）· col=1 单列</text>
+							<view class="promo-goods__demo">
+								<cu-promo-shop :items="shopDemo" :col="1" @click="onShopTap" @action="onShopAction"></cu-promo-shop>
+							</view>
+							<text class="promo-goods__sl">边界：logo 空 / 距离空 / 粉丝 0 三态</text>
+							<view class="promo-goods__demo">
+								<cu-promo-shop :items="shopItems" :col="1" @click="onShopTap" @action="onShopAction"></cu-promo-shop>
+							</view>
+							<text class="promo-goods__sl">col=2 双列（默认）</text>
+							<view class="promo-goods__demo">
+								<cu-promo-shop :items="shopDemo" @click="onShopTap" @action="onShopAction"></cu-promo-shop>
+							</view>
+							<text class="promo-goods__sl">showEnter=false · 无进店按钮</text>
+							<view class="promo-goods__demo">
+								<cu-promo-shop :items="shopDemo" :col="1" :showEnter="false"></cu-promo-shop>
+							</view>
+							<text class="promo-goods__sl">showTag=false · 标签不渲染</text>
+							<view class="promo-goods__demo">
+								<cu-promo-shop :items="shopDemo" :col="1" :showTag="false"></cu-promo-shop>
+							</view>
+							<text class="promo-goods__sl">嵌套键 shopInfo.* / cDistance（fallbacks）</text>
+							<view class="promo-goods__demo">
+								<cu-promo-shop :items="shopNestedItems" :col="1" @click="onShopTap" @action="onShopAction"></cu-promo-shop>
+							</view>
+							<text class="promo-goods__sl">cardBg=#fff7f5 · logoSize=120</text>
+							<view class="promo-goods__demo">
+								<cu-promo-shop :items="shopDemo" :col="1" cardBg="#fff7f5" :logoSize="120"></cu-promo-shop>
+							</view>
+						</view>
+					</view>
+					<view class="promo-goods__log">
+						<text class="promo-goods__log-t">店铺事件 · click {{ shopClickCount }} 条 · action {{ shopEnterCount }} 条</text>
+						<text class="promo-goods__log-l">{{ lastLog }}</text>
+					</view>
+					<text class="promo-goods__seg-note">店铺：logo / 距离 / 粉丝各自可空，showEnter / showTag 开关，嵌套键走 fallbacks。</text>
+				</view>
+			</view>
+
+			<!-- 直播 -->
+			<view v-if="showLive" id="promo-goods-live" class="promo-goods__seg">
+				<view class="promo-goods__seg-h">
+					<view class="promo-goods__seg-ico"><cu-icon name="cuIcon-recordfill" size="16px" color="#ffffff"></cu-icon></view>
+					<view class="promo-goods__seg-main">
+						<text class="promo-goods__seg-cn">直播</text>
+						<text class="promo-goods__seg-slug">cu-promo-live</text>
+					</view>
+					<text class="promo-goods__seg-n">7 变体</text>
+				</view>
+				<view class="promo-goods__seg-card">
+					<view class="promo-goods__seg-stage">
+						<view v-if="isSlots" class="promo-goods__sbody">
+							<text class="promo-goods__sl">① 默认插槽（替换整块列表）</text>
+							<view class="promo-goods__demo">
+								<cu-promo-live :items="liveItems">
+									<text class="promo-goods__slot">SLOT-DEFAULT</text>
+								</cu-promo-live>
+							</view>
+							<text class="promo-goods__sl">② 具名插槽 cover（替换封面图，角标与播放按钮保留）</text>
+							<view class="promo-goods__demo">
+								<cu-promo-live :items="liveItems" :col="1">
+									<template #cover>
+										<text class="promo-goods__slot">COVER</text>
+									</template>
+								</cu-promo-live>
+							</view>
+						</view>
+						<view v-else-if="isDirtyEmpty" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-live :items="dirtyItemsEmpty"></cu-promo-live>
+							</view>
+						</view>
+						<view v-else-if="isDirtyMissing" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-live :items="dirtyItemsMissing"></cu-promo-live>
+							</view>
+						</view>
+						<view v-else-if="isDirtyType" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-live :items="dirtyItemsType" :col="1"></cu-promo-live>
+							</view>
+							<text class="promo-goods__sl">未知 liveStatus / goods 混入空串（预期告警 1 条）</text>
+							<view class="promo-goods__demo">
+								<cu-promo-live :items="liveUnknownItems" :col="1"></cu-promo-live>
+							</view>
+						</view>
+						<view v-else-if="isMapping" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-live :items="liveMappingItems" :fieldMapping="liveMapping" :col="1" @click="onLiveTap"
+									@action="onLiveAction"></cu-promo-live>
+							</view>
+						</view>
+						<view v-else class="promo-goods__sbody">
+							<text class="promo-goods__sl">R0-9 liveDemo · living / preview / replay 三态角标（goods 为对象列表，缩略条不渲染）</text>
+							<view class="promo-goods__demo">
+								<cu-promo-live :items="liveDemo" :col="1" @click="onLiveTap" @action="onLiveAction"></cu-promo-live>
+							</view>
+							<text class="promo-goods__sl">边界：goods 为字符串 URL · 渲染前 3 个缩略条</text>
+							<view class="promo-goods__demo">
+								<cu-promo-live :items="liveItems" :col="1" @click="onLiveTap" @action="onLiveAction"></cu-promo-live>
+							</view>
+							<text class="promo-goods__sl">col=2 双列（默认）</text>
+							<view class="promo-goods__demo">
+								<cu-promo-live :items="liveDemo" @click="onLiveTap" @action="onLiveAction"></cu-promo-live>
+							</view>
+							<text class="promo-goods__sl">col=3 三列</text>
+							<view class="promo-goods__demo">
+								<cu-promo-live :items="liveDemo" :col="3" @click="onLiveTap" @action="onLiveAction"></cu-promo-live>
+							</view>
+							<text class="promo-goods__sl">cover='' 封面底色块 · goods=[] 缩略条不渲染</text>
+							<view class="promo-goods__demo">
+								<cu-promo-live :items="liveNullItems" :col="1" @click="onLiveTap" @action="onLiveAction"></cu-promo-live>
+							</view>
+							<text class="promo-goods__sl">showGoods=false · 缩略条不渲染</text>
+							<view class="promo-goods__demo">
+								<cu-promo-live :items="liveItems" :col="1" :showGoods="false"></cu-promo-live>
+							</view>
+							<text class="promo-goods__sl">fallbacks：indexImage / name</text>
+							<view class="promo-goods__demo">
+								<cu-promo-live :items="liveNestedItems" :col="1" @click="onLiveTap" @action="onLiveAction"></cu-promo-live>
+							</view>
+						</view>
+					</view>
+					<view class="promo-goods__log">
+						<text class="promo-goods__log-t">直播事件 · click {{ liveClickCount }} 条 · play {{ livePlayCount }} 条 · goods {{ liveGoodsCount }} 条</text>
+						<text class="promo-goods__log-l">{{ lastLog }}</text>
+					</view>
+					<text class="promo-goods__seg-note">直播：living / preview / replay 三态角标，goods 缩略条取前 3，cover 空走底色块。</text>
+				</view>
+			</view>
+
+			<!-- 视频 -->
+			<view v-if="showVideo" id="promo-goods-video" class="promo-goods__seg">
+				<view class="promo-goods__seg-h">
+					<view class="promo-goods__seg-ico"><cu-icon name="cuIcon-video" size="16px" color="#ffffff"></cu-icon></view>
+					<view class="promo-goods__seg-main">
+						<text class="promo-goods__seg-cn">视频</text>
+						<text class="promo-goods__seg-slug">cu-promo-video</text>
+					</view>
+					<text class="promo-goods__seg-n">5 变体</text>
+				</view>
+				<view class="promo-goods__seg-card">
+					<view class="promo-goods__seg-stage">
+						<view v-if="isSlots" class="promo-goods__sbody">
+							<text class="promo-goods__sl">① 默认插槽（替换整块列表）</text>
+							<view class="promo-goods__demo">
+								<cu-promo-video :items="videoItems">
+									<text class="promo-goods__slot">SLOT-DEFAULT</text>
+								</cu-promo-video>
+							</view>
+							<text class="promo-goods__sl">② 具名插槽 cover（替换封面图，时长与播放按钮保留）</text>
+							<view class="promo-goods__demo">
+								<cu-promo-video :items="videoItems" :col="1">
+									<template #cover>
+										<text class="promo-goods__slot">COVER</text>
+									</template>
+								</cu-promo-video>
+							</view>
+							<text class="promo-goods__sl">③ 具名插槽 product（替换商品条内容）</text>
+							<view class="promo-goods__demo">
+								<cu-promo-video :items="videoItems" :col="1">
+									<template #product>
+										<text class="promo-goods__slot">PRODUCT</text>
+									</template>
+								</cu-promo-video>
+							</view>
+						</view>
+						<view v-else-if="isDirtyEmpty" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-video :items="dirtyItemsEmpty"></cu-promo-video>
+							</view>
+						</view>
+						<view v-else-if="isDirtyMissing" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-video :items="dirtyItemsMissing" :col="1"></cu-promo-video>
+							</view>
+						</view>
+						<view v-else-if="isDirtyType" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-video :items="videoDirtyItems" :col="1"></cu-promo-video>
+							</view>
+							<text class="promo-goods__sl">duration='abc' / author=123 / product 非对象（预期不白屏）</text>
+						</view>
+						<view v-else-if="isMapping" class="promo-goods__sbody">
+							<view class="promo-goods__demo">
+								<cu-promo-video :items="videoMappingItems" :fieldMapping="videoMapping" :col="1"
+									@click="onVideoTap" @action="onVideoAction"></cu-promo-video>
+							</view>
+						</view>
+						<view v-else class="promo-goods__sbody">
+							<text class="promo-goods__sl">R0-9 liveDemo（15 键）· 商品条 3 键走 fieldMapping · duration 73 → 01:13</text>
+							<view class="promo-goods__demo">
+								<cu-promo-video :items="liveDemo" :fieldMapping="videoLiveMapping" :col="1" @click="onVideoTap"
+									@action="onVideoAction"></cu-promo-video>
+							</view>
+							<text class="promo-goods__sl">边界：duration 0 不显示 / 3600 → 60:00 · product 嵌套键商品条</text>
+							<view class="promo-goods__demo">
+								<cu-promo-video :items="videoItems" :col="1" @click="onVideoTap" @action="onVideoAction"></cu-promo-video>
+							</view>
+							<text class="promo-goods__sl">col=2 双列</text>
+							<view class="promo-goods__demo">
+								<cu-promo-video :items="liveDemo" :fieldMapping="videoLiveMapping" :col="2" @click="onVideoTap"
+									@action="onVideoAction"></cu-promo-video>
+							</view>
+							<text class="promo-goods__sl">showProduct=false · 商品条不渲染</text>
+							<view class="promo-goods__demo">
+								<cu-promo-video :items="videoItems" :col="1" :showProduct="false"></cu-promo-video>
+							</view>
+							<text class="promo-goods__sl">fallbacks：pictureUrl / indexImage / videoUrl / videoDuration / authorName / authorPic / name / subSku[0]</text>
+							<view class="promo-goods__demo">
+								<cu-promo-video :items="videoNestedItems" :col="1" @click="onVideoTap" @action="onVideoAction"></cu-promo-video>
+							</view>
+						</view>
+					</view>
+					<view class="promo-goods__log">
+						<text class="promo-goods__log-t">视频事件 · click {{ videoClickCount }} 条 · play {{ videoPlayCount }} 条 · product {{ videoProductCount }} 条</text>
+						<text class="promo-goods__log-l">{{ lastLog }}</text>
+					</view>
+					<text class="promo-goods__seg-note">视频：duration 时长（0 不显示 / 3600→60:00），product 商品条点路径，col 列数。</text>
+				</view>
+			</view>
+		</view>
+	</scroll-view>
+
+</template>
+
+<script setup lang="uts">
+	// 商品族演示页（R1-6）：无 name 平铺 R1 四件；有 name 只渲染该件；name 不在四件内显示「该件尚未接入」。
+	// ?case= 五模式（dirty-empty / dirty-missing / dirty-type / mapping / slots）与 name 可叠加：无 name 整页该模式，有 name 只渲染该件的该模式；数据只从 examples/dirty.uts 取：
+	// 本页四件全是纯标量件，按 §12.2 第 6 条 scalar 规则（empty=不传、missing=空串或 0、type 不测），dirty.uts 的数组型常量用不上。
+	// 页面壳：根 scroll-view + padding 24rpx（App 端裸 view 根不滚动，2026-11-07 修正）。
+	// 主题根类只为暗色验收（R1-7）：同 pages/bingo/gift-box.uvue:59-76。
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+	import CuPromoCart from '@/pages/promo/components/cu-promo-cart/cu-promo-cart.uvue'
+	import CuPromoLive from '@/pages/promo/components/cu-promo-live/cu-promo-live.uvue'
+	import CuPromoPrice from '@/pages/promo/components/cu-promo-price/cu-promo-price.uvue'
+	import CuPromoProduct from '@/pages/promo/components/cu-promo-product/cu-promo-product.uvue'
+	import CuPromoProductAdvance from '@/pages/promo/components/cu-promo-product-advance/cu-promo-product-advance.uvue'
+	import CuPromoProductLimit from '@/pages/promo/components/cu-promo-product-limit/cu-promo-product-limit.uvue'
+	import CuPromoRank from '@/pages/promo/components/cu-promo-rank/cu-promo-rank.uvue'
+	import CuPromoShop from '@/pages/promo/components/cu-promo-shop/cu-promo-shop.uvue'
+	import CuPromoShowMore from '@/pages/promo/components/cu-promo-show-more/cu-promo-show-more.uvue'
+	import CuPromoTag from '@/pages/promo/components/cu-promo-tag/cu-promo-tag.uvue'
+	import CuPromoVideo from '@/pages/promo/components/cu-promo-video/cu-promo-video.uvue'
+	import { goodsDemo } from '@/pages/promo/examples/mock/goods.uts'
+	import { rankDemo } from '@/pages/promo/examples/mock/rank.uts'
+	import { shopDemo } from '@/pages/promo/examples/mock/shop.uts'
+	import { liveDemo } from '@/pages/promo/examples/mock/live.uts'
+	import { dirtyItemsEmpty, dirtyItemsMissing, dirtyItemsType } from '@/pages/promo/examples/dirty.uts'
+
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+
+	type TagCase = {
+		type: string
+		label: string
+	}
+
+	const KNOWN: string[] = ['cu-promo-product', 'cu-promo-product-advance', 'cu-promo-product-limit', 'cu-promo-rank', 'cu-promo-shop', 'cu-promo-live', 'cu-promo-video', 'cu-promo-price', 'cu-promo-tag', 'cu-promo-show-more', 'cu-promo-cart']
+
+	// R2-1 商品模块的演示数据：无图 / 长名称 / 映射覆盖各一组；脏数据三态直接消费 examples/dirty.uts
+	const productNoImage: UTSJSONObject[] = [{
+		id: 'g-101', name: '无图商品', desc: 'image 空串', price: 39.9, linePrice: 59, tag: '无图', sold: 230
+	}]
+
+	const productLongName: UTSJSONObject[] = [{
+		id: 'g-102',
+		image: 'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+		name: '超长名称超长名称超长名称超长名称超长名称超长名称超长名称超长名称',
+		desc: '超长描述超长描述超长描述超长描述超长描述超长描述',
+		price: 99,
+		linePrice: 199,
+		tag: '长名称',
+		sold: 88
+	}]
+
+	const productMappingItems: UTSJSONObject[] = [{
+		id: 'g-103',
+		image: 'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+		title: '映射标题',
+		desc: 'title → name',
+		price: 66,
+		linePrice: 88,
+		tag: '映射',
+		sold: 12
+	}]
+
+	const productMapping: UTSJSONObject = { name: 'title' }
+
+	// R2-4 榜单：名次 1/2/3 徽标 + 4 数字 + 0 不画徽标；映射项用 sortNo 验证 rank 覆盖
+	const rankImage: string = 'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo'
+	const rankItems: UTSJSONObject[] = [
+		{ id: 'r-1', rank: 1, image: rankImage, name: '金榜商品', desc: '销量第一', price: 199, linePrice: 299, tag: 'TOP1' },
+		{ id: 'r-2', rank: 2, image: rankImage, name: '银榜商品', desc: '销量第二', price: 99, linePrice: 159, tag: 'TOP2' },
+		{ id: 'r-3', rank: 3, image: rankImage, name: '铜榜商品', desc: '销量第三', price: 59.9, linePrice: 89, tag: 'TOP3' },
+		{ id: 'r-4', rank: 4, image: rankImage, name: '第四名商品', desc: '普通数字徽标', price: 39, linePrice: 59, tag: '榜单' },
+		{ id: 'r-0', rank: 0, image: rankImage, name: '未上榜商品', desc: 'rank=0 不画徽标', price: 19.9, linePrice: 29, tag: '新品' }
+	]
+	const rankMappingItems: UTSJSONObject[] = [{
+		id: 'r-9', sortNo: 2, image: rankImage, name: '映射榜单', desc: 'sortNo → rank', price: 88, linePrice: 108, tag: '映射'
+	}]
+	const rankMapping: UTSJSONObject = { rank: 'sortNo' }
+
+	// R2-5 店铺：logo 空串走文字块；距离 / 粉丝各自可空；嵌套键走 fallbacks，映射用 title 覆盖 name
+	const shopLogo: string = 'https://dummyimage.com/200x200/e54d42/ffffff.png&text=Shop'
+	const shopItems: UTSJSONObject[] = [
+		{ id: 's-1', logo: shopLogo, name: '京东旗舰店', distance: '1.2km', followers: 12800, tag: '满减', url: '' },
+		{ id: 's-2', logo: '', name: '南山田舍', distance: '3.6km', followers: 860, tag: '新店', url: '' },
+		{ id: 's-3', logo: shopLogo, name: '无距离店铺', distance: '', followers: 5200, tag: '', url: '' },
+		{ id: 's-4', logo: shopLogo, name: '零粉丝店铺', distance: '0.4km', followers: 0, tag: '', url: '' }
+	]
+	const shopMappingItems: UTSJSONObject[] = [{
+		id: 's-9', logo: shopLogo, title: '映射店铺', distance: '9.9km', followers: 666, tag: '映射', url: ''
+	}]
+	const shopMapping: UTSJSONObject = { name: 'title' }
+	const shopNestedItems: UTSJSONObject[] = [{
+		id: 's-8', cDistance: '2.4km', tag: '嵌套',
+		shopInfo: { logoUrl: shopLogo, shopName: '嵌套店铺', followCount: 2468 }
+	}]
+
+	// R2-6 直播：三态角标；观看数 / 主播 / 缩略条各自可缺；goods 只取前 3 个有效串
+	const liveCover: string = 'https://dummyimage.com/600x400/e54d42/ffffff.png&text=Live'
+	const liveG1: string = 'https://dummyimage.com/200x200/e54d42/ffffff.png&text=G1'
+	const liveG2: string = 'https://dummyimage.com/200x200/f37b1d/ffffff.png&text=G2'
+	const liveG3: string = 'https://dummyimage.com/200x200/8799a3/ffffff.png&text=G3'
+	const liveItems: UTSJSONObject[] = [
+		{ id: 'l-1', cover: liveCover, liveStatus: 'living', viewers: 12800, anchor: '主播小美', title: '今晚 8 点直播带货专场', goods: [liveG1, liveG2, liveG3, liveG1] },
+		{ id: 'l-2', cover: liveCover, liveStatus: 'preview', viewers: 0, anchor: '预告主播', title: '明日开播预告', goods: [liveG1] },
+		{ id: 'l-3', cover: '', liveStatus: 'replay', viewers: 520, anchor: '', title: '回放：上周专场', goods: [] as Array<any> as string[] },
+		{ id: 'l-4', cover: liveCover, liveStatus: 'living', viewers: 0, anchor: '', title: '超长标题超长标题超长标题超长标题超长标题超长标题超长标题', goods: [liveG2] }
+	]
+	const liveNullItems: UTSJSONObject[] = [
+		{ id: 'l-5', cover: '', liveStatus: '', viewers: 0, anchor: '', title: '封面空 · 无缩略条', goods: [] as Array<any> as string[] }
+	]
+	const liveNestedItems: UTSJSONObject[] = [
+		{ id: 'l-8', indexImage: liveCover, liveStatus: 'preview', viewers: 12, anchor: '嵌套主播', name: '嵌套标题', goods: [liveG3] }
+	]
+	const liveUnknownItems: UTSJSONObject[] = [
+		{ id: 'l-x', cover: liveCover, liveStatus: 'offline', viewers: 9, anchor: '未知状态主播', title: '未知状态不画角标', goods: ['', liveG1] }
+	]
+	const liveMappingItems: UTSJSONObject[] = [
+		{ id: 'l-9', poster: liveCover, liveStatus: 'living', viewers: 66, anchor: '映射主播', liveName: '映射直播', goods: [liveG1] }
+	]
+	const liveMapping: UTSJSONObject = { title: 'liveName', cover: 'poster' }
+
+	// R2-7 视频：duration 三态（73 / 0 / 3600）；商品条取 product.image / product.name / product.price 点路径
+	const videoCover: string = 'https://dummyimage.com/600x400/39b54a/ffffff.png&text=Video'
+	const videoAvatar: string = 'https://dummyimage.com/100x100/f37b1d/ffffff.png&text=A'
+	const videoProduct: string = 'https://dummyimage.com/200x200/e54d42/ffffff.png&text=P'
+	const videoItems: UTSJSONObject[] = [
+		{
+			id: 'v-1', cover: videoCover, src: 'https://example.com/v1.mp4', duration: 73,
+			author: '视频作者甲', authorAvatar: videoAvatar, pageView: 12800,
+			title: '73 秒视频 · 关联商品一条',
+			product: { image: videoProduct, name: '关联商品一', price: 99.9 }
+		},
+		{
+			id: 'v-2', cover: videoCover, src: '', duration: 0,
+			author: '', authorAvatar: '', pageView: 0,
+			title: 'duration=0 不显示时长 · 无作者与播放量 · 商品图空串',
+			product: { image: '', name: '无图商品', price: 5 }
+		},
+		{
+			id: 'v-3', cover: '', src: '', duration: 3600,
+			author: '视频作者丙', authorAvatar: '', pageView: 520,
+			title: '3600 秒 → 60:00 · 封面底色块',
+			product: { image: videoProduct, name: '商品三', price: 199 }
+		}
+	]
+	const videoNestedItems: UTSJSONObject[] = [{
+		id: 'v-8', pictureUrl: videoCover, videoUrl: 'https://example.com/v8.mp4', videoDuration: 95,
+		authorName: '嵌套作者', authorPic: videoAvatar, pageView: 42, name: '嵌套标题 · subSku[0] 商品',
+		subSku: [{ img: videoProduct, name: '子商品名', price: 66 }]
+	}]
+	const videoMappingItems: UTSJSONObject[] = [{
+		id: 'v-9', poster: videoCover, lengthSec: 125, author: '映射作者', views: 77,
+		header: '映射视频', goodsInfo: { image: videoProduct, name: '映射商品', price: 88 }
+	}]
+	const videoMapping: UTSJSONObject = {
+		cover: 'poster', duration: 'lengthSec', pageView: 'views', title: 'header',
+		productImage: 'goodsInfo.image', productName: 'goodsInfo.name', productPrice: 'goodsInfo.price'
+	}
+	// liveDemo 的 productImage / productName / productPrice 是顶层键，组件默认只认 product.* 嵌套
+	const videoLiveMapping: UTSJSONObject = {
+		productImage: 'productImage', productName: 'productName', productPrice: 'productPrice'
+	}
+	const videoDirtyItems: UTSJSONObject[] = [{
+		id: 'v-d', cover: 456, src: 789, duration: 'abc', author: 123, authorAvatar: 456,
+		pageView: 'x', title: '脏值 · duration 非数字不显示', product: 'oops'
+	}]
+
+	// R2-2：倒计时只展示，值在页面加载时定一次
+	const advanceStart: number = Date.now() + 3600000
+
+	// R2-3：抢购倒计时驱动状态，60 秒档用于常驻展示，5 秒档用于归零转态取证
+	const limitEnd: number = Date.now() + 60000
+	const limitEndShort: number = Date.now() + 5000
+
+	const tagCases: TagCase[] = [
+		{ type: 'red', label: 'red' },
+		{ type: 'line', label: 'line' },
+		{ type: 'gradient', label: 'gradient' },
+		{ type: 'light', label: 'light' },
+		{ type: 'pink', label: 'pink' },
+		{ type: 'gray', label: 'gray' }
+	]
+
+	// 非空 fieldMapping（含点路径写法）：本页四件为标量件不读它，只证明开关可用
+	const mappingDemo: UTSJSONObject = { price: 'productExtInfo.promoPrice', name: 'productExtInfo.promoName' }
+
+	const visibleName = ref('')
+	const caseMode = ref('')
+	const showActionCount = ref(0)
+	const cartClickCount = ref(0)
+	const productClickCount = ref(0)
+	const productActionCount = ref(0)
+	const advanceClickCount = ref(0)
+	const advanceActionCount = ref(0)
+	const limitClickCount = ref(0)
+	const limitActionCount = ref(0)
+	const rankClickCount = ref(0)
+	const shopClickCount = ref(0)
+	const shopEnterCount = ref(0)
+	const liveClickCount = ref(0)
+	const livePlayCount = ref(0)
+	const liveGoodsCount = ref(0)
+	const videoClickCount = ref(0)
+	const videoPlayCount = ref(0)
+	const videoProductCount = ref(0)
+	const lastLog = ref('—')
+
+	const isSlots = computed((): boolean => caseMode.value == 'slots')
+	const isDirtyEmpty = computed((): boolean => caseMode.value == 'dirty-empty')
+	const isDirtyMissing = computed((): boolean => caseMode.value == 'dirty-missing')
+	const isDirtyType = computed((): boolean => caseMode.value == 'dirty-type')
+	const isMapping = computed((): boolean => caseMode.value == 'mapping')
+
+	const unknownName = computed((): boolean => {
+		if (visibleName.value == '') { return false }
+		return KNOWN.indexOf(visibleName.value) < 0
+	})
+
+	const showProduct = computed((): boolean => {
+		if (unknownName.value) { return false }
+		return visibleName.value == '' || visibleName.value == 'cu-promo-product'
+	})
+
+	const showAdvance = computed((): boolean => {
+		if (unknownName.value) { return false }
+		return visibleName.value == '' || visibleName.value == 'cu-promo-product-advance'
+	})
+
+	const showLimit = computed((): boolean => {
+		if (unknownName.value) { return false }
+		return visibleName.value == '' || visibleName.value == 'cu-promo-product-limit'
+	})
+
+	const showRank = computed((): boolean => {
+		if (unknownName.value) { return false }
+		return visibleName.value == '' || visibleName.value == 'cu-promo-rank'
+	})
+
+	const showShop = computed((): boolean => {
+		if (unknownName.value) { return false }
+		return visibleName.value == '' || visibleName.value == 'cu-promo-shop'
+	})
+
+	const showLive = computed((): boolean => {
+		if (unknownName.value) { return false }
+		return visibleName.value == '' || visibleName.value == 'cu-promo-live'
+	})
+
+	const showVideo = computed((): boolean => {
+		if (unknownName.value) { return false }
+		return visibleName.value == '' || visibleName.value == 'cu-promo-video'
+	})
+
+	const showPrice = computed((): boolean => {
+		if (unknownName.value) { return false }
+		return visibleName.value == '' || visibleName.value == 'cu-promo-price'
+	})
+
+	const showTag = computed((): boolean => {
+		if (unknownName.value) { return false }
+		return visibleName.value == '' || visibleName.value == 'cu-promo-tag'
+	})
+
+	const showShowMore = computed((): boolean => {
+		if (unknownName.value) { return false }
+		return visibleName.value == '' || visibleName.value == 'cu-promo-show-more'
+	})
+
+	const showCart = computed((): boolean => {
+		if (unknownName.value) { return false }
+		return visibleName.value == '' || visibleName.value == 'cu-promo-cart'
+	})
+
+	// 演示标量取 mock 首条：价格 79 / 划线价 129 / 标签「限时直降」
+	const demoPrice = computed((): number => {
+		const v = goodsDemo[0].getNumber('price')
+		return v == null ? 0 : v!
+	})
+
+	const demoLinePrice = computed((): number => {
+		const v = goodsDemo[0].getNumber('linePrice')
+		return v == null ? 0 : v!
+	})
+
+	const demoTag = computed((): string => {
+		const v = goodsDemo[0].getString('tag')
+		return v == null ? '' : v!
+	})
+
+	onLoad((q: UTSJSONObject): void => {
+		// mp-weixin 端 UTSJSONObject.getString 恒回 null（台账 226），取参与本页 emit 的括号取值同法。
+		const c = q['case']
+		if (typeof c == 'string' && c != '') { caseMode.value = c as string }
+		const n = q['name']
+		if (typeof n == 'string' && n != '') { visibleName.value = n as string }
+	})
+
+	function pushLog(name: string, payload: UTSJSONObject): void {
+		lastLog.value = name + ' ' + JSON.stringify(payload)
+	}
+
+	function onShowAction(payload: UTSJSONObject): void {
+		showActionCount.value = showActionCount.value + 1
+		pushLog('action', payload)
+	}
+
+	function onCartClick(payload: UTSJSONObject): void {
+		cartClickCount.value = cartClickCount.value + 1
+		pushLog('click', payload)
+	}
+
+	function onProductTap(payload: UTSJSONObject): void {
+		productClickCount.value = productClickCount.value + 1
+		pushLog('click', payload)
+	}
+
+	function onProductAction(payload: UTSJSONObject): void {
+		productActionCount.value = productActionCount.value + 1
+		pushLog('action', payload)
+	}
+
+	function onAdvanceTap(payload: UTSJSONObject): void {
+		advanceClickCount.value = advanceClickCount.value + 1
+		pushLog('click', payload)
+	}
+
+	function onAdvanceAction(payload: UTSJSONObject): void {
+		advanceActionCount.value = advanceActionCount.value + 1
+		pushLog('action', payload)
+	}
+
+	function onLimitTap(payload: UTSJSONObject): void {
+		limitClickCount.value = limitClickCount.value + 1
+		pushLog('click', payload)
+	}
+
+	function onLimitAction(payload: UTSJSONObject): void {
+		limitActionCount.value = limitActionCount.value + 1
+		pushLog('action', payload)
+	}
+
+	function onRankTap(payload: UTSJSONObject): void {
+		rankClickCount.value = rankClickCount.value + 1
+		pushLog('click', payload)
+	}
+
+	function onShopTap(payload: UTSJSONObject): void {
+		shopClickCount.value = shopClickCount.value + 1
+		pushLog('click', payload)
+	}
+
+	function onShopAction(payload: UTSJSONObject): void {
+		shopEnterCount.value = shopEnterCount.value + 1
+		pushLog('action', payload)
+	}
+
+	function onLiveTap(payload: UTSJSONObject): void {
+		liveClickCount.value = liveClickCount.value + 1
+		pushLog('click', payload)
+	}
+
+	function onLiveAction(payload: UTSJSONObject): void {
+		// H5 侧 emit 出来的是普通对象，没有 getString（App 侧才有）；统一走括号取值。
+		const raw = payload['type']
+		const t: string = typeof raw == 'string' ? (raw as string) : ''
+		if (t == 'play') { livePlayCount.value = livePlayCount.value + 1 }
+		if (t == 'goods') { liveGoodsCount.value = liveGoodsCount.value + 1 }
+		pushLog('action', payload)
+	}
+
+	function onVideoTap(payload: UTSJSONObject): void {
+		videoClickCount.value = videoClickCount.value + 1
+		pushLog('click', payload)
+	}
+
+	function onVideoAction(payload: UTSJSONObject): void {
+		const raw = payload['type']
+		const t: string = typeof raw == 'string' ? (raw as string) : ''
+		if (t == 'play') { videoPlayCount.value = videoPlayCount.value + 1 }
+		if (t == 'product') { videoProductCount.value = videoProductCount.value + 1 }
+		pushLog('action', payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '@/pages/promo/theme/promo-token.scss';
+
+	.promo-goods {
+		flex: 1;
+		flex-direction: column;
+		background-color: $cu-bg-page;
+	}
+
+	.promo-goods__page {
+		flex-direction: column;
+		padding: 24rpx 30rpx 50rpx;
+	}
+
+	.promo-goods__mode {
+		padding: 12rpx 16rpx;
+		margin-bottom: 16rpx;
+		border-radius: 8rpx;
+		background-color: $promo-tag-light-bg;
+	}
+
+	.promo-goods__mode-t {
+		font-size: 24rpx;
+		color: $promo-price;
+	}
+
+	.promo-goods__head {
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.promo-goods__head-t {
+		flex: 1;
+		font-size: 36rpx;
+		font-weight: bold;
+		color: $promo-text-main;
+	}
+
+	.promo-goods__head-n {
+		font-size: 20rpx;
+		color: $cu-color-pink;
+		background-color: $cu-bg-pink-light;
+		padding: 4rpx 12rpx;
+		border-radius: 5000rpx;
+	}
+
+	.promo-goods__head-d {
+		margin-top: 8rpx;
+		font-size: 24rpx;
+		color: $promo-text-sub;
+	}
+
+	.promo-goods__log {
+		margin-top: 14rpx;
+		flex-direction: column;
+	}
+
+	.promo-goods__log-t {
+		font-size: 22rpx;
+		font-weight: bold;
+		color: $promo-text-main;
+	}
+
+	.promo-goods__log-l {
+		margin-top: 4rpx;
+		font-size: 20rpx;
+		color: $promo-text-sub;
+	}
+
+	.promo-goods__seg {
+		margin-top: 40rpx;
+		flex-direction: column;
+	}
+
+	.promo-goods__seg-h {
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.promo-goods__seg-ico {
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 52rpx;
+		height: 52rpx;
+		border-radius: 10rpx;
+		background-color: $cu-color-pink;
+	}
+
+	.promo-goods__seg-main {
+		flex: 1;
+		margin-left: 10rpx;
+		flex-direction: column;
+		align-items: flex-start;
+	}
+
+	.promo-goods__seg-cn {
+		font-size: 30rpx;
+		font-weight: bold;
+		color: $promo-text-main;
+	}
+
+	.promo-goods__seg-slug {
+		margin-top: 4rpx;
+		font-size: 20rpx;
+		color: $promo-text-sub;
+		background-color: $cu-bg-control;
+		padding: 2rpx 10rpx;
+		border-radius: 5000rpx;
+	}
+
+	.promo-goods__seg-n {
+		font-size: 20rpx;
+		color: $promo-text-sub;
+	}
+
+	.promo-goods__seg-card {
+		margin-top: 10rpx;
+		flex-direction: column;
+		border-radius: 20rpx;
+		background-color: $cu-bg-surface;
+		padding: 20rpx;
+	}
+
+	.promo-goods__seg-stage {
+		flex-direction: column;
+		border-radius: 10rpx;
+		background-color: $cu-bg-skeleton;
+		padding: 20rpx 20rpx 4rpx;
+	}
+
+	.promo-goods__seg-note {
+		margin-top: 14rpx;
+		font-size: 20rpx;
+		color: $promo-text-sub;
+		line-height: 1.5;
+	}
+
+	.promo-goods__sbody {
+		flex-direction: column;
+	}
+
+	.promo-goods__demo {
+		margin-bottom: 16rpx;
+	}
+
+	.promo-goods__sl {
+		margin-bottom: 8rpx;
+		font-size: 22rpx;
+		color: $promo-text-sub;
+	}
+
+	.promo-goods__note {
+		padding: 12rpx 16rpx;
+		margin-bottom: 8rpx;
+		font-size: 22rpx;
+		color: $promo-text-sub;
+		background-color: $promo-tag-light-bg;
+		border-radius: 8rpx;
+	}
+
+	.promo-goods__slot {
+		font-size: 24rpx;
+		color: $promo-price;
+	}
+
+	.promo-goods__wrap {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+	}
+
+	.promo-goods__cartline {
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.promo-goods__gap {
+		width: 24rpx;
+		height: 24rpx;
+	}
+
+	.promo-goods__slotbox {
+		padding: 16rpx;
+		border-radius: 8rpx;
+		background-color: $promo-tag-light-bg;
+	}
+
+	.promo-goods__slot-img {
+		display: flex;
+		width: 100%;
+		height: 100%;
+		align-items: center;
+		justify-content: center;
+		background-color: $promo-tag-light-bg;
+	}
+</style>

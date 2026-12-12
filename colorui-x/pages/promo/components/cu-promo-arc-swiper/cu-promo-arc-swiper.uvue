@@ -1,0 +1,291 @@
+<template>
+	<view class="cu-promo-arc-swiper" :class="rootClass" :style="[customStyle, rootStyle]"
+		@touchstart="onTouchStart" @touchend="onTouchEnd">
+		<slot>
+			<view v-if="listItems.length == 0" class="cu-promo-arc-swiper__empty"></view>
+			<view v-for="index in visibleIndexes" :key="index" class="cu-promo-arc-swiper__row" :style="rowStyle(index)">
+				<view class="cu-promo-arc-swiper__slot" :style="slotStyle(index)">
+					<view class="cu-promo-arc-swiper__card" :class="cardClass(index)" :style="cardStyle(index)"
+						@tap="onCardTap(index)" hover-class="cu-promo-arc-swiper__card--hover">
+						<slot name="item">
+							<image v-if="imageOf(index) != ''" :src="imageOf(index)" mode="aspectFill"
+								class="cu-promo-arc-swiper__image"></image>
+							<view v-else class="cu-promo-arc-swiper__no-img"></view>
+							<text v-if="nameOf(index) != ''" class="cu-promo-arc-swiper__name">{{ nameOf(index) }}</text>
+						</slot>
+					</view>
+				</view>
+			</view>
+		</slot>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-promo-arc-swiper —— 异形轮播（R3-5）。arcAngle=0 为平面横排档；非 0 用 2D rotate + 位移拼扇形。
+	// 不引 3D 透视、不引 swiper 库；位移与旋转分属两层，每层只写一个 transform 函数。
+	// 只渲染激活卡前后各 2 张（共 5 张）；换卡瞬移，无中间态。
+	import { promoField, promoText } from '../../utils/field.uts'
+	import { fingerX } from '@/uni_modules/colorui-x/utils/touch.uts'
+	import type { PromoChangePayload, PromoClickPayload } from '../../types.uts'
+
+	const props = defineProps({
+		items: { type: Array, default: (): UTSJSONObject[] => [] },
+		fieldMapping: { type: Object, default: (): UTSJSONObject => ({}) },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' },
+		arcAngle: { type: Number, default: 0 },
+		itemWidth: { type: Number, default: 300 },
+		itemHeight: { type: Number, default: 400 },
+		spacing: { type: Number, default: 24 },
+		activeIndex: { type: Number, default: 0 }
+	})
+
+	const emit = defineEmits(['change', 'click'])
+
+	const overrides = computed((): UTSJSONObject => props.fieldMapping as UTSJSONObject)
+
+	const listItems = computed((): UTSJSONObject[] => {
+		const out: UTSJSONObject[] = []
+		for (const it of props.items) {
+			out.push(it as UTSJSONObject)
+		}
+		return out
+	})
+
+	// NaN / ±Infinity 落回默认值（同 utils/field.uts promoNumber 的有限值判据）
+	function finiteOr(v: number, fallback: number): number {
+		if (isNaN(v)) { return fallback }
+		if (v - v != 0) { return fallback }
+		return v
+	}
+
+	const itemW = computed((): number => {
+		const v: number = finiteOr(props.itemWidth, 300)
+		return v <= 0 ? 300 : v
+	})
+
+	const itemH = computed((): number => {
+		const v: number = finiteOr(props.itemHeight, 400)
+		return v <= 0 ? 400 : v
+	})
+
+	const gapX = computed((): number => finiteOr(props.spacing, 24))
+
+	const arcDeg = computed((): number => {
+		const v: number = finiteOr(props.arcAngle, 0)
+		if (v > 45) { return 45 }
+		if (v < -45) { return -45 }
+		return v
+	})
+
+	function imageOf(index: number): string {
+		const len: number = listItems.value.length
+		if (index < 0 || index >= len) { return '' }
+		return promoText(promoField(listItems.value[index], overrides.value, 'image', ['image', 'pictureUrl', 'img']), '')
+	}
+
+	function nameOf(index: number): string {
+		const len: number = listItems.value.length
+		if (index < 0 || index >= len) { return '' }
+		return promoText(promoField(listItems.value[index], overrides.value, 'name', ['name', 'title']), '')
+	}
+
+	function idOf(index: number): string {
+		const len: number = listItems.value.length
+		if (index < 0 || index >= len) { return '' }
+		return promoText(promoField(listItems.value[index], overrides.value, 'id', ['id']), '')
+	}
+
+	function clampIndex(n: number): number {
+		const len: number = listItems.value.length
+		if (len == 0) { return 0 }
+		let v: number = Math.floor(n)
+		if (isNaN(v)) { v = 0 }
+		if (v < 0) { return 0 }
+		if (v > len - 1) { return len - 1 }
+		return v
+	}
+
+	const currentIndex = ref(clampIndex(props.activeIndex))
+
+	watch((): number => props.activeIndex, (v: number) => {
+		currentIndex.value = clampIndex(v)
+	})
+
+	watch((): number => listItems.value.length, () => {
+		currentIndex.value = clampIndex(currentIndex.value)
+	})
+
+	// 偏移超过 2 的卡不渲染（模板经 visibleIndexes 只遍历 5 张）
+	function offsetOf(index: number): number {
+		const k: number = index - currentIndex.value
+		const absK: number = k < 0 ? -k : k
+		if (absK > 2) { return 99 }
+		return k
+	}
+
+	const visibleIndexes = computed((): number[] => {
+		const out: number[] = []
+		const len: number = listItems.value.length
+		for (let i = 0; i < len; i++) {
+			if (offsetOf(i) != 99) { out.push(i) }
+		}
+		return out
+	})
+
+	function rowStyle(index: number): string {
+		const k: number = index - currentIndex.value
+		const absK: number = k < 0 ? -k : k
+		return 'z-index:' + (100 - absK) + ';'
+	}
+
+	function slotStyle(index: number): string {
+		const k: number = index - currentIndex.value
+		return 'width:' + itemW.value + 'rpx;height:' + itemH.value + 'rpx;transform:translateX(' + (k * gapX.value) + 'rpx);'
+	}
+
+	// arcAngle = 0 时仍写 rotate(0deg)（两法取其一，README 记录）
+	function cardStyle(index: number): string {
+		const k: number = index - currentIndex.value
+		return 'transform:rotate(' + (k * arcDeg.value) + 'deg);'
+	}
+
+	function cardClass(index: number): string {
+		if (index == currentIndex.value) { return 'cu-promo-arc-swiper__card--active' }
+		return ''
+	}
+
+	function moveTo(i: number) {
+		const target: number = clampIndex(i)
+		if (target == currentIndex.value) { return }
+		currentIndex.value = target
+		const payload: PromoChangePayload = { value: idOf(target), index: target }
+		emit('change', payload)
+	}
+
+	let touchStartX = -1
+	let suppressTap = false
+
+	function onTouchStart(e: UniTouchEvent) {
+		touchStartX = fingerX(e)
+	}
+
+	function onTouchEnd(e: UniTouchEvent) {
+		const start: number = touchStartX
+		touchStartX = -1
+		if (start < 0) { return }
+		const end: number = fingerX(e)
+		if (end < 0) { return }
+		const delta: number = end - start
+		if (Math.abs(delta) < 40) { return }
+		moveTo(currentIndex.value + (delta < 0 ? 1 : -1))
+		suppressTap = true
+	}
+
+	function onCardTap(index: number) {
+		if (suppressTap) {
+			suppressTap = false
+			return
+		}
+		const len: number = listItems.value.length
+		if (index < 0 || index >= len) { return }
+		if (index == currentIndex.value) {
+			const payload: PromoClickPayload = { item: listItems.value[index], index: index }
+			emit('click', payload)
+			return
+		}
+		moveTo(index)
+	}
+
+	const rootClass = computed((): string => props.customClass != '' ? props.customClass : '')
+
+	const rootStyle = computed((): string => 'height:' + (itemH.value + 40) + 'rpx;')
+</script>
+
+<style lang="scss" scoped>
+	@import '../../theme/promo-token.scss';
+
+	.cu-promo-arc-swiper {
+		position: relative;
+		width: 100%;
+		overflow: hidden;
+	}
+
+	.cu-promo-arc-swiper__empty {
+		width: 100%;
+		height: 100%;
+	}
+
+	.cu-promo-arc-swiper__row {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		display: flex;
+		flex-direction: row;
+		justify-content: center;
+	}
+
+	.cu-promo-arc-swiper__slot {
+		flex-shrink: 0;
+	}
+
+	.cu-promo-arc-swiper__card {
+		position: relative;
+		width: 100%;
+		height: 100%;
+		overflow: hidden;
+		border-radius: $promo-radius;
+		background-color: $promo-card-bg;
+		border-left-width: 1rpx;
+		border-right-width: 1rpx;
+		border-top-width: 1rpx;
+		border-bottom-width: 1rpx;
+		border-style: solid;
+		border-color: $promo-border;
+		transform-origin: center bottom;
+		opacity: 0.85;
+	}
+
+	.cu-promo-arc-swiper__card--active {
+		opacity: 1;
+	}
+
+	.cu-promo-arc-swiper__card--hover {
+		opacity: 0.92;
+	}
+
+	.cu-promo-arc-swiper__image {
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: 100%;
+		height: 100%;
+	}
+
+	.cu-promo-arc-swiper__no-img {
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: 100%;
+		height: 100%;
+		background-color: $promo-tag-light-bg;
+	}
+
+	.cu-promo-arc-swiper__name {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		padding-left: 16rpx;
+		padding-right: 16rpx;
+		padding-top: 10rpx;
+		padding-bottom: 10rpx;
+		font-size: $promo-name-size;
+		color: var(--cu-color-white, #ffffff);
+		background-color: rgba(0, 0, 0, 0.45);
+		overflow: hidden;
+	}
+</style>

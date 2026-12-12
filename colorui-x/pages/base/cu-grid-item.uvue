@@ -1,0 +1,246 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">宫格项</text>
+				<text class="demo__sub">宫格里的单个入口</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-grid-item</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">名称回传</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-grid :col="3">
+						<cu-grid-item :col="3" name="alpha" @click="onItemClick"><text class="demo__cell-text">name=alpha</text></cu-grid-item>
+						<cu-grid-item :col="3" name="" @click="onItemClick"><text class="demo__cell-text">name 空串</text></cu-grid-item>
+						<cu-grid-item :col="3" name="中文名字" @click="onItemClick"><text class="demo__cell-text">中文 name</text></cu-grid-item>
+					</cu-grid>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">点每格看载荷；父件 click 被子件阻止冒泡挡掉，不会双发。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">底色</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-grid :col="4">
+						<cu-grid-item :col="4"><text class="demo__cell-text">默认 transparent</text></cu-grid-item>
+						<cu-grid-item :col="4" bgColor="#f1f1f1"><text class="demo__cell-text">页面底色档</text></cu-grid-item>
+						<cu-grid-item :col="4" bgColor="#cce6ff"><text class="demo__cell-text">浅蓝档</text></cu-grid-item>
+						<cu-grid-item :col="4" bgColor=""><text class="demo__cell-text">空串（非法值，看是否报错）</text></cu-grid-item>
+					</cu-grid>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">bgColor 内联串，默认透明。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">描边</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-grid :col="3" :border="false">
+						<cu-grid-item :col="3" :border="true"><text class="demo__cell-text">子开父关 1</text></cu-grid-item>
+						<cu-grid-item :col="3" :border="true"><text class="demo__cell-text">子开父关 2</text></cu-grid-item>
+						<cu-grid-item :col="3" :border="false"><text class="demo__cell-text">子关</text></cu-grid-item>
+					</cu-grid>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">父件假子件真也可；本批不做末列末排裁边。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">正方形</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-grid :col="4">
+						<cu-grid-item :col="4" :square="true"><text class="demo__cell-text">方格</text></cu-grid-item>
+						<cu-grid-item :col="4"><text class="demo__cell-text">非方格</text></cu-grid-item>
+						<cu-grid-item :col="4" :square="true"><text class="demo__cell-text">方格</text></cu-grid-item>
+						<cu-grid-item :col="4"><text class="demo__cell-text">非方格</text></cu-grid-item>
+					</cu-grid>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">逐格开合、同一父件里混排，padding-bottom 基数是整条网格宽。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">列数边界</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-grid :col="3">
+						<cu-grid-item :col="1"><text class="demo__cell-text">子件 col=1 应独占一行（父件 col=3 只影响 align）</text></cu-grid-item>
+						<cu-grid-item :col="6"><text class="demo__cell-text">col=6 无类</text></cu-grid-item>
+						<cu-grid-item :col="0"><text class="demo__cell-text">col=0 无类</text></cu-grid-item>
+					</cu-grid>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">传 6 不产出宽度类，格子按内容宽排。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">插槽</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-grid :col="3" :border="true">
+						<cu-grid-item :col="3" :border="true"><cu-icon name="cuIcon-scan" size="48rpx"></cu-icon><text class="demo__cell-text">仅图标</text></cu-grid-item>
+						<cu-grid-item :col="3" :border="true"><view class="demo__cell-box"><cu-icon name="cuIcon-search" size="48rpx"></cu-icon><text class="demo__cell-text">图文</text></view></cu-grid-item>
+						<cu-grid-item :col="3" :border="true"><text class="demo__cell-text">超长超长超长超长超长超长超长文案</text></cu-grid-item>
+					</cu-grid>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">默认插槽承载图标、图文、嵌套容器三种形态。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">自定义样式</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-grid :col="2">
+						<cu-grid-item :col="2" :customStyle="cellStyle" customClass="demo__custom-cell"><text class="demo__cell-text">内距 20rpx + 页侧描边类</text></cu-grid-item>
+						<cu-grid-item :col="2"><text class="demo__cell-text">对照</text></cu-grid-item>
+					</cu-grid>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">对象内联加页面侧类名，末位拼接。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">未消费项</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-grid :col="2">
+						<cu-grid-item :col="2" url="/pages/base/cu-grid" linkType="navigateTo" @click="onItemClick"><text class="demo__cell-text">传了 url，应只回 click 不跳转</text></cu-grid-item>
+					</cu-grid>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">url 与 linkType 声明不消费，参考实现没有 openPage。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的宫格项：name 为字符串、bgColor 为色值、border 与 square 为布尔、col 为数字；click 回传 name。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-grid-item demo：本件 9 条 props 全档 + 默认插槽形态；父子契约靠同值手工下发演示
+	const echo = ref('@click 未触发')
+	// customStyle 传对象写法先例同 pages/base/cu-back-top.uvue:84
+	const cellStyle: UTSJSONObject = { 'padding': '20rpx' }
+
+	function onItemClick(name: string) {
+		echo.value = '收到子件 @click，name=' + name
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+
+	.demo__cell-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+		text-align: center;
+	}
+
+	.demo__cell-box {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.demo__echo {
+		margin-top: $cu-space-xs;
+		padding: $cu-space-xs;
+		background-color: $cu-bg-page;
+		border-radius: $cu-radius-base;
+	}
+
+	.demo__echo-text {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.demo__custom-cell {
+		border-width: 1px;
+		border-style: solid;
+		border-color: $cu-border-dark;
+	}
+</style>

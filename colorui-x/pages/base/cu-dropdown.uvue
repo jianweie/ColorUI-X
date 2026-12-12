@@ -1,0 +1,411 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" scroll-y="true">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">下拉菜单</text>
+				<text class="demo__sub">页面顶部筛选条，点标题展开面板选项，列表页多条件筛选的标准形态</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-dropdown</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">并排</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">多项并排，同时只允许一项展开。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">关闭时机</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<view class="cud__switch" :hover-class="cud__switchHover" @tap="toggleMask">
+						<text class="cud__switch__text">点遮罩收起：{{ maskText }}</text>
+					</view>
+					<view class="cux-sec__gap"></view>
+					<view class="cud__switch" :hover-class="cud__switchHover" @tap="toggleSelf">
+						<text class="cud__switch__text">再点标题收起：{{ selfText }}</text>
+					</view>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">点遮罩与点自身两档是否收起。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">选项回写</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">选中后把 label 回写到标题。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">禁用</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">禁用项点它没有任何反应。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">激活样式</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-dropdown>
+						<cu-dropdown-item title="选中变橙加粗" :options="sortOptions" :value="sortValue3" :show="openKey == 'styleA'"
+							activeStyle="color: orange; font-weight: bold;" inactiveStyle="color: gray;"
+							@click="openItem('styleA')" @close="closeItem" @change="onSortPick3"></cu-dropdown-item>
+						<cu-dropdown-item title="未选中变紫" :options="priceOptions" :show="openKey == 'styleB'"
+							inactiveStyle="color: purple;" @click="openItem('styleB')" @close="closeItem"></cu-dropdown-item>
+						<cu-dropdown-item title="不传样式（走 token 缺省）" :options="filterOptions"
+							:show="openKey == 'styleC'" @click="openItem('styleC')" @close="closeItem"></cu-dropdown-item>
+					</cu-dropdown>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">颜色与字重的文本档，展开与收起各一套。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">外观</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-dropdown :borderBottom="true" :height="60">
+						<cu-dropdown-item title="条下有一条线" :options="sortOptions" :show="openKey == 'geoA'"
+							:closeOnClickMask="true" :closeOnClickSelf="true" borderRadius="10rpx"
+							@click="openItem('geoA')" @close="closeItem"></cu-dropdown-item>
+						<cu-dropdown-item title="标题字号 16" :options="priceOptions" :show="openKey == 'geoB'" :titleSize="16"
+							@click="openItem('geoB')" @close="closeItem"></cu-dropdown-item>
+						<cu-dropdown-item title="图标字符换成实心下三角" :options="filterOptions" :show="openKey == 'geoC'"
+							menuIcon="▼" :menuIconSize="18" @click="openItem('geoC')" @close="closeItem"></cu-dropdown-item>
+					</cu-dropdown>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">底边线、标题字号、圆角、高度四项。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">内部滚动</text>
+					<text class="cux-sec__n">0 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">面板超过可视高度时改为内部滚动。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">边界</text>
+					<text class="cux-sec__n">2 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-dropdown>
+						<cu-dropdown-item title="空 options ⇒ 无选项" :show="openKey == 'empty'"
+							@click="openItem('empty')" @close="closeItem"></cu-dropdown-item>
+						<cu-dropdown-item title="空 options + 自带内容" :show="openKey == 'slot'"
+							@click="openItem('slot')" @close="closeItem">
+							<view class="cud__slot">
+								<text class="cud__slot__text">面板内容来自默认 slot：这里放筛选表单、日期区间都行。</text>
+							</view>
+						</cu-dropdown-item>
+					</cu-dropdown>
+					<view class="cux-sec__gap"></view>
+					<cu-dropdown :duration="600" menuIcon="arrow-down" activeStyle="color: red;" borderRadius="20rpx"></cu-dropdown>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">空选项、无子件、duration 保留但无效三种。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+					<text class="demo__section__title cux-sec__t">遮挡自查</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-dropdown :height="96">
+						<cu-dropdown-item title="展开看三层关系" :options="longOptions" height="400rpx" :show="openKey == 'z'"
+							@click="openItem('z')" @close="closeItem"></cu-dropdown-item>
+						<cu-dropdown-item title="再点我换一项" :options="priceOptions" :show="openKey == 'z2'"
+							@click="openItem('z2')" @close="closeItem"></cu-dropdown-item>
+					</cu-dropdown>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">三层叠加，需真机量的方位关系。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">10</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的菜单栏：closeOnClickMask 与 closeOnClickSelf 为布尔、activeStyle 与 inactiveStyle 为样式对象、borderBottom 与 titleSize 与 borderRadius 与 height 为样式值；open 与 close 随展开收起触发。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-dropdown demo（波次 4 批次 T4-B，父子件同页对照，覆盖 G-W-T 的 V-08 / V-09 / V-10）
+	// 取证：components/cu-dropdown/cu-dropdown.uvue 的 15 条 props 与 components/cu-dropdown-item/cu-dropdown-item.uvue 的 19 条 props
+	// 互斥写法先例：pages/base/cu-collapse.uvue:141-147（单个字符串状态实现手风琴）
+	// UTSJSONObject 数组字面量传 Array prop 的先例：pages/base/cu-tabs.uvue:108-119
+
+	// 遮罩 / 标题再点两档开关（同时传给父件与子件，只有子件那份生效，见第 2 节说明）
+	const maskToClose = ref(true)
+	const selfToClose = ref(true)
+
+	// 展开态：整页一个 key，空串表示全收起 ⇒ 「同时只允许一项展开」由这里保证
+	const openKey = ref('')
+
+	const sortValue = ref('')
+	const sortValue2 = ref('')
+	const sortValue3 = ref('')
+	const priceValue = ref('')
+	const priceValue2 = ref('')
+	const filterValue = ref('')
+	const skuValue = ref('')
+	const longValue = ref('')
+
+	const echoOpen = ref('当前没有展开项')
+	const echoSwitch = ref('遮罩与标题再点的行为都跟着上面两行')
+	const echoDisabled = ref('禁用项点不出面板')
+	const echoValue = ref('（未选）')
+	const echoScroll = ref('尚未在可滚面板里选择')
+
+	const cud__switchHover = 'cud__switch--hover'
+
+	const sortOptions: UTSJSONObject[] = [
+		{ label: '综合推荐', value: 'recommend' },
+		{ label: '销量优先', value: 'sales' },
+		{ label: '上新优先', value: 'newest' }
+	]
+
+	const priceOptions: UTSJSONObject[] = [
+		{ label: '0 - 99', value: 'p0' },
+		{ label: '100 - 299', value: 'p100' },
+		{ label: '300 - 999', value: 'p300' },
+		{ label: '1000 以上', value: 'p1000' }
+	]
+
+	// 故意缺 label：验证「label 缺失 ⇒ 显示 value 串」（PRD §3.9 第 11 条）
+	const filterOptions: UTSJSONObject[] = [
+		{ label: '仅看有货', value: 'inStock' },
+		{ value: 'noLabelDemo' }
+	]
+
+	const skuOptions: UTSJSONObject[] = [
+		{ label: '标准版', value: 'std' },
+		{ label: '旗舰版', value: 'pro' },
+		{ label: '尊享版', value: 'max' }
+	]
+
+	const longOptions: UTSJSONObject[] = [
+		{ label: '第一档', value: 'l1' },
+		{ label: '第二档', value: 'l2' },
+		{ label: '第三档', value: 'l3' },
+		{ label: '第四档', value: 'l4' },
+		{ label: '第五档', value: 'l5' },
+		{ label: '第六档', value: 'l6' },
+		{ label: '第七档', value: 'l7' },
+		{ label: '第八档', value: 'l8' },
+		{ label: '第九档', value: 'l9' },
+		{ label: '第十档', value: 'l10' }
+	]
+
+	function openItem(k: string) {
+		openKey.value = k
+		echoOpen.value = '已展开：' + k
+	}
+
+	function closeItem() {
+		openKey.value = ''
+		echoOpen.value = '当前没有展开项'
+	}
+
+	function toggleMask() {
+		maskToClose.value = !maskToClose.value
+		echoSwitch.value = '遮罩收起 = ' + (maskToClose.value ? '开' : '关') + '，标题再点收起 = ' + (selfToClose.value ? '开' : '关')
+	}
+
+	function toggleSelf() {
+		selfToClose.value = !selfToClose.value
+		echoSwitch.value = '遮罩收起 = ' + (maskToClose.value ? '开' : '关') + '，标题再点收起 = ' + (selfToClose.value ? '开' : '关')
+	}
+
+	// 载荷类型：子件 change 上抛的是「选中项 value 的字符串」，形参按 string 声明（禁 any）
+	function onSortPick(v: string) {
+		sortValue.value = v
+		echoOpen.value = '已选择：' + v
+	}
+
+	function onSortPick2(v: string) {
+		sortValue2.value = v
+		echoOpen.value = '已选择：' + v
+	}
+
+	function onSortPick3(v: string) {
+		sortValue3.value = v
+		echoOpen.value = '已选择：' + v
+	}
+
+	function onPricePick(v: string) {
+		priceValue.value = v
+		echoOpen.value = '已选择：' + v
+	}
+
+	function onPricePick2(v: string) {
+		priceValue2.value = v
+		echoDisabled.value = '正常项照常可选：' + v
+	}
+
+	function onFilterPick(v: string) {
+		filterValue.value = v
+		echoOpen.value = '已选择：' + v
+	}
+
+	function onSkuPick(v: string) {
+		skuValue.value = v
+		echoValue.value = v
+	}
+
+	function onLongPick(v: string) {
+		longValue.value = v
+		echoScroll.value = '可滚面板里选中：' + v
+	}
+
+	const maskText = computed((): string => {
+		return maskToClose.value ? '开' : '关'
+	})
+
+	const selfText = computed((): string => {
+		return selfToClose.value ? '开' : '关'
+	})
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.demo__echo {
+		margin-left: $cu-space-base;
+		margin-right: $cu-space-base;
+		margin-bottom: $cu-space-sm;
+		padding: $cu-space-sm;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+		background-color: $cu-bg-skeleton;
+		border-radius: $cu-radius-base;
+	}
+
+
+	/* 两档开关：本页面自己的可点条，热区靠内距撑到 68rpx */
+	.cud__switch {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-left: $cu-space-base;
+		margin-right: $cu-space-base;
+		margin-bottom: $cu-space-xs;
+		padding-top: $cu-space-sm;
+		padding-bottom: $cu-space-sm;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+		background-color: $cu-bg-skeleton;
+		border-radius: $cu-radius-base;
+	}
+
+	.cud__switch__text {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.cud__switch--hover {
+		background-color: $cu-bg-page;
+	}
+
+	/* slot 型面板内容 */
+	.cud__slot {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-base;
+	}
+
+	.cud__slot__text {
+		font-size: $cu-font-size-base;
+		line-height: 40rpx;
+		color: $cu-text-main;
+	}
+</style>

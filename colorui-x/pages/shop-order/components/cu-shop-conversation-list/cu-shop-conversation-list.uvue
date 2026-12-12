@@ -1,0 +1,483 @@
+<template>
+	<view :class="rootClass" :style="[props.customStyle]">
+		<view v-if="props.loading" class="cu-shop-conversation-list__loading">
+			<cu-loading-icon :show="true" vertical :size="20" :textSize="13"></cu-loading-icon>
+		</view>
+		<view v-else-if="rows.length == 0" class="cu-shop-conversation-list__empty">
+			<slot name="empty">
+				<cu-empty :text="emptyText" :marginTop="0"></cu-empty>
+				<view class="cu-shop-conversation-list__retry" hover-class="cu-shop-conversation-list__retry--hover"
+					@tap="onRetry">
+					<text class="cu-shop-conversation-list__retry-t">{{ retryText }}</text>
+				</view>
+			</slot>
+		</view>
+		<view v-else class="cu-shop-conversation-list__list">
+			<view v-for="(conversation, index) in rows" :key="index" class="cu-shop-conversation-list__item-wrap">
+				<slot name="item" :conversation="conversation" :index="index">
+					<cu-swipe-action-item :disabled="!props.showSwipe" :show="isOpen(conversation)" :threshold="30"
+						@open="onSwipeOpen(conversation)" @close="onSwipeClose(conversation)">
+						<view class="cu-shop-conversation-list__item" :class="itemClass(conversation)"
+							hover-class="cu-shop-conversation-list__item--hover" @tap="onSelect(conversation)">
+							<view class="cu-shop-conversation-list__avatar">
+								<image v-if="avatarOf(conversation) != ''" class="cu-shop-conversation-list__avatar-img"
+									:src="avatarOf(conversation)" mode="aspectFill"></image>
+								<view v-else class="cu-shop-conversation-list__avatar-fallback">
+									<text class="cu-shop-conversation-list__avatar-t">{{ avatarCharOf(conversation) }}</text>
+								</view>
+							</view>
+							<view class="cu-shop-conversation-list__main">
+								<view class="cu-shop-conversation-list__head">
+									<text class="cu-shop-conversation-list__name">{{ nameOf(conversation) }}</text>
+									<text v-if="isPinned(conversation)" class="cu-shop-conversation-list__pin-tag">{{ pinnedTag }}</text>
+									<text class="cu-shop-conversation-list__time">{{ timeOf(conversation) }}</text>
+								</view>
+								<view class="cu-shop-conversation-list__body">
+									<text class="cu-shop-conversation-list__last">{{ lastTextOf(conversation) }}</text>
+									<view v-if="unreadOf(conversation) > 0" class="cu-shop-conversation-list__indicator">
+										<view v-if="isMuted(conversation)" class="cu-shop-conversation-list__dot"></view>
+										<view v-else class="cu-shop-conversation-list__badge">
+											<text class="cu-shop-conversation-list__badge-t">{{ badgeTextOf(conversation) }}</text>
+										</view>
+									</view>
+								</view>
+							</view>
+						</view>
+						<template #button>
+							<view class="cu-shop-conversation-list__swipe-btn cu-shop-conversation-list__swipe-btn--pin"
+								hover-class="cu-shop-conversation-list__swipe-btn--hover" @tap="onTogglePin(conversation)">
+								<text class="cu-shop-conversation-list__swipe-t">{{ pinLabelOf(conversation) }}</text>
+							</view>
+							<view class="cu-shop-conversation-list__swipe-btn cu-shop-conversation-list__swipe-btn--delete"
+								hover-class="cu-shop-conversation-list__swipe-btn--hover" @tap="onDeleteAsk(conversation)">
+								<text class="cu-shop-conversation-list__swipe-t cu-shop-conversation-list__swipe-t--light">{{ deleteText }}</text>
+							</view>
+						</template>
+					</cu-swipe-action-item>
+				</slot>
+			</view>
+		</view>
+		<cu-modal :show="deleteOpen" :title="deleteTitle" :content="deleteContent" :showCancelButton="true"
+			:confirmText="confirmText" :cancelText="cancelText" @confirm="onDeleteConfirm"
+			@cancel="onDeleteCancel"></cu-modal>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-conversation-list —— 会话列表（R9-1，自研，方案 §6.6）。
+	// 契约：4 条数据 props + 4 条 mixin；事件 select / delete / toggle-pin / retry；插槽 empty、item。
+	// 置顶在前、其余按 lastAt 倒序（ISO 串同区可直接比较）；未读 >99 显示 99+，免打扰只红点。
+	// 免打扰字段字典未收（台账 206），组件只读可选 isMuted，不新增数据契约。
+	// 左滑按钮走 cu-swipe-action-item 的 button 插槽，删除前用 cu-modal 二次确认；不请求接口、不持久化、不弹轻提示。
+	import CuSwipeActionItem from '@/uni_modules/colorui-x/components/cu-swipe-action-item/cu-swipe-action-item.uvue'
+	import CuModal from '@/uni_modules/colorui-x/components/cu-modal/cu-modal.uvue'
+	import CuEmpty from '@/uni_modules/colorui-x/components/cu-empty/cu-empty.uvue'
+	import CuLoadingIcon from '@/uni_modules/colorui-x/components/cu-loading-icon/cu-loading-icon.uvue'
+	import { formatDate } from '@/uni_modules/colorui-x/utils/date.uts'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		conversations: { type: Array, default: (): Array<any> => [] },
+		activeId: { type: String, default: '' },
+		showSwipe: { type: Boolean, default: true },
+		loading: { type: Boolean, default: false },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['select', 'delete', 'toggle-pin', 'retry'])
+
+	const openId = ref<string>('')
+	const deleteOpen = ref<boolean>(false)
+	const pendingConversation = ref<UTSJSONObject>({})
+
+	const todayKey = formatDate(Date.now(), 'YYYY-MM-DD')
+	const yesterdayKey = formatDate(Date.now() - 86400000, 'YYYY-MM-DD')
+
+	const emptyText = computed((): string => cuShopT('shop.conversationList.empty'))
+	const retryText = computed((): string => cuShopT('shop.conversationList.retry'))
+	const deleteText = computed((): string => cuShopT('shop.conversationList.delete'))
+	const deleteTitle = computed((): string => cuShopT('shop.conversationList.deleteTitle'))
+	const deleteContent = computed((): string => cuShopT('shop.conversationList.deleteContent'))
+	const confirmText = computed((): string => cuShopT('shop.conversationList.confirmText'))
+	const cancelText = computed((): string => cuShopT('shop.conversationList.cancelText'))
+	const pinnedTag = computed((): string => cuShopT('shop.conversationList.pinnedTag'))
+
+	function idOf(conversation: UTSJSONObject): string {
+		return conversation.getString('id', '')
+	}
+
+	function nameOf(conversation: UTSJSONObject): string {
+		return conversation.getString('name', '')
+	}
+
+	function avatarOf(conversation: UTSJSONObject): string {
+		return conversation.getString('avatar', '')
+	}
+
+	function avatarCharOf(conversation: UTSJSONObject): string {
+		const name = nameOf(conversation)
+		if (name.length > 0) {
+			return name.substring(0, 1)
+		}
+		return ''
+	}
+
+	function lastTextOf(conversation: UTSJSONObject): string {
+		return conversation.getString('lastText', '')
+	}
+
+	function isPinned(conversation: UTSJSONObject): boolean {
+		return conversation.getBoolean('isPinned', false)
+	}
+
+	function isMuted(conversation: UTSJSONObject): boolean {
+		return conversation.getBoolean('isMuted', false)
+	}
+
+	function unreadOf(conversation: UTSJSONObject): number {
+		return conversation.getNumber('unread', 0)
+	}
+
+	function badgeTextOf(conversation: UTSJSONObject): string {
+		const unread = unreadOf(conversation)
+		if (unread > 99) {
+			return '99+'
+		}
+		return unread.toString()
+	}
+
+	function timeOf(conversation: UTSJSONObject): string {
+		const lastAt = conversation.getString('lastAt', '')
+		if (lastAt.length < 16) {
+			return lastAt
+		}
+		const day = lastAt.substring(0, 10)
+		if (day == todayKey) {
+			return lastAt.substring(11, 16)
+		}
+		if (day == yesterdayKey) {
+			return cuShopT('shop.conversationList.yesterday')
+		}
+		return lastAt.substring(5, 10)
+	}
+
+	function isOpen(conversation: UTSJSONObject): boolean {
+		return openId.value != '' && openId.value == idOf(conversation)
+	}
+
+	function sortBefore(left: UTSJSONObject, right: UTSJSONObject): boolean {
+		const leftPinned = isPinned(left)
+		const rightPinned = isPinned(right)
+		if (leftPinned != rightPinned) {
+			return leftPinned
+		}
+		return left.getString('lastAt', '') > right.getString('lastAt', '')
+	}
+
+	function sortedRows(): Array<UTSJSONObject> {
+		const out: Array<UTSJSONObject> = []
+		for (let i = 0; i < props.conversations.length; i++) {
+			const raw = props.conversations[i]
+			if (raw == null) {
+				continue
+			}
+			const conversation = raw as UTSJSONObject
+			out.push(conversation)
+			let j = out.length - 1
+			while (j > 0 && sortBefore(out[j], out[j - 1])) {
+				const swap = out[j]
+				out[j] = out[j - 1]
+				out[j - 1] = swap
+				j--
+			}
+		}
+		return out
+	}
+
+	const rows = computed((): Array<UTSJSONObject> => sortedRows())
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-conversation-list'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	function itemClass(conversation: UTSJSONObject): string {
+		if (props.activeId != '' && props.activeId == idOf(conversation)) {
+			return 'cu-shop-conversation-list__item--active'
+		}
+		return ''
+	}
+
+	function pinLabelOf(conversation: UTSJSONObject): string {
+		if (isPinned(conversation)) {
+			return cuShopT('shop.conversationList.unpin')
+		}
+		return cuShopT('shop.conversationList.pin')
+	}
+
+	function emitConversation(name: string, conversation: UTSJSONObject): void {
+		const payload: UTSJSONObject = { conversation: conversation }
+		emit(name, payload)
+	}
+
+	function onSelect(conversation: UTSJSONObject): void {
+		emitConversation('select', conversation)
+	}
+
+	function onTogglePin(conversation: UTSJSONObject): void {
+		openId.value = ''
+		emitConversation('toggle-pin', conversation)
+	}
+
+	function onDeleteAsk(conversation: UTSJSONObject): void {
+		openId.value = ''
+		pendingConversation.value = conversation
+		deleteOpen.value = true
+	}
+
+	function onDeleteConfirm(): void {
+		deleteOpen.value = false
+		emitConversation('delete', pendingConversation.value)
+	}
+
+	function onDeleteCancel(): void {
+		deleteOpen.value = false
+	}
+
+	function onSwipeOpen(conversation: UTSJSONObject): void {
+		openId.value = idOf(conversation)
+	}
+
+	function onSwipeClose(conversation: UTSJSONObject): void {
+		if (openId.value == idOf(conversation)) {
+			openId.value = ''
+		}
+	}
+
+	function onRetry(): void {
+		emit('retry')
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-conversation-list {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
+
+	.cu-shop-conversation-list__loading {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding: $shop-space-xl $shop-space-base;
+	}
+
+	.cu-shop-conversation-list__empty {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding: $shop-space-lg $shop-space-base;
+	}
+
+	.cu-shop-conversation-list__retry {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-top: $shop-space-sm;
+		padding: 10rpx 28rpx;
+		border-radius: $shop-radius-round;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-conversation-list__retry--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-conversation-list__retry-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-conversation-list__list {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-conversation-list__item-wrap {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-conversation-list__item {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		padding: $shop-space-sm $shop-space-base;
+		background-color: $shop-bg-surface;
+		border-bottom-width: 1rpx;
+		border-bottom-style: solid;
+		border-bottom-color: $shop-border-light;
+	}
+
+	.cu-shop-conversation-list__item--hover {
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-conversation-list__item--active {
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-conversation-list__avatar {
+		display: flex;
+		flex-direction: column;
+		width: 88rpx;
+		height: 88rpx;
+		border-radius: $shop-radius-circle;
+		overflow: hidden;
+	}
+
+	.cu-shop-conversation-list__avatar-img {
+		width: 88rpx;
+		height: 88rpx;
+	}
+
+	.cu-shop-conversation-list__avatar-fallback {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 88rpx;
+		height: 88rpx;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-conversation-list__avatar-t {
+		font-size: $shop-font-md;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-conversation-list__main {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $shop-space-sm;
+	}
+
+	.cu-shop-conversation-list__head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-conversation-list__name {
+		flex: 1;
+		font-size: $shop-font-md;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+		text-overflow: ellipsis;
+	}
+
+	.cu-shop-conversation-list__pin-tag {
+		margin-left: $shop-space-xs;
+		padding: 2rpx 10rpx;
+		border-radius: $shop-radius-base;
+		background-color: $shop-bg-muted;
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-conversation-list__time {
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-conversation-list__body {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: 8rpx;
+	}
+
+	.cu-shop-conversation-list__last {
+		flex: 1;
+		font-size: $shop-font-sm;
+		color: $shop-text-secondary;
+		text-overflow: ellipsis;
+	}
+
+	.cu-shop-conversation-list__indicator {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: flex-end;
+		min-width: 40rpx;
+		margin-left: $shop-space-sm;
+	}
+
+	.cu-shop-conversation-list__badge {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		min-width: 36rpx;
+		height: 36rpx;
+		padding: 0 8rpx;
+		border-radius: $shop-radius-round;
+		background-color: $shop-color-danger;
+	}
+
+	.cu-shop-conversation-list__badge-t {
+		font-size: $shop-font-xs;
+		font-weight: $shop-font-weight-bold;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-conversation-list__dot {
+		width: 16rpx;
+		height: 16rpx;
+		border-radius: $shop-radius-circle;
+		background-color: $shop-color-danger;
+	}
+
+	.cu-shop-conversation-list__swipe-btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 140rpx;
+		height: 100%;
+	}
+
+	.cu-shop-conversation-list__swipe-btn--pin {
+		background-color: $shop-color-warning;
+	}
+
+	.cu-shop-conversation-list__swipe-btn--delete {
+		background-color: $shop-color-danger;
+	}
+
+	.cu-shop-conversation-list__swipe-btn--hover {
+		opacity: 0.85;
+	}
+
+	.cu-shop-conversation-list__swipe-t {
+		font-size: $shop-font-sm;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-conversation-list__swipe-t--light {
+		font-weight: $shop-font-weight-bold;
+	}
+</style>

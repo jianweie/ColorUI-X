@@ -1,0 +1,274 @@
+<template>
+	<scroll-view :class="'cu-page ' + themeClass" style="flex: 1" direction="vertical">
+		<view class="demo__hd">
+			<view class="demo__hd__main">
+				<text class="demo__title">文本</text>
+				<text class="demo__sub">基础文本节点，带颜色字号档</text>
+			</view>
+			<view class="demo__hd__side">
+				<view class="demo__pill"><text class="demo__pill__t">cu-text</text></view>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">01</text></view>
+					<text class="demo__section__title cux-sec__t">默认</text>
+					<text class="cux-sec__n">1 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-text text="ColorUI-X 文本"></cu-text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">size 15 渲染 30rpx，颜色走契约默认，无 type 档。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">02</text></view>
+					<text class="demo__section__title cux-sec__t">类型色</text>
+					<text class="cux-sec__n">9 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-text type="primary" text="type=primary"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text type="warning" text="type=warning"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text type="success" text="type=success"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text type="info" text="type=info"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text type="error" text="type=error"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text type="main" text="type=main"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text type="content" text="type=content"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text type="tips" text="type=tips"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text type="light" text="type=light"></cu-text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">type 九档：primary/warning/success/info/error/main/content/tips/light；type 非空时内联 color 不下发，被 type 覆盖。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">03</text></view>
+					<text class="demo__section__title cux-sec__t">展示模式</text>
+					<text class="cux-sec__n">6 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-text mode="text" text="mode=text"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text mode="price" text="10000"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text mode="phone" text="12345678901"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text mode="name" text="张三"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text mode="date" text="2026-10-18"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text mode="link" href="/pages/base/cu-image" text="mode=link 委托 cu-link"></cu-text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">mode 六档；date 不实现，原样显示 text。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">04</text></view>
+					<text class="demo__section__title cux-sec__t">脱敏</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-text mode="phone" format="encrypt" text="12345678901"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text mode="phone" format="encrypt" text="123"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text mode="name" format="encrypt" text="张三"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text mode="name" format="encrypt" text="欧阳修文"></cu-text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">format=encrypt，phone 与 name 两档；format 的其他取值本仓不实现，只有 encrypt 字面量有行为。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">05</text></view>
+					<text class="demo__section__title cux-sec__t">排版</text>
+					<text class="cux-sec__n">8 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-text :size="22" text="size 22 → 44rpx"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text color="#e54d42" text="color 使用者传值（走内联，§6 第 3 条）"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text :bold="true" text="bold 加粗"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text align="center" text="align=center"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text align="right" text="align=right"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text lineHeight="60rpx" text="lineHeight=60rpx（本仓要求带单位，见组件内注释）"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text decoration="underline" text="decoration=underline"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text decoration="line-through" text="decoration=line-through"></cu-text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">size / color / bold / align / lineHeight / decoration 六项排版的组合。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">06</text></view>
+					<text class="demo__section__title cux-sec__t">边界</text>
+					<text class="cux-sec__n">7 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-text text="这是一段用来观察换行与截断行为的超长中文文本，lines 在本仓声明未消费，所以它只会按自然换行铺开而不会出现多行省略号，这正是需要真机复核的观察点"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text :lines="'1'" text="lines=1 已传但未消费（上一条同形）"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text :block="true" text="block=true 未消费（参考实现落 display: block，编译器拒）"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text wordWrap="break-word" text="wordWrap 未消费（word-wrap 属性本仓无实测依据）"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text openType="share" text="openType 未消费（小程序 button 专属分支）"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text text=""></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text :show="false" text="show=false，这行不应出现"></cu-text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">超长、空串、show=false，以及 lines / block / wordWrap / openType 四个未消费项。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">07</text></view>
+					<text class="demo__section__title cux-sec__t">前后图标</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-text prefixIcon="cuIcon-pic" text="前置图标"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text suffixIcon="cuIcon-right" text="后置图标"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text prefixIcon="cuIcon-pic" suffixIcon="cuIcon-roundclose" text="两端图标"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text :iconStyle="iconStyleDemo" prefixIcon="cuIcon-pic" text="iconStyle 传了但未消费">
+					</cu-text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">prefixIcon 与 suffixIcon 取白名单合法名；图标尺寸由 size 驱动，iconStyle 未消费。</text>
+			</view>
+		</view>
+
+		<view class="demo__section">
+			<view class="cux-card">
+				<view class="cux-card__hd">
+					<view class="cux-sec__num"><text class="cux-sec__num__t">08</text></view>
+					<text class="demo__section__title cux-sec__t">拨打 / 自定义</text>
+					<text class="cux-sec__n">4 变体</text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<view class="cux-card__bd">
+					<cu-text :call="true" mode="phone" text="10086"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text :margin="10" text="margin=10 → 20rpx 四向"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text customClass="tx-demo__custom" text="customClass 追加在类串末尾"></cu-text>
+					<view class="cux-sec__gap"></view>
+					<cu-text :customStyle="blockStyle" text="customStyle 传对象" @click="onEcho"></cu-text>
+				</view>
+				<view class="cux-card__sep"></view>
+				<text class="cux-card__ft">call=true 配合 mode=phone 应拉起飞话机面板；附 margin、customClass、customStyle 与 click 回显。</text>
+			</view>
+		</view>
+		<view class="cux-card">
+			<view class="cux-card__hd">
+				<view class="cux-sec__num"><text class="cux-sec__num__t">09</text></view>
+				<text class="demo__section__title cux-sec__t">取值与事件</text>
+			</view>
+			<view class="cux-card__sep"></view>
+			<text class="cux-card__ft">参考实现的文本组件是编译期壳；图标名必须带 cuIcon- 前缀，走 296 条白名单口径。</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+
+	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	// 原生导航栏 / 状态栏不吃 CSS 变量，进页面时同步一次（App 端 API，其他端为空实现）
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+	// cu-text demo：覆盖 21 条自声明 props 的可观测档。
+	// 未消费项（lines / block / wordWrap / openType / iconStyle / mode=date）在页面上明写「未消费」，不假装生效。
+	// 页内不写 hex 到 <style> 段（§6 第 2 条）；模板里给组件传的 color="#e54d42" 属使用者入参，走内联，符合 §6 第 3 条
+	const iconStyleDemo: UTSJSONObject = { fontSize: '40rpx' }
+	const blockStyle: UTSJSONObject = { 'background-color': '#f5f5f5' }
+	const echo = ref('click 未触发')
+
+	function onEcho() {
+		echo.value = '收到 click（参考实现无载荷，u-text.vue:154）'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import '../../uni_modules/colorui-x/theme/demo-page.scss';
+
+	.cu-page {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+
+
+
+
+
+	.tx-demo__note {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.tx-demo__echo {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-color-blue;
+	}
+
+	/* customClass 验证用：只加一条外距，确认它真的挂到了根节点 */
+	.tx-demo__custom {
+		margin-top: $cu-space-xs;
+	}
+</style>

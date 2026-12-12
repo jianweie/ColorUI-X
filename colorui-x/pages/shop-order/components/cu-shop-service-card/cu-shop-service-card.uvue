@@ -1,0 +1,385 @@
+<template>
+	<view :class="rootClass" :style="[props.customStyle]">
+		<view class="cu-shop-service-card__head">
+			<view class="cu-shop-service-card__avatar">
+				<image v-if="props.avatar != ''" class="cu-shop-service-card__avatar-img" :src="props.avatar"
+					mode="aspectFill"></image>
+				<view v-else class="cu-shop-service-card__avatar-fallback">
+					<text class="cu-shop-service-card__avatar-t">{{ avatarChar }}</text>
+				</view>
+			</view>
+			<view class="cu-shop-service-card__info">
+				<view class="cu-shop-service-card__name-row">
+					<text class="cu-shop-service-card__name" :lines="1">{{ nameText }}</text>
+					<view :class="statusClass">
+						<view :class="statusDotClass"></view>
+						<text :class="statusTextClass">{{ statusText }}</text>
+					</view>
+				</view>
+				<text v-if="props.onlineTime != ''" class="cu-shop-service-card__time">{{ workTimeText }}</text>
+				<text v-if="queueText != ''" class="cu-shop-service-card__queue">{{ queueText }}</text>
+			</view>
+		</view>
+
+		<view class="cu-shop-service-card__meta">
+			<text class="cu-shop-service-card__type">{{ typeText }}</text>
+			<text v-if="props.phone != ''" class="cu-shop-service-card__phone">{{ props.phone }}</text>
+		</view>
+
+		<view class="cu-shop-service-card__actions">
+			<view :class="primaryClass" hover-class="cu-shop-service-card__btn--hover" @tap="onPrimaryTap">
+				<text class="cu-shop-service-card__btn-t">{{ primaryText }}</text>
+			</view>
+			<view v-if="showCall" class="cu-shop-service-card__btn cu-shop-service-card__btn--ghost"
+				hover-class="cu-shop-service-card__btn--hover" @tap="onCallTap">
+				<text class="cu-shop-service-card__btn-t cu-shop-service-card__btn-t--ghost">{{ callText }}</text>
+			</view>
+		</view>
+
+		<view class="cu-shop-service-card__extra">
+			<slot name="extra"></slot>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-service-card —— 客服入口卡（R9-2，自研，方案 §6.6）。
+	// 契约：7 条数据 props + 4 条 mixin；事件 click { type } / call { phone }；插槽 extra。
+	// 三状态文案在线 / 忙碌 / 离线；离线时主按钮改「留言」；电话按钮只 emit call，不调拨号 API。
+	// 不请求接口、不持久化、不弹轻提示、不 import 兄弟 cu-shop-*。
+	import { cuShopT, cuShopTf } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		shopName: { type: String, default: '' },
+		serviceType: { type: String, default: 'online' },
+		status: { type: String, default: 'online' },
+		onlineTime: { type: String, default: '' },
+		queueCount: { type: Number, default: 0 },
+		phone: { type: String, default: '' },
+		avatar: { type: String, default: '' },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['click', 'call'])
+
+	const statusKey = computed((): string => {
+		if (props.status == 'busy') {
+			return 'busy'
+		}
+		if (props.status == 'offline') {
+			return 'offline'
+		}
+		return 'online'
+	})
+
+	const nameText = computed((): string => {
+		if (props.shopName != '') {
+			return props.shopName
+		}
+		return cuShopT('shop.serviceCard.nameFallback')
+	})
+
+	const statusText = computed((): string => {
+		const key = statusKey.value
+		if (key == 'busy') {
+			return cuShopT('shop.serviceCard.statusBusy')
+		}
+		if (key == 'offline') {
+			return cuShopT('shop.serviceCard.statusOffline')
+		}
+		return cuShopT('shop.serviceCard.statusOnline')
+	})
+
+	const workTimeText = computed((): string => cuShopTf('shop.serviceCard.workTime', 'd', props.onlineTime))
+
+	const queueText = computed((): string => {
+		if (props.queueCount <= 0) {
+			return ''
+		}
+		return cuShopTf('shop.serviceCard.queue', 'n', props.queueCount.toString())
+	})
+
+	const typeText = computed((): string => {
+		if (props.serviceType == 'phone') {
+			return cuShopT('shop.serviceCard.servicePhone')
+		}
+		if (props.serviceType == 'both') {
+			return cuShopT('shop.serviceCard.serviceBoth')
+		}
+		return cuShopT('shop.serviceCard.serviceOnline')
+	})
+
+	const primaryText = computed((): string => {
+		if (statusKey.value == 'offline') {
+			return cuShopT('shop.serviceCard.leaveMessage')
+		}
+		return cuShopT('shop.serviceCard.chat')
+	})
+
+	const callText = computed((): string => cuShopT('shop.serviceCard.call'))
+
+	const showCall = computed((): boolean => {
+		const byType = props.serviceType == 'phone' || props.serviceType == 'both'
+		return byType && props.phone != ''
+	})
+
+	const avatarChar = computed((): string => {
+		if (props.shopName != '') {
+			return props.shopName.substring(0, 1)
+		}
+		return cuShopT('shop.serviceCard.avatarFallback')
+	})
+
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-service-card'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+
+	const statusClass = computed((): string => {
+		return 'cu-shop-service-card__status cu-shop-service-card__status--' + statusKey.value
+	})
+
+	const statusDotClass = computed((): string => {
+		return 'cu-shop-service-card__dot cu-shop-service-card__dot--' + statusKey.value
+	})
+
+	const statusTextClass = computed((): string => {
+		return 'cu-shop-service-card__status-t cu-shop-service-card__status-t--' + statusKey.value
+	})
+
+	const primaryClass = computed((): string => {
+		return 'cu-shop-service-card__btn cu-shop-service-card__btn--primary'
+	})
+
+	function onPrimaryTap(): void {
+		let type = 'chat'
+		if (statusKey.value == 'offline') {
+			type = 'leave-message'
+		}
+		const payload: UTSJSONObject = { type: type }
+		emit('click', payload)
+	}
+
+	function onCallTap(): void {
+		const payload: UTSJSONObject = { phone: props.phone }
+		emit('call', payload)
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-service-card {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		padding: $shop-space-sm;
+		border-radius: $shop-radius-lg;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-service-card__head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-service-card__avatar {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 96rpx;
+		height: 96rpx;
+		border-radius: $shop-radius-circle;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-service-card__avatar-img {
+		width: 96rpx;
+		height: 96rpx;
+		border-radius: $shop-radius-circle;
+	}
+
+	.cu-shop-service-card__avatar-fallback {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 96rpx;
+		height: 96rpx;
+		border-radius: $shop-radius-circle;
+		background-color: $shop-bg-muted;
+	}
+
+	.cu-shop-service-card__avatar-t {
+		font-size: $shop-font-lg;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-service-card__info {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $shop-space-sm;
+	}
+
+	.cu-shop-service-card__name-row {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-service-card__name {
+		flex: 1;
+		font-size: $shop-font-md;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+	}
+
+	.cu-shop-service-card__status {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-shrink: 0;
+		margin-left: $shop-space-xs;
+		padding: 4rpx 12rpx;
+		border-width: 1px;
+		border-style: solid;
+		border-radius: $shop-radius-round;
+	}
+
+	.cu-shop-service-card__status--online {
+		border-color: $shop-color-success;
+	}
+
+	.cu-shop-service-card__status--busy {
+		border-color: $shop-color-warning;
+	}
+
+	.cu-shop-service-card__status--offline {
+		border-color: $shop-border-base;
+	}
+
+	.cu-shop-service-card__dot {
+		width: 12rpx;
+		height: 12rpx;
+		border-radius: $shop-radius-circle;
+	}
+
+	.cu-shop-service-card__dot--online {
+		background-color: $shop-color-success;
+	}
+
+	.cu-shop-service-card__dot--busy {
+		background-color: $shop-color-warning;
+	}
+
+	.cu-shop-service-card__dot--offline {
+		background-color: $shop-color-info;
+	}
+
+	.cu-shop-service-card__status-t {
+		margin-left: 8rpx;
+		font-size: $shop-font-xs;
+	}
+
+	.cu-shop-service-card__status-t--online {
+		color: $shop-color-success;
+	}
+
+	.cu-shop-service-card__status-t--busy {
+		color: $shop-color-warning;
+	}
+
+	.cu-shop-service-card__status-t--offline {
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-service-card__time {
+		margin-top: 6rpx;
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-service-card__queue {
+		margin-top: 4rpx;
+		font-size: $shop-font-xs;
+		color: $shop-color-warning;
+	}
+
+	.cu-shop-service-card__meta {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: $shop-space-sm;
+		padding-top: $shop-space-xs;
+		border-top-width: 1rpx;
+		border-top-style: solid;
+		border-top-color: $shop-border-light;
+	}
+
+	.cu-shop-service-card__type {
+		font-size: $shop-font-xs;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-service-card__phone {
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-service-card__actions {
+		display: flex;
+		flex-direction: row;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-service-card__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		flex: 1;
+		height: 76rpx;
+		border-radius: $shop-radius-round;
+	}
+
+	.cu-shop-service-card__btn--primary {
+		background-color: $shop-color-primary;
+	}
+
+	.cu-shop-service-card__btn--ghost {
+		margin-left: $shop-space-xs;
+		border-width: 1px;
+		border-style: solid;
+		border-color: $shop-color-primary;
+	}
+
+	.cu-shop-service-card__btn--hover {
+		opacity: 0.8;
+	}
+
+	.cu-shop-service-card__btn-t {
+		font-size: $shop-font-base;
+		color: var(--cu-color-white, #ffffff);
+	}
+
+	.cu-shop-service-card__btn-t--ghost {
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-service-card__extra {
+		display: flex;
+		flex-direction: column;
+		margin-top: $shop-space-xs;
+	}
+</style>

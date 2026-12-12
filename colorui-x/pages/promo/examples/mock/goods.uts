@@ -1,0 +1,36 @@
+// 与 examples/data/goods.json 逐条一致；仅演示与单测使用。
+export const goodsDemo: UTSJSONObject[] = [
+	{
+		id: 'g-001',
+		image: 'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+		name: '经典纯棉圆领 T 恤',
+		desc: '柔软透气，四季可穿',
+		price: 79,
+		linePrice: 129,
+		tag: '限时直降',
+		sold: 12000,
+		url: 'https://example.com/promo/goods/g-001'
+	},
+	{
+		id: 'g-002',
+		image: 'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+		name: '轻量防风连帽外套',
+		desc: '防泼水面料，收纳便携',
+		price: 199,
+		linePrice: 329,
+		tag: '满 300 减 60',
+		sold: 8600,
+		url: 'https://example.com/promo/goods/g-002'
+	},
+	{
+		id: 'g-003',
+		image: 'https://dummyimage.com/600x600/e54d42/ffffff.png&text=Promo',
+		name: '日常通勤双肩包',
+		desc: '大容量分区，久背不累',
+		price: 149,
+		linePrice: 239,
+		tag: '新品首发',
+		sold: 3400,
+		url: 'https://example.com/promo/goods/g-003'
+	}
+]

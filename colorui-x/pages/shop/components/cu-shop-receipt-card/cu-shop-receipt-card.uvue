@@ -1,0 +1,266 @@
+<template>
+	<view :class="rootClass" :style="[props.customStyle]">
+		<view v-if="isEmpty" class="cu-shop-receipt-card__empty">
+			<text class="cu-shop-receipt-card__empty-t">{{ emptyText }}</text>
+		</view>
+		<view v-else class="cu-shop-receipt-card__body">
+			<view class="cu-shop-receipt-card__head">
+				<text class="cu-shop-receipt-card__receiver">{{ receiverLine }}</text>
+				<text :class="statusClass">{{ statusText }}</text>
+			</view>
+			<view v-if="props.address != ''" class="cu-shop-receipt-card__address"
+				hover-class="cu-shop-receipt-card__address--hover" @tap="onClickAddress">
+				<text class="cu-shop-receipt-card__address-t">{{ props.address }}</text>
+				<text class="cu-shop-receipt-card__address-more">{{ addressActionText }}</text>
+			</view>
+			<view v-if="props.expectTime != ''" class="cu-shop-receipt-card__expect"
+				hover-class="cu-shop-receipt-card__expect--hover" @tap="onClickLogistics">
+				<text class="cu-shop-receipt-card__expect-label">{{ expectLabel }}</text>
+				<text class="cu-shop-receipt-card__expect-t">{{ props.expectTime }}</text>
+				<text class="cu-shop-receipt-card__logistics">{{ logisticsText }}</text>
+			</view>
+			<view class="cu-shop-receipt-card__extra">
+				<slot name="extra"></slot>
+			</view>
+			<view v-if="props.showConfirm" class="cu-shop-receipt-card__actions">
+				<cu-button :type="isSigned ? 'info' : 'primary'" :plain="isSigned" :disabled="isSigned"
+					:text="confirmButtonText" @click="onConfirmClick"></cu-button>
+			</view>
+		</view>
+		<view class="cu-shop-receipt-card__footer">
+			<slot name="footer"></slot>
+		</view>
+		<cu-modal :show="askVisible" :title="confirmTitleText" :content="confirmContentText" :showCancelButton="true"
+			:confirmText="modalConfirmText" :cancelText="modalCancelText" @confirm="onModalConfirm"
+			@cancel="onModalCancel"></cu-modal>
+	</view>
+</template>
+
+<script setup lang="uts">
+	// cu-shop-receipt-card —— 收货确认卡（R7-2，方案 §6.8）。
+	// 契约：6 条数据 props + 4 条 mixin；事件 confirm / clickAddress / clickLogistics；插槽 extra / footer。
+	// 确认收货内部走 cu-modal 二次确认，确认只 emit、组件不改状态；status='signed' 时按钮为「已完成」并禁用；
+	// 不请求接口、不持久化、不弹 toast。
+	import CuButton from '@/uni_modules/colorui-x/components/cu-button/cu-button.uvue'
+	import CuModal from '@/uni_modules/colorui-x/components/cu-modal/cu-modal.uvue'
+	import { cuShopT } from '@/common/shop/locale/index.uts'
+
+	const props = defineProps({
+		receiver: { type: String, default: '' },
+		phone: { type: String, default: '' },
+		address: { type: String, default: '' },
+		expectTime: { type: String, default: '' },
+		status: { type: String, default: 'pending' },
+		showConfirm: { type: Boolean, default: true },
+		customStyle: { type: Object, default: (): UTSJSONObject => ({}) },
+		customClass: { type: String, default: '' },
+		url: { type: String, default: '' },
+		linkType: { type: String, default: 'navigateTo' }
+	})
+
+	const emit = defineEmits(['confirm', 'clickAddress', 'clickLogistics'])
+
+	const askVisible = ref<boolean>(false)
+
+	const isSigned = computed((): boolean => props.status == 'signed')
+	const isEmpty = computed((): boolean => props.receiver == '' && props.phone == '' && props.address == '' && props.expectTime == '')
+	const receiverLine = computed((): string => {
+		if (props.receiver == '') {
+			return props.phone
+		}
+		if (props.phone == '') {
+			return props.receiver
+		}
+		return props.receiver + ' · ' + props.phone
+	})
+	const statusText = computed((): string => isSigned.value ? cuShopT('shop.receiptCard.statusSigned') : cuShopT('shop.receiptCard.statusPending'))
+	const statusClass = computed((): string => {
+		let cls = 'cu-shop-receipt-card__status'
+		if (isSigned.value) {
+			return cls + ' cu-shop-receipt-card__status--signed'
+		}
+		return cls + ' cu-shop-receipt-card__status--pending'
+	})
+	const rootClass = computed((): string => {
+		let cls = 'cu-shop-receipt-card'
+		if (props.customClass != '') {
+			cls += ' ' + props.customClass
+		}
+		return cls
+	})
+	const expectLabel = computed((): string => cuShopT('shop.receiptCard.expectTime'))
+	const logisticsText = computed((): string => cuShopT('shop.receiptCard.logistics'))
+	const addressActionText = computed((): string => cuShopT('shop.receiptCard.addressAction'))
+	const confirmButtonText = computed((): string => isSigned.value ? cuShopT('shop.receiptCard.confirmed') : cuShopT('shop.receiptCard.confirm'))
+	const confirmTitleText = computed((): string => cuShopT('shop.receiptCard.confirmTitle'))
+	const confirmContentText = computed((): string => cuShopT('shop.receiptCard.confirmContent'))
+	const modalConfirmText = computed((): string => cuShopT('shop.common.confirm'))
+	const modalCancelText = computed((): string => cuShopT('shop.common.cancel'))
+	const emptyText = computed((): string => cuShopT('shop.receiptCard.empty'))
+
+	function onClickAddress(): void {
+		if (props.address == '') {
+			return
+		}
+		emit('clickAddress', { address: props.address })
+	}
+
+	function onClickLogistics(): void {
+		emit('clickLogistics', { status: props.status })
+	}
+
+	function onConfirmClick(): void {
+		if (isSigned.value) {
+			return
+		}
+		askVisible.value = true
+	}
+
+	function onModalConfirm(): void {
+		askVisible.value = false
+		emit('confirm')
+	}
+
+	function onModalCancel(): void {
+		askVisible.value = false
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../../common/shop/theme/shop-token.scss';
+
+	.cu-shop-receipt-card {
+		display: flex;
+		flex-direction: column;
+		padding: $shop-space-base;
+		background-color: $shop-bg-surface;
+	}
+
+	.cu-shop-receipt-card__empty {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding-top: $shop-space-lg;
+		padding-bottom: $shop-space-lg;
+	}
+
+	.cu-shop-receipt-card__empty-t {
+		font-size: $shop-font-sm;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-receipt-card__body {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-receipt-card__head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.cu-shop-receipt-card__receiver {
+		flex: 1;
+		font-size: $shop-font-base;
+		font-weight: $shop-font-weight-bold;
+		color: $shop-text-main;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.cu-shop-receipt-card__status {
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-xs;
+	}
+
+	.cu-shop-receipt-card__status--pending {
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-receipt-card__status--signed {
+		color: $shop-color-success;
+	}
+
+	.cu-shop-receipt-card__address {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-receipt-card__address--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-receipt-card__address-t {
+		flex: 1;
+		max-height: 68rpx;
+		overflow: hidden;
+		font-size: $shop-font-sm;
+		line-height: $shop-line-base;
+		color: $shop-text-secondary;
+	}
+
+	.cu-shop-receipt-card__address-more {
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-receipt-card__expect {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		margin-top: $shop-space-sm;
+		padding-top: $shop-space-sm;
+		border-top-width: 2rpx;
+		border-top-style: solid;
+		border-top-color: $shop-border-light;
+	}
+
+	.cu-shop-receipt-card__expect--hover {
+		opacity: 0.7;
+	}
+
+	.cu-shop-receipt-card__expect-label {
+		font-size: $shop-font-xs;
+		color: $shop-text-placeholder;
+	}
+
+	.cu-shop-receipt-card__expect-t {
+		flex: 1;
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-sm;
+		color: $shop-text-main;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.cu-shop-receipt-card__logistics {
+		margin-left: $shop-space-xs;
+		font-size: $shop-font-xs;
+		color: $shop-color-primary;
+	}
+
+	.cu-shop-receipt-card__extra {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cu-shop-receipt-card__actions {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: flex-end;
+		margin-top: $shop-space-sm;
+	}
+
+	.cu-shop-receipt-card__footer {
+		display: flex;
+		flex-direction: column;
+	}
+</style>

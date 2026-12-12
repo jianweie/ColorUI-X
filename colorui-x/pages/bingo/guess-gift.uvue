@@ -1,0 +1,462 @@
+<template>
+	<scroll-view :class="'cu-page detail-bg ' + themeClass + ' ' + styleClass" style="flex: 1" direction="vertical">
+		<view class="head">
+			<text class="head__title">你藏我猜</text>
+			<view class="head__pill"><text class="head__pill-t">cu-bingo-guess-gift</text></view>
+			<text class="head__desc">3 个碗扣住 1 个奖品，先快速换位，停下后选碗；选对抬碗露奖，选错抬空碗，end 仍回传正确答案。</text>
+		</view>
+
+		<view class="stage">
+			<cu-bingo-guess-gift
+				ref="guessRef"
+				:prize="prizeObj"
+				:prize-index="prizeIndex"
+				:bowl-count="bowlCount"
+				:bowl-image="bowlImage"
+				:bowl-width="bowlWidth"
+				:bowl-gap="bowlGap"
+				:raise-height="'50px'"
+				:shuffle-count="shuffleCount"
+				:shuffle-interval="shuffleInterval"
+				:raise-duration="300"
+				@start="onStart"
+				@select="onSelect"
+				@end="onEnd"
+			></cu-bingo-guess-gift>
+		</view>
+
+		<view class="card">
+			<view class="grp">
+				<view class="grp__dot"></view>
+				<text class="grp__t">运行</text>
+				<text class="grp__n">开始 / 初始碗 / 换位</text>
+			</view>
+			<view class="btnrow">
+				<view class="btnrow__main">
+					<cu-button type="primary" text="开始" :customStyle="btnWideStyle" @click="callStart"></cu-button>
+				</view>
+				<cu-button type="info" size="small" plain text="停止" @click="callStop"></cu-button>
+				<view class="btnrow__gap"></view>
+				<cu-button type="info" size="small" plain text="重置" @click="callReset"></cu-button>
+			</view>
+
+			<text class="lbl">奖品初始碗（prize-index）</text>
+			<view class="chips">
+				<view v-for="(lb, i) in indexLabels" :key="i"
+					:class="'chips__i' + (i == indexCurrent ? ' chips__i--on' : '')"
+					hover-class="chips__i--hover" @tap="onIndexChange(i)">
+					<text :class="'chips__t' + (i == indexCurrent ? ' chips__t--on' : '')">{{ lb }}</text>
+				</view>
+			</view>
+
+			<view class="rowline">
+				<text class="rowline__lbl">换位次数</text>
+				<view class="seg seg--fill">
+					<view v-for="(lb, i) in shuffleLabels" :key="i"
+						:class="'seg__i' + (i == shuffleCurrent ? ' seg__i--on' : '')"
+						hover-class="seg__i--hover" @tap="onShuffleCountChange(i)">
+						<text :class="'seg__t' + (i == shuffleCurrent ? ' seg__t--on' : '')">{{ lb }}</text>
+					</view>
+				</view>
+			</view>
+			<view class="rowline">
+				<text class="rowline__lbl">换位时长</text>
+				<view class="seg seg--fill">
+					<view v-for="(lb, i) in intervalLabels" :key="i"
+						:class="'seg__i' + (i == intervalCurrent ? ' seg__i--on' : '')"
+						hover-class="seg__i--hover" @tap="onIntervalChange(i)">
+						<text :class="'seg__t' + (i == intervalCurrent ? ' seg__t--on' : '')">{{ lb }}</text>
+					</view>
+				</view>
+			</view>
+		</view>
+
+		<view class="card">
+			<view class="grp">
+				<view class="grp__dot"></view>
+				<text class="grp__t">玩法参数</text>
+				<text class="grp__n">碗数 / 道具图</text>
+			</view>
+			<view class="rowline">
+				<text class="rowline__lbl">碗数</text>
+				<view class="seg seg--fill">
+					<view v-for="(lb, i) in bowlLabels" :key="i"
+						:class="'seg__i' + (i == bowlCurrent ? ' seg__i--on' : '')"
+						hover-class="seg__i--hover" @tap="onBowlChange(i)">
+						<text :class="'seg__t' + (i == bowlCurrent ? ' seg__t--on' : '')">{{ lb }}</text>
+					</view>
+				</view>
+			</view>
+			<view class="rowline">
+				<text class="rowline__lbl">道具图</text>
+				<view class="seg seg--fill">
+					<view v-for="(lb, i) in imageLabels" :key="i"
+						:class="'seg__i' + (i == imageCurrent ? ' seg__i--on' : '')"
+						hover-class="seg__i--hover" @tap="onImageChange(i)">
+						<text :class="'seg__t' + (i == imageCurrent ? ' seg__t--on' : '')">{{ lb }}</text>
+					</view>
+				</view>
+			</view>
+		</view>
+
+		<view class="card">
+			<view class="grp">
+				<view class="grp__dot"></view>
+				<text class="grp__t">外观</text>
+				<text class="grp__n">风格 / 主题 / 品牌色</text>
+			</view>
+			<text class="lbl">风格（A–F）</text>
+			<view class="seg">
+				<view v-for="(lb, i) in styleLabels" :key="i"
+					:class="'seg__i' + (i == styleCurrent ? ' seg__i--on' : '')"
+					hover-class="seg__i--hover" @tap="onStyleChange(i)">
+					<text :class="'seg__t' + (i == styleCurrent ? ' seg__t--on' : '')">{{ lb }}</text>
+				</view>
+			</view>
+			<view class="rowline">
+				<text class="rowline__lbl">主题</text>
+				<view class="seg seg--fill">
+					<view v-for="(lb, i) in themeLabels" :key="i"
+						:class="'seg__i' + (i == themeCurrent ? ' seg__i--on' : '')"
+						hover-class="seg__i--hover" @tap="onThemeChange(i)">
+						<text :class="'seg__t' + (i == themeCurrent ? ' seg__t--on' : '')">{{ lb }}</text>
+					</view>
+				</view>
+			</view>
+			<view class="rowline">
+				<text class="rowline__lbl">品牌色</text>
+				<view class="seg seg--fill">
+					<view v-for="(lb, i) in brandLabels" :key="i"
+						:class="'seg__i' + (i == brandCurrent ? ' seg__i--on' : '')"
+						hover-class="seg__i--hover" @tap="onBrandChange(i)">
+						<text :class="'seg__t' + (i == brandCurrent ? ' seg__t--on' : '')">{{ lb }}</text>
+					</view>
+				</view>
+			</view>
+		</view>
+
+		<view class="logs">
+			<text class="logs__title">事件日志（最近 5 条）</text>
+			<text class="logs__count">start {{ startCount }} · select {{ selectCount }} · end {{ endCount }}</text>
+			<text v-for="item in logs" :key="item.id" class="logs__line">{{ item.text }}</text>
+			<text v-if="logs.length == 0" class="logs__line">（暂无事件）</text>
+		</view>
+
+		<view class="card card--last">
+			<view class="grp">
+				<view class="grp__dot"></view>
+				<text class="grp__t">备注</text>
+			</view>
+			<text class="spec">{{ specText }}</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import {
+		cuThemeRootClass,
+		applyThemeNavigationBar,
+		cuThemeIsDark,
+		cuThemeBrand,
+		setThemeMode,
+		setThemeBrand
+	} from '../../uni_modules/colorui-x/store/theme.uts'
+	import { cuBingoStyleList, cuBingoStyle, cuBingoStyleRootClass, setBingoStyle } from '@/pages/bingo/store/style.uts'
+	import { strOf } from '@/pages/bingo/types.uts'
+	import type { CuBingoGuessGiftComponentPublicInstance } from '@/pages/bingo/components/cu-bingo-guess-gift/cu-bingo-guess-gift.uvue'
+	import examplePrizesJson from '@/pages/bingo/examples/data/prizes.json'
+
+	const themeClass = computed((): string => cuThemeRootClass())
+	const styleClass = computed((): string => cuBingoStyleRootClass())
+	const styleLabels: string[] = ['A 扁平', 'B 软 3D', 'C 线性', 'D 国潮', 'E 霓虹', 'F 黑金']
+	const styleCurrent = computed((): number => {
+		const i = cuBingoStyleList.indexOf(cuBingoStyle.value)
+		if (i < 0) { return 0 }
+		return i
+	})
+
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+
+	const guessRef = ref<CuBingoGuessGiftComponentPublicInstance | null>(null)
+
+	onHide(() => {
+		const inst = guessRef.value
+		if (inst == null) { return }
+		inst.reset()
+	})
+
+	const prizeIndex = ref(-1)
+	const btnWideStyle: UTSJSONObject = { width: '100%' }
+	const bowlCount = ref(3)
+	const shuffleCount = ref(8)
+	const shuffleInterval = ref(250)
+	const imageMode = ref(0)
+
+	const bowlImage = computed((): string => {
+		if (imageMode.value == 1) { return '/static/bingo/prop-bowl.png' }
+		return ''
+	})
+
+	const prizeObj = computed((): UTSJSONObject => {
+		const base = (examplePrizesJson as UTSJSONObject[])[0]
+		let image = ''
+		if (imageMode.value == 1) { image = '/static/bingo/prop-bean.png' }
+		return {
+			id: strOf(base, 'id'),
+			name: strOf(base, 'name'),
+			image: image,
+			color: strOf(base, 'color')
+		}
+	})
+
+	const bowlWidth = computed((): string => {
+		if (bowlCount.value >= 5) { return '56px' }
+		if (bowlCount.value == 4) { return '64px' }
+		return '80px'
+	})
+	const bowlGap = computed((): string => {
+		if (bowlCount.value >= 4) { return '12px' }
+		return '20px'
+	})
+	const stageWidthPx = computed((): number => {
+		const w = bowlWidth.value == '56px' ? 56 : (bowlWidth.value == '64px' ? 64 : 80)
+		const g = bowlGap.value == '12px' ? 12 : 20
+		return bowlCount.value * w + (bowlCount.value - 1) * g
+	})
+
+	const indexLabels = computed((): string[] => {
+		const out: string[] = ['随机']
+		for (let i = 0; i < bowlCount.value; i++) {
+			out.push(i.toString())
+		}
+		return out
+	})
+	const indexCurrent = computed((): number => prizeIndex.value + 1)
+
+	const bowlLabels: string[] = ['3', '4', '5']
+	const bowlValues: number[] = [3, 4, 5]
+	const bowlCurrent = computed((): number => {
+		const i = bowlValues.indexOf(bowlCount.value)
+		if (i < 0) { return 0 }
+		return i
+	})
+
+	const shuffleLabels: string[] = ['8', '20', '0（不换位）']
+	const shuffleValues: number[] = [8, 20, 0]
+	const shuffleCurrent = computed((): number => {
+		const i = shuffleValues.indexOf(shuffleCount.value)
+		if (i < 0) { return 0 }
+		return i
+	})
+
+	const intervalLabels: string[] = ['250ms', '500ms']
+	const intervalValues: number[] = [250, 500]
+	const intervalCurrent = computed((): number => {
+		const i = intervalValues.indexOf(shuffleInterval.value)
+		if (i < 0) { return 0 }
+		return i
+	})
+
+	const themeLabels: string[] = ['浅色', '深色']
+	const imageLabels: string[] = ['CSS 造型', '图片']
+	const imageCurrent = computed((): number => imageMode.value)
+	const themeCurrent = computed((): number => {
+		if (cuThemeIsDark()) { return 1 }
+		return 0
+	})
+	const brandLabels: string[] = ['蓝', '粉', '青', '绿', '橙', '紫']
+	const brandValues: string[] = ['blue', 'pink', 'cyan', 'green', 'orange', 'purple']
+	const brandCurrent = computed((): number => {
+		const i = brandValues.indexOf(cuThemeBrand.value)
+		if (i < 0) { return 0 }
+		return i
+	})
+
+	const specText = computed((): string => {
+		const total = shuffleCount.value * shuffleInterval.value
+		return '换位 ' + shuffleCount.value.toString() + ' × ' + shuffleInterval.value.toString() + 'ms = ' + total.toString() + 'ms · 碗数 ' + bowlCount.value.toString() + ' · 总宽 ' + stageWidthPx.value.toString() + 'px · 抬碗 300ms'
+	})
+
+	class LogLine {
+		id: number = 0
+		text: string = ''
+	}
+
+	const logs = ref<LogLine[]>([])
+	const logSeq = ref(0)
+	const startCount = ref(0)
+	const selectCount = ref(0)
+	const endCount = ref(0)
+
+	function pushLog(name: string, payload: UTSJSONObject): void {
+		const entry = new LogLine()
+		entry.id = logSeq.value++
+		entry.text = name + ' ' + JSON.stringify(payload)
+		const next: LogLine[] = [entry]
+		for (let i = 0; i < logs.value.length && next.length < 5; i++) {
+			next.push(logs.value[i])
+		}
+		logs.value = next
+	}
+
+	function onStart(payload: UTSJSONObject): void {
+		startCount.value++
+		pushLog('start', payload)
+	}
+
+	function onSelect(payload: UTSJSONObject): void {
+		selectCount.value++
+		pushLog('select', payload)
+	}
+
+	function onEnd(payload: UTSJSONObject): void {
+		endCount.value++
+		pushLog('end', payload)
+	}
+
+	function callStart(): void {
+		const inst = guessRef.value
+		if (inst == null) { return }
+		if (!inst.start(prizeIndex.value)) {
+			pushLog('start 被忽略', {})
+		}
+	}
+
+	function callStop(): void {
+		const inst = guessRef.value
+		if (inst == null) { return }
+		inst.stop()
+	}
+
+	function callReset(): void {
+		const inst = guessRef.value
+		if (inst == null) { return }
+		inst.reset()
+	}
+
+	function onIndexChange(index: number): void {
+		prizeIndex.value = index - 1
+	}
+
+	function onBowlChange(index: number): void {
+		if (index < 0 || index >= bowlValues.length) { return }
+		bowlCount.value = bowlValues[index]
+		prizeIndex.value = -1
+	}
+
+	function onShuffleCountChange(index: number): void {
+		if (index < 0 || index >= shuffleValues.length) { return }
+		shuffleCount.value = shuffleValues[index]
+	}
+
+	function onIntervalChange(index: number): void {
+		if (index < 0 || index >= intervalValues.length) { return }
+		shuffleInterval.value = intervalValues[index]
+	}
+
+	function onImageChange(index: number): void {
+		if (index < 0 || index > 1) { return }
+		imageMode.value = index
+	}
+
+	function onStyleChange(index: number): void {
+		if (index < 0 || index >= cuBingoStyleList.length) { return }
+		setBingoStyle(cuBingoStyleList[index])
+	}
+
+	function onThemeChange(index: number): void {
+		if (index == 1) {
+			setThemeMode('dark')
+		} else {
+			setThemeMode('light')
+		}
+	}
+
+	function onBrandChange(index: number): void {
+		if (index < 0 || index >= brandValues.length) { return }
+		setThemeBrand(brandValues[index])
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+	@import './detail.scss';
+
+	.head {
+		display: flex;
+		flex-direction: column;
+		margin: 24rpx 24rpx 0 24rpx;
+	}
+
+	.head__title {
+		font-size: 40rpx;
+		color: $cu-text-main;
+	}
+
+	.head__pill {
+		margin-top: 10rpx;
+		display: flex;
+		flex-direction: row;
+	}
+
+	.head__pill-t {
+		padding: 4rpx 14rpx;
+		font-size: $cu-font-size-xs;
+		color: $cu-color-blue;
+		background-color: $cu-bg-blue-light;
+		border-radius: $cu-radius-base;
+	}
+
+	.head__desc {
+		margin-top: 12rpx;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.stage {
+		margin: 20rpx 24rpx 0 24rpx;
+		padding: 30rpx 20rpx;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		background-color: var(--cu-bingo-card, #ffffff);
+		border-width: 1px;
+		border-style: solid;
+		border-color: var(--cu-bingo-line, #dddddd);
+		border-radius: 16rpx;
+	}
+
+	.logs {
+		margin: 20rpx 24rpx 0 24rpx;
+		padding: 24rpx;
+		display: flex;
+		flex-direction: column;
+		background-color: var(--cu-bingo-card, #ffffff);
+		border-radius: 16rpx;
+	}
+
+	.logs__title {
+		font-size: $cu-font-size-md;
+		color: $cu-text-main;
+	}
+
+	.logs__count {
+		margin-top: 8rpx;
+		font-size: $cu-font-size-sm;
+		color: $cu-color-blue;
+	}
+
+	.logs__line {
+		margin-top: 8rpx;
+		font-size: 24rpx;
+		color: $cu-text-placeholder;
+	}
+
+	.spec {
+		font-size: 24rpx;
+		color: $cu-text-placeholder;
+	}
+</style>

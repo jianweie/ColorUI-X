@@ -1,0 +1,21 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://colorui.cn/shop/schema/points.schema.json",
+	"title": "ShopPoints",
+	"type": "object",
+	"required": [
+		"available",
+		"expiring",
+		"expiringAt",
+		"total",
+		"hasMore"
+	],
+	"additionalProperties": false,
+	"properties": {
+		"available": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"expiring": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"expiringAt": { "type": "string", "maxLength": 40 },
+		"total": { "type": "number", "minimum": 0, "multipleOf": 1 },
+		"hasMore": { "type": "boolean" }
+	}
+}

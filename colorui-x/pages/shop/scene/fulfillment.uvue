@@ -1,0 +1,408 @@
+<template>
+	<scroll-view :class="'shop-scene ' + themeClass" scroll-y direction="vertical">
+		<view class="shop-scene__head">
+			<text class="shop-scene__title">履约跟踪</text>
+			<text class="shop-scene__sub">物流卡 → 时间轴 → 自提点 → 预约配送 → 核销码 → 收货卡 → 送装预约：履约板块七件的连贯动线。</text>
+			<view class="shop-scene__switch">
+				<text class="shop-scene__switch-k">切换数据</text>
+				<view v-for="(t, ti) in modeLabels" :key="ti" :class="modeClass(ti)" @tap="pickMode(ti)">
+					<text :class="modeTextClass(ti)">{{ t }}</text>
+				</view>
+			</view>
+			<view class="shop-scene__switch">
+				<text class="shop-scene__switch-k">外观</text>
+				<view v-for="(t, ti) in themeLabels" :key="ti" :class="themeBtnClass(ti)" @tap="pickTheme(ti)">
+					<text :class="themeTextClass(ti)">{{ t }}</text>
+				</view>
+			</view>
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">物流卡片</text>
+			<cu-shop-logistics-card :logistics="logisticsData" :showAll="showAll" :copyable="copyable" :loading="cardLoading" @click="onCardClick" @clickAll="onCardClickAll" @copy="onCardCopy" @call="onCardCall" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">物流时间轴</text>
+			<!-- 异常档无 mockLogisticsNodesError()：按卡面口径回落 Empty()，错误文案取 logistics.latestText -->
+			<cu-shop-logistics-timeline :nodes="timelineNodes" :currentIndex="timelineCurrent" :loading="timelineLoading" :error="timelineError" :showCall="true" :phone="timelinePhone" @clickNode="onTimelineNode" @copy="onTimelineCopy" @call="onTimelineCall" @retry="onTimelineRetry" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">自提点</text>
+			<!-- 异常档无 mockPickupPointsError()：回落 Empty() -->
+			<cu-shop-pickup-point :points="pickupPoints" :selectedId="pickupSelectedId" :showDistance="true" :showPhone="true" :loading="pickupLoading" @select="onPickupSelect" @call="onPickupCall" @navigate="onPickupNavigate" @retry="onPickupRetry" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">预约配送</text>
+			<text class="shop-scene__note">弹层件默认不展开，点按钮开合。</text>
+			<view class="shop-scene__btn" @tap="showDelivery = !showDelivery">
+				<text class="shop-scene__btn-t">{{ showDelivery ? '收起配送预约' : '展开配送预约' }}</text>
+			</view>
+			<cu-shop-delivery-appointment :show="showDelivery" :dates="deliveryDates" :value="deliveryValue" :maxDays="7" :loading="false" @change="onDeliveryChange" @confirm="onDeliveryConfirm" @cancel="onDeliveryCancel" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">核销码</text>
+			<!-- mock 的 expiresAt 是 ISO 串，组件要毫秒时间戳；页内不换算，直接走默认 0（见台账 230） -->
+			<cu-shop-verify-code :code="verifyCode" :qrUrl="verifyQrUrl" :status="verifyStatus" :expiresAt="0" :brightnessTip="true" :loading="false" @click="onVerifyClick" @copy="onVerifyCopy" @refresh="onVerifyRefresh" @expired="onVerifyExpired" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">收货卡片</text>
+			<cu-shop-receipt-card :receiver="receiptReceiver" :phone="receiptPhone" :address="receiptAddress" :expectTime="receiptExpectTime" :status="receiptStatus" :showConfirm="receiptShowConfirm" @confirm="onReceiptConfirm" @clickAddress="onReceiptAddress" @clickLogistics="onReceiptLogistics" />
+		</view>
+
+		<view class="shop-scene__sec">
+			<text class="shop-scene__h">送装预约</text>
+			<text class="shop-scene__note">弹层件默认不展开，点按钮开合。</text>
+			<view class="shop-scene__btn" @tap="showInstall = !showInstall">
+				<text class="shop-scene__btn-t">{{ showInstall ? '收起送装预约' : '展开送装预约' }}</text>
+			</view>
+			<!-- dates 与预约配送共用 mockDeliveryDates()；value 走组件空选默认 -->
+			<cu-shop-install-appointment :show="showInstall" :dates="deliveryDates" :value="installValue" :address="installAddress" :contact="installContact" :remark="installRemark" :appointmentId="installAppointmentId" :submitting="false" @change="onInstallChange" @submit="onInstallSubmit" @cancel="onInstallCancel" />
+		</view>
+
+		<view class="shop-scene__echo">
+			<text class="shop-scene__echo-t">{{ echoText }}</text>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import CuShopLogisticsCard from '@/pages/shop/components/cu-shop-logistics-card/cu-shop-logistics-card.uvue'
+	import CuShopLogisticsTimeline from '@/pages/shop/components/cu-shop-logistics-timeline/cu-shop-logistics-timeline.uvue'
+	import CuShopPickupPoint from '@/pages/shop/components/cu-shop-pickup-point/cu-shop-pickup-point.uvue'
+	import CuShopDeliveryAppointment from '@/pages/shop/components/cu-shop-delivery-appointment/cu-shop-delivery-appointment.uvue'
+	import CuShopVerifyCode from '@/pages/shop/components/cu-shop-verify-code/cu-shop-verify-code.uvue'
+	import CuShopReceiptCard from '@/pages/shop/components/cu-shop-receipt-card/cu-shop-receipt-card.uvue'
+	import CuShopInstallAppointment from '@/pages/shop/components/cu-shop-install-appointment/cu-shop-install-appointment.uvue'
+	// R12-1 场景页：履约板块七件组合（logistics-card / logistics-timeline / pickup-point / delivery-appointment / verify-code / receipt-card / install-appointment）。
+	// 组件标签走 easycom，不 import 兄弟组件；数据只取 examples/mock 的现成函数，页内不构造业务数据。
+	import { mockLogistics, mockLogisticsEmpty, mockLogisticsError, mockVerifyCode, mockVerifyCodeEmpty, mockVerifyCodeError, mockReceipt, mockReceiptEmpty, mockReceiptError, mockInstallAppointment, mockInstallAppointmentEmpty, mockInstallAppointmentError } from '@/common/shop/examples/mock/index.uts'
+	import { mockLogisticsNodes, mockLogisticsNodesEmpty, mockPickupPoints, mockPickupPointsEmpty, mockDeliveryDates, mockDeliveryDatesEmpty, mockDeliveryDatesError } from '@/common/shop/examples/mock/nested.uts'
+
+	import { cuThemeRootClass, cuThemeMode, setThemeMode, applyThemeNavigationBar } from '../../../uni_modules/colorui-x/store/theme.uts'
+
+	// 三档外观的顺序是契约（与 store/theme.uts 的 cuThemeModeList 一致）
+	const themeLabels: string[] = ['浅色', '深色', '跟随系统']
+	const themeKeys: string[] = ['light', 'dark', 'auto']
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	const modeLabels: string[] = ['正常', '空', '异常']
+	const mode = ref<number>(0)
+	const showDelivery = ref<boolean>(false)
+	const showInstall = ref<boolean>(false)
+	const echoText = ref<string>('—')
+
+	const showAll = ref<boolean>(true)
+	const copyable = ref<boolean>(true)
+	const cardLoading = ref<boolean>(false)
+	const timelineCurrent = ref<number>(0)
+	const timelineLoading = ref<boolean>(false)
+	const pickupSelectedId = ref<string>('')
+	const pickupLoading = ref<boolean>(false)
+	const deliveryDates = computed((): Array<any> => {
+		if (mode.value == 1) { return mockDeliveryDatesEmpty() }
+		if (mode.value == 2) { return mockDeliveryDatesError() }
+		return mockDeliveryDates()
+	})
+	const deliveryValue = ref<UTSJSONObject>({})
+	const installValue = ref<UTSJSONObject>({})
+	const installAppointmentId = ref<string>('')
+
+	const logisticsData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockLogisticsEmpty() }
+		if (mode.value == 2) { return mockLogisticsError() }
+		return mockLogistics()
+	})
+	const timelinePhone = computed((): string => logisticsData.value.getString('phone', ''))
+	const timelineError = computed((): string => mode.value == 2 ? logisticsData.value.getString('latestText', '') : '')
+
+	const timelineNodes = computed((): Array<any> => {
+		// 异常档无 mockLogisticsNodesError()：回落 Empty()
+		if (mode.value == 1 || mode.value == 2) { return mockLogisticsNodesEmpty() }
+		return mockLogisticsNodes()
+	})
+
+	const pickupPoints = computed((): Array<any> => {
+		// 异常档无 mockPickupPointsError()：回落 Empty()
+		if (mode.value == 1 || mode.value == 2) { return mockPickupPointsEmpty() }
+		return mockPickupPoints()
+	})
+
+	const verifyData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockVerifyCodeEmpty() }
+		if (mode.value == 2) { return mockVerifyCodeError() }
+		return mockVerifyCode()
+	})
+	const verifyCode = computed((): string => verifyData.value.getString('code', ''))
+	const verifyQrUrl = computed((): string => verifyData.value.getString('qrUrl', ''))
+	const verifyStatus = computed((): string => verifyData.value.getString('status', 'valid'))
+
+	const receiptData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockReceiptEmpty() }
+		if (mode.value == 2) { return mockReceiptError() }
+		return mockReceipt()
+	})
+	const receiptReceiver = computed((): string => receiptData.value.getString('receiverName', ''))
+	const receiptPhone = computed((): string => receiptData.value.getString('receiverPhone', ''))
+	const receiptAddress = computed((): string => receiptData.value.getString('addressText', ''))
+	const receiptExpectTime = computed((): string => receiptData.value.getString('estimatedAt', ''))
+	const receiptStatus = computed((): string => receiptData.value.getString('status', 'pending'))
+	const receiptShowConfirm = computed((): boolean => receiptData.value.getBoolean('isConfirmable', false))
+
+	const installData = computed((): UTSJSONObject => {
+		if (mode.value == 1) { return mockInstallAppointmentEmpty() }
+		if (mode.value == 2) { return mockInstallAppointmentError() }
+		return mockInstallAppointment()
+	})
+	const installContact = computed((): string => installData.value.getString('contactName', ''))
+	const installRemark = computed((): string => installData.value.getString('remark', ''))
+	const installAddress = computed((): UTSJSONObject => {
+		const empty: UTSJSONObject = {}
+		const raw = installData.value.getJSON('address')
+		return raw == null ? empty : raw
+	})
+
+	function pickMode(i: number) {
+		mode.value = i
+		echoText.value = '数据档位 = ' + modeLabels[i]
+	}
+
+	function modeClass(i: number): string {
+		return mode.value == i ? 'shop-scene__btn shop-scene__btn--on' : 'shop-scene__btn'
+	}
+
+	function modeTextClass(i: number): string {
+		return mode.value == i ? 'shop-scene__btn-t shop-scene__btn-t--on' : 'shop-scene__btn-t'
+	}
+	function themeIndex(): number {
+		const k = cuThemeMode.value
+		for (let i = 0; i < themeKeys.length; i++) {
+			if (themeKeys[i] == k) { return i }
+		}
+		return 2
+	}
+
+	function pickTheme(i: number) {
+		setThemeMode(themeKeys[i])
+		applyThemeNavigationBar()
+		echoText.value = '外观 = ' + themeLabels[i]
+	}
+
+	function themeBtnClass(i: number): string {
+		return themeIndex() == i ? 'shop-scene__btn shop-scene__btn--on' : 'shop-scene__btn'
+	}
+
+	function themeTextClass(i: number): string {
+		return themeIndex() == i ? 'shop-scene__btn-t shop-scene__btn-t--on' : 'shop-scene__btn-t'
+	}
+
+
+	function onCardClick(payload: UTSJSONObject) {
+		echoText.value = 'logistics-card.click ' + JSON.stringify(payload)
+	}
+
+	function onCardClickAll(payload: UTSJSONObject) {
+		echoText.value = 'logistics-card.clickAll ' + JSON.stringify(payload)
+	}
+
+	function onCardCopy(payload: UTSJSONObject) {
+		echoText.value = 'logistics-card.copy ' + JSON.stringify(payload)
+	}
+
+	function onCardCall(payload: UTSJSONObject) {
+		echoText.value = 'logistics-card.call ' + JSON.stringify(payload)
+	}
+
+	function onTimelineNode(payload: UTSJSONObject) {
+		echoText.value = 'logistics-timeline.clickNode ' + JSON.stringify(payload)
+	}
+
+	function onTimelineCopy(payload: UTSJSONObject) {
+		echoText.value = 'logistics-timeline.copy ' + JSON.stringify(payload)
+	}
+
+	function onTimelineCall(payload: UTSJSONObject) {
+		echoText.value = 'logistics-timeline.call ' + JSON.stringify(payload)
+	}
+
+	function onTimelineRetry() {
+		echoText.value = 'logistics-timeline.retry'
+	}
+
+	function onPickupSelect(payload: UTSJSONObject) {
+		echoText.value = 'pickup-point.select ' + JSON.stringify(payload)
+	}
+
+	function onPickupCall(payload: UTSJSONObject) {
+		echoText.value = 'pickup-point.call ' + JSON.stringify(payload)
+	}
+
+	function onPickupNavigate(payload: UTSJSONObject) {
+		echoText.value = 'pickup-point.navigate ' + JSON.stringify(payload)
+	}
+
+	function onPickupRetry() {
+		echoText.value = 'pickup-point.retry'
+	}
+
+	function onDeliveryChange(payload: UTSJSONObject) {
+		echoText.value = 'delivery-appointment.change ' + JSON.stringify(payload)
+	}
+
+	function onDeliveryConfirm(payload: UTSJSONObject) {
+		showDelivery.value = false
+		echoText.value = 'delivery-appointment.confirm ' + JSON.stringify(payload)
+	}
+
+	function onDeliveryCancel() {
+		showDelivery.value = false
+		echoText.value = 'delivery-appointment.cancel'
+	}
+
+	function onVerifyClick(payload: UTSJSONObject) {
+		echoText.value = 'verify-code.click ' + JSON.stringify(payload)
+	}
+
+	function onVerifyCopy(payload: UTSJSONObject) {
+		echoText.value = 'verify-code.copy ' + JSON.stringify(payload)
+	}
+
+	function onVerifyRefresh() {
+		echoText.value = 'verify-code.refresh'
+	}
+
+	function onVerifyExpired() {
+		echoText.value = 'verify-code.expired'
+	}
+
+	function onReceiptConfirm() {
+		echoText.value = 'receipt-card.confirm'
+	}
+
+	function onReceiptAddress(payload: UTSJSONObject) {
+		echoText.value = 'receipt-card.clickAddress ' + JSON.stringify(payload)
+	}
+
+	function onReceiptLogistics(payload: UTSJSONObject) {
+		echoText.value = 'receipt-card.clickLogistics ' + JSON.stringify(payload)
+	}
+
+	function onInstallChange(payload: UTSJSONObject) {
+		echoText.value = 'install-appointment.change ' + JSON.stringify(payload)
+	}
+
+	function onInstallSubmit(payload: UTSJSONObject) {
+		showInstall.value = false
+		echoText.value = 'install-appointment.submit ' + JSON.stringify(payload)
+	}
+
+	function onInstallCancel() {
+		showInstall.value = false
+		echoText.value = 'install-appointment.cancel'
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-scene {
+		height: 100%;
+		background-color: $cu-bg-page;
+	}
+
+	.shop-scene__head {
+		display: flex;
+		flex-direction: column;
+		padding: $cu-space-base;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-scene__title {
+		font-size: $cu-font-size-xl;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__sub {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-scene__switch {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+		margin-top: $cu-space-sm;
+	}
+
+	.shop-scene__switch-k {
+		margin-right: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__btn {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-right: $cu-space-xs;
+		margin-bottom: $cu-space-xs;
+		padding: $cu-space-xs $cu-space-sm;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-scene__btn--on {
+		background-color: $cu-color-blue;
+	}
+
+	.shop-scene__btn-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__btn-t--on {
+		color: $cu-color-white;
+	}
+
+	.shop-scene__sec {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-scene__h {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-scene__note {
+		margin-bottom: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-scene__echo {
+		display: flex;
+		flex-direction: row;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		background-color: $cu-bg-skeleton;
+	}
+
+	.shop-scene__echo-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+</style>

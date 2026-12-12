@@ -1,0 +1,514 @@
+<template>
+	<scroll-view :class="'shop-hub ' + themeClass" style="flex: 1" direction="vertical" :scroll-into-view="scrollTarget" :scroll-top="scrollPos">
+		<!-- 一、品牌头：渐变沿用全局色彩层现成类，白字逐个 text 显式给色（App 端文字色不继承） -->
+		<!-- id 供 R12-1 的滚动定位取基准 rect（App 端该属性不产生滚动，见 docs/01-交付与接入/限制说明.md 第 32 条） -->
+		<view :id="HUB_HERO_ID" class="shop-hub__hero bg-gradual-blue">
+			<view class="shop-hub__brandrow">
+				<view class="shop-hub__logo">
+					<image class="shop-hub__logo__img" src="/static/brand/colorui-mark.png"></image>
+				</view>
+				<view class="shop-hub__brandbody">
+					<text class="shop-hub__brand">ColorUI Shop X</text>
+					<text class="shop-hub__sub">电商生态全景 · 90 件 / 九板块</text>
+				</view>
+			</view>
+			<view class="shop-hub__stats">
+				<view class="shop-hub__stat">
+					<text class="shop-hub__stat-v">90</text>
+					<text class="shop-hub__stat-k">组件</text>
+				</view>
+				<view class="shop-hub__stat shop-hub__stat--mid">
+					<text class="shop-hub__stat-v">42</text>
+					<text class="shop-hub__stat-k">实体</text>
+				</view>
+				<view class="shop-hub__stat">
+					<text class="shop-hub__stat-v">12</text>
+					<text class="shop-hub__stat-k">场景页</text>
+				</view>
+			</view>
+		</view>
+
+		<!-- 二、两张入口卡：探针页 R0-5 才建，先写链接，跳转失败给 toast -->
+		<view class="shop-hub__entries">
+			<view class="shop-hub__entry" @tap="toPlayground">
+				<view class="shop-hub__entry-ico">
+					<text class="shop-hub__entry-ico-t">玩</text>
+				</view>
+				<text class="shop-hub__entry-t">组件试玩台</text>
+				<text class="shop-hub__entry-d">主题、语言、货币与日期格式即时切换</text>
+			</view>
+			<view class="shop-hub__entry shop-hub__entry--probe" @tap="toProbe">
+				<view class="shop-hub__entry-ico shop-hub__entry-ico--probe">
+					<text class="shop-hub__entry-ico-t">探</text>
+				</view>
+				<text class="shop-hub__entry-t">P0 探针</text>
+				<text class="shop-hub__entry-d">R0 能力实测页（R0-5 建页后可达）</text>
+			</view>
+		</view>
+
+		<!-- 三、九张板块卡：顺序、件数与覆盖环节逐条照方案 §4.1；点一张滚到底部对应索引组 -->
+		<view class="shop-hub__boards">
+			<view v-for="(b, bi) in boards" :key="bi" class="shop-hub__board" @tap="scrollToBoard(b.key)">
+				<view class="shop-hub__board-head">
+					<view :class="'shop-hub__dot ' + b.dot"></view>
+					<text class="shop-hub__board-t">{{ b.name }}</text>
+					<text class="shop-hub__board-n">{{ b.count }} 件</text>
+				</view>
+				<text class="shop-hub__board-d">{{ b.cover }}</text>
+			</view>
+		</view>
+
+		<!-- 四、组件索引：90 件按板块分组，名单只从 catalog 生成物解析，页面不写死组件名 -->
+		<view class="shop-hub__index">
+			<text class="shop-hub__index-h">组件索引</text>
+			<text class="shop-hub__index-sub">{{ indexCount }} 件 / {{ indexBoards.length }} 板块（点任一项进对应演示页）</text>
+			<view v-for="(ib, ii) in indexBoards" :key="ii" :id="'board-' + ib.key" class="shop-hub__idx-board">
+				<text class="shop-hub__idx-name">{{ ib.name }}</text>
+				<text class="shop-hub__idx-num">{{ ib.items.length }} 件</text>
+				<view class="shop-hub__idx-items">
+					<view v-for="(it, ti) in ib.items" :key="ti" class="shop-hub__idx-cell" @tap="openComponent(it.slug, ib.key)">
+						<view class="shop-hub__idx-item">
+							<text class="shop-hub__idx-item-t">{{ it.name }}</text>
+							<text class="shop-hub__idx-item-s">{{ it.slug }}</text>
+						</view>
+					</view>
+				</view>
+			</view>
+		</view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+	import { shopCatalogJson } from '@/common/shop/examples/mock/catalog.generated.uts'
+
+	type ShopBoard = {
+		key: string
+		name: string
+		count: number
+		cover: string
+		dot: string
+	}
+
+	type ShopIndexItem = {
+		slug: string
+		name: string
+	}
+
+	type ShopIndexBoard = {
+		key: string
+		name: string
+		items: ShopIndexItem[]
+	}
+
+	// 数据面来自方案 §4.1「板块分布」表，顺序即表内顺序，件数即小计
+	const boards: ShopBoard[] = [
+		{ key: 'shop-general', name: '通用', count: 6, cover: '配置、登录、结果页、价格、金额明细、协议勾选', dot: 'shop-hub__dot--blue' },
+		{ key: 'shop-goods', name: '商品与导购', count: 23, cover: '发现、搜索、列表、详情、评价、问答、店铺', dot: 'shop-hub__dot--green' },
+		{ key: 'shop-trade', name: '交易', count: 10, cover: '购物车、结算、优惠、积分、配送提示、支付方式', dot: 'shop-hub__dot--orange' },
+		{ key: 'shop-order', name: '订单', count: 5, cover: '订单卡、详情头、进度、取消、备注', dot: 'shop-hub__dot--purple' },
+		{ key: 'shop-after-sale', name: '售后', count: 8, cover: '申请、类型、详情、记录、退款、寄回、纠纷', dot: 'shop-hub__dot--red' },
+		{ key: 'shop-service', name: '客服与消息', count: 9, cover: '会话、气泡、输入、常见问题、消息中心、服务评价、留言', dot: 'shop-hub__dot--cyan' },
+		{ key: 'shop-invoice', name: '发票', count: 6, cover: '抬头、收票人、开票入口、发票详情', dot: 'shop-hub__dot--brown' },
+		{ key: 'shop-fulfillment', name: '履约', count: 16, cover: '地址、配送、物流、自提、预约、核销、收货、送装', dot: 'shop-hub__dot--pink' },
+		{ key: 'shop-account', name: '账户与会员', count: 7, cover: '用户、会员、积分、券包、收藏、历史、资产', dot: 'shop-hub__dot--mauve' }
+	]
+
+	// 索引名单只解析 catalog 生成物，页面不写死组件名
+	function parseIndexBoards(): ShopIndexBoard[] {
+		const out: ShopIndexBoard[] = []
+		const root = JSON.parseObject(shopCatalogJson)
+		if (root == null) { return out }
+		const rawBoards = root.getArray<UTSJSONObject>('boards')
+		if (rawBoards == null) { return out }
+		for (let i = 0; i < rawBoards.length; i++) {
+			const b = rawBoards[i]
+			const items: ShopIndexItem[] = []
+			const rawItems = b.getArray<UTSJSONObject>('components')
+			if (rawItems != null) {
+				for (let j = 0; j < rawItems.length; j++) {
+					items.push({ slug: rawItems[j].getString('slug') ?? '', name: rawItems[j].getString('name') ?? '' })
+				}
+			}
+			out.push({ key: b.getString('key') ?? '', name: b.getString('name') ?? '', items: items })
+		}
+		return out
+	}
+
+	const indexBoards = parseIndexBoards()
+	let indexTotal = 0
+	for (let i = 0; i < indexBoards.length; i++) {
+		indexTotal = indexTotal + indexBoards[i].items.length
+	}
+	const indexCount = indexTotal
+
+	// 品牌头 id 供滚动定位取基准 rect；App 端该属性不产生滚动，另下发受控 top（docs/01-交付与接入/限制说明.md 第 32 条）
+	const HUB_HERO_ID = 'shop-hub-hero'
+	const scrollTarget = ref('')
+	const scrollPos = ref(0)
+
+	// 模板表达式不能直接调用外部导入的函数，页面内包一层 computed
+	const themeClass = computed((): string => cuThemeRootClass())
+
+	onShow(() => {
+		applyThemeNavigationBar()
+	})
+
+	function scrollToBoard(key: string) {
+		const anchor = 'board-' + key
+		scrollTarget.value = anchor
+		const heroEl = uni.getElementById(HUB_HERO_ID)
+		if (heroEl == null) { return }
+		const boardEl = uni.getElementById(anchor)
+		if (boardEl == null) { return }
+		let target = boardEl.getBoundingClientRect().top - heroEl.getBoundingClientRect().top
+		if (target < 0) { target = 0 }
+		// 受控值与上次下发值相同时不产生滚动指令 ⇒ 差 1px 制造变化量
+		if (Math.abs(target - scrollPos.value) < 1) { target = target + 1 }
+		scrollPos.value = target
+	}
+
+	function openComponent(slug: string, boardKey: string) {
+		// 组 B 板块（订单/售后/客服/发票/账户）的组件演示页在 shop-order 分包
+		const shopOrderBoards = ['shop-order', 'shop-after-sale', 'shop-service', 'shop-invoice', 'shop-account']
+		const prefix = shopOrderBoards.includes(boardKey) ? '/pages/shop-order/' : '/pages/shop/'
+		uni.navigateTo({
+			url: prefix + slug,
+			fail: () => {
+				uni.showToast({ title: '该组件演示页打开失败', icon: 'none' })
+			}
+		})
+	}
+
+	function toPlayground() {
+		uni.navigateTo({
+			url: '/pages/shop/playground',
+			fail: () => {
+				uni.showToast({ title: '试玩台打开失败，请稍后再试', icon: 'none' })
+			}
+		})
+	}
+
+	function toProbe() {
+		uni.navigateTo({
+			url: '/pages/shop/probe/index',
+			fail: () => {
+				uni.showToast({ title: '探针页将在 R0-5 建好', icon: 'none' })
+			}
+		})
+	}
+</script>
+
+<style lang="scss" scoped>
+	@import '../../uni_modules/colorui-x/theme/token.scss';
+
+	.shop-hub {
+		background-color: $cu-bg-page;
+		padding-bottom: $cu-space-xl;
+	}
+
+	.shop-hub__hero {
+		display: flex;
+		flex-direction: column;
+		padding-top: $cu-space-lg;
+		padding-bottom: $cu-space-base;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+	}
+
+	/* 品牌行与 pages/base/index.uvue 同构：白底圆角块压标识 + 字标 */
+	.shop-hub__brandrow {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.shop-hub__logo {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 96rpx;
+		height: 96rpx;
+		flex-shrink: 0;
+		border-radius: $cu-radius-lg;
+		background-color: $cu-color-white;
+	}
+
+	.shop-hub__logo__img {
+		width: 72rpx;
+		height: 72rpx;
+	}
+
+	.shop-hub__brandbody {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-left: $cu-space-sm;
+	}
+
+	.shop-hub__brand {
+		font-size: $cu-font-size-xl;
+		font-weight: bold;
+		color: $cu-color-white;
+	}
+
+	.shop-hub__sub {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-color-white;
+	}
+
+	.shop-hub__stats {
+		display: flex;
+		flex-direction: row;
+		margin-top: $cu-space-base;
+	}
+
+	.shop-hub__stat {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		padding: $cu-space-sm;
+		border-radius: $cu-radius-md;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-hub__stat--mid {
+		margin-left: $cu-space-xs;
+		margin-right: $cu-space-xs;
+	}
+
+	.shop-hub__stat-v {
+		font-size: $cu-font-size-xl;
+		font-weight: bold;
+		color: $cu-color-blue;
+	}
+
+	.shop-hub__stat-k {
+		margin-top: 2rpx;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-hub__entries {
+		display: flex;
+		flex-direction: row;
+		margin-top: $cu-space-base;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+	}
+
+	.shop-hub__entry {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		padding: $cu-space-sm;
+		border-radius: $cu-radius-lg;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-hub__entry--probe {
+		margin-left: $cu-space-sm;
+	}
+
+	.shop-hub__entry-ico {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 64rpx;
+		height: 64rpx;
+		border-radius: $cu-radius-md;
+		background-color: $cu-color-blue;
+	}
+
+	.shop-hub__entry-ico--probe {
+		background-color: $cu-color-cyan;
+	}
+
+	.shop-hub__entry-ico-t {
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-color-white;
+	}
+
+	.shop-hub__entry-t {
+		margin-top: $cu-space-sm;
+		font-size: $cu-font-size-lg;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-hub__entry-d {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-hub__boards {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-base;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+	}
+
+	.shop-hub__board {
+		display: flex;
+		flex-direction: column;
+		margin-bottom: $cu-space-sm;
+		padding: $cu-space-sm;
+		border-radius: $cu-radius-md;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-hub__board-head {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.shop-hub__dot {
+		width: 12rpx;
+		height: 12rpx;
+		flex-shrink: 0;
+		margin-right: $cu-space-xs;
+		border-radius: $cu-radius-circle;
+		background-color: $cu-color-grey;
+	}
+
+	.shop-hub__dot--blue {
+		background-color: $cu-color-blue;
+	}
+
+	.shop-hub__dot--green {
+		background-color: $cu-color-green;
+	}
+
+	.shop-hub__dot--orange {
+		background-color: $cu-color-orange;
+	}
+
+	.shop-hub__dot--purple {
+		background-color: $cu-color-purple;
+	}
+
+	.shop-hub__dot--red {
+		background-color: $cu-color-red;
+	}
+
+	.shop-hub__dot--cyan {
+		background-color: $cu-color-cyan;
+	}
+
+	.shop-hub__dot--brown {
+		background-color: $cu-color-brown;
+	}
+
+	.shop-hub__dot--pink {
+		background-color: $cu-color-pink;
+	}
+
+	.shop-hub__dot--mauve {
+		background-color: $cu-color-mauve;
+	}
+
+	.shop-hub__board-t {
+		flex: 1;
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-hub__board-n {
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-hub__board-d {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-sm;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-hub__index {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-base;
+		padding-left: $cu-space-base;
+		padding-right: $cu-space-base;
+	}
+
+	.shop-hub__index-h {
+		font-size: $cu-font-size-lg;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-hub__index-sub {
+		margin-top: $cu-space-xs;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-hub__idx-board {
+		display: flex;
+		flex-direction: column;
+		margin-top: $cu-space-sm;
+		padding: $cu-space-sm;
+		border-radius: $cu-radius-md;
+		background-color: $cu-bg-surface;
+	}
+
+	.shop-hub__idx-name {
+		font-size: $cu-font-size-md;
+		font-weight: bold;
+		color: $cu-text-main;
+	}
+
+	.shop-hub__idx-num {
+		margin-top: 2rpx;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+
+	.shop-hub__idx-items {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-left: -$cu-space-xs;
+		margin-right: -$cu-space-xs;
+		margin-top: $cu-space-xs;
+	}
+
+	.shop-hub__idx-cell {
+		display: flex;
+		flex-direction: column;
+		width: 33.33%;
+		padding-left: $cu-space-xs;
+		padding-right: $cu-space-xs;
+		box-sizing: border-box;
+	}
+
+	.shop-hub__idx-item {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		margin-top: $cu-space-xs;
+		padding: $cu-space-xs;
+		border-radius: $cu-radius-base;
+		background-color: $cu-bg-control;
+	}
+
+	.shop-hub__idx-item-t {
+		font-size: $cu-font-size-sm;
+		color: $cu-text-main;
+	}
+
+	.shop-hub__idx-item-s {
+		margin-top: 2rpx;
+		font-size: $cu-font-size-xs;
+		color: $cu-text-placeholder;
+	}
+</style>

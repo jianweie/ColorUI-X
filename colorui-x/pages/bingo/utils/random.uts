@@ -1,0 +1,58 @@
+// 无放回抽样与加权抽取。回退口径见 BLK-21：空数组 -1；非空且权重和 ≤0 均匀随机。
+
+export function randomInt(min: number, max: number): number {
+	let lo = min >= 0 ? Math.floor(min) : Math.ceil(min)
+	let hi = max >= 0 ? Math.floor(max) : Math.ceil(max)
+	if (lo > hi) {
+		const t = lo
+		lo = hi
+		hi = t
+	}
+	return lo + Math.floor(Math.random() * (hi - lo + 1))
+}
+
+export function pickWeightedIndex(weights: number[]): number {
+	const n = weights.length
+	if (n == 0) {
+		return -1
+	}
+	let total = 0
+	for (let i = 0; i < n; i++) {
+		const w = weights[i]
+		if (w > 0) {
+			total += w
+		}
+	}
+	if (total <= 0) {
+		return randomInt(0, n - 1)
+	}
+	let r = Math.random() * total
+	for (let i = 0; i < n; i++) {
+		const w = weights[i]
+		if (w > 0) {
+			r -= w
+			if (r < 0) {
+				return i
+			}
+		}
+	}
+	return n - 1
+}
+
+export function shuffleIndices(count: number): number[] {
+	const c = count >= 0 ? Math.floor(count) : Math.ceil(count)
+	if (c <= 0) {
+		return [] as Array<number>
+	}
+	const arr: number[] = []
+	for (let i = 0; i < c; i++) {
+		arr.push(i)
+	}
+	for (let i = c - 1; i > 0; i--) {
+		const j = randomInt(0, i)
+		const t = arr[i]
+		arr[i] = arr[j]
+		arr[j] = t
+	}
+	return arr
+}
