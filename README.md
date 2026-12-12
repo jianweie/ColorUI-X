@@ -1,10 +1,13 @@
 # ColorUI-X
 
+[简体中文](README.md) · [English](README.en.md)
+
 ColorUI 视觉风格与组件语义，用 **uni-app x**（`.uvue` / `uts`）重写的 UI 组件库。纯前端、无后端、无数据库依赖。
 
 - 官网：https://www.colorui.cn
-- 仓库：https://gitee.com/jianweie/ColorUI-X
+- 源码仓库：[Gitee](https://gitee.com/jianweie/ColorUI-X) · [GitHub](https://github.com/jianweie/ColorUI-X)
 - 版本：`0.2.2`（MIT）
+- [npm 官方仓库](https://registry.npmjs.org/colorui-x/0.2.2)
 
 ## 特性
 
@@ -16,18 +19,36 @@ ColorUI 视觉风格与组件语义，用 **uni-app x**（`.uvue` / `uts`）重�
 
 ## 安装
 
-1. 把 `colorui-x/uni_modules/colorui-x/` 整目录复制到你 uni-app x 项目的 `uni_modules/` 下。
-2. 在 `App.uvue` 里按顺序装载全局样式（顺序即层叠优先级）：
+### 通过 npm 安装
+
+在 uni-app x 项目根目录运行。需要 Node.js 和 npm（包管理工具）。
+
+```bash
+npm install colorui-x@0.2.2 --registry=https://registry.npmjs.org/
+node -e "const fs = require('node:fs'); const target = 'uni_modules/colorui-x'; if (fs.existsSync(target)) throw new Error('uni_modules/colorui-x already exists'); fs.cpSync('node_modules/colorui-x', target, { recursive: true })"
+```
+
+npm 把包下载到 `node_modules/colorui-x/`。复制后，HBuilderX 从 `uni_modules/colorui-x/` 加载组件。若目标目录已存在，复制命令会停止。升级前请先备份旧目录，再移出项目并重新复制。
+
+### 从源码安装
+
+从 [Gitee 发行版](https://gitee.com/jianweie/ColorUI-X/releases/tag/v0.2.2) 下载源码，把 `colorui-x/uni_modules/colorui-x/` 整目录复制到你的 uni-app x 项目 `uni_modules/` 下。
+
+### 加载全局样式
+
+在项目根目录的 `App.uvue` 里按顺序加载样式：
 
 ```html
 <style lang="scss">
 	@import './uni_modules/colorui-x/theme/base.css';
 	@import './uni_modules/colorui-x/theme/layout.css';
 	@import './uni_modules/colorui-x/theme/color.scss';
+	@import './uni_modules/colorui-x/theme/theme.css';
+	@import './uni_modules/colorui-x/theme/icon.css';
 </style>
 ```
 
-3. `pages.json` 不需要写 `easycom.custom` 正则，默认 `autoscan` 会解析 `uni_modules/<插件>/components/<cu-xxx>/<cu-xxx>.uvue`。
+`pages.json` 中的 `easycom`（组件自动引入）默认会扫描 `uni_modules/<插件>/components/<cu-xxx>/<cu-xxx>.uvue`。如果项目关闭了 `autoscan`，请先启用它。
 
 ## 快速开始
 
@@ -40,7 +61,7 @@ ColorUI 视觉风格与组件语义，用 **uni-app x**（`.uvue` / `uts`）重�
 </template>
 ```
 
-组件统一用 `cu-` 前缀，图标用 `cuIcon-` 前缀的名称。完整用法见工作区 `docs/01-交付与接入/` 下的组件文档。
+组件统一用 `cu-` 前缀，图标用 `cuIcon-` 前缀的名称。用法和限制见[组件包说明](colorui-x/uni_modules/colorui-x/README.md)。
 
 ## 组件清单
 
@@ -82,4 +103,4 @@ package.json      本仓校验脚本入口
 
 ## 许可证
 
-MIT。图标字体的第三方声明见 `THIRD-PARTY-NOTICES.md`。详细组件清单、逐件验收状态、已知限制与迁移对照表，见工作区 `docs/` 目录（本仓库只放代码）。
+[MIT 许可证](colorui-x/uni_modules/colorui-x/LICENSE)。图标字体的许可与来源见[第三方声明](colorui-x/uni_modules/colorui-x/THIRD-PARTY-NOTICES.md)，其他已知限制见[组件限制说明](colorui-x/uni_modules/colorui-x/LIMITS.md)。
