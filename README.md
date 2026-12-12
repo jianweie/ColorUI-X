@@ -5,7 +5,7 @@
 ColorUI 视觉风格与组件语义，用 **uni-app x**（`.uvue` / `uts`）重写的 UI 组件库。纯前端、无后端、无数据库依赖。
 
 - 官网：https://www.colorui.cn
-- 源码仓库：[Gitee](https://gitee.com/jianweie/ColorUI-X) · [GitHub](https://github.com/jianweie/ColorUI-X)
+- 源码仓库：[GitHub 主仓库](https://github.com/jianweie/ColorUI-X) · [Gitee 备用入口](https://gitee.com/jianweie/ColorUI-X)
 - 版本：`0.2.2`（MIT）
 - [npm 官方仓库](https://registry.npmjs.org/colorui-x/0.2.2)
 
@@ -32,7 +32,7 @@ npm 把包下载到 `node_modules/colorui-x/`。复制后，HBuilderX 从 `uni_m
 
 ### 从源码安装
 
-从 [Gitee 发行版](https://gitee.com/jianweie/ColorUI-X/releases/tag/v0.2.2) 下载源码，把 `colorui-x/uni_modules/colorui-x/` 整目录复制到你的 uni-app x 项目 `uni_modules/` 下。
+从 GitHub 下载并解压 [v0.2.2 源码 ZIP](https://github.com/jianweie/ColorUI-X/archive/refs/tags/v0.2.2.zip)，把 `colorui-x/uni_modules/colorui-x/` 整目录复制到你的 uni-app x 项目 `uni_modules/` 下。
 
 ### 加载全局样式
 

@@ -4,8 +4,7 @@
 
 ColorUI-X is a frontend component library for **uni-app x**, written in `.uvue` and UTS. It requires no backend or database.
 
-- Source repositories on [Gitee](https://gitee.com/jianweie/ColorUI-X) and [GitHub](https://github.com/jianweie/ColorUI-X)
-- [Gitee release v0.2.2](https://gitee.com/jianweie/ColorUI-X/releases/tag/v0.2.2)
+- [Primary repository on GitHub](https://github.com/jianweie/ColorUI-X) · [Alternate repository on Gitee](https://gitee.com/jianweie/ColorUI-X)
 - [npm package v0.2.2](https://registry.npmjs.org/colorui-x/0.2.2)
 
 ## Features
@@ -30,7 +29,7 @@ npm downloads the package to `node_modules/colorui-x/`. HBuilderX loads the comp
 
 ### Install from source
 
-Download the [Gitee release](https://gitee.com/jianweie/ColorUI-X/releases/tag/v0.2.2) and copy the entire `colorui-x/uni_modules/colorui-x/` directory into your uni-app x project's `uni_modules/` directory.
+Download and extract the [v0.2.2 source ZIP from GitHub](https://github.com/jianweie/ColorUI-X/archive/refs/tags/v0.2.2.zip). Copy the entire `colorui-x/uni_modules/colorui-x/` directory into your uni-app x project's `uni_modules/` directory.
 
 ### Load global styles
 
