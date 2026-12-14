@@ -126,9 +126,11 @@
 				<view class="cux-card__sep"></view>
 				<view class="cux-card__bd">
 					<cu-button text="zIndex 20000 + customClass" size="small" type="info" @click="openCustom"></cu-button>
+					<cu-button text="低层级 + 底部安全区" size="small" type="primary" @click="openLowLayer"></cu-button>
+					<cu-button text="顶部安全区" size="small" type="info" @click="openSafeTop"></cu-button>
 				</view>
 				<view class="cux-card__sep"></view>
-				<text class="cux-card__ft">zIndex 与 customClass、customStyle 三项。</text>
+				<text class="cux-card__ft">低层级档为 20：遮罩应仍在面板下，面板内可输入和关闭。</text>
 			</view>
 		</view>
 
@@ -141,10 +143,10 @@
 				</view>
 				<view class="cux-card__sep"></view>
 				<view class="cux-card__bd">
-					<text class="demo__p">close 次数：{{ closeCount }}　click 次数：{{ clickCount }}</text>
+					<text class="demo__p">打开：{{ openCount }}　关闭：{{ closeCount }}　点击外层：{{ clickCount }}</text>
 				</view>
 				<view class="cux-card__sep"></view>
-				<text class="cux-card__ft">close 由点遮罩或关闭图标发出；click 由内容区外的透明层发出；open 本仓永不触发。</text>
+				<text class="cux-card__ft">每次显示计一次打开事件；关闭请求由宿主回写显示状态。</text>
 			</view>
 		</view>
 
@@ -159,7 +161,10 @@
 			:round="round"
 			:bgColor="bgColor"
 			:zIndex="zIndex"
+			:safeAreaInsetTop="safeTop"
+			:duration="duration"
 			:customClass="customClass"
+			@open="onOpen"
 			@close="onClose"
 			@click="onPopupClick"
 		>
@@ -167,6 +172,7 @@
 				<text class="demo__panel__t">cu-popup 内容区（mode={{ mode }}）</text>
 				<text class="demo__panel__p">这是一段用于观察弹出层内容排版的超长文案，超长文案继续重复以撑满整块，用来检查非 center 档的 flex:1 是否让内容撑满、文字是否被 overflow 裁切、左右档的宽度是否仍按参考实现 480rpx 语义留白。</text>
 				<cu-button text="页内关闭" size="small" type="info" @click="onClose"></cu-button>
+				<cu-input v-if="zIndex == 20" placeholder="点此打开键盘" confirmType="done" :adjustPosition="true"></cu-input>
 			</view>
 		</cu-popup>
 		<view class="cux-card">
@@ -175,7 +181,7 @@
 				<text class="demo__section__title cux-sec__t">取值与事件</text>
 			</view>
 			<view class="cux-card__sep"></view>
-			<text class="cux-card__ft">合法取值：show(Boolean false)、mode(top/bottom/left/right/center，默认 bottom)、overlay(Boolean true)、closeable(Boolean false)、closeIconPos(top-right/top-left/bottom-left/bottom-right)、closeOnClickOverlay(Boolean true)、round(String 空串=不加圆角，原样传 rpx 串)、bgColor(String 空串=用 $cu-color-white)、zIndex(Number 10075)、overlayOpacity(Number 0.5)；duration/zoom/safeAreaInsetTop/safeAreaInsetBottom 本仓未消费；事件 open/close/click；组件靠 easycom 解析，不写 import。真机注意：侧向档（left/right）没有默认宽，抽屉宽=内容单行固有宽，必须经 customStyle 传 width，详见 docs/01-交付与接入/限制说明.md 第 20 条；⚠ 遮罩防穿透同上（限制 34）：组件内修饰符不生效，页面侧关根滚动才有效</text>
+			<text class="cux-card__ft">过渡时长默认 300 毫秒，可设 0 关闭动画。顶部与底部安全区分别作用于同方向弹层。侧向弹层可传自定义宽度；背景滚动仍由宿主控制。</text>
 		</view>
 	</scroll-view>
 </template>
@@ -201,12 +207,18 @@
 	const round = ref('')
 	const bgColor = ref('')
 	const zIndex = ref(10075)
+	const safeTop = ref(false)
+	const duration = ref(300)
 	const customClass = ref('')
+	const openCount = ref(0)
 	const closeCount = ref(0)
 	const clickCount = ref(0)
 
 	function openMode(m: string) {
 		mode.value = m
+		zIndex.value = 10075
+		safeTop.value = false
+		duration.value = 300
 		overlay.value = true
 		closeable.value = false
 		round.value = ''
@@ -273,6 +285,27 @@
 		zIndex.value = 20000
 		customClass.value = 'demo__custom-popup'
 		show.value = true
+	}
+
+	function openLowLayer() {
+		openMode('bottom')
+		zIndex.value = 20
+		closeable.value = true
+		closeOnClickOverlay.value = true
+		closeIconPos.value = 'bottom-right'
+		duration.value = 500
+	}
+
+	function openSafeTop() {
+		openMode('top')
+		safeTop.value = true
+		closeable.value = true
+		closeOnClickOverlay.value = true
+		closeIconPos.value = 'top-right'
+	}
+
+	function onOpen() {
+		openCount.value = openCount.value + 1
 	}
 
 	function onClose() {

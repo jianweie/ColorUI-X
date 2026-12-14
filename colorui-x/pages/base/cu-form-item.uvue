@@ -110,7 +110,7 @@
 					</cu-form-item>
 				</view>
 				<view class="cux-card__sep"></view>
-				<text class="cux-card__ft">required 只显示星号，校验在 rules 里，本仓未接通。</text>
+				<text class="cux-card__ft">required 只显示星号；实际校验由上层表单的规则控制，见表单演示。</text>
 			</view>
 		</view>
 

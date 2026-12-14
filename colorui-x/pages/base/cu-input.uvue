@@ -270,14 +270,18 @@
 			<view class="cux-card">
 				<view class="cux-card__hd">
 					<view class="cux-sec__num"><text class="cux-sec__num__t">13</text></view>
-					<text class="demo__section__title cux-sec__t">未消费项</text>
-					<text class="cux-sec__n">0 变体</text>
+					<text class="demo__section__title cux-sec__t">焦点与键盘</text>
+					<text class="cux-sec__n">2 变体</text>
 				</view>
 				<view class="cux-card__sep"></view>
 				<view class="cux-card__bd">
+					<cu-button :text="keyboardFocus ? '取消焦点请求' : '请求焦点并选中中间文字'" @click="toggleKeyboardFocus"></cu-button>
+					<cu-input :value="keyboardValue" @input="writeKeyboardValue" :focus="keyboardFocus" :selectionStart="1" :selectionEnd="3" confirmType="search" :cursorSpacing="24" :adjustPosition="true" @confirm="onEventConfirm"></cu-input>
+					<cu-input placeholder="不自动上推页面" placeholderStyle="color:#8799a3" :adjustPosition="false" confirmType="done"></cu-input>
+					<text>{{ echoEvent }}</text>
 				</view>
 				<view class="cux-card__sep"></view>
-				<text class="cux-card__ft">已声明但未接线的条目。</text>
+				<text class="cux-card__ft">原生端检查选区、搜索键和键盘避让；网页端没有系统软键盘时只检查焦点和可用事件。</text>
 			</view>
 		</view>
 		<view class="cux-card">
@@ -286,7 +290,7 @@
 				<text class="demo__section__title cux-sec__t">取值与事件</text>
 			</view>
 			<view class="cux-card__sep"></view>
-			<text class="cux-card__ft">参考实现 v2.0.38 的输入框（39 条 props / 7 条 emits / 2 个插槽）。绑到原生 input 的只有 type / password / disabled / maxlength / placeholder 五条，其余参考实现属性「声明不绑」，见第 13 节。</text>
+			<text class="cux-card__ft">原有输入、失焦和确认事件保持不变。焦点、选区、占位样式及键盘参数由原生输入框执行，不同平台行为以实测为准。</text>
 		</view>
 	</scroll-view>
 </template>
@@ -307,6 +311,16 @@
 	const vClear = ref('')
 	const vEvent = ref('')
 	const vSync = ref('内部初值')
+	const keyboardFocus = ref(false)
+	const keyboardValue = ref('甲乙丙丁')
+
+	function toggleKeyboardFocus() {
+		keyboardFocus.value = !keyboardFocus.value
+	}
+
+	function writeKeyboardValue(value: string) {
+		keyboardValue.value = value
+	}
 
 	const echoClear = ref('尚未触发 @clear')
 	const echoEvent = ref('尚未收到事件')

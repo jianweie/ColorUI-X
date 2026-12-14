@@ -54,7 +54,7 @@
 		// 标题文字
 		title: { type: String, default: '' },
 		// 背景色
-		bgColor: { type: String, default: 'var(--cu-component-white, #ffffff)' },
+		bgColor: { type: String, default: 'var(--cu-bg-surface, #ffffff)' },
 		// 标题宽度
 		titleWidth: { type: String, default: '400rpx' },
 		// 高度

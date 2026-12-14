@@ -48,16 +48,18 @@
 				</view>
 				<view class="cux-card__sep"></view>
 				<view class="cux-card__bd">
-					<cu-form :model="model" :rules="rules">
-						<cu-form-item label="校验字段" prop="nickname" borderBottom="true">
+					<cu-form ref="validationForm" :model="model" :rules="rules">
+						<cu-form-item label="昵称" prop="nickname" :required="true" borderBottom="true">
 							<cu-input placeholder="留空后点下面的按钮" :value="nickname" @input="writeNickname" border="none"></cu-input>
 						</cu-form-item>
 					</cu-form>
 					<view class="cux-sec__gap"></view>
-					<cu-button text="（预期：无反应）触发校验" type="grey" @click="tryValidate"></cu-button>
+					<cu-button text="提交校验" type="primary" @click="tryValidate"></cu-button>
+					<cu-button text="清除提示" type="info" @click="clearErrors"></cu-button>
+					<text>{{ validationResult }}</text>
 				</view>
 				<view class="cux-card__sep"></view>
-				<text class="cux-card__ft">本仓未接通校验器，不猜参考实现的内部实现。</text>
+				<text class="cux-card__ft">留空提交会显示必填提示；输入一个字仍不通过；输入两到八个字再提交应通过。</text>
 			</view>
 		</view>
 
@@ -132,13 +134,14 @@
 				<text class="demo__section__title cux-sec__t">取值与事件</text>
 			</view>
 			<view class="cux-card__sep"></view>
-			<text class="cux-card__ft">参考实现的表单容器：labelPosition、labelWidth、labelAlign、labelStyle、borderBottom、errorType 六条为级联属性；校验器未实现；无事件。</text>
+			<text class="cux-card__ft">通过表单实例调用校验方法。标签位置、宽度、对齐和底边线仍按表单项配置。</text>
 		</view>
 	</scroll-view>
 </template>
 
 <script setup lang="uts">
 	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
+	import type { CuFormComponentPublicInstance } from '../../uni_modules/colorui-x/components/cu-form/cu-form.uvue'
 
 	// 主题根类：模板表达式不能直接调用外部导入的函数，故在页面内包一层 computed
 	const themeClass = computed((): string => cuThemeRootClass())
@@ -147,19 +150,20 @@
 	onShow(() => {
 		applyThemeNavigationBar()
 	})
-	// cu-form demo（波次 2 C1 批）—— 覆盖 12 条 props 的取值档位；组件零 emits、只有默认插槽
-	// 取证来源：components/cu-form/cu-form.uvue 模板 :2-5、props :14-35、rootClass :37-40
 	const name = ref('')
 	const phone = ref('')
 	const city = ref('')
 	const remark = ref('')
 	const nickname = ref('')
 
-	// model：参考实现契约是「需要验证字段的集合」（u-form/props.js:4-7，默认 () => ({})），本仓对象型一律 UTSJSONObject
-	const model: UTSJSONObject = { nickname: '' }
-
-	// rules：参考实现用 async-validator 的规则对象（u-form.vue:90-100），支持 required/message/trigger
-	const rules: UTSJSONObject = { nickname: [{ required: true, message: '请输入昵称', trigger: ['blur', 'change'] }] }
+	const validationForm = ref<CuFormComponentPublicInstance | null>(null)
+	const validationResult = ref('尚未提交')
+	const model = computed((): UTSJSONObject => ({ nickname: nickname.value }))
+	const nicknameRules: UTSJSONObject[] = [
+		{ required: true, message: '请输入昵称' },
+		{ min: 2, max: 8, message: '昵称需为两到八个字' }
+	]
+	const rules: UTSJSONObject = { nickname: nicknameRules }
 
 	const labelStyleDemo: UTSJSONObject = { 'font-size': '30rpx' }
 
@@ -181,12 +185,17 @@
 
 	function writeNickname(v: string) {
 		nickname.value = v
-		// 原此处回写 model['nickname']（对象型 prop 的下行同步）：UTSJSONObject 的下标写入本仓零实测，
-		// 且校验器未接通、model 当前无消费者 ⇒ 不猜写法，登记在报告「需真机验证」
 	}
 
 	function tryValidate() {
-		// 校验器未接通：这里只做「确实没有任何校验发生」的可见对照，不猜实现（见第 2 节脚注）
+		const form = validationForm.value
+		if (form == null) { return }
+		validationResult.value = form.validate() ? '校验通过' : '校验未通过'
+	}
+
+	function clearErrors() {
+		validationForm.value?.clearValidate('')
+		validationResult.value = '提示已清除，输入未改变'
 	}
 
 	const styleDemo: UTSJSONObject = { 'margin-top': '30rpx', 'margin-bottom': '30rpx' }

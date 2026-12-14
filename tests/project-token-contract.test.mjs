@@ -87,3 +87,27 @@ test('主要交互组件具备可检查的状态契约', () => {
     }
   }
 })
+
+test('四项功能缺口已接入可验证契约', () => {
+  const form = readComponent('cu-form')
+  const formItem = readComponent('cu-form-item')
+  const popup = readComponent('cu-popup')
+  const input = readComponent('cu-input')
+  const theme = fs.readFileSync(path.join(componentRoot, '..', 'theme', 'theme.css'), 'utf8')
+
+  for (const marker of ['registerField', 'validateField', 'defineExpose({ validate', 'cu-form-error-version']) {
+    assert.match(form, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), `cu-form missing ${marker}`)
+  }
+  for (const marker of ['cu-form-register', 'cu-form-error', 'errorMessage', 'onMounted', 'onUnmounted']) {
+    assert.match(formItem, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), `cu-form-item missing ${marker}`)
+  }
+  for (const marker of ['overlayZIndex', 'safeAreaInsetBottom', 'safeAreaInsetTop', 'motionStyle', 'duration']) {
+    assert.match(popup, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), `cu-popup missing ${marker}`)
+  }
+  for (const marker of ['placeholder-class', 'placeholder-style', 'confirm-type', 'confirm-hold', 'hold-keyboard', 'selection-start', 'selection-end', 'adjust-position']) {
+    assert.match(input, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), `cu-input missing ${marker}`)
+  }
+  for (const marker of ['--cu-component-text-strong', '--cu-component-primary-brand', '--cu-component-disabled-surface']) {
+    assert.match(theme, new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), `theme.css missing ${marker}`)
+  }
+})

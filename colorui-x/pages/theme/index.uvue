@@ -14,6 +14,8 @@
 			</view>
 			<view class="th__preview">
 				<cu-button text="主色按钮" type="primary"></cu-button>
+				<cu-input value="输入正文跟随深浅色" border="surround"></cu-input>
+				<cu-input :disabled="true" placeholder="禁用背景与占位文字"></cu-input>
 				<view class="th__card">
 					<text class="th__card__t">卡片标题</text>
 					<text class="th__card__d">正文与说明文字跟随主题；卡片表面、边框、阴影都取表面类 token，不写死颜色。</text>

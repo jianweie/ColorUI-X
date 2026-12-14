@@ -2,8 +2,8 @@
     "name" : "colorui-x",
     "appid" : "__UNI__FAF717F",
     "description" : "",
-    "versionName" : "0.2.2",
-    "versionCode" : "202",
+    "versionName" : "0.2.3",
+    "versionCode" : "203",
     "uni-app-x" : {
         "vapor" : false,
         "styleIsolationVersion" : "2"
