@@ -5,8 +5,14 @@ import path from 'node:path'
 
 const HERE = import.meta.dirname
 const SHOP = path.resolve(HERE, '..')
-const COMP_DIR = path.join(SHOP, 'components')
-const OUT = path.join(SHOP, 'PROPS.md')
+const ROOT = path.resolve(SHOP, '..', '..', '..')
+const COMP_DIRS = [
+	path.join(ROOT, 'colorui-x', 'pages', 'shop', 'components'),
+	path.join(ROOT, 'colorui-x', 'pages', 'shop-order', 'components')
+]
+const argv = process.argv.slice(2)
+const outIndex = argv.indexOf('--out')
+const OUT = outIndex >= 0 && outIndex + 1 < argv.length ? path.resolve(argv[outIndex + 1]) : path.join(SHOP, 'PROPS.md')
 const BANNER = '生成物，手改即缺陷'
 
 function matchPair(src, open, left, right) {
@@ -123,7 +129,8 @@ function cell(value) {
 }
 
 const components = []
-if (fs.existsSync(COMP_DIR)) {
+for (const COMP_DIR of COMP_DIRS) {
+	if (!fs.existsSync(COMP_DIR)) { continue }
 	for (const ent of fs.readdirSync(COMP_DIR, { withFileTypes: true })) {
 		if (!ent.isDirectory() || !/^cu-shop-/.test(ent.name)) { continue }
 		const dir = path.join(COMP_DIR, ent.name)

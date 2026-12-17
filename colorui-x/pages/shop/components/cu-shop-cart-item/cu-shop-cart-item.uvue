@@ -84,21 +84,25 @@
 
 	const deleteAsk = ref<boolean>(false)
 
-	function readAny(value: any | null, key: string): any {
+	function readAny(value: any | null, key: string): any | null {
 		if (value == null) {
 			return null
 		}
-		if (typeof value.getAny == 'function') {
-			return value.getAny(key)
+		const objectValue = value as UTSJSONObject
+		if (typeof objectValue.getAny == 'function') {
+			return objectValue.getAny(key)
 		}
-		return value[key] ?? null
+		return objectValue[key] ?? null
 	}
 
 	function readBoolean(value: any | null, key: string, fallback: boolean): boolean {
-		if (value != null && typeof value.getBoolean == 'function') {
-			const result = value.getBoolean(key)
-			if (result != null) {
-				return result
+		if (value != null) {
+			const objectValue = value as UTSJSONObject
+			if (typeof objectValue.getBoolean == 'function') {
+				const result = objectValue.getBoolean(key)
+				if (result != null) {
+					return result
+				}
 			}
 		}
 		const raw = readAny(value, key)
@@ -106,10 +110,13 @@
 	}
 
 	function readString(value: any | null, key: string, fallback: string): string {
-		if (value != null && typeof value.getString == 'function') {
-			const result = value.getString(key)
-			if (result != null) {
-				return result
+		if (value != null) {
+			const objectValue = value as UTSJSONObject
+			if (typeof objectValue.getString == 'function') {
+				const result = objectValue.getString(key)
+				if (result != null) {
+					return result
+				}
 			}
 		}
 		const raw = readAny(value, key)
@@ -117,10 +124,13 @@
 	}
 
 	function readNumber(value: any | null, key: string, fallback: number): number {
-		if (value != null && typeof value.getNumber == 'function') {
-			const result = value.getNumber(key)
-			if (result != null) {
-				return result
+		if (value != null) {
+			const objectValue = value as UTSJSONObject
+			if (typeof objectValue.getNumber == 'function') {
+				const result = objectValue.getNumber(key)
+				if (result != null) {
+					return result
+				}
 			}
 		}
 		const raw = readAny(value, key)

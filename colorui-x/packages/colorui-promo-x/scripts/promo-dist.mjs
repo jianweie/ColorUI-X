@@ -1,7 +1,7 @@
 // 生成镜像式单件包到仓库根 dist/uni_modules/（方案 §3.4）。
-//   node colorui-x/uni_modules/colorui-promo-x/scripts/promo-dist.mjs
+//   node colorui-x/packages/colorui-promo-x/scripts/promo-dist.mjs
 //   PROMO_INCLUDE_PROBE=1 node ...   # 连 R0 探针件一起生成
-// 真源：colorui-x/uni_modules/colorui-promo-x；产物可再生、不入库（根 .gitignore 的 /dist/）。
+// 组件真源在 colorui-x/pages/promo，包元数据在 colorui-x/packages/colorui-promo-x。
 // 规则：每包 = 一件组件 + 全量共享代码副本；组件源码与 import 路径零改写；版本与全量包锁步。
 import fs from 'node:fs'
 import path from 'node:path'
@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const SRC = path.resolve(HERE, '..')
 const ROOT = path.resolve(SRC, '../../..')
+const SOURCE = path.join(ROOT, 'colorui-x', 'pages', 'promo')
 // CUX_DIST_DIR 可覆盖输出目录：测试用系统临时目录，避免写共享 dist/（台账 223/257）。
 const OUT = process.env.CUX_DIST_DIR
 	? path.resolve(process.env.CUX_DIST_DIR)
@@ -39,7 +40,7 @@ if (typeof version != 'string' || version.length == 0) {
 	process.exit(1)
 }
 
-const componentRoot = path.join(SRC, 'components')
+const componentRoot = path.join(SOURCE, 'components')
 const names = fs.readdirSync(componentRoot, { withFileTypes: true })
 	.filter((d) => d.isDirectory() && /^cu-promo-[a-z0-9-]+$/.test(d.name))
 	.map((d) => d.name)
@@ -54,7 +55,7 @@ const readmeOf = (name) => `安装 \`${name}\` 单件包与安装 \`colorui-prom
 
 # ${name}
 
-ColorUI-Promo-X 单件包（版本 ${version}），由 \`promo-dist.mjs\` 从全量模块 \`colorui-x/uni_modules/colorui-promo-x\` 生成，请勿手改。
+ColorUI-Promo-X 单件包（版本 ${version}），由 \`promo-dist.mjs\` 从 \`colorui-x/pages/promo\` 生成，请勿手改。
 
 ## 安装前提
 
@@ -76,7 +77,7 @@ const propsOf = (name) => `# ${name} 属性与事件
 
 const limitsOf = (name) => `# ${name} 平台与行为限制
 
-平台与行为限制沿用全量模块 \`colorui-x/uni_modules/colorui-promo-x/LIMITS.md\`；本单件包只含 \`${name}\` 一件组件。
+平台与行为限制沿用 \`colorui-x/packages/colorui-promo-x/LIMITS.md\`；本单件包只含 \`${name}\` 一件组件。
 `
 
 const changelogOf = (name) => `# changelog
@@ -106,15 +107,15 @@ for (const name of names) {
 	}
 	fs.cpSync(compSrc, path.join(pkgDir, 'components', name), { recursive: true })
 
-	if (!copyIf(path.join(SRC, 'types.uts'), path.join(pkgDir, 'types.uts'))) {
+	if (!copyIf(path.join(SOURCE, 'types.uts'), path.join(pkgDir, 'types.uts'))) {
 		console.error('[x] ' + name + '：全量模块缺少 types.uts')
 		process.exit(1)
 	}
-	copyDirIf(path.join(SRC, 'utils'), path.join(pkgDir, 'utils'))
-	copyDirIf(path.join(SRC, 'theme'), path.join(pkgDir, 'theme'))
+	copyDirIf(path.join(SOURCE, 'utils'), path.join(pkgDir, 'utils'))
+	copyDirIf(path.join(SOURCE, 'theme'), path.join(pkgDir, 'theme'))
 
 	const snippetRel = 'examples/snippets/' + name + '.uvue.txt'
-	if (!copyIf(path.join(SRC, snippetRel), path.join(pkgDir, snippetRel))) {
+	if (!copyIf(path.join(SOURCE, snippetRel), path.join(pkgDir, snippetRel))) {
 		console.error('[x] ' + name + ' 缺少示例片段 ' + snippetRel)
 		process.exit(1)
 	}

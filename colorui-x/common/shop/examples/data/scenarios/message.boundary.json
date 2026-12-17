@@ -32,7 +32,7 @@
 			"latestText": "售后单 AS20261030001 已审核通过，请按页面提示寄回商品，仓库收货后原路退款",
 			"latestAt": "2026-10-29T15:20:00+08:00",
 			"items": [
-				{ "id": "msg-center-b4", "type": "after-sale", "title": "售后审核通过", "content": "请按页面提示寄回商品，仓库收货后原路退款", "status": "read", "createdAt": "2026-10-29T15:20:00+08:00", "url": "/pages/shop/after-sale-detail" }
+				{ "id": "msg-center-b4", "type": "after-sale", "title": "售后审核通过", "content": "请按页面提示寄回商品，仓库收货后原路退款", "status": "read", "createdAt": "2026-10-29T15:20:00+08:00", "url": "/pages/shop-order/after-sale-detail" }
 			]
 		},
 		{

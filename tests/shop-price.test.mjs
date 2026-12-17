@@ -8,7 +8,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const ROOT = path.join(import.meta.dirname, '..')
-const SHOP_UTILS = path.join(ROOT, 'colorui-x', 'uni_modules', 'colorui-shop', 'utils')
+const SHOP_UTILS = path.join(ROOT, 'colorui-x', 'common', 'shop', 'utils')
 const X_UTILS = path.join(ROOT, 'colorui-x', 'uni_modules', 'colorui-x', 'utils')
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'cu-shop-price-'))
 
@@ -17,7 +17,7 @@ for (const dep of ['number']) {
 	fs.writeFileSync(path.join(TMP, dep + '.mts'), src)
 }
 const priceSrc = fs.readFileSync(path.join(SHOP_UTILS, 'price.uts'), 'utf8')
-	.replace(/from '\.\.\/\.\.\/colorui-x\/utils\/([\w-]+)\.uts'/g, "from './$1.mts'")
+	.replace(/from '@\/uni_modules\/colorui-x\/utils\/([\w-]+)\.uts'/g, "from './$1.mts'")
 fs.writeFileSync(path.join(TMP, 'price.mts'), priceSrc)
 const price = await import(pathToFileURL(path.join(TMP, 'price.mts')).href)
 

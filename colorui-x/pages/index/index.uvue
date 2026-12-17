@@ -101,7 +101,7 @@
 				     真机上要滚过全部组件分组才够得到，用户找不到 ⇒ 提到首页工具区第一位 -->
 				<cu-cell title="主题与品牌色" label="浅色 / 深色 / 跟随系统三档外观，六种品牌主色，切换即时生效并记住选择" :isLink="true" url="/pages/theme/index"></cu-cell>
 				<cu-cell title="组件试玩台" label="先选件，再逐条改 props 立刻看渲染" :isLink="true" url="/pages/playground/hub"></cu-cell>
-				<cu-cell title="真机探针目录（55 件）" label="按类别查看判据、状态与取证文档" :isLink="true" url="/pages/probe/index"></cu-cell>
+				<cu-cell title="真机探针目录（53 件）" label="按类别查看判据、状态与取证文档" :isLink="true" url="/pages/probe/index"></cu-cell>
 				<cu-cell title="调试台自检" label="事件回传、disabled、跳转分支与探针页入口" :isLink="true" url="/pages/debug/console"></cu-cell>
 				<cu-cell title="示例工程（5 个）" label="设备巡检工单 · 工作台 · 工单列表 · 新建工单 · 我的" :isLink="true" url="/pages/base/index"></cu-cell>
 			</cu-cell-group>

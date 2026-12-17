@@ -4,8 +4,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 const HERE = import.meta.dirname
-const SHOP_FILE = path.join(HERE, '..', 'theme', 'shop-token.scss')
-const BASE_FILE = path.join(HERE, '..', '..', 'colorui-x', 'theme', 'token.scss')
+const SHOP_FILE = path.resolve(HERE, '../../../common/shop/theme/shop-token.scss')
+const BASE_FILE = path.resolve(HERE, '../../../uni_modules/colorui-x/theme/token.scss')
 
 function parse(file, prefix) {
 	const map = new Map()

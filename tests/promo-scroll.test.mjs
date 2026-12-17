@@ -7,7 +7,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-const UTILS = path.join(import.meta.dirname, '..', 'colorui-x', 'uni_modules', 'colorui-promo', 'utils')
+const UTILS = path.join(import.meta.dirname, '..', 'colorui-x', 'pages', 'promo', 'utils')
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'cu-promo-scroll-'))
 
 async function load(name) {

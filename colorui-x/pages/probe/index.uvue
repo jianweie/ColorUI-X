@@ -3,7 +3,7 @@
 		<view class="probe-head">
 			<text class="probe-head__title">真机探针目录</text>
 			<view class="cux-pill"><text class="cux-pill__t">探针</text></view>
-			<text class="probe-head__sub">55 个取证页按类别列出判据、状态与取证文档。状态由 docs/04-测试与验收/实测记录/_probe_registry.tsv 生成，勿手改目录数据；返回用系统返回键。</text>
+			<text class="probe-head__sub">53 个取证页按类别列出判据、状态与取证文档。状态由 docs/04-测试与验收/实测记录/_probe_registry.tsv 生成，勿手改目录数据；返回用系统返回键。</text>
 		</view>
 
 		<view class="probe-stat">

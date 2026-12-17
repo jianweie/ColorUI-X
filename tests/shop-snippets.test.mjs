@@ -4,9 +4,11 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { test, after } from 'node:test'
+import assert from 'node:assert/strict'
+import { inspectShopSnippetImages, SHOP_IMAGE_BASE } from '../colorui-x/packages/colorui-shop-x/scripts/shop-snippet-images.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
-const SHOP = path.join(ROOT, 'colorui-x', 'uni_modules', 'colorui-shop')
+const SHOP = path.join(ROOT, 'colorui-x', 'common', 'shop')
 const SNIPPETS = path.join(SHOP, 'examples', 'snippets')
 const MOCK_INDEX = path.join(SHOP, 'examples', 'mock', 'index.uts')
 const MOCK_NESTED = path.join(SHOP, 'examples', 'mock', 'nested.uts')
@@ -100,14 +102,31 @@ test('出现的 mock<X> 在 index.uts / nested.uts 里有 export function', () =
 	finish(bad)
 })
 
-test('片段不联网、不打日志', () => {
+test('片段只允许指定的 HTTPS 图片地址，不请求业务接口或打日志', () => {
 	const bad = []
-	const banned = ['console.', 'uni.request', 'http://', 'https://']
+	const names = new Set()
+	let refs = 0
+	let illustrated = 0
+	const allowedControl = inspectShopSnippetImages(`<image src="${SHOP_IMAGE_BASE}probe.jpg">`)
+	assert.deepEqual(allowedControl.cdnNames, ['probe.jpg'], '指定 CDN 的正向样本必须被识别')
+	assert.deepEqual(allowedControl.rejectedUrls, [])
+	const rejectedControl = inspectShopSnippetImages('<image src="https://unapproved.example/static/cu-shop-images/probe.jpg">')
+	assert.deepEqual(rejectedControl.cdnNames, [], '未授权域名不能落入 CDN 白名单')
+	assert.equal(rejectedControl.rejectedUrls.length, 1, '未授权域名必须被拒绝')
 	for (const f of files) {
 		const src = read(f)
-		for (const b of banned) {
+		for (const b of ['console.', 'uni.request']) {
 			if (src.includes(b)) { bad.push(`${f}：含 ${b}`) }
 		}
+		const { cdnNames, rejectedUrls, localNames } = inspectShopSnippetImages(src)
+		for (const url of rejectedUrls) { bad.push(`${f}：未获准的地址 ${url}`) }
+		for (const name of localNames) { bad.push(`${f}：残留本地图片 ${name}`) }
+		if (cdnNames.length > 0) { illustrated++ }
+		refs += cdnNames.length
+		for (const name of cdnNames) { names.add(name) }
+	}
+	if (illustrated !== 29 || refs !== 132 || names.size !== 58) {
+		bad.push(`图片覆盖数不符：${illustrated} 份片段、${refs} 处引用、${names.size} 张图片`)
 	}
 	finish(bad)
 })

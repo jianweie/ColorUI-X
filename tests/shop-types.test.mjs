@@ -7,7 +7,7 @@ import path from 'node:path'
 
 const ROOT = path.join(import.meta.dirname, '..')
 const DICT = path.join(ROOT, '..', 'docs', '01-交付与接入', '电商数据字典.md')
-const TYPES = path.join(ROOT, 'colorui-x', 'uni_modules', 'colorui-shop', 'types.uts')
+const TYPES = path.join(ROOT, 'colorui-x', 'pages', 'shop', 'types.uts')
 
 function parseDict() {
 	const lines = fs.readFileSync(DICT, 'utf8').split(/\r?\n/)

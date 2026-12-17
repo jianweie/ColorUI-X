@@ -1,4 +1,4 @@
-// sha256: b628293de29aab867457708793f3f14fd696243dcfa39beef4e83c9c1e63ca07
+// sha256: 513d25cbb65535e18e1945060bd80ccbc0bd0f1762f4ba48d5a165b5409a03b3
 import { shopDataJson } from '../data.generated.uts'
 export const shopMockEntityCount: number = 42
 

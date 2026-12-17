@@ -6,7 +6,7 @@ import path from 'node:path'
 const HERE = import.meta.dirname
 const SHOP = path.resolve(HERE, '..')
 const ROOT = path.resolve(SHOP, '..', '..', '..')
-const SRC = path.join(ROOT, 'docs', '01-交付与接入', '电商数据字典.md')
+const SRC = path.join(ROOT, '..', 'docs', '01-交付与接入', '电商数据字典.md')
 const DEST = path.join(SHOP, 'FIELDS.md')
 
 const buf = fs.readFileSync(SRC)

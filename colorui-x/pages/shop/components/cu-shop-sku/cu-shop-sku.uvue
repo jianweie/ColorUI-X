@@ -132,8 +132,7 @@
 			const empty: Array<any> = []
 			return empty
 		}
-return list as Array<any>
-t
+		return list as Array<any>
 	})
 
 	const items = computed((): Array<any> => {
@@ -142,8 +141,7 @@ t
 			const empty: Array<any> = []
 			return empty
 		}
-return list as Array<any>
-t
+		return list as Array<any>
 	})
 
 	function valuesOf(group: any | null): Array<any> {
@@ -152,8 +150,7 @@ t
 			const empty: Array<any> = []
 			return empty
 		}
-return list as Array<any>
-t
+		return list as Array<any>
 	}
 
 	const selectedMap = computed((): UTSJSONObject => {

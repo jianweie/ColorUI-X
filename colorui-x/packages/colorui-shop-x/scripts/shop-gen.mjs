@@ -7,7 +7,7 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 
 const HERE = import.meta.dirname
-const SHOP = path.resolve(HERE, '..')
+const SHOP = path.resolve(process.argv[2] ?? path.join(HERE, '../../../common/shop'))
 const EXAMPLES = path.join(SHOP, 'examples')
 const DATA = path.join(EXAMPLES, 'data')
 const SCEN = path.join(DATA, 'scenarios')

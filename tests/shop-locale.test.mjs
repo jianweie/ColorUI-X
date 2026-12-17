@@ -6,7 +6,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 const ROOT = path.join(import.meta.dirname, '..')
-const SHOP = path.join(ROOT, 'colorui-x', 'uni_modules', 'colorui-shop')
+const SHOP = path.join(ROOT, 'colorui-x', 'common', 'shop')
+const COMPONENTS = ['shop', 'shop-order'].map((name) => path.join(ROOT, 'colorui-x', 'pages', name, 'components'))
 const ZH = path.join(SHOP, 'locale', 'zh-Hans.uts')
 const EN = path.join(SHOP, 'locale', 'en.uts')
 
@@ -63,7 +64,7 @@ function listUvue(dir) {
 
 test('组件内 cuShopT / cuShopTf 字面量 key 都能在包内找到', () => {
 	const missing = []
-	for (const file of listUvue(SHOP)) {
+	for (const file of COMPONENTS.flatMap(listUvue)) {
 		const text = fs.readFileSync(file, 'utf8')
 		const re = /cuShopT[f]?\(\s*'(shop\.[^']+)'/g
 		let m

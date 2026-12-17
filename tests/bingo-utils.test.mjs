@@ -1,4 +1,4 @@
-// Bingo 通用工具单测：把 colorui-bingo/utils/*.uts 逐字复制成 .mts 后由 Node 执行，
+// Bingo 通用工具单测：把 pages/bingo/utils/*.uts 逐字复制成 .mts 后由 Node 执行，
 // 测的是组件将来 import 的同一份源码，不写替身实现。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -7,7 +7,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-const UTILS = path.join(import.meta.dirname, '..', 'colorui-x', 'uni_modules', 'colorui-bingo', 'utils')
+const UTILS = path.join(import.meta.dirname, '..', 'colorui-x', 'pages', 'bingo', 'utils')
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'cu-bingo-utils-'))
 
 function load(name) {

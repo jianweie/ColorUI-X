@@ -1,5 +1,5 @@
 // 单件包门禁（方案 §2.9 四条硬规则 + 与源码比对）。
-//   node colorui-x/uni_modules/colorui-bingo-x/scripts/bingo-single-check.mjs
+//   node colorui-x/packages/colorui-bingo-x/scripts/bingo-single-check.mjs
 // 先跑 bingo:dist 生成 dist/uni_modules/，再跑本脚本；有违规退出码 1。
 import fs from 'node:fs'
 import path from 'node:path'
@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const SRC = path.resolve(HERE, '..')
 const ROOT = path.resolve(SRC, '../../..')
+const SOURCE = path.join(ROOT, 'colorui-x', 'pages', 'bingo')
 // CUX_DIST_DIR 与 bingo-dist.mjs 同一变量（三库统一）；BINGO_SINGLE_DIST 保留给历史取证脚本。
 const distOverride = process.env.CUX_DIST_DIR || process.env.BINGO_SINGLE_DIST
 const DIST = distOverride
@@ -112,7 +113,9 @@ for (const name of names) {
 		}
 		if (/colorui-x/.test(spec)) {
 			stat.R3 += 1
-			if (!spec.startsWith('../../../colorui-x/')) { bump(name, 'R3', '基础件路径不是 ../../../colorui-x/：' + spec) }
+			if (!spec.startsWith('../../../colorui-x/') && !spec.startsWith('@/uni_modules/colorui-x/')) {
+				bump(name, 'R3', '基础件路径不是 ../../../colorui-x/ 或宿主别名 @/uni_modules/colorui-x/：' + spec)
+			}
 		}
 	}
 
@@ -125,7 +128,7 @@ for (const name of names) {
 
 	for (const rel of walkFiles(compRoot)) {
 		stat.C += 1
-		if (!sameBytes(path.join(compRoot, rel), path.join(SRC, 'components', rel))) {
+		if (!sameBytes(path.join(compRoot, rel), path.join(SOURCE, 'components', rel))) {
 			bump(name, 'C', '组件文件与源码不一致：components/' + rel)
 		}
 	}
@@ -138,12 +141,12 @@ for (const name of names) {
 	}
 	for (const rel of sharedFiles) {
 		stat.C += 1
-		if (!sameBytes(path.join(pkgDir, rel), path.join(SRC, rel))) {
+		if (!sameBytes(path.join(pkgDir, rel), path.join(SOURCE, rel))) {
 			bump(name, 'C', '共享文件与源码不一致：' + rel)
 		}
 	}
 	for (const dir of ['utils', 'store', 'theme']) {
-		const srcDir = path.join(SRC, dir)
+		const srcDir = path.join(SOURCE, dir)
 		if (!fs.existsSync(srcDir)) { continue }
 		for (const rel of walkFiles(srcDir)) {
 			stat.C += 1

@@ -8,8 +8,8 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const ROOT = path.join(import.meta.dirname, '..')
-const MODULE = path.join(ROOT, 'colorui-x', 'uni_modules', 'colorui-bingo')
-const EXAMPLES = path.join(MODULE, 'examples')
+const MODULE = path.join(ROOT, 'colorui-x', 'packages', 'colorui-bingo-x')
+const EXAMPLES = path.join(ROOT, 'colorui-x', 'pages', 'bingo', 'examples')
 const DOC = path.join(ROOT, '..', 'docs', '01-交付与接入', 'Bingo-数据与接口规范.md')
 
 const JSON_FILES = [

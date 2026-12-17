@@ -7,8 +7,9 @@ import path from 'node:path'
 
 const ROOT = path.join(import.meta.dirname, '..')
 const META_FILE = path.join(ROOT, '..', 'docs', '05-运维与发布', '大促-组件元数据.json')
-const MODULE = path.join(ROOT, 'colorui-x', 'uni_modules', 'colorui-promo')
-const COMP_DIR = path.join(MODULE, 'components')
+const MODULE = path.join(ROOT, 'colorui-x', 'packages', 'colorui-promo-x')
+const SOURCE = path.join(ROOT, 'colorui-x', 'pages', 'promo')
+const COMP_DIR = path.join(SOURCE, 'components')
 
 const doc = JSON.parse(fs.readFileSync(META_FILE, 'utf8'))
 const list = doc.components
@@ -144,7 +145,7 @@ test('25 件的 props / events / slots 与源码双向一致', () => {
 })
 
 test('examples/snippets 的件集合与内容逐字等于 JSON 的 snippet', () => {
-  const dir = path.join(MODULE, 'examples', 'snippets')
+  const dir = path.join(SOURCE, 'examples', 'snippets')
   const online = list.filter((c) => c.status !== '推二期')
   const files = fs.readdirSync(dir).filter((f) => f.endsWith('.uvue.txt')).sort()
   assert.deepEqual(files, [...online.map((c) => c.name), PROBE].map((n) => n + '.uvue.txt').sort())

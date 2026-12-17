@@ -7,7 +7,7 @@
 
 		<cu-cell-group title="入口">
 			<cu-cell title="组件目录（91 件）" label="分类 + 搜索，逐件进变体矩阵页" :isLink="true" url="/pages/base/index"></cu-cell>
-			<cu-cell title="真机探针目录（55 件）" label="按类别查看判据、状态与取证文档" :isLink="true" url="/pages/probe/index"></cu-cell>
+			<cu-cell title="真机探针目录（53 件）" label="按类别查看判据、状态与取证文档" :isLink="true" url="/pages/probe/index"></cu-cell>
 			<cu-cell title="调试台自检" label="事件回传、disabled、跳转分支与探针直达" :isLink="true" url="/pages/debug/console"></cu-cell>
 		</cu-cell-group>
 	</scroll-view>

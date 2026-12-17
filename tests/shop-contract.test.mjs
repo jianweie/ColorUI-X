@@ -9,15 +9,15 @@ import assert from 'node:assert/strict'
 import { validate } from './shop-schema.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
-const SHOP = path.join(ROOT, 'colorui-x', 'uni_modules', 'colorui-shop')
+const SHOP = path.join(ROOT, 'colorui-x', 'common', 'shop')
 const DATA = path.join(SHOP, 'examples', 'data')
 const SCHEMAS = path.join(SHOP, 'examples', 'schema')
 const OPENAPI = path.join(SHOP, 'examples', 'openapi.json')
 const GENERATED = path.join(SHOP, 'examples', 'data.generated.uts')
 const SERVER = path.join(SHOP, 'examples', 'mock', 'server.mjs')
 const DICT = path.join(ROOT, '..', 'docs', '01-交付与接入', '电商数据字典.md')
-const FIELDS = path.join(SHOP, 'FIELDS.md')
-const COMPONENTS = path.join(SHOP, 'components')
+const FIELDS = path.join(ROOT, 'colorui-x', 'packages', 'colorui-shop-x', 'FIELDS.md')
+const COMPONENTS = ['shop', 'shop-order'].map((name) => path.join(ROOT, 'colorui-x', 'pages', name, 'components'))
 const strict = process.argv.includes('--strict')
 
 function jsonFiles(dir) {
@@ -109,11 +109,11 @@ test('6. openapi.json 的 $ref 全部可解析、实体与 88 件组件覆盖', 
 	}
 	walkUsed(doc)
 	// x-used-by 目前一律写裸 slug（goods-card），少数为 cu-shop- 全名；两种形态都归一到目录名再与 components/ 实存目录取交集。
-	const dirs = new Set(fs.existsSync(COMPONENTS) ? fs.readdirSync(COMPONENTS) : [])
+	const dirs = new Set(COMPONENTS.flatMap((dir) => fs.readdirSync(dir)))
 	const normalized = new Set()
 	for (const name of used) {
 		const dir = name.startsWith('cu-shop-') ? name : 'cu-shop-' + name
-		if (dirs.size > 0 && !dirs.has(dir)) { continue }
+		if (!dirs.has(dir)) { continue }
 		normalized.add(dir)
 	}
 	const business = [...normalized].filter((dir) => dir !== 'cu-shop-config-provider' && dir !== 'cu-shop-login')

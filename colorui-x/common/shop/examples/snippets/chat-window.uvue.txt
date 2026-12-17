@@ -1,4 +1,4 @@
-<!-- cu-shop-chat-window · 样例数据已内联为片段内字面量，不依赖全量库示例数据，图片已本地化（片段不联网）；复制片段前请把本包 examples/assets/images/ 整个目录拷到宿主项目 static/cu-shop-images/ 下，片段内图片引用形如 /static/cu-shop-images/xxx.jpg；复制到宿主页面即可 -->
+<!-- cu-shop-chat-window · 样例数据已内联为片段内字面量，不依赖全量库示例数据，示例图片从指定的 HTTPS 图片服务加载，需要联网。复制使用时可换成自己的图片地址。 -->
 <script setup lang="uts">
 
 const data = ref<Array<any>>(JSON.parseArray(`
@@ -35,7 +35,7 @@ const data = ref<Array<any>>(JSON.parseArray(`
 		"sender": {
 			"id": "service-3001",
 			"name": "南山田舍客服",
-			"avatar": "/static/cu-shop-images/service-3001_80x80.jpg",
+			"avatar": "https://files.cdn.coresoft.cn/colorui/shop-image-assets/static/cu-shop-images/service-3001_80x80.jpg",
 			"role": "service"
 		}
 	},
@@ -53,7 +53,7 @@ const data = ref<Array<any>>(JSON.parseArray(`
 		"sender": {
 			"id": "user-1001",
 			"name": "刘**",
-			"avatar": "/static/cu-shop-images/user-1001_80x80.jpg",
+			"avatar": "https://files.cdn.coresoft.cn/colorui/shop-image-assets/static/cu-shop-images/user-1001_80x80.jpg",
 			"role": "user"
 		}
 	},
@@ -67,7 +67,7 @@ const data = ref<Array<any>>(JSON.parseArray(`
 		"goods": {
 			"id": "goods-88001",
 			"title": "有机山茶油 500ml",
-			"imageUrl": "/static/cu-shop-images/goods-88001_200x200.jpg",
+			"imageUrl": "https://files.cdn.coresoft.cn/colorui/shop-image-assets/static/cu-shop-images/goods-88001_200x200.jpg",
 			"priceFen": 12800
 		},
 		"order": {},
@@ -76,7 +76,7 @@ const data = ref<Array<any>>(JSON.parseArray(`
 		"sender": {
 			"id": "service-3001",
 			"name": "南山田舍客服",
-			"avatar": "/static/cu-shop-images/service-3001_80x80.jpg",
+			"avatar": "https://files.cdn.coresoft.cn/colorui/shop-image-assets/static/cu-shop-images/service-3001_80x80.jpg",
 			"role": "service"
 		}
 	},
@@ -86,7 +86,7 @@ const data = ref<Array<any>>(JSON.parseArray(`
 		"direction": "out",
 		"status": "sending",
 		"content": "",
-		"imageUrl": "/static/cu-shop-images/chat-3001-image_600x800.jpg",
+		"imageUrl": "https://files.cdn.coresoft.cn/colorui/shop-image-assets/static/cu-shop-images/chat-3001-image_600x800.jpg",
 		"goods": {},
 		"order": {},
 		"systemText": "",
@@ -94,7 +94,7 @@ const data = ref<Array<any>>(JSON.parseArray(`
 		"sender": {
 			"id": "user-1001",
 			"name": "刘**",
-			"avatar": "/static/cu-shop-images/user-1001_80x80.jpg",
+			"avatar": "https://files.cdn.coresoft.cn/colorui/shop-image-assets/static/cu-shop-images/user-1001_80x80.jpg",
 			"role": "user"
 		}
 	},
@@ -114,7 +114,7 @@ const data = ref<Array<any>>(JSON.parseArray(`
 			"shop": {
 				"id": "shop-1001",
 				"name": "南山田舍旗舰店",
-				"logoUrl": "/static/cu-shop-images/shop-1001_80x80.jpg"
+				"logoUrl": "https://files.cdn.coresoft.cn/colorui/shop-image-assets/static/cu-shop-images/shop-1001_80x80.jpg"
 			},
 			"items": [],
 			"amounts": {
@@ -182,7 +182,7 @@ const data = ref<Array<any>>(JSON.parseArray(`
 		"sender": {
 			"id": "service-3001",
 			"name": "南山田舍客服",
-			"avatar": "/static/cu-shop-images/service-3001_80x80.jpg",
+			"avatar": "https://files.cdn.coresoft.cn/colorui/shop-image-assets/static/cu-shop-images/service-3001_80x80.jpg",
 			"role": "service"
 		}
 	}

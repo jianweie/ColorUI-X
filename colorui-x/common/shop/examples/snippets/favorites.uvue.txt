@@ -1,4 +1,4 @@
-<!-- cu-shop-favorites · 样例数据已内联为片段内字面量，不依赖全量库示例数据，图片已本地化（片段不联网）；复制片段前请把本包 examples/assets/images/ 整个目录拷到宿主项目 static/cu-shop-images/ 下，片段内图片引用形如 /static/cu-shop-images/xxx.jpg；复制到宿主页面即可 -->
+<!-- cu-shop-favorites · 样例数据已内联为片段内字面量，不依赖全量库示例数据，示例图片从指定的 HTTPS 图片服务加载，需要联网。复制使用时可换成自己的图片地址。 -->
 <script setup lang="uts">
 
 const data = ref<Array<any>>(JSON.parseArray(`
@@ -8,7 +8,7 @@ const data = ref<Array<any>>(JSON.parseArray(`
 		"type": "goods",
 		"targetId": "goods-88001",
 		"title": "有机山茶油 500ml",
-		"imageUrl": "/static/cu-shop-images/goods-88001_200x200.jpg",
+		"imageUrl": "https://files.cdn.coresoft.cn/colorui/shop-image-assets/static/cu-shop-images/goods-88001_200x200.jpg",
 		"priceFen": 12800,
 		"isInvalid": false,
 		"invalidReason": ""
@@ -18,7 +18,7 @@ const data = ref<Array<any>>(JSON.parseArray(`
 		"type": "goods",
 		"targetId": "goods-88002",
 		"title": "高山云雾绿茶 250g",
-		"imageUrl": "/static/cu-shop-images/goods-88002_200x200.jpg",
+		"imageUrl": "https://files.cdn.coresoft.cn/colorui/shop-image-assets/static/cu-shop-images/goods-88002_200x200.jpg",
 		"priceFen": 9900,
 		"isInvalid": true,
 		"invalidReason": "商品已下架"
@@ -28,7 +28,7 @@ const data = ref<Array<any>>(JSON.parseArray(`
 		"type": "shop",
 		"targetId": "shop-1001",
 		"title": "南山田舍旗舰店",
-		"imageUrl": "/static/cu-shop-images/shop-1001_200x200.jpg",
+		"imageUrl": "https://files.cdn.coresoft.cn/colorui/shop-image-assets/static/cu-shop-images/shop-1001_200x200.jpg",
 		"priceFen": 0,
 		"isInvalid": false,
 		"invalidReason": ""
@@ -38,7 +38,7 @@ const data = ref<Array<any>>(JSON.parseArray(`
 		"type": "shop",
 		"targetId": "shop-1002",
 		"title": "湘西山货铺",
-		"imageUrl": "/static/cu-shop-images/shop-1002_200x200.jpg",
+		"imageUrl": "https://files.cdn.coresoft.cn/colorui/shop-image-assets/static/cu-shop-images/shop-1002_200x200.jpg",
 		"priceFen": 0,
 		"isInvalid": false,
 		"invalidReason": ""

@@ -1,4 +1,4 @@
-<!-- cu-shop-conversation-list · 样例数据已内联为片段内字面量，不依赖全量库示例数据，图片已本地化（片段不联网）；复制片段前请把本包 examples/assets/images/ 整个目录拷到宿主项目 static/cu-shop-images/ 下，片段内图片引用形如 /static/cu-shop-images/xxx.jpg；复制到宿主页面即可 -->
+<!-- cu-shop-conversation-list · 样例数据已内联为片段内字面量，不依赖全量库示例数据，示例图片从指定的 HTTPS 图片服务加载，需要联网。复制使用时可换成自己的图片地址。 -->
 <script setup lang="uts">
 
 const data = ref<Array<any>>(JSON.parseArray(`
@@ -7,7 +7,7 @@ const data = ref<Array<any>>(JSON.parseArray(`
 		"id": "conversation-3001",
 		"type": "shop",
 		"name": "南山田舍旗舰店",
-		"avatar": "/static/cu-shop-images/shop-1001_80x80.jpg",
+		"avatar": "https://files.cdn.coresoft.cn/colorui/shop-image-assets/static/cu-shop-images/shop-1001_80x80.jpg",
 		"lastText": "您的包裹已发出，预计明天送达",
 		"lastAt": "2026-10-30T18:20:00+08:00",
 		"unread": 2,
@@ -18,7 +18,7 @@ const data = ref<Array<any>>(JSON.parseArray(`
 		"id": "conversation-3002",
 		"type": "platform",
 		"name": "平台客服",
-		"avatar": "/static/cu-shop-images/platform-3002_80x80.jpg",
+		"avatar": "https://files.cdn.coresoft.cn/colorui/shop-image-assets/static/cu-shop-images/platform-3002_80x80.jpg",
 		"lastText": "您反馈的物流问题已受理",
 		"lastAt": "2026-10-30T17:40:00+08:00",
 		"unread": 120,
@@ -29,7 +29,7 @@ const data = ref<Array<any>>(JSON.parseArray(`
 		"id": "conversation-3003",
 		"type": "system",
 		"name": "系统通知",
-		"avatar": "/static/cu-shop-images/system-3003_80x80.jpg",
+		"avatar": "https://files.cdn.coresoft.cn/colorui/shop-image-assets/static/cu-shop-images/system-3003_80x80.jpg",
 		"lastText": "您的会员积分即将到期",
 		"lastAt": "2026-10-30T12:00:00+08:00",
 		"unread": 0,
@@ -40,7 +40,7 @@ const data = ref<Array<any>>(JSON.parseArray(`
 		"id": "conversation-3004",
 		"type": "shop",
 		"name": "南山田舍中方店",
-		"avatar": "/static/cu-shop-images/shop-1002_80x80.jpg",
+		"avatar": "https://files.cdn.coresoft.cn/colorui/shop-image-assets/static/cu-shop-images/shop-1002_80x80.jpg",
 		"lastText": "到店自提请出示核销码",
 		"lastAt": "2026-10-29T09:00:00+08:00",
 		"unread": 0,

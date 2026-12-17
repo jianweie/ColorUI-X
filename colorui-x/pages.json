@@ -1115,12 +1115,6 @@
 		// #ifndef MP-WEIXIN
 		// #shop-routes:start（生成物，手改即缺陷）
 		{
-			"path": "pages/shop/index",
-			"style": {
-				"navigationBarTitleText": "Shop · 组件目录"
-			}
-		},
-		{
 			"path": "pages/shop/playground",
 			"style": {
 				"navigationBarTitleText": "Shop · 试玩台"
@@ -1148,42 +1142,6 @@
 			"path": "pages/shop/address-recognize",
 			"style": {
 				"navigationBarTitleText": "Shop · 地址智能识别"
-			}
-		},
-		{
-			"path": "pages/shop-order/after-sale-apply",
-			"style": {
-				"navigationBarTitleText": "Shop · 售后申请表单"
-			}
-		},
-		{
-			"path": "pages/shop-order/after-sale-detail",
-			"style": {
-				"navigationBarTitleText": "Shop · 售后详情"
-			}
-		},
-		{
-			"path": "pages/shop-order/after-sale-dispute",
-			"style": {
-				"navigationBarTitleText": "Shop · 售后纠纷协商"
-			}
-		},
-		{
-			"path": "pages/shop-order/after-sale-entry",
-			"style": {
-				"navigationBarTitleText": "Shop · 售后入口"
-			}
-		},
-		{
-			"path": "pages/shop-order/after-sale-record",
-			"style": {
-				"navigationBarTitleText": "Shop · 售后记录卡"
-			}
-		},
-		{
-			"path": "pages/shop-order/after-sale-type-picker",
-			"style": {
-				"navigationBarTitleText": "Shop · 售后类型选择"
 			}
 		},
 		{
@@ -1229,24 +1187,6 @@
 			}
 		},
 		{
-			"path": "pages/shop-order/chat-bubble",
-			"style": {
-				"navigationBarTitleText": "Shop · 消息气泡"
-			}
-		},
-		{
-			"path": "pages/shop-order/chat-input",
-			"style": {
-				"navigationBarTitleText": "Shop · 输入条"
-			}
-		},
-		{
-			"path": "pages/shop-order/chat-window",
-			"style": {
-				"navigationBarTitleText": "Shop · 会话窗"
-			}
-		},
-		{
 			"path": "pages/shop/comment",
 			"style": {
 				"navigationBarTitleText": "Shop · 评论"
@@ -1259,12 +1199,6 @@
 			}
 		},
 		{
-			"path": "pages/shop-order/conversation-list",
-			"style": {
-				"navigationBarTitleText": "Shop · 会话列表"
-			}
-		},
-		{
 			"path": "pages/shop/coupon",
 			"style": {
 				"navigationBarTitleText": "Shop · 优惠券"
@@ -1274,12 +1208,6 @@
 			"path": "pages/shop/coupon-picker",
 			"style": {
 				"navigationBarTitleText": "Shop · 优惠券选择"
-			}
-		},
-		{
-			"path": "pages/shop-order/coupon-wallet",
-			"style": {
-				"navigationBarTitleText": "Shop · 卡券包"
 			}
 		},
 		{
@@ -1337,12 +1265,6 @@
 			}
 		},
 		{
-			"path": "pages/shop-order/favorites",
-			"style": {
-				"navigationBarTitleText": "Shop · 收藏夹"
-			}
-		},
-		{
 			"path": "pages/shop/goods-card",
 			"style": {
 				"navigationBarTitleText": "Shop · 商品卡片"
@@ -1367,45 +1289,15 @@
 			}
 		},
 		{
-			"path": "pages/shop-order/history",
+			"path": "pages/shop/index",
 			"style": {
-				"navigationBarTitleText": "Shop · 浏览足迹"
+				"navigationBarTitleText": "Shop · index"
 			}
 		},
 		{
 			"path": "pages/shop/install-appointment",
 			"style": {
 				"navigationBarTitleText": "Shop · 安装预约"
-			}
-		},
-		{
-			"path": "pages/shop-order/invoice-detail",
-			"style": {
-				"navigationBarTitleText": "Shop · 发票详情"
-			}
-		},
-		{
-			"path": "pages/shop-order/invoice-selector",
-			"style": {
-				"navigationBarTitleText": "Shop · 开票信息选择"
-			}
-		},
-		{
-			"path": "pages/shop-order/invoice-title-edit",
-			"style": {
-				"navigationBarTitleText": "Shop · 发票抬头编辑"
-			}
-		},
-		{
-			"path": "pages/shop-order/invoice-title-list",
-			"style": {
-				"navigationBarTitleText": "Shop · 发票抬头列表"
-			}
-		},
-		{
-			"path": "pages/shop-order/leave-message",
-			"style": {
-				"navigationBarTitleText": "Shop · 留言板"
 			}
 		},
 		{
@@ -1427,51 +1319,9 @@
 			}
 		},
 		{
-			"path": "pages/shop-order/member-card",
-			"style": {
-				"navigationBarTitleText": "Shop · 会员卡"
-			}
-		},
-		{
-			"path": "pages/shop-order/message-center",
-			"style": {
-				"navigationBarTitleText": "Shop · 消息中心"
-			}
-		},
-		{
-			"path": "pages/shop-order/order-cancel-panel",
-			"style": {
-				"navigationBarTitleText": "Shop · 订单取消面板"
-			}
-		},
-		{
-			"path": "pages/shop-order/order-card",
-			"style": {
-				"navigationBarTitleText": "Shop · 订单卡片"
-			}
-		},
-		{
-			"path": "pages/shop-order/order-detail-header",
-			"style": {
-				"navigationBarTitleText": "Shop · 订单详情头部"
-			}
-		},
-		{
 			"path": "pages/shop/order-goods-preview",
 			"style": {
 				"navigationBarTitleText": "Shop · 下单商品预览"
-			}
-		},
-		{
-			"path": "pages/shop-order/order-progress",
-			"style": {
-				"navigationBarTitleText": "Shop · 订单进度"
-			}
-		},
-		{
-			"path": "pages/shop-order/order-remark",
-			"style": {
-				"navigationBarTitleText": "Shop · 订单备注"
 			}
 		},
 		{
@@ -1484,12 +1334,6 @@
 			"path": "pages/shop/pickup-point",
 			"style": {
 				"navigationBarTitleText": "Shop · 自提点"
-			}
-		},
-		{
-			"path": "pages/shop-order/points-center",
-			"style": {
-				"navigationBarTitleText": "Shop · 积分中心"
 			}
 		},
 		{
@@ -1529,45 +1373,15 @@
 			}
 		},
 		{
-			"path": "pages/shop-order/quick-reply",
-			"style": {
-				"navigationBarTitleText": "Shop · 常见问题"
-			}
-		},
-		{
 			"path": "pages/shop/receipt-card",
 			"style": {
 				"navigationBarTitleText": "Shop · 收货确认卡"
 			}
 		},
 		{
-			"path": "pages/shop-order/receive-invoice-edit",
-			"style": {
-				"navigationBarTitleText": "Shop · 收票地址编辑"
-			}
-		},
-		{
-			"path": "pages/shop-order/receive-invoice-list",
-			"style": {
-				"navigationBarTitleText": "Shop · 收票人列表"
-			}
-		},
-		{
-			"path": "pages/shop-order/refund-summary",
-			"style": {
-				"navigationBarTitleText": "Shop · 退款金额明细"
-			}
-		},
-		{
 			"path": "pages/shop/result-page",
 			"style": {
 				"navigationBarTitleText": "Shop · 结果页"
-			}
-		},
-		{
-			"path": "pages/shop-order/return-logistics-form",
-			"style": {
-				"navigationBarTitleText": "Shop · 退货物流填写"
 			}
 		},
 		{
@@ -1607,21 +1421,9 @@
 			}
 		},
 		{
-			"path": "pages/shop-order/service-card",
-			"style": {
-				"navigationBarTitleText": "Shop · 客服入口卡"
-			}
-		},
-		{
 			"path": "pages/shop/service-promise",
 			"style": {
 				"navigationBarTitleText": "Shop · 服务保障"
-			}
-		},
-		{
-			"path": "pages/shop-order/service-rating",
-			"style": {
-				"navigationBarTitleText": "Shop · 客服评价"
 			}
 		},
 		{
@@ -1649,33 +1451,219 @@
 			}
 		},
 		{
-			"path": "pages/shop-order/user-header",
-			"style": {
-				"navigationBarTitleText": "Shop · 账户头部"
-			}
-		},
-		{
 			"path": "pages/shop/verify-code",
 			"style": {
 				"navigationBarTitleText": "Shop · 核销码"
 			}
 		},
 		{
+			"path": "pages/shop-order/after-sale-apply",
+			"style": {
+				"navigationBarTitleText": "Shop · 售后申请表单"
+			}
+		},
+		{
+			"path": "pages/shop-order/after-sale-detail",
+			"style": {
+				"navigationBarTitleText": "Shop · 售后详情"
+			}
+		},
+		{
+			"path": "pages/shop-order/after-sale-dispute",
+			"style": {
+				"navigationBarTitleText": "Shop · 售后纠纷协商"
+			}
+		},
+		{
+			"path": "pages/shop-order/after-sale-entry",
+			"style": {
+				"navigationBarTitleText": "Shop · 售后入口"
+			}
+		},
+		{
+			"path": "pages/shop-order/after-sale-record",
+			"style": {
+				"navigationBarTitleText": "Shop · 售后记录卡"
+			}
+		},
+		{
+			"path": "pages/shop-order/after-sale-type-picker",
+			"style": {
+				"navigationBarTitleText": "Shop · 售后类型选择"
+			}
+		},
+		{
+			"path": "pages/shop-order/chat-bubble",
+			"style": {
+				"navigationBarTitleText": "Shop · 消息气泡"
+			}
+		},
+		{
+			"path": "pages/shop-order/chat-input",
+			"style": {
+				"navigationBarTitleText": "Shop · 输入条"
+			}
+		},
+		{
+			"path": "pages/shop-order/chat-window",
+			"style": {
+				"navigationBarTitleText": "Shop · 会话窗"
+			}
+		},
+		{
+			"path": "pages/shop-order/conversation-list",
+			"style": {
+				"navigationBarTitleText": "Shop · 会话列表"
+			}
+		},
+		{
+			"path": "pages/shop-order/coupon-wallet",
+			"style": {
+				"navigationBarTitleText": "Shop · 卡券包"
+			}
+		},
+		{
+			"path": "pages/shop-order/favorites",
+			"style": {
+				"navigationBarTitleText": "Shop · 收藏夹"
+			}
+		},
+		{
+			"path": "pages/shop-order/history",
+			"style": {
+				"navigationBarTitleText": "Shop · 浏览足迹"
+			}
+		},
+		{
+			"path": "pages/shop-order/invoice-detail",
+			"style": {
+				"navigationBarTitleText": "Shop · 发票详情"
+			}
+		},
+		{
+			"path": "pages/shop-order/invoice-selector",
+			"style": {
+				"navigationBarTitleText": "Shop · 开票信息选择"
+			}
+		},
+		{
+			"path": "pages/shop-order/invoice-title-edit",
+			"style": {
+				"navigationBarTitleText": "Shop · 发票抬头编辑"
+			}
+		},
+		{
+			"path": "pages/shop-order/invoice-title-list",
+			"style": {
+				"navigationBarTitleText": "Shop · 发票抬头列表"
+			}
+		},
+		{
+			"path": "pages/shop-order/leave-message",
+			"style": {
+				"navigationBarTitleText": "Shop · 留言板"
+			}
+		},
+		{
+			"path": "pages/shop-order/member-card",
+			"style": {
+				"navigationBarTitleText": "Shop · 会员卡"
+			}
+		},
+		{
+			"path": "pages/shop-order/message-center",
+			"style": {
+				"navigationBarTitleText": "Shop · 消息中心"
+			}
+		},
+		{
+			"path": "pages/shop-order/order-cancel-panel",
+			"style": {
+				"navigationBarTitleText": "Shop · 订单取消面板"
+			}
+		},
+		{
+			"path": "pages/shop-order/order-card",
+			"style": {
+				"navigationBarTitleText": "Shop · 订单卡片"
+			}
+		},
+		{
+			"path": "pages/shop-order/order-detail-header",
+			"style": {
+				"navigationBarTitleText": "Shop · 订单详情头部"
+			}
+		},
+		{
+			"path": "pages/shop-order/order-progress",
+			"style": {
+				"navigationBarTitleText": "Shop · 订单进度"
+			}
+		},
+		{
+			"path": "pages/shop-order/order-remark",
+			"style": {
+				"navigationBarTitleText": "Shop · 订单备注"
+			}
+		},
+		{
+			"path": "pages/shop-order/points-center",
+			"style": {
+				"navigationBarTitleText": "Shop · 积分中心"
+			}
+		},
+		{
+			"path": "pages/shop-order/quick-reply",
+			"style": {
+				"navigationBarTitleText": "Shop · 常见问题"
+			}
+		},
+		{
+			"path": "pages/shop-order/receive-invoice-edit",
+			"style": {
+				"navigationBarTitleText": "Shop · 收票地址编辑"
+			}
+		},
+		{
+			"path": "pages/shop-order/receive-invoice-list",
+			"style": {
+				"navigationBarTitleText": "Shop · 收票人列表"
+			}
+		},
+		{
+			"path": "pages/shop-order/refund-summary",
+			"style": {
+				"navigationBarTitleText": "Shop · 退款金额明细"
+			}
+		},
+		{
+			"path": "pages/shop-order/return-logistics-form",
+			"style": {
+				"navigationBarTitleText": "Shop · 退货物流填写"
+			}
+		},
+		{
+			"path": "pages/shop-order/service-card",
+			"style": {
+				"navigationBarTitleText": "Shop · 客服入口卡"
+			}
+		},
+		{
+			"path": "pages/shop-order/service-rating",
+			"style": {
+				"navigationBarTitleText": "Shop · 客服评价"
+			}
+		},
+		{
+			"path": "pages/shop-order/user-header",
+			"style": {
+				"navigationBarTitleText": "Shop · 账户头部"
+			}
+		},
+		{
 			"path": "pages/shop-order/wallet-card",
 			"style": {
 				"navigationBarTitleText": "Shop · 钱包余额卡"
-			}
-		},
-		{
-			"path": "pages/shop-order/scene/account",
-			"style": {
-				"navigationBarTitleText": "Shop 场景 · account"
-			}
-		},
-		{
-			"path": "pages/shop-order/scene/after-sale",
-			"style": {
-				"navigationBarTitleText": "Shop 场景 · after-sale"
 			}
 		},
 		{
@@ -1709,12 +1697,6 @@
 			}
 		},
 		{
-			"path": "pages/shop-order/scene/order-list",
-			"style": {
-				"navigationBarTitleText": "Shop 场景 · order-list"
-			}
-		},
-		{
 			"path": "pages/shop/scene/review",
 			"style": {
 				"navigationBarTitleText": "Shop 场景 · review"
@@ -1727,15 +1709,33 @@
 			}
 		},
 		{
-			"path": "pages/shop-order/scene/service",
-			"style": {
-				"navigationBarTitleText": "Shop 场景 · service"
-			}
-		},
-		{
 			"path": "pages/shop/scene/sku",
 			"style": {
 				"navigationBarTitleText": "Shop 场景 · sku"
+			}
+		},
+		{
+			"path": "pages/shop-order/scene/account",
+			"style": {
+				"navigationBarTitleText": "Shop 场景 · account"
+			}
+		},
+		{
+			"path": "pages/shop-order/scene/after-sale",
+			"style": {
+				"navigationBarTitleText": "Shop 场景 · after-sale"
+			}
+		},
+		{
+			"path": "pages/shop-order/scene/order-list",
+			"style": {
+				"navigationBarTitleText": "Shop 场景 · order-list"
+			}
+		},
+		{
+			"path": "pages/shop-order/scene/service",
+			"style": {
+				"navigationBarTitleText": "Shop 场景 · service"
 			}
 		},
 		// #shop-routes:end
@@ -1878,7 +1878,6 @@
 		{
 						"root": "pages/shop",
 			"pages": [
-				{ "path": "index", "style": { "navigationBarTitleText": "Shop · 组件目录" } },
 				{ "path": "playground", "style": { "navigationBarTitleText": "Shop · 试玩台" } },
 				{ "path": "address", "style": { "navigationBarTitleText": "Shop · 地址选择" } },
 				{ "path": "address-edit", "style": { "navigationBarTitleText": "Shop · 地址编辑" } },
@@ -1908,6 +1907,7 @@
 				{ "path": "goods-filter", "style": { "navigationBarTitleText": "Shop · 商品筛选" } },
 				{ "path": "goods-gallery", "style": { "navigationBarTitleText": "Shop · 商品主图" } },
 				{ "path": "goods-params", "style": { "navigationBarTitleText": "Shop · 商品参数" } },
+				{ "path": "index", "style": { "navigationBarTitleText": "Shop · index" } },
 				{ "path": "install-appointment", "style": { "navigationBarTitleText": "Shop · 安装预约" } },
 				{ "path": "login", "style": { "navigationBarTitleText": "Shop · 登录" } },
 				{ "path": "logistics-card", "style": { "navigationBarTitleText": "Shop · 物流卡片" } },
@@ -2105,8 +2105,11 @@
 		// （autoscan: boolean, defaultValue true，描述原文「自动扫描符合 components/组件名称/组件名称.vue/uvue 目录结构的组件」）
 		// 实测依据：pages/base/legacy-index.uvue 不写任何 import，编译产物 unpackage/cache/.app-android/src/pages/base/legacy-index.kt
 		// 内出现 CuButton/CuTag/CuCell/CuCellGroup/CuIcon —— 默认 autoscan 已覆盖 uni_modules/<插件>/components/ 形态，
-		// 故本仓不写 custom 正则（写错会静默不匹配，见推进表 T1-4「禁止发明」条）。
-		"autoscan": true
+		"autoscan": true,
+		"custom": {
+			// Bingo 组件在分包内，显式登记以便安卓编译器生成公开实例类型。
+			"^(cu-bingo-.+)$": "@/pages/bingo/components/$1/$1.uvue"
+		}
 	},
 	"globalStyle": {
 		"navigationBarTextStyle": "black",

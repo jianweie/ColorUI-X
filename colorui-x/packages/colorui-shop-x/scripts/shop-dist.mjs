@@ -7,6 +7,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { inspectShopSnippetImages, SHOP_IMAGE_BASE } from './shop-snippet-images.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const SRC = path.resolve(HERE, '..')
@@ -21,9 +22,11 @@ const BASE_X = path.join(ROOT, 'colorui-x', 'uni_modules', 'colorui-x')
 const LICENSE_FALLBACK = path.join(BASE_X, 'LICENSE')
 const SINGLE_CHECK = path.join(HERE, 'shop-single-check.mjs')
 const REG_DIR = path.join(ROOT, '..', 'docs', '03-规则与台账', '电商组件登记册.d')
-// 台账 286：片段图片已本地化到 examples/assets/images/，单件包只带本件片段真正引用的那几张。
-const ASSETS_SRC = path.join(SRC, 'examples', 'assets', 'images')
-const ASSETS_MANIFEST = path.join(ASSETS_SRC, 'MANIFEST.json')
+// Shop 示例图片通过用户配置的 HTTPS CDN 提供；单件包只带对应片段，不内置图片文件。
+const COMMON = path.join(ROOT, 'colorui-x', 'common', 'shop')
+const SHOP_PAGES = path.join(ROOT, 'colorui-x', 'pages', 'shop')
+const SHOP_ORDER_PAGES = path.join(ROOT, 'colorui-x', 'pages', 'shop-order')
+const COMPONENT_ROOTS = [path.join(SHOP_PAGES, 'components'), path.join(SHOP_ORDER_PAGES, 'components')]
 
 const argv = process.argv.slice(2)
 const flagOf = (name) => argv.includes(name)
@@ -61,18 +64,27 @@ if (typeof version != 'string' || version.length == 0) {
 	process.exit(1)
 }
 
-const componentRoot = path.join(SRC, 'components')
-const names = fs.readdirSync(componentRoot, { withFileTypes: true })
-	.filter((d) => d.isDirectory() && /^cu-shop-[a-z0-9-]+$/.test(d.name))
-	.map((d) => d.name)
-	.sort()
+const componentDirs = new Map()
+for (const root of COMPONENT_ROOTS) {
+	if (!fs.existsSync(root)) { continue }
+	for (const ent of fs.readdirSync(root, { withFileTypes: true })) {
+		if (ent.isDirectory() && /^cu-shop-[a-z0-9-]+$/.test(ent.name)) {
+			if (componentDirs.has(ent.name)) {
+				console.error('[x] 组件重复来源：' + ent.name)
+				process.exit(1)
+			}
+			componentDirs.set(ent.name, path.join(root, ent.name))
+		}
+	}
+}
+const names = [...componentDirs.keys()].sort()
 if (names.length == 0) {
-	console.error('[x] components/ 下没有 cu-shop-* 组件')
+	console.error('[x] pages/shop 与 pages/shop-order 的 components/ 下没有 cu-shop-* 组件')
 	process.exit(1)
 }
 
 const readEntities = (name) => {
-	const p = path.join(componentRoot, name, 'entities.txt')
+	const p = path.join(componentDirs.get(name), 'entities.txt')
 	if (!fs.existsSync(p)) {
 		console.log('[!] ' + name + ' 缺少 entities.txt，按 0 实体处理')
 		return []
@@ -125,7 +137,7 @@ const readmeHead = (name) => `全量包与单件包二选一，不要同时安�
 
 # ${name} 单件包
 
-版本 \`${version}\`，由 \`shop-dist.mjs\` 从全量模块 \`colorui-x/uni_modules/colorui-shop-x\` 生成，请勿手改。
+版本 \`${version}\`，由 \`shop-dist.mjs\` 从 ColorUI-X 当前 Shop 组件源码生成，请勿手改。共享依赖与基础件路径会转换为单件包可用路径。
 
 只装 1–2 件 Shop 组件时用本包；装 3 件以上请改用全量包 \`colorui-shop-x\`。同一组件不要同时安装两者，否则 easycom 会扫到同名标签。
 
@@ -136,11 +148,11 @@ const readmeHead = (name) => `全量包与单件包二选一，不要同时安�
 
 ## 内容
 
-- \`components/${name}/${name}.uvue\`：组件源码（与全量包字节一致）。
+- \`components/${name}/${name}.uvue\`：当前组件源码（共享依赖与基础件路径按单件安装位置转换）。
 - \`types.uts\` / \`utils/\` / \`theme/\` / \`locale/\` / \`store/\`：共享代码副本。
 - \`examples/data/\` + \`examples/schema/\` + \`examples/FIELDS.md\`：本件消费实体的样例数据、schema 与字段字典（只读参考，不含生成器或 mock 服务）。
 - \`examples/snippets/\`：本件的复制即用页面片段（样例数据已内联，不依赖全量库的 mock）。
-- \`examples/assets/images/\`：仅本件片段实际引用的本地图片；复制片段到宿主前，请把整个目录拷到宿主项目 \`static/cu-shop-images/\` 下，片段内引用为 \`/static/cu-shop-images/<文件名>\`，不使用 \`http://\` 或 \`https://\`。包内 \`MANIFEST.json\` 记录每张图的来源地址与哈希。
+- 示例片段图片由 ${SHOP_IMAGE_BASE} 提供，显示时需要联网；小程序宿主还须将域名加入合法下载域名。生产环境可替换为自有图片地址；本包不内置图片文件。
 - \`PROPS.md\` / \`LIMITS.md\` / \`changelog.md\` / \`LICENSE\`：本件文档。
 ${sampleSourceOf(name)}`
 
@@ -158,27 +170,38 @@ for (const name of names) {
 	const pkgDir = path.join(OUT, name)
 	ensure(pkgDir)
 
-	const compSrc = path.join(componentRoot, name)
+	const compSrc = componentDirs.get(name)
 	const compFile = path.join(compSrc, name + '.uvue')
 	if (!fs.existsSync(compFile)) {
 		console.error('[x] ' + name + ' 缺少组件入口 ' + name + '.uvue')
 		process.exit(1)
 	}
 	fs.cpSync(compSrc, path.join(pkgDir, 'components', name), { recursive: true })
-	fs.rmSync(path.join(pkgDir, 'components', name, 'entities.txt'), { force: true })
+	const pkgCompDir = path.join(pkgDir, 'components', name)
+	fs.rmSync(path.join(pkgCompDir, 'entities.txt'), { force: true })
+	for (const absFile of walkFiles(pkgCompDir)) {
+		const rel = path.relative(pkgCompDir, absFile)
+		if (!/\.(uvue|uts|scss)$/.test(rel)) { continue }
+		const text = fs.readFileSync(absFile, 'utf8')
+		const rewritten = text
+			.replace(/@\/common\/shop\/(locale|store|utils)\//g, '../../$1/')
+			.replace(/(?:\.\.\/)+common\/shop\/theme\//g, '../../theme/')
+			.replace(/@\/uni_modules\/colorui-x\//g, '../../../colorui-x/')
+		if (rewritten !== text) { fs.writeFileSync(absFile, rewritten, 'utf8') }
+	}
 
-	copyIf(path.join(SRC, 'types.uts'), path.join(pkgDir, 'types.uts'))
-	copyDirIf(path.join(SRC, 'utils'), path.join(pkgDir, 'utils'))
-	copyDirIf(path.join(SRC, 'theme'), path.join(pkgDir, 'theme'))
-	copyDirIf(path.join(SRC, 'locale'), path.join(pkgDir, 'locale'))
-	copyDirIf(path.join(SRC, 'store'), path.join(pkgDir, 'store'))
+	copyIf(path.join(SHOP_PAGES, 'types.uts'), path.join(pkgDir, 'types.uts'))
+	copyDirIf(path.join(COMMON, 'utils'), path.join(pkgDir, 'utils'))
+	copyDirIf(path.join(COMMON, 'theme'), path.join(pkgDir, 'theme'))
+	copyDirIf(path.join(COMMON, 'locale'), path.join(pkgDir, 'locale'))
+	copyDirIf(path.join(COMMON, 'store'), path.join(pkgDir, 'store'))
 
 	const entities = readEntities(name)
 	for (const entity of entities) {
-		if (!copyIf(path.join(SRC, 'examples', 'data', entity + '.json'), path.join(pkgDir, 'examples', 'data', entity + '.json'))) {
+		if (!copyIf(path.join(COMMON, 'examples', 'data', entity + '.json'), path.join(pkgDir, 'examples', 'data', entity + '.json'))) {
 			console.log('[!] ' + name + ' 缺少 examples/data/' + entity + '.json')
 		}
-		if (!copyIf(path.join(SRC, 'examples', 'schema', entity + '.schema.json'), path.join(pkgDir, 'examples', 'schema', entity + '.schema.json'))) {
+		if (!copyIf(path.join(COMMON, 'examples', 'schema', entity + '.schema.json'), path.join(pkgDir, 'examples', 'schema', entity + '.schema.json'))) {
 			console.log('[!] ' + name + ' 缺少 examples/schema/' + entity + '.schema.json')
 		}
 	}
@@ -189,41 +212,22 @@ for (const name of names) {
 	const slug = name.startsWith('cu-shop-') ? name.slice('cu-shop-'.length) : name
 	// 台账 286：片段已改成自包含（样例值内联为片段内字面量，不再 import 全量库 examples/mock），
 	// 单件安装可直接复制，故随包带本件那一份；只拷同 slug 的一份，不整目录复制。
-	const snippets = copyIf(path.join(SRC, 'examples', 'snippets', slug + '.uvue.txt'), path.join(pkgDir, 'examples', 'snippets', slug + '.uvue.txt')) ? 1 : 0
+	const snippets = copyIf(path.join(COMMON, 'examples', 'snippets', slug + '.uvue.txt'), path.join(pkgDir, 'examples', 'snippets', slug + '.uvue.txt')) ? 1 : 0
 	if (snippets === 0) { console.log('[!] ' + name + ' 缺少 examples/snippets/' + slug + '.uvue.txt') }
 
-	// 只拷本件片段实际引用的图片：引用前缀 /static/cu-shop-images/<文件名>，清单登记过的才允许进包。
-	const assetIndex = readJson(ASSETS_MANIFEST)
-	const knownAssets = new Map(assetIndex.files.map((f) => [f.file, f]))
+	// CDN 图片仅按本地契约提取清单；不下载或复制图片字节进包。
 	const snippetText = snippets === 1
 		? fs.readFileSync(path.join(pkgDir, 'examples', 'snippets', slug + '.uvue.txt'), 'utf8') : ''
-	// 头注释里的路径示例（xxx.jpg）不算真实引用，先去掉 HTML 注释再取引用。
-	const snippetBody = snippetText.replace(/<!--[\s\S]*?-->/g, '')
-	const usedNames = [...new Set([...snippetBody.matchAll(/\/static\/cu-shop-images\/([A-Za-z0-9_.-]+)/g)].map((m) => m[1]))].sort()
-	const unknownRefs = usedNames.filter((n) => !knownAssets.has(n))
-	if (unknownRefs.length > 0) {
-		console.error('[x] ' + name + ' 片段引用了未登记的图片资源：' + unknownRefs.join(', '))
+	const { cdnNames, localNames, rejectedUrls } = inspectShopSnippetImages(snippetText)
+	if (rejectedUrls.length > 0) {
+		console.error('[x] ' + name + ' 片段含未获准的地址：' + rejectedUrls.join(', '))
 		process.exit(1)
 	}
-	let images = 0
-	if (usedNames.length > 0) {
-		ensure(path.join(pkgDir, 'examples', 'assets', 'images'))
-		for (const n of usedNames) {
-			const srcAsset = path.join(ASSETS_SRC, n)
-			if (!fs.existsSync(srcAsset)) {
-				console.error('[x] ' + name + ' 缺少图片资源 ' + n)
-				process.exit(1)
-			}
-			fs.copyFileSync(srcAsset, path.join(pkgDir, 'examples', 'assets', 'images', n))
-			images++
-		}
-		const pkgAssetManifest = {
-			_note: assetIndex._note,
-			pathContract: assetIndex.pathContract,
-			files: assetIndex.files.filter((f) => usedNames.includes(f.file))
-		}
-		fs.writeFileSync(path.join(pkgDir, 'examples', 'assets', 'images', 'MANIFEST.json'), JSON.stringify(pkgAssetManifest, null, '\t') + '\n', 'utf8')
+	if (localNames.length > 0) {
+		console.error('[x] ' + name + ' 片段残留本地图片引用：' + localNames.join(', '))
+		process.exit(1)
 	}
+	const images = new Set(localNames).size
 
 	const readmePath = path.join(pkgDir, 'README.md')
 	fs.writeFileSync(readmePath, readmeHead(name), 'utf8')
@@ -261,7 +265,6 @@ for (const name of names) {
 		'examples/data/',
 		'examples/schema/',
 		'examples/snippets/',
-		...(images > 0 ? ['examples/assets/'] : []),
 		'examples/FIELDS.md',
 		'README.md',
 		'PROPS.md',
@@ -282,7 +285,7 @@ for (const name of names) {
 	}
 
 	const bytes = walkFiles(pkgDir).reduce((sum, f) => sum + fs.statSync(f).size, 0)
-	console.log('[ok] ' + name + ' entities=' + entities.length + ' snippets=' + snippets + ' images=' + images + ' bytes=' + bytes)
+	console.log('[ok] ' + name + ' entities=' + entities.length + ' snippets=' + snippets + ' localImages=' + images + ' cdnImages=' + new Set(cdnNames).size + ' bytes=' + bytes)
 }
 
 const totalBytes = names.reduce((sum, name) => {

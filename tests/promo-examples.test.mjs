@@ -6,7 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-const EXAMPLES = path.join(import.meta.dirname, '..', 'colorui-x', 'uni_modules', 'colorui-promo', 'examples')
+const EXAMPLES = path.join(import.meta.dirname, '..', 'colorui-x', 'pages', 'promo', 'examples')
 const DATA = path.join(EXAMPLES, 'data')
 const MOCK = path.join(EXAMPLES, 'mock')
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'cu-promo-examples-'))

@@ -129,7 +129,7 @@
 		</cu-cell-group>
 <!-- ==== 波次 2 demo 入口结束 ==== -->
 		<cu-cell-group title="取证页（探针目录 + 常用直达）">
-			<cu-cell title="真机探针目录" value="55 个取证页" :isLink="true" url="/pages/probe/index"></cu-cell>
+			<cu-cell title="真机探针目录" value="53 个取证页" :isLink="true" url="/pages/probe/index"></cu-cell>
 			<cu-cell title="CSS 支持矩阵探针" value="13 条 ERROR 有意保留" :isLink="true" url="/pages/probe/css-probe"></cu-cell>
 			<cu-cell title="布尔 prop 传法探针" :isLink="true" url="/pages/probe/bool-prop"></cu-cell>
 			<cu-cell title="px 与 currentColor 探针" :isLink="true" url="/pages/probe/px-color"></cu-cell>

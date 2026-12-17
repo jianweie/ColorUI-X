@@ -36,7 +36,6 @@
 
 <script setup lang="uts">
 	import { cuThemeRootClass, applyThemeNavigationBar } from '../../uni_modules/colorui-x/store/theme.uts'
-	import CuBingoProbe from '@/pages/bingo/components/cu-bingo-probe/cu-bingo-probe.uvue'
 	import type { CuBingoProbeComponentPublicInstance } from '@/pages/bingo/components/cu-bingo-probe/cu-bingo-probe.uvue'
 
 	const themeClass = computed((): string => cuThemeRootClass())

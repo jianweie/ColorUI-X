@@ -1,24 +1,24 @@
-<!-- cu-shop-goods-gallery · 样例数据已内联为片段内字面量，不依赖全量库示例数据，图片已本地化（片段不联网）；复制片段前请把本包 examples/assets/images/ 整个目录拷到宿主项目 static/cu-shop-images/ 下，片段内图片引用形如 /static/cu-shop-images/xxx.jpg；复制到宿主页面即可 -->
+<!-- cu-shop-goods-gallery · 样例数据已内联为片段内字面量，不依赖全量库示例数据，示例图片从指定的 HTTPS 图片服务加载，需要联网。复制使用时可换成自己的图片地址。 -->
 <script setup lang="uts">
 
 const data = ref<Array<any>>(JSON.parseArray(`
 [
 	{
 		"type": "image",
-		"url": "/static/cu-shop-images/goods-88001-1_800x800.jpg",
+		"url": "https://files.cdn.coresoft.cn/colorui/shop-image-assets/static/cu-shop-images/goods-88001-1_800x800.jpg",
 		"coverUrl": "",
 		"duration": 0
 	},
 	{
 		"type": "image",
-		"url": "/static/cu-shop-images/goods-88001-2_800x800.jpg",
+		"url": "https://files.cdn.coresoft.cn/colorui/shop-image-assets/static/cu-shop-images/goods-88001-2_800x800.jpg",
 		"coverUrl": "",
 		"duration": 0
 	},
 	{
 		"type": "video",
 		"url": "",
-		"coverUrl": "/static/cu-shop-images/goods-88001-video-cover_800x800.jpg",
+		"coverUrl": "https://files.cdn.coresoft.cn/colorui/shop-image-assets/static/cu-shop-images/goods-88001-video-cover_800x800.jpg",
 		"duration": 32
 	}
 ]

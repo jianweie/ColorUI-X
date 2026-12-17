@@ -9,10 +9,13 @@ import { fileURLToPath } from 'node:url'
 const HERE = import.meta.dirname
 const SHOP = path.resolve(HERE, '..')
 const ROOT = path.resolve(SHOP, '..', '..', '..')
-const PAGES = path.join(ROOT, 'colorui-x', 'pages.json')
+const PAGES = process.env.SHOP_PAGES_FILE
+	? path.resolve(process.env.SHOP_PAGES_FILE)
+	: path.join(ROOT, 'colorui-x', 'pages.json')
 const PAGES_DIR = path.join(ROOT, 'colorui-x', 'pages', 'shop')
-const REGISTRY_DIR = path.join(ROOT, 'docs', '03-规则与台账', '电商组件登记册.d')
-const CHECK = path.join(ROOT, 'docs', '04-测试与验收', '实测记录', '_pages_json_check.mjs')
+const ORDER_PAGES_DIR = path.join(ROOT, 'colorui-x', 'pages', 'shop-order')
+const REGISTRY_DIR = path.join(ROOT, '..', 'docs', '03-规则与台账', '电商组件登记册.d')
+const CHECK = path.join(ROOT, '..', 'docs', '04-测试与验收', '实测记录', '_pages_json_check.mjs')
 
 export function stripComments(src) {
 	let out = ''
@@ -153,7 +156,7 @@ function findMarkerRange(raw) {
 function removeShopEntries(inner) {
 	let out = inner
 	for (let guard = 0; guard < 2000; guard++) {
-		const m = /"path"\s*:\s*"pages\/shop\//.exec(out)
+		const m = /"path"\s*:\s*"pages\/(?:shop|shop-order)\//.exec(out)
 		if (!m) { break }
 		const start = out.lastIndexOf('{', m.index)
 		if (start < 0) { break }
@@ -198,46 +201,44 @@ function registryTitle(slug) {
 }
 
 export function collectRoutes() {
-	if (!fs.existsSync(PAGES_DIR)) { return [] }
-	const files = []
-	const walk = (dir) => {
-		for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-			const p = path.join(dir, ent.name)
-			if (ent.isDirectory()) {
-				if (ent.name === 'components') { continue }
-				walk(p)
-				continue
+	const collect = (root, prefix, family) => {
+		const files = []
+		const walk = (dir) => {
+			for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+				const p = path.join(dir, ent.name)
+				if (ent.isDirectory()) {
+					if (ent.name === 'components') { continue }
+					walk(p)
+					continue
+				}
+				if (ent.name.endsWith('.uvue')) { files.push(path.relative(root, p).replaceAll('\\', '/')) }
 			}
-			if (!ent.name.endsWith('.uvue')) { continue }
-			files.push(path.relative(PAGES_DIR, p).replaceAll('\\', '/'))
 		}
-	}
-	walk(PAGES_DIR)
-
-	const hub = []
-	const playground = []
-	const probe = []
-	const components = []
-	const scenes = []
-	for (const rel of files) {
-		if (rel === 'hub.uvue') {
-			hub.push({ path: 'pages/shop/hub', title: 'Shop · 组件目录' })
-		} else if (rel === 'playground.uvue') {
-			playground.push({ path: 'pages/shop/playground', title: 'Shop · 试玩台' })
-		} else if (rel.startsWith('probe/')) {
-			const name = rel.slice('probe/'.length).replace(/\.uvue$/, '')
-			probe.push({ path: 'pages/shop/probe/' + name, title: probeTitle(name) })
-		} else if (rel.startsWith('scene/')) {
-			const name = rel.slice('scene/'.length).replace(/\.uvue$/, '')
-			scenes.push({ path: 'pages/shop/scene/' + name, title: 'Shop 场景 · ' + name })
-		} else if (!rel.includes('/')) {
+		if (fs.existsSync(root)) { walk(root) }
+		const routes = { hub: [], playground: [], probe: [], components: [], scenes: [] }
+		for (const rel of files) {
 			const slug = rel.replace(/\.uvue$/, '')
-			components.push({ path: 'pages/shop/' + slug, title: 'Shop · ' + registryTitle(slug) })
+			const basename = slug.split('/').at(-1)
+			const routePath = prefix + '/' + slug
+			if (rel === 'hub.uvue' && family === 'shop') {
+				routes.hub.push({ path: routePath, title: 'Shop · 组件目录' })
+			} else if (rel === 'playground.uvue' && family === 'shop') {
+				routes.playground.push({ path: routePath, title: 'Shop · 试玩台' })
+			} else if (rel.startsWith('probe/') && family === 'shop') {
+				routes.probe.push({ path: routePath, title: probeTitle(basename) })
+			} else if (rel.startsWith('scene/')) {
+				routes.scenes.push({ path: routePath, title: 'Shop 场景 · ' + basename })
+			} else if (!rel.includes('/')) {
+				routes.components.push({ path: routePath, title: 'Shop · ' + registryTitle(basename) })
+			}
 		}
+		routes.components.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+		routes.scenes.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+		return routes
 	}
-	components.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
-	scenes.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
-	return [...hub, ...playground, ...probe, ...components, ...scenes]
+	const shop = collect(PAGES_DIR, 'pages/shop', 'shop')
+	const order = collect(ORDER_PAGES_DIR, 'pages/shop-order', 'order')
+	return [...shop.hub, ...shop.playground, ...shop.probe, ...shop.components, ...order.components, ...shop.scenes, ...order.scenes]
 }
 
 function formatEntry(route) {
@@ -289,7 +290,7 @@ export function spliceShopSubPackage(raw, routes) {
 	const close = matchPair(raw, open, '[', ']')
 	if (close < 0) { return raw }
 
-	const lines = routes.map((r) => {
+	const lines = routes.filter((r) => r.path.startsWith('pages/shop/')).map((r) => {
 		const rel = r.path.slice('pages/shop/'.length)
 		return '\t\t\t\t{ "path": ' + JSON.stringify(rel) + ', "style": { "navigationBarTitleText": ' + JSON.stringify(r.title) + ' } }'
 	})

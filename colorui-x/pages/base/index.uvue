@@ -18,7 +18,7 @@
 					<text class="hub__stat__k">组件</text>
 				</view>
 				<view class="hub__stat hub__stat--mid">
-					<text class="hub__stat__v">55</text>
+					<text class="hub__stat__v">53</text>
 					<text class="hub__stat__k">取证页</text>
 				</view>
 				<view class="hub__stat">
@@ -81,7 +81,7 @@
 				<cu-cell title="示例工程 · 我的" label="头像、计数、分组单元格与开关" :isLink="true" url="/pages/sample/profile"></cu-cell>
 				<cu-cell title="视觉还原样张（T0-2）" label="五屏对照 docs/04-测试与验收/实测记录/_shots/T0-2/target-S1..S5.png" :isLink="true" url="/pages/sample/sample"></cu-cell>
 				<cu-cell title="调试台自检" label="事件回传、disabled、跳转分支与各取证探针页入口" :isLink="true" url="/pages/debug/console"></cu-cell>
-				<cu-cell title="真机探针目录" label="55 个取证页按类别列出判据、状态与取证文档" :isLink="true" url="/pages/probe/index"></cu-cell>
+				<cu-cell title="真机探针目录" label="53 个取证页按类别列出判据、状态与取证文档" :isLink="true" url="/pages/probe/index"></cu-cell>
 			</cu-cell-group>
 		</view>
 	</scroll-view>

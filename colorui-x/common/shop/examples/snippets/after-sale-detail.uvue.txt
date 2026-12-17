@@ -1,4 +1,4 @@
-<!-- cu-shop-after-sale-detail · 样例数据已内联为片段内字面量，不依赖全量库示例数据，图片已本地化（片段不联网）；复制片段前请把本包 examples/assets/images/ 整个目录拷到宿主项目 static/cu-shop-images/ 下，片段内图片引用形如 /static/cu-shop-images/xxx.jpg；复制到宿主页面即可 -->
+<!-- cu-shop-after-sale-detail · 样例数据已内联为片段内字面量，不依赖全量库示例数据，示例图片从指定的 HTTPS 图片服务加载，需要联网。复制使用时可换成自己的图片地址。 -->
 <script setup lang="uts">
 
 const data = ref(JSON.parseObject(`
@@ -15,8 +15,8 @@ const data = ref(JSON.parseObject(`
 	"reasonCode": "quality",
 	"description": "外包装破损，瓶身有裂纹，申请退货退款",
 	"evidenceUrls": [
-		"/static/cu-shop-images/evidence-5001_600x800.jpg",
-		"/static/cu-shop-images/evidence-5002_600x800.jpg"
+		"https://files.cdn.coresoft.cn/colorui/shop-image-assets/static/cu-shop-images/evidence-5001_600x800.jpg",
+		"https://files.cdn.coresoft.cn/colorui/shop-image-assets/static/cu-shop-images/evidence-5002_600x800.jpg"
 	],
 	"refundFen": 26000,
 	"contactPhone": "138****6688",
@@ -25,7 +25,7 @@ const data = ref(JSON.parseObject(`
 			"orderItemId": "1927364500123456790",
 			"goodsId": "goods-88001",
 			"title": "有机山茶油 500ml",
-			"imageUrl": "/static/cu-shop-images/goods-88001_200x200.jpg",
+			"imageUrl": "https://files.cdn.coresoft.cn/colorui/shop-image-assets/static/cu-shop-images/goods-88001_200x200.jpg",
 			"skuText": "墨绿 / 500ml",
 			"priceFen": 12800,
 			"quantity": 1,
@@ -35,7 +35,7 @@ const data = ref(JSON.parseObject(`
 			"orderItemId": "1927364500123456791",
 			"goodsId": "goods-88002",
 			"title": "高山云雾绿茶礼盒 250g",
-			"imageUrl": "/static/cu-shop-images/goods-88002_200x200.jpg",
+			"imageUrl": "https://files.cdn.coresoft.cn/colorui/shop-image-assets/static/cu-shop-images/goods-88002_200x200.jpg",
 			"skuText": "礼盒装 / 250g",
 			"priceFen": 6800,
 			"quantity": 2,
@@ -82,7 +82,7 @@ const data = ref(JSON.parseObject(`
 		"trackingNo": "SF1234567890123",
 		"shippedAt": "2026-10-30T15:30:00+08:00",
 		"evidenceUrls": [
-			"/static/cu-shop-images/evidence-5003_600x800.jpg"
+			"https://files.cdn.coresoft.cn/colorui/shop-image-assets/static/cu-shop-images/evidence-5003_600x800.jpg"
 		],
 		"status": "submitted",
 		"submittedAt": "2026-10-30T15:35:00+08:00"

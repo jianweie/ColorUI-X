@@ -10,7 +10,7 @@ import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 
 const ROOT = path.join(import.meta.dirname, '..')
-const MODULE = path.join(ROOT, 'colorui-x', 'uni_modules', 'colorui-promo')
+const MODULE = path.join(ROOT, 'colorui-x', 'packages', 'colorui-promo-x')
 const SCRIPTS = path.join(MODULE, 'scripts')
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'cux-promo-single-'))
 const DIST = path.join(TMP, 'uni_modules')
@@ -111,12 +111,13 @@ test('组件模板/import 不引用兄弟件', () => {
   }
 })
 
-test('全包不含指向全量包的 @/uni_modules/colorui-promo 路径', () => {
+test('全包不含指向全量包或演示工程的绝对路径', () => {
   for (const name of pkgNames) {
     for (const rel of walk(path.join(DIST, name))) {
       if (!/\.(md|json|uts|uvue|txt|scss)$/.test(rel)) { continue }
       const text = fs.readFileSync(path.join(DIST, name, rel), 'utf8')
       assert.equal(text.includes('@/uni_modules/colorui-promo'), false, name + ' 的 ' + rel + ' 含全量包路径')
+      assert.equal(text.includes('@/pages/promo/'), false, name + ' 的 ' + rel + ' 含演示工程路径')
     }
   }
 })

@@ -1,6 +1,6 @@
 // 生成镜像式单件包到仓库根 dist/uni_modules/（方案 §2.9）。
-//   node colorui-x/uni_modules/colorui-bingo-x/scripts/bingo-dist.mjs
-// 真源：colorui-x/uni_modules/colorui-bingo-x；产物可再生、不入库（根 .gitignore 的 /dist/）。
+//   node colorui-x/packages/colorui-bingo-x/scripts/bingo-dist.mjs
+// 包元数据在 packages/colorui-bingo-x；组件源码在 pages/bingo；产物可再生、不入库。
 // 规则：每个包 = 一件组件 + 全量共享代码副本；组件源码与 import 路径零改写；版本与全量包锁步。
 import fs from 'node:fs'
 import path from 'node:path'
@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const SRC = path.resolve(HERE, '..')
 const ROOT = path.resolve(SRC, '../../..')
+const SOURCE = path.join(ROOT, 'colorui-x', 'pages', 'bingo')
 // CUX_DIST_DIR 可覆盖输出目录（与 promo-dist 同一变量）：测试/按库发行时可落到临时目录或独立目录。
 const OUT = process.env.CUX_DIST_DIR
 	? path.resolve(process.env.CUX_DIST_DIR)
@@ -36,7 +37,7 @@ if (typeof version != 'string' || version.length == 0) {
 	process.exit(1)
 }
 
-const componentRoot = path.join(SRC, 'components')
+const componentRoot = path.join(SOURCE, 'components')
 const names = fs.readdirSync(componentRoot, { withFileTypes: true })
 	.filter((d) => d.isDirectory() && /^cu-bingo-[a-z0-9-]+$/.test(d.name))
 	.map((d) => d.name)
@@ -57,7 +58,7 @@ const staticRefsOf = (text) => {
 const readmeOf = (name) => {
 	const head = `# ${name}
 
-ColorUI-Bingo-X 单件包（版本 ${version}），由 \`bingo-dist.mjs\` 从全量模块 \`colorui-x/uni_modules/colorui-bingo-x\` 生成，请勿手改。
+ColorUI-Bingo-X 单件包（版本 ${version}），由 \`bingo-dist.mjs\` 从 \`colorui-x/pages/bingo\` 现行源码生成，请勿手改。
 
 ## 安装前提
 
@@ -74,7 +75,7 @@ ColorUI-Bingo-X 单件包（版本 ${version}），由 \`bingo-dist.mjs\` 从全
 - \`PROPS.md\` / \`LIMITS.md\` / \`changelog.md\`：属性汇总、平台限制与变更记录。
 
 `
-	const apiDoc = path.join(ROOT, 'docs', '01-交付与接入', 'bingo-api', name.replace(/^cu-bingo-/, '') + '.md')
+	const apiDoc = path.join(ROOT, '..', 'docs', '01-交付与接入', 'bingo-api', name.replace(/^cu-bingo-/, '') + '.md')
 	if (fs.existsSync(apiDoc)) {
 		const body = fs.readFileSync(apiDoc, 'utf8').replace(/^# .*\r?\n/, '')
 		return head + '## 用法、Props、Events 与 Methods\n' + body
@@ -107,15 +108,15 @@ for (const name of names) {
 	}
 	fs.cpSync(compSrc, path.join(pkgDir, 'components', name), { recursive: true })
 
-	copyIf(path.join(SRC, 'types.uts'), path.join(pkgDir, 'types.uts'))
-	copyDirIf(path.join(SRC, 'utils'), path.join(pkgDir, 'utils'))
-	copyDirIf(path.join(SRC, 'store'), path.join(pkgDir, 'store'))
-	copyDirIf(path.join(SRC, 'theme'), path.join(pkgDir, 'theme'))
+	copyIf(path.join(SOURCE, 'types.uts'), path.join(pkgDir, 'types.uts'))
+	copyDirIf(path.join(SOURCE, 'utils'), path.join(pkgDir, 'utils'))
+	copyDirIf(path.join(SOURCE, 'store'), path.join(pkgDir, 'store'))
+	copyDirIf(path.join(SOURCE, 'theme'), path.join(pkgDir, 'theme'))
 
 	const refs = staticRefsOf(fs.readFileSync(compFile, 'utf8'))
 	if (refs.length > 0) {
 		for (const rel of refs) {
-			const from = path.join(SRC, 'static', rel)
+			const from = path.join(SOURCE, 'static', rel)
 			if (!copyIf(from, path.join(pkgDir, 'static', rel))) {
 				console.error('[!] ' + name + ' 引用的素材不存在：static/' + rel)
 			}
@@ -128,8 +129,8 @@ for (const name of names) {
 	copyIf(path.join(SRC, 'changelog.md'), path.join(pkgDir, 'changelog.md'))
 
 	const exDir = path.join(pkgDir, 'examples')
-	copyIf(path.join(SRC, 'examples', 'data', 'prizes.json'), path.join(exDir, 'data', 'prizes.json'))
-	copyIf(path.join(SRC, 'examples', 'schema', 'bingo-prize.schema.json'), path.join(exDir, 'schema', 'bingo-prize.schema.json'))
+	copyIf(path.join(SOURCE, 'examples', 'data', 'prizes.json'), path.join(exDir, 'data', 'prizes.json'))
+	copyIf(path.join(SOURCE, 'examples', 'schema', 'bingo-prize.schema.json'), path.join(exDir, 'schema', 'bingo-prize.schema.json'))
 	if (fs.existsSync(exDir)) {
 		fs.writeFileSync(path.join(exDir, 'README.md'), '奖池数据结构切片：`data/prizes.json` 与 `schema/bingo-prize.schema.json`（全 12 件共用）。演示页与 mock 生成物不入单件包。\n', 'utf8')
 	}

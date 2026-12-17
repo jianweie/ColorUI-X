@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 const HERE = import.meta.dirname
-const SHOP = path.resolve(HERE, '..')
+const SHOP = path.resolve(HERE, '../../../common/shop')
 const FRAG_DIR = path.join(SHOP, 'examples', 'openapi.fragments')
 const OUT = path.join(SHOP, 'examples', 'openapi.json')
 const checkOnly = process.argv.includes('--check')

@@ -8,6 +8,7 @@ import path from 'node:path'
 
 const HERE = import.meta.dirname
 const SHOP = path.resolve(HERE, '..')
+const ROOT = path.resolve(SHOP, '..', '..', '..')
 const SHARED = ['/store/', '/utils/', '/locale/', '/theme/']
 
 const argv = process.argv.slice(2)
@@ -17,8 +18,18 @@ const valueOf = (name) => {
 }
 const DIR = valueOf('--dir')
 const README = valueOf('--readme')
-const SCAN_ROOT = DIR != '' ? path.resolve(DIR) : SHOP
-const COMP_DIR = path.join(SCAN_ROOT, 'components')
+const SCAN_ROOT = DIR != ''
+	? path.resolve(DIR)
+	: process.env.CUX_DIST_DIR
+		? path.resolve(process.env.CUX_DIST_DIR)
+		: path.resolve(ROOT, '..', '_artifacts', 'dist', 'uni_modules')
+const COMP_DIRS = DIR != ''
+	? [path.join(SCAN_ROOT, 'components')]
+	: fs.existsSync(SCAN_ROOT)
+		? fs.readdirSync(SCAN_ROOT, { withFileTypes: true })
+			.filter((ent) => ent.isDirectory() && /^cu-shop-/.test(ent.name))
+			.map((ent) => path.join(SCAN_ROOT, ent.name, 'components'))
+		: []
 
 function stripComments(src) {
 	return src
@@ -36,7 +47,9 @@ function blocks(src, tag) {
 }
 
 const files = []
-if (fs.existsSync(COMP_DIR)) {
+
+for (const COMP_DIR of COMP_DIRS) {
+	if (!fs.existsSync(COMP_DIR)) { continue }
 	for (const ent of fs.readdirSync(COMP_DIR, { withFileTypes: true })) {
 		if (!ent.isDirectory() || !/^cu-shop-/.test(ent.name)) { continue }
 		const dir = path.join(COMP_DIR, ent.name)
@@ -75,7 +88,6 @@ for (const file of files) {
 
 const baseComponents = () => {
 	const out = new Set()
-	if (!fs.existsSync(COMP_DIR)) { return [] }
 	const walk = (dir) => {
 		for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
 			const p = path.join(dir, ent.name)
@@ -90,7 +102,9 @@ const baseComponents = () => {
 			}
 		}
 	}
-	walk(COMP_DIR)
+	for (const COMP_DIR of COMP_DIRS) {
+		if (fs.existsSync(COMP_DIR)) { walk(COMP_DIR) }
+	}
 	return [...out].sort()
 }
 
